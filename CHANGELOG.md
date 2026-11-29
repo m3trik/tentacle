@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-11-29 -- The Shots help card at a glance; three tooltips say "neighbor" (`slots/tools/shots.py` `HELP_SPEC`; `ui/tools/shots.ui`, `curtain.ui`, `key_stash.ui`).** The card was 563 words, a line per control; each control's tooltip already says it, so the card keeps the flow, the option boxes' rule and the two buttons that act past one shot. Add Space's, Mid Folds' and Store Keys' tooltips spelled it "neighbour".
+  - Test(s): `tests/test_shots_panel.py` `test_the_help_names_its_buttons_by_their_labels_for_either_host` (was `..._each_button_...`: the card no longer lists every button) holds the buttons it names to their labels; 78 passed (19 skipped) in Maya.
 - **2026-11-29 -- The Reference Manager, HDR Manager, Material Updater and Render Effects help cards at a glance (`slots/tools/reference_manager.py`, `hdr_manager.py`, `mat_updater.py`, `render_effects.py` `HELP_SPEC`).** Each was 333 to 425 words. Their header-menu and option-box lists are gone from the cards (the menus show them, each option with its tooltip); what spans the controls stays: Reference Manager's row icons and cross-host types, HDR Manager's import modes, Material Updater's unpacking rule, Render Effects' Create / Revise, the scene's effect recipe and its Shot Manifest focus.
   - Test(s): affected, 38 + 283 passed (31 skipped).
 - **2026-11-29 -- The Substance, RizomUV and Marmoset Bridge help cards at a glance (`slots/tools/substance_bridge.py`, `rizom_bridge.py`, `marmoset_bridge.py` `HELP_SPEC`).** Each was over 300 words. Their header-menu lists and the Substance script format are gone from the card (the format is the Substance Scripts guide's); each card's last step still names its run button, as the panels' tests hold.

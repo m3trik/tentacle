@@ -334,7 +334,7 @@
           <widget class="DoubleSpinBox" name="s019">
            <property name="minimumSize"><size><width>0</width><height>19</height></size></property>
            <property name="maximumSize"><size><width>16777215</width><height>19</height></size></property>
-           <property name="toolTip"><string>Intensity of V-folds that fork down from a random ~1/4-1/2 of the hang points, fanning into the neighbouring spans to interrupt the plain in/out belly. Each crease folds the cloth out and in (material-conserving), not just outward (0 = off).</string></property>
+           <property name="toolTip"><string>Intensity of V-folds that fork down from a random ~1/4-1/2 of the hang points, fanning into the neighboring spans to interrupt the plain in/out belly. Each crease folds the cloth out and in (material-conserving), not just outward (0 = off).</string></property>
            <property name="buttonSymbols"><enum>QAbstractSpinBox::NoButtons</enum></property>
            <property name="prefix"><string>Mid Folds:	</string></property>
            <property name="decimals"><number>2</number></property>

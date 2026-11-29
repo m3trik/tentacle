@@ -122,7 +122,7 @@
           </size>
          </property>
          <property name="toolTip">
-          <string>Move the source keys out of the working animation into a new stored clip. The keys leave a plain gap (neighbours interpolate across it).</string>
+          <string>Move the source keys out of the working animation into a new stored clip. The keys leave a plain gap (neighbors interpolate across it).</string>
          </property>
          <property name="text">
           <string>Store Keys</string>
