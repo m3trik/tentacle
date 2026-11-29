@@ -540,7 +540,10 @@ class TestPanelSurface(_PanelCase):
         self.assertFalse(self.ui.chk_adjust.restore_state)
 
     def test_the_help_card_links_the_tools_reference(self):
-        self.assertTrue(self.slots.DOCS_URL.endswith("/docs/articulated_rig.md"))
+        self.assertEqual(
+            self.slots.DOCS_URL,
+            "https://github.com/m3trik/tentacle/blob/main/docs/tools/articulated_rig.md",
+        )
         header = mock.MagicMock()
         self.slots.header_init(header)
         self.assertEqual(header.set_help_text.call_args.kwargs["url"], self.slots.DOCS_URL)

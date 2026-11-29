@@ -32,7 +32,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import pythontk as ptk
 from qtpy import QtCore, QtWidgets
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class ArticulatedRigSlots(Slots, ptk.LoggingMixin):
@@ -41,42 +41,31 @@ class ArticulatedRigSlots(Slots, ptk.LoggingMixin):
     HELP_SPEC = {
         "title": "Articulated Rig",
         "body": (
-            "Rig a prop of rigid parts on hinges, swivels, balls and slides -- a desk lamp, a magnifier arm, a "
-            "boom -- as a skeleton that ships: Unity and the WebXR preview pose it, and a hand can grab it there."
+            "Rig a prop of rigid parts on hinges, swivels, balls and slides (a desk lamp, a magnifier arm, a "
+            "boom) as a skeleton that ships: Unity and the WebXR preview pose it, and a hand can grab it there."
         ),
         "sections": [
             (
                 "Build",
                 [
                     "Select the prop's group (or its parts, root first, with <b>Selection Order</b>).",
-                    "<b>Analyze Selection</b>: the table proposes one joint per moving part -- where the parts "
-                    "meet, and how.",
-                    "Correct any joint's <b>Type</b>, <b>Limits</b> or <b>Give</b> in the table, then <b>Build "
-                    "Rig</b>.",
+                    "<b>Analyze Selection</b>: one joint per moving part, and why.",
+                    "Correct a row's <b>Type</b>, <b>Limits</b> or <b>Give</b>, then <b>Build Rig</b>.",
                 ],
             ),
             (
                 "Pose",
                 [
-                    "Move the red <b>end control</b> (the box around the end part -- the magnifier's lens): "
-                    "the stand follows, the way a hand would move it. Rotate it to turn a ball-mounted head.",
-                    "The FK controls are the base layer: with the end control's IK on they reshape the arm "
-                    "under it; <b>Switch IK / FK</b> hands the pose over without a jump.",
-                    "<b>Grab Tool</b>: drag any part in the viewport (in Blender, Esc or right-click ends it).",
+                    "Move the red <b>end control</b>: the stand follows. Rotate it to turn a ball-mounted head.",
+                    "<b>Switch IK / FK</b> hands the pose to the FK controls, or back, without a jump.",
+                    "<b>Grab Tool</b>: drag any part in the viewport.",
                 ],
             ),
         ],
         "notes": [
-            "A slide is found where one tube runs inside another; its travel comes from their overlap.",
-            "<b>Give</b> is how readily a joint moves when the end control or a grab pulls the arm -- lower it "
-            "to stiffen a joint. Unity and the WebXR grab read the same numbers.",
-            "<b>Split Off Selected</b> adds a joint to a built rig (a telescope you left out) -- at 0 it "
-            "changes no pose, so your keys hold.",
-            "<b>Adjust Pivots</b>: move and turn where each part turns, and how the end control sits; clear "
-            "the box to rebuild on them.",
-            "Blender: blendertk solves the end control and bakes it into the file at every save, so a file "
-            "opened without blendertk plays its IK, but moving the end control there moves nothing.",
-            "Every build and edit is one undo step.",
+            "<b>Give</b> is how readily a joint moves when the arm is pulled; Unity and the WebXR grab read the "
+            "same numbers.",
+            "Every build and edit is one undo step; an edit carries the animation across.",
         ],
     }
 
@@ -90,9 +79,7 @@ class ArticulatedRigSlots(Slots, ptk.LoggingMixin):
     TYPE_COLUMN, LIMITS_COLUMN, GIVE_COLUMN = 1, 3, 4
     #: A give's wheel step (Shift: ten of them).
     GIVE_STEP = 0.1
-    #: The tool's full reference (mayatk's doc, which covers both hosts),
-    #: linked at the foot of the panel's help card.
-    DOCS_URL = "https://github.com/m3trik/mayatk/blob/main/docs/articulated_rig.md"
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/articulated_rig.md"
 
     def __init__(self, switchboard):
         super().__init__(switchboard)
