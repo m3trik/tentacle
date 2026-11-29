@@ -52,7 +52,7 @@ blender = ["blendertk>=0.27.0"]
 # The standalone-apps product the menus open by name (Tcl.register_apps): the
 # floor is the first extapps shipping the apps, the cap the next minor, and
 # push.ps1 ratchets both on each release ($STANDALONE_RANGES).
-apps = ["extapps>=0.10.2,<0.11"]
+apps = ["extapps>=0.11.0,<0.12"]
 
 [project.urls]
 Homepage = "https://github.com/m3trik/tentacle"
