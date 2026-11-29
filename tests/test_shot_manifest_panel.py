@@ -51,7 +51,7 @@ from mayatk.anim_utils.shots.shot_manifest.behaviors import Behaviors
 def _make_steps(*names, behaviors=None):
     """Create a list of BuilderSteps with one object each."""
     if behaviors is None:
-        behaviors = ["fade_in", "fade_out"]
+        behaviors = ["show", "hide"]
     steps = []
     for name in names:
         step = BuilderStep(
@@ -921,22 +921,22 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
         self.addCleanup(self.ctrl._settings.clear, "keyed_behaviors")
         self._load()
         obj = self.tree.topLevelItem(0).child(0).data(0, QtCore.Qt.UserRole)
-        self.assertEqual(sorted(obj.behaviors), ["fade_in", "fade_out"])  # one family: one mode
+        self.assertEqual(sorted(obj.behaviors), ["hide", "show"])  # one family: one mode
         def chips():  # the redrawn row's
             return self.tree.itemWidget(self.tree.topLevelItem(0).child(0), COL_BEHAVIORS).shown
 
-        self.ctrl._set_behavior_mode("fade_in", "marker")
+        self.ctrl._set_behavior_mode("show", "marker")
         for chip in chips():
             self.assertIn(ManifestData.MARKED_GLYPH, chip.text, chip)
-        self.ctrl._set_behavior_mode("fade_in", "key")
+        self.ctrl._set_behavior_mode("show", "key")
         for chip in chips():
             self.assertNotIn(ManifestData.MARKED_GLYPH, chip.text, chip)
 
     def test_a_familys_chips_read_as_one_behavior_with_a_suffix(self):
         """User 2026-11-23: consolidate the behaviors, a suffix saying how one
-        is set (the Unity manifest's chips). Added: 2026-11-24 -- fade_in and
-        fade_out are one Fade (pythontk ``Behaviors.family_of``): their chips
-        read *Fade in* / *Fade out*, and one chip's mode sets both."""
+        is set (the Unity manifest's chips). Added: 2026-11-24 -- show and
+        hide are one Visibility (pythontk ``Behaviors.family_of``): their chips
+        read *Show* / *Hide*, and one chip's mode sets both."""
         from tentacle.slots.tools._shot_manifest.manifest_data import COL_BEHAVIORS
 
         self.addCleanup(self.ctrl._settings.clear, "keyed_behaviors")
@@ -945,10 +945,10 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
         cell = self.tree.itemWidget(self.tree.topLevelItem(0).child(0), COL_BEHAVIORS)
         self.assertEqual(
             {c.behavior: c.text for c in cell.shown},
-            {"fade_in": "Fade in", "fade_out": "Fade out"},
+            {"show": "Show", "hide": "Hide"},
         )
-        self.ctrl._set_behavior_mode("fade_out", "key")  # Key for Every Row on one chip
-        self.assertEqual(self.ctrl._keyed_behaviors(), frozenset({"fade_in", "fade_out"}))
+        self.ctrl._set_behavior_mode("hide", "key")  # Key for Every Row on one chip
+        self.assertEqual(self.ctrl._keyed_behaviors(), frozenset({"show", "hide"}))
 
     def test_an_off_types_chip_offers_its_mode_even_on_a_locked_step(self):
         """Bug: every chip stayed struck whatever was clicked -- every type
@@ -3822,15 +3822,15 @@ class TestBuildOptions(unittest.TestCase, _ControllerHarness):
         from pythontk import BuilderStep
 
         asks = BuilderStep("A01", "A", "t", "", [])
-        asks.rows = [{"cells": True, "word": "fade_out"}, {"cells": True, "word": "use"}]
+        asks.rows = [{"cells": True, "word": "hide"}, {"cells": True, "word": "use"}]
         implied = BuilderStep("A02", "A", "The door is highlighted", "", [])
         implied.rows = [{"text": "The door is highlighted"}]
         self.ctrl._loaded_sheet = lambda: "O:/docs/service.csv"
         self.ctrl._active_store = lambda: self.store
         self.ctrl._sheet_steps = [asks, implied]
         self.ctrl._behavior_sets.clear()
-        modes = {name: self.ctrl._behavior_mode(name) for name in ("fade_in", "fade_out", "highlight", "set_clip")}
-        self.assertEqual(modes, {"fade_in": "key", "fade_out": "key", "highlight": "off", "set_clip": "off"})
+        modes = {name: self.ctrl._behavior_mode(name) for name in ("show", "hide", "highlight", "set_clip")}
+        self.assertEqual(modes, {"show": "key", "hide": "key", "highlight": "off", "set_clip": "off"})
         # The Audio option gives a step its clip: chosen for the sheet, so keyed with the rest.
         from pythontk import BuilderObject
 
@@ -3841,17 +3841,17 @@ class TestBuildOptions(unittest.TestCase, _ControllerHarness):
         asks.objects.pop()
         self.ctrl._behavior_sets.clear()
         self.assertEqual(self.ctrl._manifest(self.store).disabled_behaviors,
-                         frozenset(Behaviors.list_behaviors()) - {"fade_in", "fade_out"})
-        # The user's own seed marks fades instead: theirs.
-        self.ctrl._settings.setValue("marked_behaviors", ["fade_in", "fade_out"])
+                         frozenset(Behaviors.list_behaviors()) - {"show", "hide"})
+        # The user's own seed marks the Visibility family instead: theirs.
+        self.ctrl._settings.setValue("marked_behaviors", ["show", "hide"])
         self.ctrl._behavior_sets.clear()
-        self.assertEqual(self.ctrl._behavior_mode("fade_out"), "marker")
+        self.assertEqual(self.ctrl._behavior_mode("hide"), "marker")
         # And a mode chosen for this scene is the scene's from then on: Off stays Off.
         self.ctrl._settings.clear("marked_behaviors")
         self.ctrl._behavior_sets.clear()
-        self.ctrl._set_behavior_mode("fade_out", "off")
+        self.ctrl._set_behavior_mode("hide", "off")
         self.ctrl._behavior_sets.clear()
-        self.assertEqual(self.ctrl._behavior_mode("fade_in"), "off")
+        self.assertEqual(self.ctrl._behavior_mode("show"), "off")
 
     def test_the_modes_in_force_are_the_one_rule_every_builder_reads(self):
         """Bug: the modes a scene that keeps none starts with were the panel's own
@@ -3914,27 +3914,27 @@ class TestBuildOptions(unittest.TestCase, _ControllerHarness):
         at once again after a choice."""
         with patch.object(self.ctrl.behaviors, "families", side_effect=Behaviors.families) as families:
             for _ in range(5):
-                for name in ("fade_in", "fade", "highlight"):
+                for name in ("show", "visibility", "highlight"):
                     self.ctrl._behavior_mode(name)
             self.assertLessEqual(families.call_count, 1)
-            self.ctrl._set_behavior_mode("fade_in", "key")
-            self.assertEqual(self.ctrl._behavior_mode("fade_out"), "key", "a choice is read at once")
-            self.assertEqual(self.ctrl._behavior_mode("fade"), "key")
+            self.ctrl._set_behavior_mode("show", "key")
+            self.assertEqual(self.ctrl._behavior_mode("hide"), "key", "a choice is read at once")
+            self.assertEqual(self.ctrl._behavior_mode("visibility"), "key")
 
     def test_the_options_reach_the_engine(self):
         every = frozenset(Behaviors.list_behaviors())
         self.ctrl._set_rebuild_edited(True)
         self.ctrl._set_behavior_mode("highlight", "key")
-        self.ctrl._set_behavior_mode("fade_in", "marker")  # the whole Fade family
-        fades = {"fade_in", "fade_out"}
+        self.ctrl._set_behavior_mode("show", "marker")  # the whole Visibility family
+        visibility = {"show", "hide"}
         mani = self.ctrl._manifest(self.store)
         self.assertTrue(mani.rebuild_edited)
-        self.assertEqual(mani.disabled_behaviors, every - {"highlight"} - fades)
-        self.assertEqual(mani.marked_behaviors, frozenset(fades))
+        self.assertEqual(mani.disabled_behaviors, every - {"highlight"} - visibility)
+        self.assertEqual(mani.marked_behaviors, frozenset(visibility))
         self.ctrl._set_behavior_mode("highlight", "off")
-        self.ctrl._set_behavior_mode("fade_out", "key")
+        self.ctrl._set_behavior_mode("hide", "key")
         mani = self.ctrl._manifest(self.store)
-        self.assertEqual(mani.disabled_behaviors, every - fades)
+        self.assertEqual(mani.disabled_behaviors, every - visibility)
         self.assertEqual(mani.marked_behaviors, frozenset())
 
     def test_the_modes_are_the_scenes_and_the_users_own_seed_a_scene_without(self):
@@ -3950,13 +3950,13 @@ class TestBuildOptions(unittest.TestCase, _ControllerHarness):
             {"key": ["highlight"], "marker": []},
             "kept with the scene",
         )
-        self.ctrl._settings.setValue("keyed_behaviors", ["fade_in"])  # someone else's preferences
+        self.ctrl._settings.setValue("keyed_behaviors", ["show"])  # someone else's preferences
         self.ctrl._behavior_sets.clear()
         mani = self.ctrl._manifest(self.store)
         self.assertEqual(mani.disabled_behaviors, every - {"highlight"}, "the scene's modes, not the user's")
         other = _fresh_store()
         self.ctrl._active_store = lambda: other
-        self.assertEqual(self.ctrl._keyed_behaviors(), frozenset({"fade_in"}), "a scene with none: the user's own seed it")
+        self.assertEqual(self.ctrl._keyed_behaviors(), frozenset({"show"}), "a scene with none: the user's own seed it")
 
     def test_a_users_old_choices_carry_over(self):
         """Before Off became the default, the settings named the types turned
@@ -3975,7 +3975,7 @@ class TestBuildOptions(unittest.TestCase, _ControllerHarness):
         modes = {n: self.ctrl._behavior_mode(n) for n in Behaviors.list_behaviors()}
         self.assertEqual(modes["highlight"], "off")
         self.assertEqual(modes["set_clip"], "marker")
-        self.assertEqual(modes["fade_in"], "key")
+        self.assertEqual(modes["show"], "key")
         self.assertEqual(settings.value("disabled_behaviors", None), ["highlight"])
 
     def test_the_carry_over_runs_once(self):
@@ -3985,7 +3985,7 @@ class TestBuildOptions(unittest.TestCase, _ControllerHarness):
         settings.setValue("disabled_behaviors", ["highlight"])
         self.ctrl._behavior_sets.clear()
         self.ctrl._migrate_behavior_modes()
-        self.assertEqual(self.ctrl._behavior_mode("fade_in"), "key")
+        self.assertEqual(self.ctrl._behavior_mode("show"), "key")
         for name in Behaviors.list_behaviors():  # the user turns every one Off
             self.ctrl._set_behavior_mode(name, "off")
         self.ctrl._behavior_sets.clear()
@@ -4004,17 +4004,17 @@ class TestBuildOptions(unittest.TestCase, _ControllerHarness):
         self.addCleanup(menu.deleteLater)
         self.ctrl._add_build_options(menu)
         modes = self.ctrl._behavior_modes
-        # A family is one choice (fade_in and fade_out: Fade).
+        # A family is one choice (show and hide: Visibility).
         self.assertEqual(sorted(modes), sorted(Behaviors.families(Behaviors.list_behaviors())))
-        self.assertIn("fade", modes)
+        self.assertIn("visibility", modes)
         cmb = modes["highlight"]
         self.assertEqual(
             [cmb.itemText(i) for i in range(cmb.count())], ["Key", "Marker", "Off"]
         )
         self.assertEqual(cmb.currentData(), "marker")
-        self.assertEqual(modes["fade"].currentData(), "off")
-        modes["fade"].setCurrentIndex(modes["fade"].findData("key"))
-        self.assertEqual({self.ctrl._behavior_mode(n) for n in ("fade_in", "fade_out")}, {"key"}, "both set")
+        self.assertEqual(modes["visibility"].currentData(), "off")
+        modes["visibility"].setCurrentIndex(modes["visibility"].findData("key"))
+        self.assertEqual({self.ctrl._behavior_mode(n) for n in ("show", "hide")}, {"key"}, "both set")
         cmb.setCurrentIndex(cmb.findData("off"))
         self.ctrl._behavior_sets.clear()  # read back from the settings
         self.assertEqual(self.ctrl._behavior_mode("highlight"), "off")
@@ -5498,7 +5498,7 @@ class TestReapplyReportsWhatItDid(unittest.TestCase, _ControllerHarness):
         self.store.define_shot("A01", 1, 40)
         self.ctrl._store = self.store
         self.ctrl._steps = _make_steps("A01")
-        self.obj = BuilderObject(name="ghost", behaviors=["fade_in"])
+        self.obj = BuilderObject(name="ghost", behaviors=["show"])
         self.builder = MagicMock()
         for p in (
             patch.object(self.ctrl, "_manifest", return_value=self.builder),
@@ -5550,6 +5550,36 @@ class TestReapplyReportsWhatItDid(unittest.TestCase, _ControllerHarness):
 
         self.builder.reapply_object.return_value = True
         self.assertEqual(apply(), "Re-applied ghost's behaviors in A01.")
+
+
+class TestEffectPages(unittest.TestCase, _ControllerHarness):
+    """The Render Effects page an object row's Edit entry opens is the channel
+    its behavior's effect keys, as the recipe declares it
+    (``ptk.EffectRecipe.channel_of``), named with the panel's own verb for
+    that channel (``CHANNEL_VERBS``). Added: 2026-11-28 -- the panel kept an
+    effect table of its own, which said each effect's channel a second time."""
+
+    def setUp(self):
+        self.setup_controller()
+
+    def test_each_behaviors_page_is_its_effects_channel(self):
+        self.assertEqual(self.ctrl._effect_page("show"), ("opacity", "Fade"))
+        self.assertEqual(self.ctrl._effect_page("hide"), ("opacity", "Fade"))
+        self.assertEqual(self.ctrl._effect_page("highlight"), ("highlight", "Highlight"))
+        self.assertIsNone(self.ctrl._effect_page("set_clip"), "the clip's audio has no Render Effects page")
+        self.assertIsNone(self.ctrl._effect_page("no_such_behavior"))
+
+    def test_a_page_is_offered_once_in_behavior_order(self):
+        obj = BuilderObject(name="door", behaviors=["highlight", "show", "hide"])
+        self.assertEqual(
+            self.ctrl._effect_pages(obj), [("highlight", "Highlight"), ("opacity", "Fade")]
+        )
+
+    def test_every_render_channel_a_recipe_effect_keys_has_a_verb(self):
+        import pythontk as ptk
+
+        channels = {ptk.EffectRecipe.channel_of(e) for e in ptk.EffectRecipe.effect_names()}
+        self.assertEqual(channels - {"audio"}, set(self.ctrl.CHANNEL_VERBS))
 
 
 class TestShowInOutliner(unittest.TestCase):
@@ -5674,8 +5704,8 @@ class TestControllerColumnLayout(unittest.TestCase):
         self.assertEqual(h[self.COL_END], "End")
 
     def test_fmt_behavior(self):
-        self.assertEqual(self.fmt_behavior("fade_in"), "Fade in")
-        self.assertEqual(self.fmt_behavior("fade_out"), "Fade out")
+        self.assertEqual(self.fmt_behavior("show"), "Show")
+        self.assertEqual(self.fmt_behavior("hide"), "Hide")
         self.assertEqual(self.fmt_behavior("set_clip"), "Set Clip")
         self.assertEqual(self.fmt_behavior(""), "")
 
@@ -5730,7 +5760,7 @@ class TestRenderedRowColors(unittest.TestCase):
       missing_shot (gold+amber), missing_object (rose+rose),
       missing_behavior (sky+blue), user_animated (lavender+purple),
       locked (grey, no bg)
-    - Behavior text colors: fade_in (teal), fade_out (amber)
+    - Behavior text colors: show (teal), hide (amber)
     - Valid rows retain default appearance
     """
 
@@ -5779,7 +5809,7 @@ class TestRenderedRowColors(unittest.TestCase):
         p_valid = tree.create_item(
             ["A01", "Sec", "Valid step", "1 behaviors", "1\u201330"]
         )
-        c_valid = tree.create_item(["", "", "OBJ_VALID", "Fade In", ""], parent=p_valid)
+        c_valid = tree.create_item(["", "", "OBJ_VALID", "Show", ""], parent=p_valid)
 
         # Row 2: missing_shot parent (A02)
         p_mshot = tree.create_item(["A02", "Sec", "Missing shot", "", "31\u201360"])
@@ -5788,14 +5818,14 @@ class TestRenderedRowColors(unittest.TestCase):
         p_mobj = tree.create_item(
             ["A03", "Sec", "Missing obj step", "1 behaviors", "61\u201390"]
         )
-        c_mobj = tree.create_item(["", "", "GONE_OBJ", "Fade In", ""], parent=p_mobj)
+        c_mobj = tree.create_item(["", "", "GONE_OBJ", "Show", ""], parent=p_mobj)
 
         # Row 5: missing_behavior parent (A04) with affected child
         p_mbeh = tree.create_item(
             ["A04", "Sec", "Missing beh step", "1 behaviors", "91\u2013120"]
         )
         c_mbeh = tree.create_item(
-            ["", "", "NO_KEYS_OBJ", "Fade Out", ""], parent=p_mbeh
+            ["", "", "NO_KEYS_OBJ", "Hide", ""], parent=p_mbeh
         )
 
         # Row 7: user_animated parent (A05) with affected child
@@ -5803,7 +5833,7 @@ class TestRenderedRowColors(unittest.TestCase):
             ["A05", "Sec", "User animated step", "1 behaviors", "121\u2013150"]
         )
         c_uanim = tree.create_item(
-            ["", "", "ANIM_OBJ", "Fade In Out", ""], parent=p_uanim
+            ["", "", "ANIM_OBJ", "Show, Hide", ""], parent=p_uanim
         )
 
         # Row 9: locked parent (A06)
@@ -6166,8 +6196,8 @@ class TestHelperRows(unittest.TestCase, _ControllerHarness):
         cmds.select(clear=True)
         step = BuilderStep(step_id="A01", section="A", section_title="Section A", description="Open the latch")
         step.rows = [
-            {"word": "teleport", "places": "stand", "assets": ["BODY"], "settings": {}},  # its own: VIEW_A01_BODY
-            {"word": "pip", "places": "view", "assets": ["LATCH"], "settings": {}},  # its own: CAM_A01_LATCH
+            {"word": "travel", "places": "stand", "assets": ["BODY"], "settings": {}},  # its own: VIEW_A01_BODY
+            {"word": "picture", "places": "view", "assets": ["LATCH"], "settings": {}},  # its own: CAM_A01_LATCH
             {"word": "indicate", "places": "point", "assets": ["GONE"], "settings": {}},
         ]
         self.ctrl._sheet_steps = [step]
@@ -6199,18 +6229,18 @@ class TestHelperRows(unittest.TestCase, _ControllerHarness):
 
     def test_each_placing_row_shows_its_object_and_what_it_owes(self):
         rows = self._helpers()
-        self.assertEqual(sorted(rows), ["ARROW_A01_GONE", "CAM_A01_LATCH", "VIEW_A01_BODY"])
+        self.assertEqual(sorted(rows), ["CAM_A01_LATCH", "POINT_A01_GONE", "VIEW_A01_BODY"])
         self.assertEqual(rows["VIEW_A01_BODY"][0], "to place", "Build makes it")
-        self.assertEqual(rows["ARROW_A01_GONE"][0], "can't place")
-        self.assertIn("GONE", self.tree.row_tooltip(rows["ARROW_A01_GONE"][3]), "said, with why")
-        self.assertTrue(any("Teleport" in text for text in rows["VIEW_A01_BODY"][1]), "its word, as its chip")
+        self.assertEqual(rows["POINT_A01_GONE"][0], "can't place")
+        self.assertIn("GONE", self.tree.row_tooltip(rows["POINT_A01_GONE"][3]), "said, with why")
+        self.assertTrue(any("Travel" in text for text in rows["VIEW_A01_BODY"][1]), "its word, as its chip")
         self.assertFalse(self.ctrl._quiet_rows(), "a step whose helper owes something is never hidden as quiet")
 
     def test_a_build_says_what_to_check_and_next_to_check_walks_them(self):
         self._build_helpers()
         rows = self._helpers()
         self.assertEqual([rows[n][0] for n in ("VIEW_A01_BODY", "CAM_A01_LATCH")], ["to check", "to check"])
-        note = self.ctrl._helpers_note({"made": ["VIEW_A01_BODY", "CAM_A01_LATCH"], "kept": [], "skipped": [("ARROW_A01_GONE", "")]})
+        note = self.ctrl._helpers_note({"made": ["VIEW_A01_BODY", "CAM_A01_LATCH"], "kept": [], "skipped": [("POINT_A01_GONE", "")]})
         self.assertEqual(note, "Made 2 helpers; 1 not placed (see its row); 2 to check: Next to Check walks them.")
 
         first = self.ctrl.next_to_check()
@@ -6283,9 +6313,9 @@ class TestTheStepsRows(unittest.TestCase, _ControllerHarness):
              "shot": [["LID", []]], "looks": ["color"], "left": True},
             {"cells": True, "word": "highlight", "says": "The pin glows steady", "settings": {"style": "steady"},
              "shot": [["PIN", ["highlight"]]], "looks": ["style"], "left": False},  # a linear sheet's: keyed, its style said
-            {"cells": True, "word": "fade_in", "says": "The door fades in", "settings": {"fade": "2"},
-             "shot": [["DOOR", ["fade_in"]]], "looks": ["fade"], "left": False},  # a linear sheet's own fade: keyed by the recipe
-            {"cells": True, "word": "teleport", "says": "The user is brought to the door", "settings": {}, "places": "stand", "shot": []},
+            {"cells": True, "word": "show", "says": "The door fades in", "settings": {"fade": "2"},
+             "shot": [["DOOR", ["show"]]], "looks": ["fade"], "left": False},  # a linear sheet's own fade: keyed by the recipe
+            {"cells": True, "word": "travel", "says": "The user is brought to the door", "settings": {}, "places": "stand", "shot": []},
             {"cells": True, "word": "set", "says": "The LED turns amber", "settings": {"state": "amber"}, "shot": []},
             {"cells": True, "word": "button", "says": "A Next button", "settings": {}, "shot": []},
         ]
@@ -6323,9 +6353,9 @@ class TestTheStepsRows(unittest.TestCase, _ControllerHarness):
         """Before (2026-11-27) a chip's Edit said only "Render Effects' Fade page, on 'X' alone"."""
         self.store.update_effect_recipe(fade_frames=12)
         self.ctrl._behavior_sets.clear()
-        tip = self.ctrl._chip_tip("fade_in", "Fade in", None, "")
+        tip = self.ctrl._chip_tip("show", "Show", None, "")
         self.assertIn("12 frames, the scene's", tip, "its keys, from the scene's recipe")
-        edit = self.ctrl._effect_tip("fade_in", "Fade", "DOOR")
+        edit = self.ctrl._effect_tip("show", "Fade", "DOOR")
         self.assertIn("Edit Fade: DOOR", edit)
         self.assertIn("12 frames, the scene's", edit)
         self.assertIn("every object's", edit, "its timing is the scene's")

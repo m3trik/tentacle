@@ -41,7 +41,7 @@ class ManifestHelpersMixin:
     """
 
     #: What a placing row's object is, in a person's words, by its purpose.
-    PURPOSE_WORDS = {"stand": "viewpoint", "point": "arrow", "view": "picture's camera"}
+    PURPOSE_WORDS = {"stand": "viewpoint", "point": "pointer", "view": "picture's camera"}
     #: A helper row's Status words, by its state.
     HELPER_LABELS = {"to_place": "to place", "to_check": "to check", "unplaceable": "can't place"}
     #: What a chip's click offers, below its state in its tooltip.
