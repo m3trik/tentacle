@@ -409,6 +409,18 @@ class TestKeysBatchMoved(unittest.TestCase):
             "the snapshot must hold the PRE-drag bounds",
         )
 
+    def test_a_key_move_names_its_curve_by_its_object_not_its_path(self):
+        """Bug: the footer read "Moved 1 key on |FILTER_SERVICE|SCREW_1.translateZ" (scripts-6a's review of the demo,
+        11-28): a status line names a node as the outliner shows it (Fixed: 2026-11-28)."""
+        cube = self._keyed_cube("kb_named", (10, 20))
+        cube = cmds.ls(cmds.parent(cube, cmds.group(empty=True, name="KB_GRP"))[0], long=True)[0]
+        seq = ShotSequencer([ShotBlock(0, "S0", 0, 30, [cube])])
+        host = self._host({1: self._Clip({"obj": cube, "attr_name": "translateX", "shot_id": 0})}, seq)
+
+        host.on_keys_batch_moved([(1, [(20.0, 24.0)])])
+
+        self.assertEqual(host.footers[-1], "Moved 1 key on kb_named.translateX")
+
     def test_noop_drag_leaves_no_snapshot_behind(self):
         cube = self._keyed_cube("kb_noop", (10, 20))
         seq = ShotSequencer([ShotBlock(0, "S0", 0, 30, [cube])])
@@ -5072,6 +5084,18 @@ class TestAttributeSelectionMirrorsTheChannelBox(_ControllerCase):
     def test_a_header_label_click_clears_the_highlight(self):
         self.ctrl.on_track_selected([str(self.a)])
         self.assertEqual(self.mirrored, [[]])
+
+    def test_a_clicked_clip_is_named_in_the_footer_as_the_outliner_names_it(self):
+        """Bug: the footer read "|FILTER_SERVICE|DOOR · rotateY · 236-281 (45f)" (scripts-6a's review of the demo,
+        11-28): its node's whole path (Fixed: 2026-11-28)."""
+        said = []
+        self.ctrl._set_footer = lambda text, **_k: said.append(text)
+        path = cmds.ls(str(self.a), long=True)[0]
+        tid = self.widget.add_track("probe")
+        cid = self.widget.add_clip(tid, 0, 40, obj=path, attr_name="translateX", orig_start=0.0, orig_end=40.0)
+        self.ctrl.on_selection_changed([cid])
+        self.assertTrue(said, "the click is said")
+        self.assertTrue(said[-1].startswith(path.rsplit("|", 1)[-1] + " · translateX"), said[-1])
 
     def test_a_key_selection_carries_its_attributes(self):
         cid = self._clip(attr_name="translateX")

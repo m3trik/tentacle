@@ -23,7 +23,7 @@
    <set>QMainWindow::AllowNestedDocks|QMainWindow::AllowTabbedDocks|QMainWindow::AnimatedDocks|QMainWindow::ForceTabbedDocks</set>
   </property>
   <property name="accessibleDescription">
-   <string>Export to FBX or GLB by preset, running pre-export tasks and checks first.</string>
+   <string>Export to FBX, GLB or USD by preset, running pre-export tasks and checks first.</string>
   </property>
   <widget class="QWidget" name="central_widget">
    <property name="minimumSize">
@@ -173,7 +173,7 @@ Hover for the full vocabulary and a live preview.</string>
               </size>
              </property>
              <property name="toolTip">
-              <string>Export preset — the whole panel's run configuration under a name: settings, tasks, checks, FBX preset, format, log options.
+              <string>Export preset — the whole panel's run configuration under a name: settings, tasks, checks, FBX preset, format.
 Pick one to apply it; Save (toolbar) writes the current panel as a preset; the ⋯ menu renames, deletes, or opens the preset folder.
 Output directory and filename are per-export and never part of a preset.</string>
              </property>
@@ -260,8 +260,8 @@ The scene-prep steps are in Tasks; the gates that abort the write are in Checks.
               <string>Export</string>
              </property>
              <property name="toolTip">
-              <string>Run the export: the enabled tasks first, then the enabled checks, then the write.
-A failed check aborts before anything is written — but the tasks have already run, and the ones marked permanent stay applied.</string>
+              <string>Run the export: the enabled tasks in order, each enabled check as soon as the tasks it reads have run, then the write.
+A failed check asks: override it (or every check from there on), or cancel before anything is written — the tasks that ran are undone, except the permanent ones.</string>
              </property>
             </widget>
            </item>

@@ -455,6 +455,64 @@ class TestLaunchApp(unittest.TestCase):
         )
 
 
+class TestConfirmDiscardUnsaved(unittest.TestCase):
+    """``Slots.confirm_discard_unsaved``: the one guard every panel that replaces
+    the open scene asks first (Save / Discard / Cancel, as the host's own File >
+    Open does). Hierarchy Sync's Open and the Scene menu's Recent Files and
+    Autosave opened over unsaved work unasked (2026-11-27, measured in Maya)."""
+
+    def _slots(self, modified=True, answer=None, saved=True):
+        from unittest import mock
+
+        slots = Slots.__new__(Slots)
+        slots.sb = mock.MagicMock()
+        slots.sb.message_box.return_value = answer
+        env = slots.sb.tk.EnvUtils
+        env.scene_has_unsaved_changes.return_value = modified
+        if isinstance(saved, Exception):
+            env.save_open_scene.side_effect = saved
+        else:
+            env.save_open_scene.return_value = saved
+        return slots, env
+
+    def test_a_clean_scene_asks_nothing(self):
+        slots, _env = self._slots(modified=False)
+        self.assertTrue(slots.confirm_discard_unsaved())
+        slots.sb.message_box.assert_not_called()
+
+    def test_cancel_stops_and_discard_goes_on_unsaved(self):
+        slots, env = self._slots(answer="Cancel")
+        self.assertFalse(slots.confirm_discard_unsaved())
+        slots, env = self._slots(answer="Discard")
+        self.assertTrue(slots.confirm_discard_unsaved())
+        env.save_open_scene.assert_not_called()
+
+    def test_save_saves_the_open_scene_in_place(self):
+        slots, env = self._slots(answer="Save")
+        self.assertTrue(slots.confirm_discard_unsaved())
+        env.save_open_scene.assert_called_once_with()
+
+    def test_a_scene_with_no_file_to_save_to_stops_and_says_so(self):
+        slots, _env = self._slots(answer="Save", saved=None)
+        self.assertFalse(slots.confirm_discard_unsaved())
+        self.assertIn("Save As", slots.sb.message_box.call_args.args[0])
+
+    def test_a_failed_save_stops_and_says_why(self):
+        slots, _env = self._slots(answer="Save", saved=RuntimeError("disk full"))
+        self.assertFalse(slots.confirm_discard_unsaved())
+        self.assertIn("disk full", slots.sb.message_box.call_args.args[0])
+
+    def test_a_caller_may_bring_its_own_check_and_save(self):
+        slots, env = self._slots(answer="Save")
+        saves = []
+        self.assertTrue(
+            slots.confirm_discard_unsaved(modified=lambda: True, save=lambda: saves.append(1) or True)
+        )
+        self.assertEqual(saves, [1])
+        env.scene_has_unsaved_changes.assert_not_called()
+        env.save_open_scene.assert_not_called()
+
+
 class TestMigrationRunsOnce(unittest.TestCase):
     """Instantiating slots migrates once per process, not per instance."""
 

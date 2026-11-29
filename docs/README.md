@@ -7,14 +7,14 @@
 
 # Tentacle
 
-**Marking menus and tool panels for Maya and Blender.** Hold a key over the viewport, press a mouse button and flick toward a command. Tentacle puts your everyday commands and 50 tool panels one gesture away, and they work the same way in both apps.
+**Marking menus and tool panels for Maya and Blender.** Hold a key over the viewport, press a mouse button and flick toward a command. Tentacle puts your everyday commands and its tool panels one gesture away, and they work the same way in both apps.
 
 ![Tentacle's marking menu in use](https://raw.githubusercontent.com/m3trik/tentacle/main/docs/demo.gif)
 
 ## Highlights
 
 - **Fast by gesture.** Hold `Z` for a heads-up display of the scene; add a mouse button and a radial menu opens at the cursor, ready for a flick toward a command. Commands become muscle memory instead of trips through menus.
-- **One toolset, two DCCs.** The menus and 48 of the 50 tool panels are shared by Maya and Blender, built on one API that both host libraries implement. A control one host can't support is hidden there, never left as a dead button.
+- **One toolset, two DCCs.** The menus and every tool panel are shared by Maya and Blender, built on one API that both host libraries implement. A control one host can't support is hidden there, never left as a dead button.
 - **Pipeline tools, not just shortcuts.** Batch scene export with checks, shot sequencing, reversible baking, lightmap baking, rigs for hoses, wheels and jointed props, and bridges into Marmoset Toolbag, Substance 3D Painter, RizomUV, Unity and the other DCC.
 - **Feels native.** In Maya a tool takes the selection, keeps its settings in an option box and undoes in one step; in Blender it is one step in Blender's own undo history too. Long jobs show progress and can be cancelled.
 - **Settings that survive updates.** Panel values, presets and shortcuts carry forward from release to release, even when panels merge or are renamed.
@@ -68,26 +68,27 @@ Forty-nine panels, each a window over an API a script can call too:
 
 ### From build sheet to game engine
 
-Three panels carry a procedure from the sheet it is written on to the engine that plays it.
+Three panels carry a procedure from the sheet it is written on to the engine that plays it. Each one's page shows it at work, and [one job is recorded through all three and on into Unity](https://github.com/m3trik/m3trik/blob/main/docs/TOOL_DEMOS.md).
 
 ![The Shot Sequencer under a scene built from a service sheet](https://raw.githubusercontent.com/m3trik/mayatk/main/docs/images/shot_sequencer.png)
 
-- **[Shot Manifest](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md)** reads the build sheet, a CSV file or a Google Sheets link, and builds one shot per step: named after the step, holding its objects, with the fades and highlights its text asks for already keyed. When the sheet or the scene changes, **Assess** shows what drifted and **Build** brings the scene back in line, never keying over an animator's work.
-- **[Shot Sequencer](https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md)** lays the shots out on one timeline. Drag a clip to retime its keys; drag a shot's edge and the shots after it move with their keys; switch to the Graph view to shape the curves.
-- **Scene Exporter** runs the scene's checks and fixes, then writes FBX, GLB or USD. In an FBX, [each shot rides out as its own named take](https://github.com/m3trik/mayatk/blob/main/docs/shot_export_unity.md), which Unity imports as an animation clip.
+- **[Shot Manifest](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md)** reads the build sheet, a CSV file or a Google Sheets link, and builds one shot per step: named after the step, holding its objects, with the fades and highlights its text asks for already keyed. When the sheet or the scene changes, **Assess** shows what drifted and **Build** brings the scene back in line, never keying over an animator's work. [Watch the demo](https://github.com/m3trik/mayatk/blob/main/docs/images/shot_manifest.mp4).
+- **[Shot Sequencer](https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md)** lays the shots out on one timeline. Drag a clip to retime its keys; drag a shot's edge and the shots after it move with their keys; switch to the Graph view to shape the curves. [Watch the demo](https://github.com/m3trik/mayatk/blob/main/docs/images/shot_sequencer.mp4).
+- **[Scene Exporter](https://github.com/m3trik/mayatk/blob/main/docs/scene_exporter.md)** fixes the scene, holds it to its checks, writes FBX, GLB or USD, and hands the scene back as it was. In an FBX, [each shot rides out as its own named take](https://github.com/m3trik/mayatk/blob/main/docs/shot_export_unity.md), which Unity imports as an animation clip. [Watch the demo](https://github.com/m3trik/mayatk/blob/main/docs/images/scene_exporter.mp4).
 
 ### More standouts
 
-- **Smart Bake** bakes whatever drives the animation down to keys, reversibly.
-- **Lightmap Baker** bakes the scene's lighting into lightmaps a game engine reads.
-- **Texture Combine** merges several materials into one texture atlas and one material, in place.
+- **Smart Bake** finds what drives the animation (constraints, IK, driven keys, expressions) and bakes only those channels. Unbake brings the drivers back, even after the scene was saved and reopened.
+- **Lightmap Baker** bakes the scene's lighting (Arnold in Maya, Cycles in Blender) into lightmaps and wires them for the engine in the same step. Materials keep their own textures and UVs, and a re-bake redoes only the maps an edit changed.
+- **Texture Combine** merges several materials into one texture atlas and one material, in place, and can restore the originals exactly.
 - **Hierarchy Sync** compares the scene's hierarchy with a reference file, then pulls in what is missing or fixes what drifted.
-- **The rigs** handle hoses and cables (Tube Rig), wheels that roll as their control moves (Wheel Rig), extending segments (Telescope Rig) and parts on hinges, swivels and slides (Articulated Rig).
+- **The rigs** handle hoses and cables (Tube Rig), wheels that roll as their control moves (Wheel Rig), extending segments (Telescope Rig) and parts on hinges, swivels and slides (Articulated Rig), whose joints a hand can grab in Unity or a headset.
+- **Shadow Rig** gives an object a shadow an engine draws as a textured plane, shaped by the light's position, with a type that follows a light moving at runtime.
 - **The bridges** send the selection to Marmoset Toolbag or a fresh copy of the other DCC, run Substance 3D Painter scripts on it, or unwrap it in RizomUV and bring the UVs back.
 
 ## Standalone apps
 
-With [extapps](https://github.com/m3trik/extapps) installed, the menus also open nine of its standalone apps by name: the Map Packer, Map Converter and Map Compositor for textures; the Metashape, RealityScan and Brush Splat workflows for photogrammetry and Gaussian splats; the Mesh Converter; Unity Scripts; and the WebXR Preview. Opened from Maya or Blender, Unity Scripts and the WebXR Preview send the current scene, exported by the DCC, to Unity or to a browser or headset. If extapps is missing, the first app you open installs it, within the version range `tentacletk[apps]` declares. Outside a DCC, the `extapps` command opens any of them.
+With [extapps](https://github.com/m3trik/extapps) installed, the menus also open ten of its standalone apps by name: the Map Packer, Map Converter, Map Compositor and Color Swap for textures; the Metashape, RealityScan and Brush Splat workflows for photogrammetry and Gaussian splats; the Mesh Converter; Unity Scripts; and the WebXR Preview. Opened from Maya or Blender, Unity Scripts and the WebXR Preview send the current scene, exported by the DCC, to Unity or to a browser or headset, and Color Swap opens on the selection's colour maps and can point the scene at its result. If extapps is missing, the first app you open installs it, within the version range `tentacletk[apps]` declares. Outside a DCC, the `extapps` command opens any of them.
 
 ## How it works
 

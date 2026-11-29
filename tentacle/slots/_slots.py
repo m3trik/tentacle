@@ -1,5 +1,6 @@
 # !/usr/bin/python
 # coding=utf-8
+import html
 import inspect
 
 from qtpy import QtCore
@@ -199,6 +200,55 @@ class Slots(QtCore.QObject):
             self.sb.message_box(message or self.NOTHING_SELECTED)
             return None
         return selection
+
+    def confirm_discard_unsaved(self, modified=None, save=None) -> bool:
+        """Whether the open scene may be replaced: nothing unsaved, saved, or
+        discarded -- Save / Discard / Cancel, as the host's own File > Open asks.
+
+        The guard a slot runs before it opens or clears a scene, read through
+        the host toolkit (``EnvUtils.scene_has_unsaved_changes`` /
+        ``save_open_scene``) so a Slots class shared by both hosts asks the same.
+
+        Parameters:
+            modified (callable, optional): Whether the open scene has unsaved
+                changes. Defaults to the host's ``scene_has_unsaved_changes``.
+            save (callable, optional): Saves the open scene; True once it is
+                clean on disk. Defaults to saving it to its own file, refused
+                (with a message) when it has none it can be written to.
+
+        Returns:
+            bool: False on Cancel, or a Save that did not complete.
+        """
+        if not (modified or self.tk.EnvUtils.scene_has_unsaved_changes)():
+            return True
+        choice = self.sb.message_box(
+            "The current scene has changes, do you want to save?",
+            "Save",
+            "Discard",
+            "Cancel",
+        )
+        if choice == "Save":
+            return bool((save or self._save_open_scene)())
+        return choice == "Discard"
+
+    def _save_open_scene(self) -> bool:
+        """:meth:`confirm_discard_unsaved`'s default Save: the open scene to its
+        own file. False, after a message, when it failed or has no such file."""
+        try:
+            saved = self.tk.EnvUtils.save_open_scene()
+        except RuntimeError as error:
+            self.sb.message_box(
+                "Failed to save the open scene:<br>"
+                + html.escape(str(error), quote=False)
+            )
+            return False
+        if saved is None:
+            self.sb.message_box(
+                "The open scene has no file it can be saved to: save it under a "
+                "name (File > Save As), then open again."
+            )
+            return False
+        return bool(saved)
 
     def activate_tool(self, tool) -> bool:
         """Activate a viewport tool through the host toolkit and confirm it, or say

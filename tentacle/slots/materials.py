@@ -138,6 +138,14 @@ class MaterialsSlots(Slots):
                 "(Maya: StingrayPBS; Blender: Principled BSDF).",
             ),
             (
+                "Texture Combine",
+                "b035",
+                "Combine the selected meshes' materials into one atlas and one "
+                "material, in place: their UVs repacked, every map resampled. "
+                "Lossless: a combine restores exactly, or re-combines when a "
+                "source map changes. Also on the UV panel.",
+            ),
+            (
                 "Emissive Groups",
                 "b027",
                 "Group faces into regions whose glow plays on its own: each "
@@ -162,6 +170,14 @@ class MaterialsSlots(Slots):
                 "b008",
                 "Pack up to four separate channel maps into combined RGBA "
                 "textures (ORM, mask maps, …) across texture sets.",
+            ),
+            (
+                "Color Swap",
+                "b036",
+                "Recolour a base colour map by colour pairs, picked on the map: "
+                "each keeps its wear and shading, greys stay. Opens on the "
+                "selection's colour maps; the result can replace the source in "
+                "the scene (one undo step).",
             ),
         ],
         "External": [
@@ -1579,6 +1595,10 @@ class MaterialsSlots(Slots):
         """Emissive Groups."""
         self.sb.handlers.marking_menu.show("emissive_groups")
 
+    def b035(self, widget=None):
+        """Texture Combine (the UV panel's tool, listed here with the materials it rewrites)."""
+        self.sb.handlers.marking_menu.show("texture_combine")
+
     # ------------------------------------------------------------------ standalone apps
     def _open_texture_app(self, app, scopes=False):
         """Open a texture-file panel (Map Packer, Map Converter) on the project's
@@ -1635,6 +1655,23 @@ class MaterialsSlots(Slots):
     def b022(self, widget=None):
         """Map Compositor."""
         self.launch_app("compositor")
+
+    def b036(self, widget=None):
+        """Color Swap, given the host's context: the project's texture folder, the selections a colour map can come
+        from (the panel keeps the colour maps among their textures), and the scene taking the result
+        (``TexturePathEditor.repoint``: every file node reading the source reads it, one undo step)."""
+        ui = self.launch_app("color_swap", show=False)
+        if ui is None:
+            return
+        slots = getattr(ui, "slots", None)
+        if slots is not None:
+            folder = self.tk.EnvUtils.source_images_dir()
+            if folder:
+                slots.source_dir = folder
+            for label, provider in self.tk.MatUtils.get_texture_scopes().items():
+                slots.register_source(label, provider)
+            slots.register_repoint(self.tk.TexturePathEditor().repoint)
+        self.sb.handlers.marking_menu.show(ui)
 
     def b023(self, widget=None):
         """Metashape Workflow."""

@@ -64,6 +64,7 @@ def _make_stub_controller():
     ctrl._drop_excluded = lambda steps: ShotManifestController._drop_excluded(
         ctrl, steps
     )
+    ctrl._count_objects = ShotManifestController._count_objects
     return ctrl
 
 
@@ -146,6 +147,23 @@ class LoadCsvNoStepsTest(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(ctrl._load_data.call_args.args[0], [])
         ctrl.ui.txt_csv_path.set_action_color.assert_not_called()
+
+    def test_the_footer_counts_each_object_once_however_many_steps_name_it(self):
+        """Bug: the footer summed each step's objects, so a sheet that names a part in a second step read one object
+        more (the demo's 14 read 21 once a step naming FILTER was added: scripts-6a's review); a narration is no object
+        (Fixed: 2026-11-28)."""
+        ctrl = _make_stub_controller()
+        steps = [ptk.BuilderStep("A01", "A", "Doors", "d", [ptk.BuilderObject("DOOR"), ptk.BuilderObject("FILTER")]),
+                 ptk.BuilderStep("A02", "A", "Check", "c",
+                                 [ptk.BuilderObject("FILTER"), ptk.BuilderObject("a02_check", kind="audio")])]
+        with (
+            patch("os.path.isfile", return_value=True),
+            patch(f"{_SOURCE}.ManifestModel.parse_csv", return_value=steps),
+        ):
+            ok = ShotManifestController._load_csv(ctrl, "X:/docs/sheet.csv")
+
+        self.assertTrue(ok)
+        self.assertEqual(ctrl._load_data.call_args.kwargs["footer"], "2 steps, 2 objects loaded.")
 
     @staticmethod
     def _ensure_ctrl(field_text, source=""):

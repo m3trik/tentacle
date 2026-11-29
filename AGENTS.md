@@ -1,7 +1,7 @@
 # tentacle
 
 <!-- packs (generated: edit the packs, then sync) -->
-Shared rules (packs; Claude Code loads them, other agents read them first): [principles](.agents/packs/principles.md) · [python](.agents/packs/python.md)
+Shared rules (packs; Claude Code loads them, other agents read them first): [docs](.claude/rules/docs.md) · [principles](.agents/packs/principles.md) · [python](.agents/packs/python.md)
 <!-- /packs -->
 
 **Role**: The DCC product's UI: the launcher, the UIs and the Slots classes, for Maya and Blender, and no logic of its own: a tool's API is mayatk / blendertk, shared logic pythontk. Layout (root AGENTS.md, [CODE_STANDARD](../m3trik/docs/CODE_STANDARD.md) §3, §14): a tool's UI is `ui/tools/<tool>.ui` and its one Slots class `slots/tools/<tool>.py` (shared by both hosts, paired by name; Qt helpers in `slots/tools/_<tool>/`); categories are `ui/<category>.ui` + `slots/<category>.py`. Nothing imports tentacle. A host-free standalone app (engine, panel, Slots) is [extapps](../extapps/AGENTS.md)', the other product: the rule is that a tool with a host half, or one that needs a DCC to run, is tentacle's.

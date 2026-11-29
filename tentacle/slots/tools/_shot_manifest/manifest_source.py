@@ -82,7 +82,7 @@ class ManifestSourceMixin:
             return
 
         steps, ranges = BuilderStep.from_detection(regions)
-        n_obj = sum(len(s.objects) for s in steps)
+        n_obj = self._count_objects(steps)
         source = "selected keys" if use_sel else "scene"
         self._load_data(
             steps,
@@ -151,7 +151,7 @@ class ManifestSourceMixin:
             return
         steps, ranges = BuilderStep.from_shots(shots)
         steps = self._drop_excluded(steps)
-        n_obj = sum(len(s.objects) for s in steps)
+        n_obj = self._count_objects(steps)
         footer = f"{len(steps)} shots, {n_obj} objects from the scene."
         self._load_data(steps, ranges=ranges, source="scene", footer=footer)
         if manifest_failed:
@@ -159,6 +159,11 @@ class ManifestSourceMixin:
                 f"Manifest not loaded (see the field) \u2014 showing {footer}",
                 color=ERROR_COLOR,
             )
+
+    @staticmethod
+    def _count_objects(steps: List[BuilderStep]) -> int:
+        """The scene objects *steps* name, each once however many steps name it; a narration is no object."""
+        return len({o.name for s in steps for o in s.objects if o.kind != "audio"})
 
     def _drop_excluded(self, steps: List[BuilderStep]) -> List[BuilderStep]:
         """*steps* less the column map's ``exclude_steps`` (case-insensitive)."""
@@ -468,7 +473,7 @@ class ManifestSourceMixin:
 
         self.ui.txt_csv_path.reset_action_color()
         self._recent_csv_option.record(path)
-        n_obj = sum(len(s.objects) for s in steps)
+        n_obj = self._count_objects(steps)
 
         self._load_data(
             steps,

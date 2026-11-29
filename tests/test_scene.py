@@ -81,6 +81,7 @@ def _toolkit(host="maya"):
         commands[direction]
     )
     tk.EnvUtils.saved_scene_path.return_value = ""
+    tk.EnvUtils.scene_has_unsaved_changes.return_value = False
     tk.EnvUtils.workspace_root.return_value = "W:/proj"
     tk.CoreUtils.selected_objects.return_value = []
     return tk
@@ -327,6 +328,19 @@ class TestRecentFilesAndAutosave(_SlotsCase):
         self.slots.list000(NS(item_data=lambda: "P:/scenes/foo.ma"))
         self.tk.EnvUtils.open_scene.assert_called_once_with("P:/scenes/foo.ma")
         self.sb.message_box.assert_not_called()
+
+    def test_an_open_over_unsaved_changes_asks_first(self):
+        """Recent Files opened over unsaved work unasked (2026-11-27): Cancel
+        keeps the open scene, Discard opens (``Slots.confirm_discard_unsaved``)."""
+        self.tk.EnvUtils.scene_has_unsaved_changes.return_value = True
+        self.tk.EnvUtils.open_scene.return_value = True
+        self.sb.message_box.return_value = "Cancel"
+        self.slots.list000(NS(item_data=lambda: "P:/scenes/foo.ma"))
+        self.tk.EnvUtils.open_scene.assert_not_called()
+        self.assertIn("changes", self._message())
+        self.sb.message_box.return_value = "Discard"
+        self.slots.cmb002(0, NS(items=["P:/autosave/a.0001.ma"]))
+        self.tk.EnvUtils.open_scene.assert_called_once_with("P:/autosave/a.0001.ma")
 
     def test_a_scene_that_will_not_open_says_so(self):
         self.tk.EnvUtils.open_scene.return_value = False

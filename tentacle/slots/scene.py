@@ -233,7 +233,10 @@ class SceneSlots(Slots):
             self._open_scene(str(data))
 
     def _open_scene(self, path):
-        """Open *path* in place of the current scene; say so when it would not open."""
+        """Open *path* in place of the current scene, offering to save its changes
+        first (:meth:`confirm_discard_unsaved`); say so when it would not open."""
+        if not self.confirm_discard_unsaved():
+            return
         if not self.tk.EnvUtils.open_scene(path):
             self.sb.message_box(
                 f"Could not open <hl>{ptk.format_path(path, 'file')}</hl>.<br>"

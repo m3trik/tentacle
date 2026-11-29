@@ -136,7 +136,7 @@ class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
                 setToolTip="Delete the current template.",
             )
             widget.on_editing_finished.connect(
-                lambda text: self.rename_template_safe(widget, text)
+                lambda text: self._finish_rename(widget, text)
             )
             widget.menu.add(
                 self.sb.registered_widgets.Label,
@@ -153,13 +153,14 @@ class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
         for name in self._store.list():
             widget.addItem(name, str(self._store.path(name, self._store.source(name))))
 
-    def _user_template(self, widget) -> str:
-        """The selected template's name when it is the user's, else ``""``
-        (logged): the shipped templates are read-only."""
-        name = widget.currentText()
-        if not name or widget.currentData() is None:
-            self.logger.error("No template selected or data is missing.")
-            return ""
+    def _user_template(self, widget, name=None) -> str:
+        """*name* -- by default the selected template's -- when it is the
+        user's, else ``""`` (logged): the shipped templates are read-only."""
+        if name is None:
+            name = widget.currentText()
+            if not name or widget.currentData() is None:
+                self.logger.error("No template selected or data is missing.")
+                return ""
         if self._store.source(name) != "user":
             self.logger.error(
                 f"'{name}' is a shipped template and read-only; save a copy "
@@ -173,33 +174,53 @@ class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
         """Strip and drop filesystem-invalid characters from a template name."""
         return "".join(c for c in (name or "").strip() if c not in '\\/:*?"<>|')
 
-    def rename_template_safe(self, widget, new_name):
-        """Rename the selected (user) template to *new_name*, through the
-        store: its sidecar and active pointer follow."""
-        current = self._user_template(widget)
+    def rename_template_safe(self, widget, new_name, current=None) -> bool:
+        """Rename the (user) template *current* -- by default the selected
+        one -- to *new_name*, through the store: its sidecar and active
+        pointer follow. Returns whether it was renamed."""
+        current = self._user_template(widget, current)
         if not current:
-            return
+            return False
 
         new_name = self._sanitize_name(new_name)
         if not new_name:
             self.logger.error("Invalid template name.")
-            return
+            return False
         if new_name == current:
-            return  # unchanged: a no-op
+            return False  # unchanged: a no-op
         if self._store.exists(new_name):
             self.logger.error("A template with that name already exists.")
-            return
+            return False
 
         if not self._store.rename(current, new_name):
             self.logger.error(f"Template '{current}' could not be renamed.")
-            return
+            return False
         self.logger.info(f"Template renamed to: {self._store.path(new_name, 'user')}")
         widget.init_slot()
+        return True
+
+    #: The template the open Rename edit renames, captured as it opens: at
+    #: its commit the combo already shows the typed name. ``""`` for none.
+    _rename_subject = ""
 
     def lbl000(self):
-        """Make the ComboBox editable, to rename the template."""
-        self.ui.cmb002.setEditable(True)
-        self.ui.cmb002.menu.hide()
+        """Rename the selected (user) template in place: the combo's rename
+        session (Enter commits the typed name, nothing else), a shipped
+        template refused before it opens."""
+        combo = self.ui.cmb002
+        combo.menu.hide()
+        self._rename_subject = self._user_template(combo)
+        if self._rename_subject:
+            combo.setEditable(True, commit_on_enter=True)
+
+    def _finish_rename(self, widget, new_name) -> None:
+        """The Rename edit's commit: the captured template renamed to
+        *new_name*; a refused one re-lists, so the combo never shows a name
+        that was not written. An edit this panel did not open renames
+        nothing."""
+        current, self._rename_subject = self._rename_subject, ""
+        if current and not self.rename_template_safe(widget, new_name, current):
+            widget.init_slot()
 
     def lbl001(self):
         """Delete the selected (user) template."""
