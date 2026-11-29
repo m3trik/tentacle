@@ -26,56 +26,17 @@ class ReferenceManagerSlots(Slots):
             "and reference them into the current scene (Blender: linked libraries)."
         ),
         "steps": [
-            "Set a <b>Root Directory</b> (▸ to browse / recent); pick a <b>Workspace</b>.",
-            "Click the row's <b>reference</b> icon to reference / un-reference, the <b>open</b> icon to open "
-            "the scene, the <b>display</b> icon to cycle Normal → Reference → Template. Selecting rows "
-            "references them too.",
-            "<b>Double-click</b> the name to rename; right-click for the full action menu.",
-            "<b>Double-click</b> the <b>Notes</b> column to annotate a file (saved with the project).",
-        ],
-        "sections": [
-            (
-                "Footer",
-                [
-                    "<b>Un-Reference All</b> removes every reference from the scene.",
-                    "<b>Save To Workspace</b> saves the current scene into the workspace using the "
-                    "<b>Naming</b> options; hovering the button previews the exact path it would write.",
-                ],
-            ),
-            (
-                "Header menu",
-                [
-                    "<b>Naming</b> (case / suffix / folder structure) is panel-wide: Save and Rename apply it, "
-                    "and the filters below match against it.",
-                    "<b>Filter by Suffix / Folder Structure</b> narrow the list; <b>Hide Suffix / "
-                    "Extension</b> shorten the displayed name; <b>Show Notes Column</b> reveals Notes.",
-                    "<b>Include Types</b> (ma / mb / fbx / usd / blend) picks which file types list. The "
-                    "host's own types reference natively; a foreign row's reference icon bakes it to a cached "
-                    "scene and references that — right-click <b>Unlink and Import</b> for a local copy instead.",
-                    "<b>Operations</b>: <b>Unlink and Import All</b> (Maya: and <b>Convert to Assembly</b>; "
-                    "the button beside Unlink cycles what an unlink does with the namespace).",
-                ],
-            ),
-            (
-                "Root Directory (▸ option box)",
-                [
-                    "Browse / recent folders; <b>Open Directory</b>; <b>Set To Current Workspace</b>; "
-                    "<b>Recursive Search</b>; <b>Ignore Empty Workspaces</b>; <b>New Workspace</b> / <b>Mark "
-                    "As Workspace</b> (a workspace.mel project both Maya and Blender read).",
-                ],
-            ),
-            (
-                "Filter field (▸ option box)",
-                [
-                    "Toggle the filter on/off; <b>Ignore Case</b>; choose what it matches — <b>Files</b>, "
-                    "<b>Notes</b>, or both.",
-                ],
-            ),
+            "Set a <b>Root Directory</b> (▸: browse, recent, new workspace) and pick a <b>Workspace</b>.",
+            "In a row, the <b>reference</b> icon references or un-references it (selecting rows does too), "
+            "<b>open</b> opens it, <b>display</b> cycles Normal → Reference → Template.",
+            "Double-click a name to rename it, a <b>Notes</b> cell to annotate; right-click for every action.",
         ],
         "notes": [
-            "<b>Right-click</b> a file row for its actions (open, rename, delete, copy path, reveal, …).",
-            "The <b>Workspaces</b> field's ▸ action sets the session's project to the selected workspace "
-            "(opening a scene from the list does it automatically).",
+            "<b>Save To Workspace</b> saves the scene there by the header's <b>Naming</b> (hover it for the path); "
+            "<b>Un-Reference All</b> clears every reference.",
+            "<b>Include Types</b> (header) lists ma, mb, fbx, usd and blend: another host's file references through "
+            "a cached conversion, or right-click <b>Unlink and Import</b> for a local copy.",
+            "A workspace is a workspace.mel project that Maya and Blender both read.",
         ],
     }
 
