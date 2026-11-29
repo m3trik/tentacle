@@ -9,7 +9,7 @@ One Slots class for both hosts; the engine is the host library's
 
 from typing import Optional
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class EmissiveGroupsSlots(Slots):
@@ -27,32 +27,21 @@ class EmissiveGroupsSlots(Slots):
 
     HELP_SPEC = {
         "title": "Emissive Groups",
-        "body": (
-            "Group faces into regions whose glow plays on its own: each group's faces wear a copy of their "
-            "material made for the group, its emission keyed by the group's weight, so the viewport shows what the "
-            "engine plays."
-        ),
+        "body": "Group faces into regions whose glow plays on its own, keyed like any channel and carried into "
+        "the engine.",
         "steps": [
-            "Select faces (or meshes), name the group, press Add.",
-            "Set each group's Weight in the table (0 = off, 1 = the base material's own glow).",
-            "An indicator light: pick its State (off, green, blue, amber, red) -- a tint over its material's "
-            "emission color and a weight.",
-            "Key it: table menu &gt; Key Weights (or Key States) @ Current Frame.",
-            "Export as usual: each keyed copy's weight, tint and states ride the file; a game engine switches "
-            "a state by name.",
+            "Select faces or meshes, name the group, press <b>Add</b>.",
+            "Set a group's <b>Weight</b> (0 off, 1 its material's own glow), or an indicator's <b>State</b> "
+            "(off, green, blue, amber, red).",
+            "Key it from the table's menu (<b>Key Weights</b> or <b>Key States @ Current Frame</b>); a keyed "
+            "group's edits key themselves.",
         ],
         "notes": [
-            "A copy shares its base's maps; after changing a base, press Sync (an export says which copies are "
-            "out of step).",
-            "One copy per material and group: a face is in one group, and a region is whole faces -- cut a "
-            "face to split it.",
-            "A keyed group's Weight and State edits key it at the current frame (a state holds until the next "
-            "key).",
-            "The material needs an emission weight to key (Standard Surface, Principled BSDF); a state's tint, "
-            "an unmapped emission color (white shows each tint as named).",
+            "Each group's faces wear a copy of their material, so the viewport shows what the engine plays; "
+            "press <b>Sync</b> after changing a base material.",
         ],
     }
-    DOCS_URL = "https://github.com/m3trik/mayatk/blob/main/docs/emissive_groups.md"
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/emissive_groups.md"
 
     COLUMNS = ("Group", "Weight", "State", "Materials", "Faces")
     WEIGHT_COL = 1
@@ -297,6 +286,9 @@ class EmissiveGroupsSlots(Slots):
         box = self.sb.QtWidgets.QComboBox()
         names = list(data["states"])
         box.addItems([""] + names)
+        # Its list opens as wide as its widest state: the cell is narrow, and a list as narrow clipped "green".
+        widest = max((box.fontMetrics().horizontalAdvance(text) for text in names), default=0)
+        box.view().setMinimumWidth(widest + 32)  # the text, the item's padding and a scroll bar's room
         box.setCurrentIndex(names.index(data["state"]) + 1 if data.get("state") in names else 0)
         if data.get("tint") is None:
             box.setToolTip("Its material's emission colour cannot be tinted: its states are its weight's.")
