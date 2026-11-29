@@ -20,22 +20,13 @@ class CurveToTubeSlots(Slots):
             "a beveled curve) or a polygon mesh."
         ),
         "steps": [
-            "Select one or more curves.",
-            "Pick an <b>Output</b> type (NURBS or Polygon).",
-            "Set <b>Radius</b> and <b>Sections</b> (sides around).",
-            "For polygon, set <b>Path Res</b> (ring density along the curve) and toggle <b>Caps</b> / "
+            "Select one or more curves and pick an <b>Output</b>: NURBS or Polygon.",
+            "Set <b>Radius</b> and <b>Sections</b>; for a polygon tube, <b>Path Res</b>, <b>Caps</b> and "
             "<b>Quads</b>.",
-            "Toggle <b>Preview</b> to iterate, then <b>Create</b> to commit.",
+            "Toggle <b>Preview</b> to iterate, then <b>Create</b>.",
         ],
         "notes": [
-            "<b>Sections</b> sets the profile smoothness for NURBS and the exact number of sides for polygon.",
-            "<b>Path Res</b> sets the ring density along the path; higher = finer. Maya places the rings by "
-            "curvature (dense where the curve bends, sparse on straight runs), Blender evenly. <b>Path "
-            "Res</b>, <b>Caps</b> and <b>Quads</b> apply to polygon output only.",
-            "<b>Keep History</b> keeps the curve driving the tube: edit the curve and the tube updates. The "
-            "topology is the same either way. (Blender has no live curve-to-mesh, so a polygon tube is always "
-            "baked there.)",
-            "<b>Select Result</b> selects the finished tube(s) so you can see the resulting tessellation.",
+            "<b>Keep History</b> keeps the curve driving the tube: edit the curve and the tube follows.",
         ],
     }
 

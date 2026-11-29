@@ -20,30 +20,18 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
     HELP_SPEC = {
         "title": "Smart Bake",
         "body": (
-            "Analyzes the scene for what drives its animation — constraints, IK, driven keys, expressions, motion "
-            "paths and driven blend shapes (in Blender: constraints, IK, drivers and driven shape keys) — then "
-            "bakes only what is actually driven; already-keyed channels are untouched."
+            "Finds what drives the scene's animation (constraints, IK, driven keys, expressions, motion paths, driven "
+            "blend shapes; in Blender, constraints, IK, drivers and driven shape keys) and bakes only that; keyed "
+            "channels are untouched."
         ),
         "steps": [
-            "Pick <b>Scope</b> — <b>Auto</b> (default) scans the whole scene and bakes only what's actually "
-            "driven; <b>Selected</b> restricts the scan to your selection.",
-            "Adjust the options below and click <b>Bake</b>.",
-            "Click <b>Unbake</b> at any time — even after saving and reopening the scene — to reverse the most "
-            "recent bake.",
+            "Pick a <b>Scope</b>: <b>Auto</b> scans the whole scene, <b>Selected</b> your selection.",
+            "Set the options and click <b>Bake</b>.",
+            "<b>Unbake</b> reverses the most recent bake, even after the scene is saved and reopened.",
         ],
-        "sections": [
-            (
-                "Safety",
-                [
-                    "<b>Override Layer</b> (default) bakes over the original animation, which stays connected "
-                    "underneath — fully reversible. <b>Base Layer</b> bakes into the base animation and "
-                    "disconnects the drivers — still reversed by Unbake. (Blender bakes into a fresh action "
-                    "and mutes the rig either way.)",
-                    "<b>Delete Inputs</b> (Base Layer only) permanently removes the drivers. Not reversible by "
-                    "Unbake; a scene backup is saved automatically unless Backup is set to Never. <b>Mute "
-                    "Drivers</b> mutes them instead.",
-                ],
-            ),
+        "notes": [
+            "<b>Override Layer</b> (default) keeps the original animation underneath. <b>Delete Inputs</b> is the "
+            "one bake Unbake cannot reverse: a scene backup is saved first unless Backup is Never.",
         ],
     }
 

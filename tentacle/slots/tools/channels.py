@@ -56,53 +56,25 @@ class ChannelsSlots(Slots):
             (
                 "Table",
                 [
-                    "Each row is one attribute the selection shares; an edit applies to every selected object.",
-                    "Edit a value in place, or wheel-scrub / middle-drag over a value cell.",
-                    "Click a lock / key icon to toggle that row.",
-                    "Drag down a column to lock / key every row it crosses; <kbd>Alt</kbd>+drag to unlock / "
-                    "remove those keys.",
-                    "<kbd>Ctrl</kbd>+click or drag the key column to break what drives the attribute.",
-                    "Double-click a custom attribute's name to rename it.",
-                    "Right-click rows for lock, reset, copy / paste, mute and freeze actions.",
-                ],
-            ),
-            (
-                "Wheel-scrub modifiers",
-                [
-                    "plain &mdash; ×1",
-                    "<kbd>Ctrl</kbd> &mdash; ×10 (coarse)",
-                    "<kbd>Ctrl</kbd> + <kbd>Shift</kbd> &mdash; ×100 (very coarse)",
-                    "<kbd>Alt</kbd> &mdash; ÷10 (fine)",
-                    "<kbd>Ctrl</kbd> + <kbd>Alt</kbd> &mdash; smallest representable step",
-                ],
-            ),
-            (
-                "Filter and target",
-                [
-                    "The combo picks which attributes show (<b>Custom</b>, <b>Keyable</b>, <b>Locked</b> …); its "
-                    "option box inverts it.",
-                    "The name field filters by wildcard; its option box turns it off.",
-                    "The field below names the target: double-click to rename. Its target icon shows and edits "
-                    "only the active object.",
-                ],
-            ),
-            (
-                "Header menu",
-                [
-                    "<b>Create Attribute …</b> — add a custom attribute.",
-                    "<b>Compact View</b> — shorter rows; the object name moves to the footer.",
-                    "<b>Auto-fit Window</b> — resize columns and grow/shrink the window to match contents on every "
-                    "refresh.",
-                    "<b>Editors</b> — open the application's own channel editors.",
+                    "Each row is an attribute the selection shares; an edit applies to every selected object.",
+                    "Edit in place, or wheel-scrub / middle-drag a value: <kbd>Ctrl</kbd> ×10, <kbd>Ctrl</kbd> + "
+                    "<kbd>Shift</kbd> ×100, <kbd>Alt</kbd> ÷10.",
+                    "Click a lock or key icon, or drag down its column over many rows (<kbd>Alt</kbd>: clear); "
+                    "<kbd>Ctrl</kbd>+click the key column to break what drives the attribute.",
+                    "Double-click a custom attribute's name to rename it; right-click rows for reset, copy / "
+                    "paste, mute and freeze.",
                 ],
             ),
             (
                 "Selection helpers (footer)",
                 [
-                    "<b>Shape</b> (cube icon) — select the shape node(s) of the current selection.",
-                    "<b>History</b> (history icon) — select the construction-history node(s).",
+                    "<b>Shape</b> and <b>History</b> select the selection's shape or construction-history nodes.",
                 ],
             ),
+        ],
+        "notes": [
+            "The combo and the name field filter what shows; the header menu creates attributes and opens the "
+            "host's own channel editors.",
         ],
     }
 

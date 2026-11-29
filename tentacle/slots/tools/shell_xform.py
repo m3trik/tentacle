@@ -19,30 +19,13 @@ class ShellXformSlots(Slots):
         "title": "Shell Xform",
         "body": "Move, flip, rotate, align, orient, and distribute the selected UV shells.",
         "steps": [
-            "Select mesh(es), faces, or UVs (in Blender: mesh objects; Move and Rotate shift each one's whole "
-            "UV map, and the other tools act on the shells the Edit Mode selection touches).",
-            "<b>Move</b> nudges the selection by one <i>scope</i> — a whole tile, a fraction of one, or the "
-            "selection's own size.",
-            "The snap button beside the scope cycles three modes: <b>gray ▦</b> off (offset by the scope, "
-            "keeping any drift), <b>blue ▦</b> snap to the scope's grid inset by the border padding, and "
-            "<b>amber ⌖</b> snap to the next <i>shell</i> — park against the nearest neighbor in that "
-            "direction, skipping gaps too small to fit and falling back to the grid when nothing lies ahead.",
-            "<b>Gather to Tile</b> moves shells sitting outside the selection's UDIM tile into it — whole-tile "
-            "offsets keep each shell's sub-tile position (no repack).",
-            "<b>Flip</b> mirrors each shell about its own center; <b>Rotate</b> spins the selection about its "
-            "center by the angle field.",
-            "<b>Straighten / Mirror / Distribute</b> each expose their own options in the option box (▸).",
-        ],
-        "sections": [
-            (
-                "Align / Orient",
-                [
-                    "<b>Align</b> snaps the selection's U or V to its min / center / max, or spreads them "
-                    "along a line.",
-                    "<b>Orient Shells</b> squares each shell to the nearest axis; <b>To Edges</b> orients to a "
-                    "selected edge.",
-                ],
-            ),
+            "Select mesh(es), faces, or UVs (in Blender: mesh objects; Move and Rotate shift each one's whole UV "
+            "map, the other tools act on the shells its Edit Mode selection touches).",
+            "<b>Move</b> nudges the selection by one <i>scope</i>. The snap button beside it cycles: <b>gray "
+            "▦</b> off, <b>blue ▦</b> the scope's grid, <b>amber ⌖</b> the next shell that way (against the "
+            "nearest neighbor, the grid when none lies ahead).",
+            "<b>Flip</b>, <b>Rotate</b>, <b>Align</b>, <b>Orient</b> and <b>Gather to Tile</b> act at once; "
+            "<b>Straighten</b>, <b>Mirror</b> and <b>Distribute</b> keep their options in the option box (▸).",
         ],
     }
 

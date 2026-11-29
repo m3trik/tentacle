@@ -19,48 +19,18 @@ class WheelRigSlots(Slots):
             "Drive wheel rotation from a control's linear movement. Wheel diameter (Wheel Height) and travel axis "
             "determine the rotation speed."
         ),
-        "sections": [
-            (
-                "Selection order",
-                [
-                    "Select one or more <b>wheel</b> objects.",
-                    "<kbd>Shift</kbd>-select the <b>driver / control</b> object last (in Blender that makes it "
-                    "the <b>active</b> object, which is what Blender reads).",
-                    "Click <b>Rig Rotation</b>.",
-                ],
-            ),
-            (
-                "Settings",
-                [
-                    "<b>Axis</b> — which travel axis drives which rotation axis. e.g. <i>Move Z → Rotate X</i> "
-                    "means forward Z movement produces pitch on X.",
-                    "<b>Wheel Height</b> — diameter used to compute rotation speed. Use <b>Get Wheel Size</b> "
-                    "(its option box) to measure it from the selected wheel's bounding box.",
-                ],
-            ),
-            (
-                "Modes",
-                [
-                    "<b>Local</b> (default) — reads the driver's own translate channel. Best when the driver "
-                    "itself is animated.",
-                    "<b>World Space</b> — reads the driver's world-space position, so parent transform "
-                    "movement is captured. Toggle via the header menu.",
-                ],
-            ),
-            (
-                "Driver attributes added",
-                [
-                    "<b>wheelHeight</b> — animation-friendly diameter control.",
-                    "<b>enableRotation</b> — on/off toggle (0..1).",
-                    "<b>spinDirection</b> — flip direction (+1 / -1).",
-                ],
-            ),
+        "steps": [
+            "Select one or more <b>wheel</b> objects, then <kbd>Shift</kbd>-select the <b>driver</b> last (in "
+            "Blender, the active object).",
+            "Pick the <b>Axis</b> (<i>Move Z → Rotate X</i>: forward Z travel pitches on X) and the <b>Wheel "
+            "Height</b> (its option box measures the selected wheel).",
+            "Click <b>Rig Rotation</b>.",
         ],
         "notes": [
-            "Re-running on the same driver updates its rig in place: the rig ID stored on the driver (Maya: "
-            "<i>wheelRigId</i>; Blender: the <i>wheel_rig_id</i> custom property) is the idempotency key, so "
-            "nothing is duplicated.",
-            "Each Rig Rotation is one undo step.",
+            "<b>Local</b> reads the driver's own translate; <b>World Space</b> (header menu) its world position, so "
+            "a parent's movement counts.",
+            "The driver gets <i>wheelHeight</i>, <i>enableRotation</i> and <i>spinDirection</i> to animate.",
+            "Re-running on a driver updates its rig in place; each run is one undo step.",
         ],
     }
 

@@ -26,23 +26,17 @@ class GameShaderSlots(Slots, ptk.LoggingMixin):
             "into the right input, with the conversion nodes it needs."
         ),
         "steps": [
-            "Set <b>Material Name</b> and an optional <b>Prefix / Suffix</b> (the field's option box picks "
-            "placement).",
-            "Pick an <b>Output Template</b>: its tooltip names the target workflow and the platforms it ships "
-            "to (UE / Unity / Godot / film, or glTF 2.0 for WebXR).",
-            "Pick the <b>Normal Map</b> convention (OpenGL / DirectX) and the output <b>Ext</b> ('Profile "
-            "default' leaves each map's format to the template).",
-            "In Maya, pick a <b>Shader Type</b>: Stingray PBS / Standard Surface / Open PBR. Blender builds a "
-            "Principled BSDF, already the OpenPBR model.",
-            "Press <b>Create Network</b> and select the texture files; results stream into the log panel.",
+            "Name the material (an optional <b>Prefix / Suffix</b> too) and pick an <b>Output Template</b>: the "
+            "workflow and the platforms it ships to.",
+            "Pick the <b>Normal Map</b> convention, the output <b>Ext</b> and, in Maya, the <b>Shader Type</b> "
+            "(Blender builds a Principled BSDF).",
+            "Press <b>Create Network</b> and select the texture files.",
         ],
         "notes": [
-            "Several texture sets in one selection build <b>one material per set</b>; set a <b>Material "
-            "Name</b> to merge them into one.",
-            "The template can <i>write new maps</i> (packing / format conversion). In Blender that step needs "
-            "Pillow, installed into Blender's Python on first use.",
-            "<b>Open in Editor</b> in the header menu graphs the resulting material; <b>Assign to "
-            "Selection</b> assigns it to the selection.",
+            "Several texture sets build one material each; a <b>Material Name</b> merges them into one.",
+            "A template that writes new maps (packing, conversion) needs Pillow in Blender, installed on first use.",
+            "The header menu graphs the material (<b>Open in Editor</b>) or assigns it (<b>Assign to "
+            "Selection</b>).",
         ],
     }
 

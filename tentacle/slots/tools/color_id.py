@@ -20,38 +20,16 @@ class ColorIdSlots(Slots):
             "tint, vertex colors and an ID material."
         ),
         "steps": [
-            "Click a palette swatch to pick the active color (right-click a swatch to change its color).",
-            "Check the channels to act on: <b>Outliner</b>, <b>Wireframe</b>, <b>Vertex</b>, <b>Material</b>, "
-            "and <b>Set Per Color</b> to also group each color's objects. They scope <i>every</i> action below.",
-            "Select objects and press <b>Set Color</b>.",
-            "<b>Select By Color</b> selects the objects carrying the active color on the checked channels.",
+            "Click a swatch to pick the active color (right-click a swatch to change it).",
+            "Check the channels to act on: <b>Outliner</b>, <b>Wireframe</b>, <b>Vertex</b>, <b>Material</b>. They "
+            "scope <i>every</i> action; <b>Set Per Color</b> also groups each color's objects.",
+            "Select objects and press <b>Set Color</b>. <b>Select By Color</b> finds them again, <b>Get Color</b> "
+            "reads one back, <b>Reset</b> clears the checked channels.",
         ],
-        "sections": [
-            (
-                "Other actions",
-                [
-                    "<b>Get Color</b> — read the selected object's color from the checked channels into the "
-                    "active swatch (Maya: the last selected; Blender: the active object).",
-                    "<b>Reset</b> — clear the checked channels on the selection (every object in the scene "
-                    "with <kbd>Ctrl</kbd>-click); unchecked channels are left untouched.",
-                ],
-            ),
-            (
-                "Per host",
-                [
-                    "<b>Material</b> assigns one flat ID material per color in place of the object's materials.",
-                    "In Blender, <b>Wireframe</b> is the object's viewport color, and Set Color points the "
-                    "viewport shading at the channels it wrote so the color shows.",
-                    "<b>Set Per Color</b> groups into an objectSet in Maya, a color-tagged collection in Blender.",
-                ],
-            ),
-            (
-                "Presets",
-                [
-                    "The header menu's preset combo saves / restores swatch palettes. Use <b>Save</b> to "
-                    "capture the current colors; pick a preset to restore them.",
-                ],
-            ),
+        "notes": [
+            "In Blender, <b>Wireframe</b> is the object's viewport color, and Set Color points the viewport shading "
+            "at the channels it wrote.",
+            "The header menu's presets save and restore swatch palettes.",
         ],
     }
 

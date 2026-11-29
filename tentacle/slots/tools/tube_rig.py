@@ -20,38 +20,17 @@ class TubeRigSlots(Slots):
             "Generate joint rigs along tube-shaped meshes (Blender: an armature's bones). The tool finds the "
             "tube's centerline and sizes the controls to the measured tube radius."
         ),
-        "sections": [
-            (
-                "Quick start (One-Click)",
-                [
-                    "Select a tube mesh.",
-                    "Pick a <b>Mode</b> preset — irrelevant options disable per mode.",
-                    "Press <b>Full Rig</b> — it runs Steps 1 → 2 → 3 with the parameter values set in each "
-                    "step page.",
-                ],
-            ),
-            (
-                "Step-by-step",
-                [
-                    "<b>Step 1</b> creates the joints, <b>Step 2</b> the controls, <b>Step 3</b> the skin bind "
-                    "— the same operations One-Click runs, one at a time.",
-                    "Each step's tooltip states exactly what to select, and in what order.",
-                ],
-            ),
-            (
-                "Utility",
-                [
-                    "<b>Add End Constraints</b> pins the tube ends to anchor objects.",
-                    "<b>Remove Rig</b> / <b>Rename Rig</b> / <b>Rebind Skin</b> act on whatever rig the "
-                    "selection touches, also on rigs built in an earlier session (Maya only for now).",
-                ],
-            ),
+        "steps": [
+            "Select a tube mesh, or several: a typed name is suffixed <b>_01</b>, <b>_02</b>, …",
+            "Pick a <b>Mode</b> preset (options it ignores disable).",
+            "Press <b>Full Rig</b>: joints, controls and skin in one go.",
         ],
         "notes": [
-            "Every button is a <b>single undo</b> — one <b>Ctrl+Z</b> reverts a whole build, bind or removal, "
-            "batch runs included. The footer shows what a run is doing; hold <b>Esc</b> to cancel a batch.",
-            "<b>Joints = Auto</b> places one joint per edge loop (Blender: a default count along the centerline).",
-            "Select several tubes to rig them in one go; a typed name is suffixed <b>_01</b>, <b>_02</b>, …",
+            "<b>Step 1</b> to <b>Step 3</b> run the same operations one at a time; each one's tooltip says what to "
+            "select.",
+            "<b>Add End Constraints</b> pins the ends to anchor objects. <b>Remove Rig</b>, <b>Rename Rig</b> and "
+            "<b>Rebind Skin</b> act on the rig the selection touches, from any session (Maya only for now).",
+            "Every button is one undo step; hold <kbd>Esc</kbd> to cancel a batch.",
         ],
     }
 

@@ -49,34 +49,15 @@ class AudioClipsSlots(Slots):
             "strips that play as they are."
         ),
         "steps": [
-            "<b>Add…</b> in the list's option box (▸) browses for audio files (Maya: a file's stem names its "
-            "track, and re-adding a stem swaps its file and keeps its keys; Blender: each file becomes a clip "
-            "at the current frame).",
-            "Select one in the list and move the playhead to where it should start.",
-            "Press the button under the list: <b>Key Audio Event</b> keys the track on there (Maya; a track "
-            "can play many times), <b>Move To Current Frame</b> moves the clip there (Blender).",
-        ],
-        "sections": [
-            (
-                "Its option box (▸)",
-                [
-                    "<b>Select Carrier Node</b> / <b>Reveal In Sequencer</b> — show where the audio lives.",
-                    "Maya: <b>Sync Audio to Timeline</b> rebuilds the composite after keys change elsewhere; "
-                    "<b>Auto End None</b> keys the track off where its file ends; <b>Next Event</b> keys the "
-                    "next track; <b>Key All</b> lays every track end to end.",
-                ],
-            ),
-            (
-                "Blender",
-                [
-                    "<b>Trim</b> shaves frames off the selected clip's ends; <b>Sync Scene Range</b> fits the "
-                    "frame range to the clips.",
-                ],
-            ),
+            "<b>Add…</b> in the list's option box (▸) browses for audio files (Maya: a file's stem names its track, "
+            "and re-adding it swaps the file, keys kept).",
+            "Select one, move the playhead to where it should start, and press the button under the list: <b>Key "
+            "Audio Event</b> (Maya: a track can play many times) or <b>Move To Current Frame</b> (Blender).",
         ],
         "notes": [
-            "A control the host has no use for is hidden there: Blender's Sequencer plays and decodes every "
-            "clip itself, and a Maya track has no trim.",
+            "The option box also shows where the audio lives and, in Maya, rebuilds the composite (<b>Sync Audio "
+            "to Timeline</b>), keys the next track, or lays every track end to end.",
+            "A control the host has no use for is hidden there: a Maya track has no trim.",
         ],
     }
 

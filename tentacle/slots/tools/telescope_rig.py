@@ -23,33 +23,16 @@ class TelescopeRigSlots(Slots, ptk.LoggingMixin):
             "Build a telescoping segment rig: nested segments extend and retract between a base and an end handle, "
             "driven by the distance between them."
         ),
-        "sections": [
-            (
-                "Selection",
-                [
-                    "<b>Segments</b> — at least 2. Maya follows the selection order (base end first); Blender, "
-                    "which keeps none, orders them by distance from the <b>active</b> object, so make the base "
-                    "end active.",
-                    "<b>Handles</b> — optional: locators in Maya, Empties in Blender. In Maya a handle "
-                    "selected first is the base and one selected last the end; in Blender each goes to the end "
-                    "of the strut it sits nearer. Any handle you leave out is created for you at the outer end "
-                    "of the strut.",
-                ],
-            ),
-        ],
         "steps": [
-            "Select the segments, and your own base/end handles if you want to control where they sit.",
-            "Set <b>Aim Axis</b> to the segments' long axis.",
-            "Leave <b>Collapsed Dist</b> on <i>Auto</i>, or enter the base-to-end distance at which the "
-            "segments are fully retracted.",
-            "Press <b>Build Telescope Rig</b>.",
+            "Select the segments (at least 2) and, if you want to place them, your own base and end handles.",
+            "Set <b>Aim Axis</b> to the segments' long axis; leave <b>Collapsed Dist</b> on <i>Auto</i>, or enter "
+            "the base-to-end distance at which they are fully retracted.",
+            "Press <b>Build Telescope Rig</b> (its tooltip gives each host's selection order).",
         ],
         "notes": [
             "Two segments build a sliding strut: the halves ride their handles and never stretch.",
-            "<b>Remove Telescope Rig</b> tears down the rig on the selection (or the last one built), "
-            "including any handles it created.",
-            "Build results stream to the log panel; object names there are links that select the object.",
-            "A build is one undo step, and so is a removal.",
+            "<b>Remove Telescope Rig</b> tears down the selection's rig (or the last one built), with any handles "
+            "it created. A build and a removal are one undo step each.",
         ],
     }
 

@@ -17,27 +17,12 @@ class CutOnAxisSlots(Slots):
         "body": "Slice selected meshes along an axis, then optionally delete or mirror the cut half.",
         "steps": [
             "Select one or more mesh objects.",
-            "Check an <b>Axis</b> (X / -X / Y / -Y / Z / -Z).",
-            "Pick a <b>Pivot</b> — Manip / Object / World / Center.",
-            "Set <b>Amount</b> (number of slices) and <b>Offset</b>.",
-            "Optionally set <b>Spacing</b> and an <b>Interpolation</b> curve to control cut distribution.",
-            "Toggle <b>Preview</b>, then press <b>Cut</b> to commit.",
+            "Check an <b>Axis</b> and pick a <b>Pivot</b>: Manip, Object, World or Center.",
+            "Set <b>Amount</b> and <b>Offset</b>; <b>Spacing</b> and <b>Interpolation</b> shape how the cuts spread.",
+            "Toggle <b>Preview</b>, then press <b>Cut</b>. <b>Delete</b> and <b>Mirror</b> rebuild a symmetric half.",
         ],
-        "sections": [
-            (
-                "Options",
-                [
-                    "<b>Spacing</b> — gap between adjacent cuts. 0 fills the axis evenly; &gt;0 fixes the span "
-                    "between cuts.",
-                    "<b>Interpolation</b> — distribute cuts across the span (linear keeps them even; "
-                    "ease/weighted bias density toward one end). <b>Bias</b>/<b>Curve</b> tune the selected "
-                    "curve.",
-                    "<b>Delete</b> — discard faces on the negative side of the axis after cutting.",
-                    "<b>Mirror</b> — after deleting one side, mirror the remaining half across the axis to "
-                    "rebuild symmetric geometry.",
-                    "<b>Manip</b> — Maya's manipulator pivot; in Blender, the Transform Pivot Point setting.",
-                ],
-            ),
+        "notes": [
+            "<b>Manip</b> is Maya's manipulator pivot; in Blender, the Transform Pivot Point setting.",
         ],
     }
 

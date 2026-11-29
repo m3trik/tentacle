@@ -25,31 +25,14 @@ class CurtainSlots(Slots):
             "nothing usable is selected."
         ),
         "steps": [
-            "Toggle <b>Preview</b> (a rail is auto-created from Width/Curvature if you haven't selected your own).",
-            "Set <b>Hanging Points</b> (the pleats/pins) and <b>Fullness</b>.",
-            "Dial <b>Gravity</b> — how far the fabric falls between hanging points.",
+            "Toggle <b>Preview</b>; with no rail selected, one is made from <b>Width</b> and <b>Curvature</b>.",
+            "Set <b>Hanging Points</b> (each a pleat pinned to the rail, about one fold apiece) and <b>Fullness</b>; "
+            "<b>Gravity</b> sets how far the fabric sags between them, down a real catenary.",
             "Press <b>Create</b> to commit.",
         ],
-        "sections": [
-            (
-                "Model",
-                [
-                    "Each <b>Hanging Point</b> is a pleat where the fabric pins to the rail — one clean gather "
-                    "at the rail — and bellies into a full fold between consecutive points, so the count maps "
-                    "roughly 1:1 to the folds you see. The spans sag down a real <b>catenary</b> (cosh).",
-                    "<b>Gravity</b> sets the sag depth (wider gaps fall further); <b>Catenary Tension</b> "
-                    "shapes that curve.",
-                    "<b>Taper</b> gathers the pleats at the top and flares them toward the hem.",
-                    "<b>Mid Folds</b> fork V-folds down from some hang points (seed varies which), breaking "
-                    "the plain in/out belly; <b>Creases</b> add diagonal V break-lines; <b>Sway</b> randomly "
-                    "leans a subset of the folds left or right along the rail (not just in/out); the "
-                    "<b>Ends</b> group bends each end; <b>Round</b> softens the hooks.",
-                ],
-            ),
-        ],
         "notes": [
+            "<b>Mid Folds</b>, <b>Creases</b> and <b>Sway</b> break up the plain belly, each with its own seed.",
             "The <b>preset</b> combo loads built-in looks (Stage Swag, Shower Curtain) and saves your own.",
-            "<b>Select Result</b> selects the finished curtain on <b>Create</b> so you can see the result.",
             "Maya and Blender share the drape engine: identical settings drape identically.",
         ],
     }

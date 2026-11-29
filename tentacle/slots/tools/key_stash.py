@@ -28,18 +28,16 @@ class KeyStashSlots(Slots, ptk.LoggingMixin):
             "evaluate, export or bake, and it survives save and reopen."
         ),
         "steps": [
-            "Pick a <b>Source</b>: the selected keys, the <b>Timeline Selection</b> (Maya: a drag-selected "
-            "time slider range; Blender: the preview range) or the <b>Playback Range</b> (Blender: the scene "
-            "frame range). The last two act on the selected objects.",
+            "Pick a <b>Source</b>: the selected keys, the <b>Timeline Selection</b> (Blender: the preview range) or the "
+            "<b>Playback Range</b>; the last two act on the selected objects.",
             "Click <b>Store Keys</b>. The keys leave a plain gap; the neighbors interpolate across it.",
-            "Select a clip in the list. <b>Preview</b> plays it on its objects through a temporary override, "
-            "without retrieving it; <b>In Context</b> keeps the scene animation outside the clip's range.",
-            "<b>Retrieve</b> puts the keys back (on their original frames, or starting at the current time) "
-            "and forgets the clip. <b>Drop</b> deletes them for good.",
+            "Select a clip. <b>Preview</b> plays it on its objects without retrieving it; <b>In Context</b> keeps the "
+            "scene's animation outside its range.",
+            "<b>Retrieve</b> puts the keys back (on their frames, or from the current time) and forgets the clip. "
+            "<b>Drop</b> deletes them for good.",
         ],
         "notes": [
-            "Double-click a clip to select its objects.",
-            "Refresh (header) re-reads the scene: clips whose stored keys were deleted or undone away are pruned.",
+            "Double-click a clip to select its objects. <b>Refresh</b> (header) prunes clips whose keys were deleted.",
         ],
     }
 
