@@ -45,81 +45,21 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
     HELP_SPEC = {
         "title": "Texture Path Editor",
         "body": (
-            "Inspect and fix texture paths. Path commands operate on selected rows if any, otherwise on every "
-            "texture in the scene."
+            "Inspect and fix texture paths: every texture in the scene in one table, its path editable in place. "
+            "Path commands act on the selected rows if any, otherwise on every texture."
         ),
-        "sections": [
-            (
-                "Path management (header menu)",
-                [
-                    "<b>Set Directory…</b> — repath to a chosen folder (subdirs flatten). Option box (▸) "
-                    "chooses leave / copy / move.",
-                    "<b>Collect Textures…</b> — gather every texture into one destination (Find &amp; Copy: a "
-                    "search folder finds the missing ones first). Opens a panel carrying every option: Copy / "
-                    "Move, the folder to search, the folder to write into, and a dry run.",
-                    "<b>Normalize Paths</b> — rewrite absolute paths inside the project to relative (Blender: "
-                    "// relative to the saved .blend). Option box (▸) controls textures outside it: leave / "
-                    "copy / move into the project.",
-                    "<b>Make Paths Absolute</b> — rewrite relative paths to absolute. Inverse of Normalize Paths.",
-                    "<b>Resolve Missing Textures</b> — search the project's texture folder using the strategy "
-                    "cascade <i>Stem → Texture → Fuzzy</i> (safest first; stops at first hit). Option box (▸) "
-                    "enables/disables individual strategies.",
-                ],
-            ),
-            (
-                "General (header menu)",
-                [
-                    "<b>Open {texture_dir}</b> — Explorer shortcut.",
-                    "<b>Reload Scene Textures</b> — re-read every texture from disk (useful after relocations).",
-                    "<b>Truncate Texture Paths</b> — shorten the path column's display by dropping whole "
-                    "middle folders (drive and filename stay readable). The cell keeps the full path (edits, "
-                    "commands and the tooltip always use it). Option box (▸) sets the length.",
-                    "<b>Exclude Arnold Nodes</b> — hide rows whose texture is used only by an Arnold shader (a "
-                    "preview shader owns a duplicate file node per texture). Also narrows the <i>all</i> "
-                    "scope, so path commands skip them too.",
-                    "<b>Show Lightmap Dependencies</b> — rows for the baked maps the bake markers name (no "
-                    "texture node). Red = nowhere on disk; amber = found outside the recorded folder. Find "
-                    "&amp; Copy relocates them and rewrites the markers; Normalize Paths / Make Paths Absolute "
-                    "re-spell the recorded folder; hiding them also keeps them out of the <i>all</i> scope.",
-                ],
-            ),
-            (
-                "Naming (header menu)",
-                [
-                    "<b>Keep Names In Sync</b> — renaming a material, or giving a texture or its node a new "
-                    "base name, renames its whole material to one base name: the material (with its affix), "
-                    "every texture file of its set, on disk, and their nodes. Option box (▸): the material "
-                    "affix (the scene convention by default) and the node suffix.",
-                ],
-            ),
-            (
-                "Selection helpers (header menu)",
-                [
-                    "<b>Select Textures for Selected Objects</b> — highlight rows for textures used by the "
-                    "current scene selection.",
-                    "<b>Select Broken Paths</b> — rows whose file is missing on disk.",
-                    "<b>Select Absolute Paths</b> — rows with absolute paths (candidates for Normalize Paths).",
-                ],
-            ),
+        "steps": [
+            "Pick out the problem rows: <b>Select Broken Paths</b> and <b>Select Absolute Paths</b> (header menu).",
+            "Fix them from the header menu: <b>Resolve Missing Textures</b>, <b>Set Directory…</b>, <b>Collect "
+            "Textures…</b>, <b>Normalize Paths</b>; each one's option box (▸) holds its choices.",
+            "Or right-click a row: browse for its file, rename the file on disk, {select_file_node}, {graph}.",
         ],
         "notes": [
-            "Find &amp; Copy runs inside its own panel and reports there — the pane at the bottom is the whole "
-            "record of what it found, relocated and repathed.",
-            "<b>Right-click</b> any row for per-texture actions: Browse for File (one row) or Folder (several "
-            "— each repointed to its same-named file there), Rename File (the file on disk, in place), scene "
-            "selection, {select_file_node}, {graph}, {delete} (on a lightmap row: Revert to Source, the "
-            "Lightmap Baker's Revert Selected — its objects are unbound, the map stays on disk). Editing a "
-            "path that changes only the file name renames the file too, inside this project (outside it the "
-            "path repoints).",
-            "<b>Right-click the column headers</b> to show, hide or reorder columns: {file_node}, File Size, "
-            "Dimensions and Image Type start hidden, and a hidden column's values are never read.",
-            "Set Directory and Find &amp; Copy, on Copy / Move: a file already at the destination is reused "
-            "only when its bytes are identical, and a different file of the name is never overwritten (Set "
-            "Directory leaves that texture on its path, warned; Find &amp; Copy keeps it apart under its own "
-            "parent folders). Move removes an original only once its copy compares byte for byte, and copies "
-            "one another texture still reads.",
-            "Blender: Normalize Paths, Make Paths Absolute and copying or moving into the project need the "
-            ".blend saved.",
+            "Editing only a path's file name renames the file too, inside the project.",
+            "A copy or move never overwrites a different file of the same name; Move removes an original only once "
+            "its copy matches byte for byte.",
+            "Right-click the column headers to show more columns.",
+            "Blender: Normalize Paths and copying into the project need the .blend saved.",
         ],
     }
 
@@ -506,18 +446,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         )
         btn_sel_abs.clicked.connect(self.select_absolute_paths)
 
-        widget.set_help_text(self._help_spec(), terms=self.labels)
-
-    def _help_spec(self):
-        """:attr:`HELP_SPEC` as this host serves it: Exclude Arnold Nodes only where the scene can hold Arnold
-        preview shaders."""
-        if self.engine.EXCLUDE_ARNOLD:
-            return self.HELP_SPEC
-        sections = [
-            (title, [item for item in items if "Exclude Arnold Nodes" not in item])
-            for title, items in self.HELP_SPEC["sections"]
-        ]
-        return {**self.HELP_SPEC, "sections": sections}
+        widget.set_help_text(self.HELP_SPEC, terms=self.labels)
 
     def tb_set_texture_directory_init(self, widget):
         """The Set Directory option box: the relocate mode and Allow Missing Targets."""
