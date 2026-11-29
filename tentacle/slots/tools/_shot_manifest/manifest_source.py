@@ -82,12 +82,12 @@ class ManifestSourceMixin:
             return
 
         steps, ranges = BuilderStep.from_detection(regions)
-        n_obj = sum(len(s.objects) for s in steps)
+        n_obj = self._count_objects(steps)
         source = "selected keys" if use_sel else "scene"
         self._load_data(
             steps,
             ranges=dict(ranges),
-            footer=f"Found {len(steps)} shots, {n_obj} objects from {source}.",
+            footer=f"Found {ptk.StrUtils.counted(len(steps), 'shot')}, {ptk.StrUtils.counted(n_obj, 'object')} from {source}.",
         )
 
     def _open_scene_source(self) -> None:
@@ -151,14 +151,19 @@ class ManifestSourceMixin:
             return
         steps, ranges = BuilderStep.from_shots(shots)
         steps = self._drop_excluded(steps)
-        n_obj = sum(len(s.objects) for s in steps)
-        footer = f"{len(steps)} shots, {n_obj} objects from the scene."
+        n_obj = self._count_objects(steps)
+        footer = f"{ptk.StrUtils.counted(len(steps), 'shot')}, {ptk.StrUtils.counted(n_obj, 'object')} from the scene."
         self._load_data(steps, ranges=ranges, source="scene", footer=footer)
         if manifest_failed:
             self._set_footer(
                 f"Manifest not loaded (see the field) \u2014 showing {footer}",
                 color=ERROR_COLOR,
             )
+
+    @staticmethod
+    def _count_objects(steps: List[BuilderStep]) -> int:
+        """The scene objects *steps* name, each once however many steps name it; a narration is no object."""
+        return len({o.name for s in steps for o in s.objects if o.kind != "audio"})
 
     def _drop_excluded(self, steps: List[BuilderStep]) -> List[BuilderStep]:
         """*steps* less the column map's ``exclude_steps`` (case-insensitive)."""
@@ -220,6 +225,92 @@ class ManifestSourceMixin:
             empty_is_valid=True,
         )
         txt.editingFinished.connect(self._on_csv_path_edited)
+        self._setup_csv_reload()
+
+    def _setup_csv_reload(self) -> None:
+        """Reload, left of the CSV field, shown only while it helps: the sheet
+        file changed after it was read (Qt's file watcher; the field turns
+        amber, as the Unity Manifest's does), or the sheet is a link, whose
+        change can't be seen.  Hidden otherwise."""
+        from qtpy import QtCore, QtWidgets
+
+        button = QtWidgets.QToolButton()
+        button.setObjectName("b_csv_reload")
+        self.sb.IconManager.set_icon(button, "refresh")
+        button.setFixedHeight(19)
+        button.setAutoRaise(True)
+        button.clicked.connect(self._reload_csv)
+        button.hide()
+        row = self.ui.findChild(QtWidgets.QHBoxLayout, "file_layout")  # the CSV field's row (.ui)
+        if row is not None:
+            row.insertWidget(0, button)
+        self._csv_reload = button
+        self._csv_watcher = QtCore.QFileSystemWatcher()
+        self._csv_watcher.fileChanged.connect(self._on_csv_file_changed)
+        self._csv_stamp = None  # (mtime, size) of the sheet as read
+
+    def _watch_csv(self, path: str) -> None:
+        """Follow *path*, the sheet just read: a local file's changes mark the
+        field (:meth:`_on_csv_file_changed`); a link offers Reload at once."""
+        import os
+
+        watcher = getattr(self, "_csv_watcher", None)
+        if watcher is None:
+            return
+        if watcher.files():
+            watcher.removePaths(watcher.files())
+        self._csv_stamp = None
+        link = bool(path) and ptk.RemoteFile.is_url(path)
+        if path and not link and os.path.isfile(path):
+            try:
+                stat = os.stat(path)
+            except OSError:  # gone between the check and the read: nothing to follow
+                stat = None
+            if stat is not None:
+                watcher.addPath(path)
+                self._csv_stamp = (stat.st_mtime, stat.st_size)
+        self._show_csv_reload(link, "Fetch the sheet again: a link's edits are not seen until it is read.")
+
+    def _show_csv_reload(self, on: bool, why: str = "") -> None:
+        """Show Reload (*on*) with *why* as its tooltip, or hide it."""
+        self._csv_reload_on = on
+        button = getattr(self, "_csv_reload", None)
+        if button is None:
+            return
+        button.setToolTip(str(self.sb.tooltip.fmt(title="Reload", body=why or "Read the sheet again.")))
+        if button.parentWidget() is not None:  # in its row: never a window of its own
+            button.setVisible(on)
+
+    def _on_csv_file_changed(self, path: str) -> None:
+        """The sheet file changed (or was replaced) after it was read: the field
+        turns amber, its tooltip says so, and Reload shows.  A save that
+        rewrites the same bytes' stamp is no change."""
+        import os
+
+        if path != self._csv_path:
+            return
+        if os.path.isfile(path) and path not in self._csv_watcher.files():
+            self._csv_watcher.addPath(path)  # a save that replaced the file drops it from the watch
+        if not os.path.isfile(path):
+            self._mark_csv_invalid(f"File not found: {path}")
+            self._show_csv_reload(False)
+            return
+        try:
+            stat = os.stat(path)
+        except OSError:
+            return
+        if self._csv_stamp == (stat.st_mtime, stat.st_size):
+            return
+        why = "The sheet changed since it was read: Reload reads it again (the table, then Assess)."
+        self.ui.txt_csv_path.set_action_color("warning")
+        self.ui.txt_csv_path.setToolTip(self._csv_source_tooltip(why))
+        self._show_csv_reload(True, why)
+        self._set_footer(why)
+
+    def _reload_csv(self) -> None:
+        """Read the sheet shown again (Reload)."""
+        if self._csv_path:
+            self._load_csv(self._csv_path)
 
     def _csv_source_tooltip(self, problem: Optional[str] = None) -> str:
         """The CSV field's tooltip; *problem* (when given) leads as the body."""
@@ -345,6 +436,8 @@ class ManifestSourceMixin:
         """
         assessed = bool(self._last_results)
         self._csv_path = csv_path
+        if not csv_path:
+            self._watch_csv("")  # the scene's own shots: nothing to read again
         self._source = source or ("csv" if csv_path else "detect")
         self._sheet_steps = steps
         self._behavior_sets.clear()  # the modes a scene that keeps none starts with follow the sheet's words
@@ -369,7 +462,7 @@ class ManifestSourceMixin:
 
         stale = self._editor.stale() if self._editor.enabled else []
         if stale:
-            footer = f"{footer} {len(stale)} local edit(s) match nothing here.".strip()
+            footer = f"{footer} {ptk.StrUtils.counted(len(stale), 'local edit')} match{'es' if len(stale) == 1 else ''} nothing here.".strip()
         hidden = len(self._steps) - len(self._shown_steps())
         if hidden:
             footer = f"{footer} {hidden} without a shot hidden.".strip()
@@ -467,13 +560,15 @@ class ManifestSourceMixin:
         steps = self._drop_excluded(steps)
 
         self.ui.txt_csv_path.reset_action_color()
+        self.ui.txt_csv_path.setToolTip(self._csv_source_tooltip())
+        self._watch_csv(path)
         self._recent_csv_option.record(path)
-        n_obj = sum(len(s.objects) for s in steps)
+        n_obj = self._count_objects(steps)
 
         self._load_data(
             steps,
             csv_path=path,
-            footer=f"{len(steps)} steps, {n_obj} objects loaded.",
+            footer=f"{ptk.StrUtils.counted(len(steps), 'step')}, {ptk.StrUtils.counted(n_obj, 'object')} loaded.",
         )
 
         # Seed _user_ranges with the paired shots' store positions so the

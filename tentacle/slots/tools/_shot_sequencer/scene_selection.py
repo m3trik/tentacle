@@ -84,7 +84,7 @@ class SceneSelectionMixin:
                 whole_object = True
             attrs = clip.data.get("attributes") or ([attr_name] if attr_name else [])
             start, end = clip.data.get("orig_start"), clip.data.get("orig_end")
-            parts = [obj]
+            parts = [self.host.leaf_name(obj)]  # named as the outliner shows it, not by its path
             if attrs:
                 parts.append(", ".join(a for a in attrs[:3] if a))
                 if len(attrs) > 3:

@@ -171,18 +171,12 @@ class SceneFiles:
     def confirm_discard_unsaved(self) -> bool:
         """True if it is OK to replace the open scene: nothing unsaved, the user saved,
         or chose to discard. False -- Cancel, or a Save that did not complete --
-        cancels the caller's operation."""
-        if not self.c.engine.scene_modified():
-            return True
-        choice = self.c.message(
-            "The current scene has changes, do you want to save?",
-            "Save",
-            "Discard",
-            "Cancel",
+        cancels the caller's operation. The panels' one guard
+        (``Slots.confirm_discard_unsaved``), with this engine's check and a Save
+        that falls back to Save To Workspace."""
+        return self.c.slots.confirm_discard_unsaved(
+            modified=self.c.engine.scene_modified, save=self.save_current_scene
         )
-        if choice == "Save":
-            return self.save_current_scene()
-        return choice == "Discard"
 
     def save_current_scene(self) -> bool:
         """Save the open scene in place -- or, when it cannot be written where it came

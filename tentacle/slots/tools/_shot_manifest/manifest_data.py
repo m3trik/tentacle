@@ -18,7 +18,7 @@ from pythontk.core_utils.engines.shots.manifest.behaviors import (
 SETTINGS_NS = "ShotManifest"
 
 # Column headers for the manifest tree widget
-HEADERS = ["Step", "Section", "Description", "Behaviors", "Start", "End", "Status"]
+HEADERS = ["Step", "Section", "Description", "Behaviors", "Start", "End", "Status", "Notes"]
 
 # Fixed column indices for the unified layout
 COL_STEP = 0
@@ -30,12 +30,20 @@ COL_END = 5
 #: The row's cause in a few words (``StepStatus.LABELS``), so it reads without
 #: a hover. The last column by index, drawn second: beside the step it marks.
 COL_STATUS = 6
+#: The sheet's Notes: for people, never read; hidden until shown, editable as a
+#: Local Edit (a step's own, an object's rows').
+COL_NOTES = 7
 
-#: A cell a Local Edit changed, drawn as a redline: the sheet's value is in
-#: its tooltip.
-EDIT_COLOR = "#E0A040"
+#: A cell a Local Edit changed, drawn as a redline (italic, in every
+#: manifest's edit colour): the sheet's value is in its tooltip.
+EDIT_COLOR = StepStatus.EDIT_COLOR
 
 STEP_ICON_COLOR = "#8E8E8E"  # neutral dark grey for parent step rows
+
+#: A sheet row the tool that runs the steps builds, not this one, as the detail
+#: lists it: a dark state of its own -- never struck through, which is what a
+#: person turned off (and may turn on again) looks like.
+ELSEWHERE_COLOR = "#6E7F92"
 
 # Assessment status colours: the pythontk engine's palette, copied -- the
 # Colors... editor recolours this panel, never the Shot Sequencer's.
@@ -120,7 +128,7 @@ class ManifestData:
 
     @staticmethod
     def fmt_behavior(name: str) -> str:
-        """``'highlight'`` → ``'Highlight'``, ``'fade_in'`` → ``'Fade · in'``
+        """``'highlight'`` → ``'Highlight'``, ``'show'`` → ``'Show'``
         (``Behaviors.label``: the marker
         notes a Build writes read the same)."""
         return _PyBehaviors.label(name)
@@ -136,13 +144,13 @@ class ManifestData:
     @staticmethod
     def chip_look(state: str) -> Tuple[Optional[str], str, bool]:
         """A behavior chip's colour, glyph and strike for *state* (a
-        ``StepStatus.BEHAVIOR_STATES`` key), in this panel's palette as it is
+        ``StepStatus.CHIP_STATES`` key: a behavior's, or a placing row's object's), in this panel's palette as it is
         now (the Colors... editor's): its status's colour and its severity's
         glyph (:attr:`LEVEL_GLYPHS`) -- in order (``valid``) the check's green
         and none; added by a Local Edit, the redline's :data:`EDIT_COLOR` and
         the pencil; not in force (:attr:`STRUCK_STATES`), struck in its grey
         and none; not assessed, the theme's text (``None``) and none."""
-        status = StepStatus.BEHAVIOR_STATES.get(state, (None, ""))[0]
+        status = StepStatus.CHIP_STATES.get(state, (None, ""))[0]
         if state in ManifestData.STRUCK_STATES:
             return ManifestData.status_color(status), "", True
         if state == "added":
@@ -166,7 +174,7 @@ class ManifestData:
         ``rgba()``; ``None`` -- the faint border every chip has -- where it
         has no colour or no severity of its own (not in force, locked)."""
         color, _mark, struck = ManifestData.chip_look(state)
-        status = StepStatus.BEHAVIOR_STATES.get(state, (None, ""))[0]
+        status = StepStatus.CHIP_STATES.get(state, (None, ""))[0]
         level = "edit" if state == "added" else ManifestData.level(status) if status else None
         alpha = ManifestData.LINE_ALPHA.get(level)
         if color is None or struck or alpha is None:

@@ -17,7 +17,7 @@ from typing import Any, Dict, List
 
 from pythontk import BuilderStep, ManifestExport
 
-from .manifest_data import ERROR_COLOR
+from .manifest_data import COL_STATUS, ERROR_COLOR
 
 
 class ExportPreviewMixin:
@@ -184,13 +184,30 @@ class ExportPreviewMixin:
 
     def _export_records(self, rows: list) -> List[Dict[str, Any]]:
         """*rows* as the table shows them: the frames it shows a step with no
-        shot at, the showing assessment's statuses, its object names."""
+        shot at, the words its Status column shows (a Build pending: "to
+        update"), else the showing assessment's status, its object names."""
+        statuses = {r.step_id: r.status for r in self._last_results}
+        statuses.update(self._shown_statuses())
         return ManifestExport.records(
             rows,
             ranges={sid: (s, e) for sid, s, e, _user in self._last_resolved},
-            statuses={r.step_id: r.status for r in self._last_results},
+            statuses=statuses,
             object_name=self.manifest_host.leaf_name if self._use_short_names else None,
         )
+
+    def _shown_statuses(self) -> Dict[str, str]:
+        """``{step_id: words}``: what the table's Status column says of each
+        step row that says anything (its own words, a range's collision)."""
+        from qtpy.QtCore import Qt
+
+        tree = self.ui.tbl_steps
+        said = {}
+        for i in range(tree.topLevelItemCount()):
+            item = tree.topLevelItem(i)
+            step, words = item.data(0, Qt.UserRole), item.text(COL_STATUS)
+            if isinstance(step, BuilderStep) and words:
+                said[step.step_id] = words
+        return said
 
     def _export_plan(self, options: Dict[str, Any]):
         """``(records, problem)`` for *options*: the records that would go,

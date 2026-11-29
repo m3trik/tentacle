@@ -85,6 +85,9 @@ class _FakeExporter(ptk.SceneExporterBase):
     def edit_fbx_preset(self, preset=None):
         self.calls.append(("edit_fbx_preset", preset))
 
+    def fbx_preset_summary(self, preset):
+        return ["Animation: on", "Up Axis: Y"] if preset else []
+
     @staticmethod
     def objects_to_export(export_mode="visible"):
         return [f"<{export_mode}>"]
@@ -560,6 +563,21 @@ class TestSceneExporterPanelFbxPresets(_PanelCase):
         slots.cmb000_init(self._combo())
         self.assertIn("No presets found", ui.txt003.setHtml.call_args.args[0])
 
+    def test_the_rows_tooltip_says_what_the_chosen_preset_decides(self):
+        """The preset is half of the export's settings: the row's tooltip lists
+        what the chosen one decides (the engine's ``fbx_preset_summary``), and
+        a change of preset updates it (2026-11-27, the maintainer's call)."""
+        slots, sb, ui = _panel()
+        combo = self._combo(current="/presets/alpha.preset")
+        slots.cmb000_init(combo)
+        tip = combo.setToolTip.call_args.args[0]
+        self.assertIn("This preset decides:", tip)
+        self.assertIn("Animation: on", tip)
+        combo.currentIndexChanged.connect.assert_called_once_with(slots._show_preset_summary)
+        combo = self._combo()
+        slots.cmb000_init(combo)
+        self.assertNotIn("This preset decides", combo.setToolTip.call_args.args[0])
+
     def test_refresh_rescans_then_repopulates(self):
         slots, sb, ui = _panel()
         slots._refresh_presets()
@@ -651,20 +669,24 @@ class TestSceneExporterPanelExportPreset(_PanelCase):
             "current": {"version": "", "chk004": False},
         }
         slots, sb, ui = _panel()
-        ui.presets.read.side_effect = stored.get
         combo = self._Selector(stored)
         with mock.patch.object(
             _FakeExporter, "note_retired_preset_rows", autospec=True
         ) as rows:
             slots.cmb007_init(combo)
+            # Said after a load, never on a bare activation: the Save field's
+            # Enter over a stored preset was one (review 2026-11-27).
             combo.activated.emit(0)
+            self.assertEqual(self._said("warning"), [])
+            (loaded,) = ui.presets.on_preset_loaded.call_args.args
+            loaded("legacy", stored["legacy"])
             said = "\n".join(self._said("warning"))
             for expected in ("'legacy'", "*_v{n:03d}", "*_{date}_{time}"):
                 self.assertIn(expected, said)
             self.logger.warning.reset_mock()
-            combo.activated.emit(1)
+            loaded("current", stored["current"])
             self.assertEqual(self._said("warning"), [])
-        # Every pick is also read for the rows retired 2026-10-19 (the shell).
+        # Every load is also read for the rows retired 2026-10-19 (the shell).
         self.assertEqual(
             [c.args[1:] for c in rows.call_args_list],
             [("legacy", stored["legacy"]), ("current", stored["current"])],
@@ -1286,12 +1308,12 @@ class TestSceneExporterPanelInMaya(unittest.TestCase):
         rows)."""
         slots, sb = self._panel()
         stored = {"snap_keys_to_frame": False, "check_floating_point_keys": True}
-        sb.loaded_ui.scene_exporter.presets.read.return_value = stored
         combo = TestSceneExporterPanelExportPreset._Selector(["released"])
         slots.ui = sb.loaded_ui.scene_exporter
         slots.cmb007_init(combo)
+        (loaded,) = slots.ui.presets.on_preset_loaded.call_args.args
         with self.assertLogs(slots.logger, level="WARNING") as caught:
-            combo.activated.emit(0)
+            loaded("released", stored)
         said = "\n".join(caught.output)
         for expected in ("'released'", "Floating Point Keys", "Snap Keys To Frame"):
             self.assertIn(expected, said)

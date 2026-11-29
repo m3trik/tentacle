@@ -272,7 +272,7 @@ class StoreFollowMixin:
     def _reassess_soon(self, note: str = "") -> None:
         """Re-run Assess once a burst of edits settles: one timer, restarted
         by every edit.  A hidden panel re-assesses when it is next shown.
-        *note* (the edit's own word, e.g. ``"Hid 2 step(s)."``) leads the
+        *note* (the edit's own word, e.g. ``"Hid 2 steps."``) leads the
         footer the assessment writes; the last edit's wins."""
         self._reassess_note = note
         timer = self._reassess_timer

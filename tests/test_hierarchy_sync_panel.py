@@ -73,6 +73,7 @@ def _fake_tk():
     session.hierarchy_structure.return_value = ({}, [])
     session.load_reference.return_value = []
     tk.NodeIcons.get_icon.return_value = None
+    tk.EnvUtils.scene_has_unsaved_changes.return_value = False
     return tk
 
 
@@ -609,6 +610,18 @@ class TestHierarchySyncDialogs(_PanelCase):
         self.assertEqual(
             sb.file_dialog.call_args.kwargs["file_types"], ["*.ma", "*.mb", "*.fbx"]
         )
+        slots.session.open_scene.assert_called_once_with("/scenes/b.ma")
+
+    def test_an_open_over_unsaved_changes_asks_first(self):
+        """Open replaced a modified scene unasked (2026-11-27, measured in Maya):
+        Cancel keeps it, Discard opens (``Slots.confirm_discard_unsaved``)."""
+        slots, sb, ui = _panel()
+        slots.tk.EnvUtils.scene_has_unsaved_changes.return_value = True
+        sb.message_box.return_value = "Cancel"
+        slots._open_scene("/scenes/b.ma")
+        slots.session.open_scene.assert_not_called()
+        sb.message_box.return_value = "Discard"
+        slots._open_scene("/scenes/b.ma")
         slots.session.open_scene.assert_called_once_with("/scenes/b.ma")
 
     def test_a_scene_that_fails_to_open_says_why(self):

@@ -82,9 +82,11 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
                 "It governs a GLB output too: the GLB is converted from this "
                 "FBX write, so the preset's geometry/animation choices carry "
                 "through.\n"
-                "'None' writes without a preset (Maya: its current FBX "
-                "settings; Blender: the game-ready baseline its 'game_asset' "
-                "preset holds).\n"
+                "'None' writes without a preset (Maya: the FBX plug-in reset "
+                "to its factory defaults, then the exporter's own options "
+                "pinned over them, never this session's FBX settings; "
+                "Blender: the game-ready baseline its 'game_asset' preset "
+                "holds).\n"
                 "The option box beside this row opens the preset folder "
                 "or the selected preset for editing."
             ),
@@ -172,7 +174,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             self.ui.txt003.anchorClicked.connect(self._on_log_link_clicked)
 
         # What the saved state asked of a row since retired, said once (the
-        # restore skips a key no widget takes; a preset pick says the same
+        # restore skips a key no widget takes; a preset load says the same
         # through _warn_retired_naming_keys).
         self.exporter.note_retired_panel_state(self.ui.settings)
         # A saved RegEx field (retired) folds into the Output Filename's SAVED
@@ -419,6 +421,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
                 icon="refresh",
                 tooltip="Re-scan the FBX preset directory for presets added, renamed or removed since the panel opened.",
             )
+            widget.currentIndexChanged.connect(self._show_preset_summary)
 
         # Store current selection before refresh
         current_data = widget.currentData() if widget.count() > 0 else None
@@ -453,6 +456,18 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         elif current_text and current_text in presets:
             widget.setCurrentText(current_text)
             self.logger.debug(f"Restored preset selection by text: {current_text}")
+        self._show_preset_summary(widget=widget)
+
+    def _show_preset_summary(self, *_index, widget=None) -> None:
+        """The FBX Preset row's tooltip, followed by what the chosen preset
+        decides (the engine's ``fbx_preset_summary``, read from the preset):
+        the export's other half of its settings, shown where it is chosen."""
+        widget = widget if widget is not None else self.ui.cmb000
+        tip = self._SETTINGS_WIDGETS["cmb000"]["setToolTip"]
+        lines = self.exporter.fbx_preset_summary(widget.currentData())
+        if lines:
+            tip += "\n\nThis preset decides:\n" + "\n".join(f"  {line}" for line in lines)
+        widget.setToolTip(tip)
 
     def txt000_init(self, widget) -> None:
         """Init Output Directory"""
@@ -656,14 +671,13 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         # show_when dependencies (see _wire_dependencies) follow the loaded
         # values on their own.
         mgr.wire_combo(widget, placeholder="Preset…")
-        # A pick loads through the combo's ``activated`` (wire_combo connected it
-        # first), so this reads what the loaded preset stores, after the load.
-        widget.activated.connect(
-            lambda index: self._warn_retired_naming_keys(widget.itemText(index))
-        )
+        # After each load, never on the combo's ``activated``: a pick, a
+        # Refresh, nothing a Save does.
+        mgr.on_preset_loaded(self._warn_retired_naming_keys)
 
-    def _warn_retired_naming_keys(self, name: str) -> None:
-        """Warn when preset *name* still asks for a retired naming row.
+    def _warn_retired_naming_keys(self, name: str, stored: Dict[str, Any]) -> None:
+        """Warn when preset *name*, just loaded, still asks for a retired
+        naming row (*stored*: what it holds, keys no widget takes included).
 
         The manager skips a key no widget takes, and the Output Filename is not
         part of a preset, so a preset that versioned or stamped its exports
@@ -671,7 +685,6 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         2026-10-19 (a check its fix now arms, Baked Reflections) are said by
         the engine's ``note_retired_preset_rows``.
         """
-        stored = (self.ui.presets.read(name) if name else None) or {}
         spellings = [
             spelling
             for key, spelling in self._RETIRED_NAMING_KEYS.items()

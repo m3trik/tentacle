@@ -451,6 +451,9 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
             self._open_scene(files[0])
 
     def _open_scene(self, path: str) -> None:
+        """Open *path*, offering to save the open scene's changes first."""
+        if not self.confirm_discard_unsaved():
+            return
         try:
             self.session.open_scene(path)
         except RuntimeError as e:

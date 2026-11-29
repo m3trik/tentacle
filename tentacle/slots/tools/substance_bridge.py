@@ -14,6 +14,7 @@ the Output Dir row's clear button, the Texture Affix row's greying, the ``b000``
 send and the wait on Painter's answer (off the host's main thread).
 """
 
+import html
 import traceback
 from pathlib import Path
 
@@ -267,6 +268,13 @@ class SubstanceBridgeSlots(HostBridge):
         if output_dir is None:
             return
 
+        extras = {}
+        if meta.get("REUSE_RECORDED_EXPORT"):
+            adopt = self._confirm_recorded_mesh(mode)
+            if adopt is None:
+                return None
+            extras = adopt
+
         label = self.bridge_class.label(template)
         # The log accumulates across runs (the header menu's Clear Log resets
         # it); this line separates one operation from the next.
@@ -282,6 +290,7 @@ class SubstanceBridgeSlots(HostBridge):
                     params=params,
                     background=self._in_background,
                     on_queued=lambda queued: self._queued(queued, label),
+                    **extras,
                 )
         except Exception:
             self.bridge.logger.error("Bridge raised:\n" + traceback.format_exc())
@@ -290,6 +299,40 @@ class SubstanceBridgeSlots(HostBridge):
             self._starting = True  # until _queued
             return None  # Painter is starting or opening the project: _queued follows
         return self._queued(result, label)
+
+    def _confirm_recorded_mesh(self, mode):
+        """Before a script overwrites the mesh this scene's record names: ask
+        when another scene sent it (a Save As copies the record), so another
+        scene's Painter project is never rebuilt from this one unasked.
+
+        Returns:
+            dict | None: The send's extras (``adopt_recorded_mesh`` once Update
+                is chosen; nothing to add when this scene sent it), or None to
+                send nothing: Cancel, or New Project, which picks that script.
+        """
+        sender = self.bridge.recorded_mesh_conflict()
+        if sender is None:
+            return {}
+        named = html.escape(sender) if sender else "another scene, or this one before its first save"
+        choice = self.sb.message_box(
+            f"This scene's Painter mesh was sent from <hl>{named}</hl>.<br>"
+            "Updating it from this scene overwrites the mesh that scene's Painter "
+            "project is built from.",
+            "Update",
+            "New Project",
+            "Cancel",
+        )
+        if choice == "Update":
+            return {"adopt_recorded_mesh": True}
+        if choice == "New Project":
+            combo = self.ui.cmb000
+            for index in range(combo.count()):
+                data = combo.itemData(index)
+                if isinstance(data, (tuple, list)) and tuple(data) == ("new_project", mode):
+                    combo.setCurrentIndex(index)
+                    self.bridge.logger.info("New Project picked: check its rows, then Run.")
+                    break
+        return None
 
     def _in_background(self, work, then):
         """The engine's waits (a launched Painter serving, a project opening)

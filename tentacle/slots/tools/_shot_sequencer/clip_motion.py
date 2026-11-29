@@ -13,7 +13,6 @@ the per-curve key commit and key deletes.  The shot edits are the engine's
 
 import math
 
-
 #: Near-zero guard for floating-point comparisons.
 FLOAT_ZERO_EPS = 1e-6
 #: How close a dragged key's reported time must be to a curve's key to be it.
@@ -156,7 +155,7 @@ class ClipMotionMixin:
         self._gap_edit_epilogue()
         lo = min(a for a, _b in spans)
         hi = max(b for _a, b in spans)
-        what = labels[0] if len(labels) == 1 else f"{len(labels)} clips"
+        what = self.host.leaf_name(labels[0]) if len(labels) == 1 else f"{len(labels)} clips"
         self._set_footer(f"Resized {what} · {lo:.0f}–{hi:.0f} ({int(hi - lo)}f)")
 
     def _apply_clip_move(self, clip_id: int, new_start: float) -> bool:
@@ -577,7 +576,7 @@ class ClipMotionMixin:
         self._sync_to_widget(shot_id=shot_id)
         self._sync_combobox()
         if obj_name:
-            self._set_footer(f"Moved {obj_name} → {new_start:.0f}")
+            self._set_footer(f"Moved {self.host.leaf_name(obj_name)} → {new_start:.0f}")
 
     def on_clips_batch_moved(self, moves) -> None:
         """Handle a batch of clip moves (group drag), syncing once at the end.
@@ -839,7 +838,8 @@ class ClipMotionMixin:
         self._sync_to_widget(shot_id=origin_shot_id)
         self._sync_combobox()
         names = set(labels)
-        where = names.pop() if len(names) == 1 else f"{len(names)} curves"
+        # A status line names a node as the outliner does: its own name, not its path.
+        where = self.host.leaf_name(names.pop()) if len(names) == 1 else f"{len(names)} curves"
         self._set_footer(f"Moved {moved} key{'s' if moved != 1 else ''} on {where}")
 
     def on_keys_deleted(self, clip_id: int, times: list) -> None:

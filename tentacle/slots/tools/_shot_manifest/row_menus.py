@@ -3,8 +3,9 @@
 """The Shot Manifest rows' context menus and what they do: a step row's (colour
 tags, open its shot, Lock / Unlock it or its section, Pair with Shot), an
 object row's (reveal, copy, re-apply its behaviors, its Render Effects pages,
-its audio clip), and a "not in doc" shot's (open, reveal its members, Add to
-the Manifest, Pair with Step, Remove Shot).  Local Edits add their own.
+its audio clip), a helper row's (its verbs, :mod:`.helper_rows`'), and a "not
+in doc" shot's (open, reveal its members, Add to the Manifest, Pair with Step,
+Remove Shot).  Local Edits add their own.
 
 One copy for both hosts: every host call goes through the controller's
 ``manifest_host``, the host library's ``ManifestHost`` (from ``Slots.tk``).
@@ -127,6 +128,8 @@ class RowMenusMixin:
             column = tree.columnAt(pos.x())
             if step_data.step_id not in built_names and column in (COL_START, COL_END):
                 self._add_range_actions(menu, step_item, step_data.step_id)
+        elif isinstance(item.data(0, Qt.UserRole), ptk.HelperRow):
+            self._add_helper_actions(menu, item.data(0, Qt.UserRole))  # helper_rows
         else:
             self._add_object_actions(menu, item, step_data.step_id)
 
@@ -314,7 +317,8 @@ class RowMenusMixin:
 
         for channel, verb in self._effect_pages(obj_data):
             edit = menu.addAction(f"Edit {verb}\u2026", open_page(channel))
-            edit.setToolTip(f"Render Effects' {verb} page, on '{leaf}' alone: how Build keys it.")
+            shown = next((b for b in obj_data.behaviors if self._effect_page(b) == (channel, verb)), "")
+            edit.setToolTip(self._effect_tip(shown, verb, leaf))
         if obj_data.kind == "audio":
             menu.addAction("Open in Audio Clips", lambda: self._open_audio_clip(obj_name))
 
@@ -498,10 +502,10 @@ class RowMenusMixin:
                     store.update_shot(shot.shot_id, locked=locked)
             self._redraw(reassess=True)
         verb = "lock" if locked else "unlock"
-        footer = f"{verb.title()}ed {len(changed)} shot(s)."
+        footer = f"{verb.title()}ed {ptk.StrUtils.counted(len(changed), 'shot')}."
         unbuilt = len(step_ids) - len(shots)
         if unbuilt:
-            footer += f" {unbuilt} step(s) have no shot to {verb}."
+            footer += f" {ptk.StrUtils.counted(unbuilt, 'step')} {'has' if unbuilt == 1 else 'have'} no shot to {verb}."
         self._set_footer(footer)
 
     @staticmethod
@@ -590,20 +594,58 @@ class RowMenusMixin:
                     controller._update_shot_nav_state()
                     break
 
-    #: The Render Effects page each recipe effect is keyed from, and the verb
-    #: its row entry reads with.
-    EFFECT_PAGES = {
-        "fade_in": ("opacity", "Fade"),
-        "fade_out": ("opacity", "Fade"),
-        "pulse": ("highlight", "Highlight"),
-    }
+    #: The verb a row entry names a Render Effects page with, by the channel
+    #: the page keys: this panel's own words. Which channel an effect keys is
+    #: the recipe's (``ptk.EffectRecipe.channel_of``); a channel with no verb
+    #: here (the clip's ``audio``) has no page.
+    CHANNEL_VERBS = {"opacity": "Fade", "highlight": "Highlight"}
+
+    def _effect_page(self, behavior):
+        """``(channel, verb)`` -- the Render Effects page *behavior* is keyed
+        from, or ``None``: it keys no recipe effect, or one no page keys."""
+        effect = self.behaviors.effect_of(behavior)
+        if effect is None:
+            return None
+        channel = ptk.EffectRecipe.channel_of(effect)
+        verb = self.CHANNEL_VERBS.get(channel)
+        return (channel, verb) if verb else None
+
+    def _effect_of(self, behavior: str):
+        """*behavior*'s recipe effect (``Behaviors.effect_of``), read once per
+        scene and sheet (the header menu's cache): every chip asks, on every
+        redraw, and a template read checks its file."""
+        effects = self._behavior_cache().setdefault("effect", {})
+        if behavior not in effects:
+            effects[behavior] = self.behaviors.effect_of(behavior)
+        return effects[behavior]
+
+    def _recipe_line(self, effect: str) -> str:
+        """How Build keys *effect* by the scene's recipe, in a few words (``""``:
+        nothing the recipe times, an audio clip): what a chip and its Edit say."""
+        store = self._active_store()
+        recipe = getattr(store, "effect_recipe", None) or ptk.EffectRecipe()
+        if effect in ("fade_in", "fade_out"):
+            return f"{recipe.fade_frames:g} frames, the scene's"
+        if effect == "pulse":
+            return f"a pulse every {recipe.pulse_period:g} s, the scene's"
+        return ""
+
+    def _effect_tip(self, behavior: str, verb: str, leaf: str) -> str:
+        """The tooltip of a row's Edit Fade / Highlight...: what it opens, how
+        Build keys it now, and that its timing is every object's."""
+        return ptk.TooltipFormat.fmt(
+            title=f"Edit {verb}: {leaf}",
+            body="Render Effects on this object; Key re-applies its behaviors where Build places them.",
+            rows=[("Keys", self._recipe_line(self._effect_of(behavior)))],
+            notes=["Its timing is the scene's: a change there is every object's."],
+        )
 
     def _effect_pages(self, obj) -> list:
         """``[(channel, verb)]`` -- the Render Effects pages *obj*'s behaviors
         are keyed from, each once, in behavior order."""
         pages = []
         for behavior in obj.behaviors or ():
-            page = self.EFFECT_PAGES.get(self.behaviors.effect_of(behavior))
+            page = self._effect_page(behavior)
             if page is not None and page not in pages:
                 pages.append(page)
         return pages

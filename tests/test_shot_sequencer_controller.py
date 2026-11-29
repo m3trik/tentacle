@@ -409,6 +409,32 @@ class TestKeysBatchMoved(unittest.TestCase):
             "the snapshot must hold the PRE-drag bounds",
         )
 
+    def test_a_key_move_names_its_curve_by_its_object_not_its_path(self):
+        """Bug: the footer read "Moved 1 key on |FILTER_SERVICE|SCREW_1.translateZ" (scripts-6a's review of the demo,
+        11-28): a status line names a node as the outliner shows it (Fixed: 2026-11-28)."""
+        cube = self._keyed_cube("kb_named", (10, 20))
+        cube = cmds.ls(cmds.parent(cube, cmds.group(empty=True, name="KB_GRP"))[0], long=True)[0]
+        seq = ShotSequencer([ShotBlock(0, "S0", 0, 30, [cube])])
+        host = self._host({1: self._Clip({"obj": cube, "attr_name": "translateX", "shot_id": 0})}, seq)
+
+        host.on_keys_batch_moved([(1, [(20.0, 24.0)])])
+
+        self.assertEqual(host.footers[-1], "Moved 1 key on kb_named.translateX")
+
+    def test_a_key_move_keeps_its_nodes_namespace_in_the_footer(self):
+        """The outliner shows a node's namespace, so the footer keeps it: the host's ``leaf_name`` drops the path
+        alone (``ptk.NodeNames.leaf`` dropped the namespace too; found in review)."""
+        if not cmds.namespace(exists="KBNS"):
+            cmds.namespace(add="KBNS")
+        cube = self._keyed_cube("KBNS:kb_spaced", (10, 20))
+        cube = cmds.ls(cmds.parent(cube, cmds.group(empty=True, name="KB_NS_GRP"))[0], long=True)[0]
+        seq = ShotSequencer([ShotBlock(0, "S0", 0, 30, [cube])])
+        host = self._host({1: self._Clip({"obj": cube, "attr_name": "translateX", "shot_id": 0})}, seq)
+
+        host.on_keys_batch_moved([(1, [(20.0, 24.0)])])
+
+        self.assertEqual(host.footers[-1], "Moved 1 key on KBNS:kb_spaced.translateX")
+
     def test_noop_drag_leaves_no_snapshot_behind(self):
         cube = self._keyed_cube("kb_noop", (10, 20))
         seq = ShotSequencer([ShotBlock(0, "S0", 0, 30, [cube])])
@@ -2104,7 +2130,7 @@ class TestDeleteKeysBracketing(unittest.TestCase):
         ctrl, store, loc = self._ctrl_with_clip()
         crv = cmds.listConnections(f"{loc}.translateX", type="animCurve")[0]
         led = store.edit_ledger
-        led.record_authored(crv, 5.0, 0, "fade_in", loc)
+        led.record_authored(crv, 5.0, 0, "show", loc)
         ctrl._delete_clip_keys([1])
         self.assertEqual(cmds.keyframe(loc, q=True, timeChange=True) or [], [])
         self.assertFalse(led.owns_any(crv, 5.0), led.to_dict())
@@ -3325,7 +3351,7 @@ class TestKeyDeletePathsRaiseTheSyncGuard(unittest.TestCase):
         clips = {1: self._Clip({"obj": obj, "attr_name": "translateX", "shot_id": 0})}
         ctrl, store = self._controller(clips)
         crv = cmds.listConnections(f"{obj}.translateX", type="animCurve")[0]
-        store.edit_ledger.record_authored(crv, 10.0, 0, "fade_in", obj)
+        store.edit_ledger.record_authored(crv, 10.0, 0, "show", obj)
 
         ctrl.on_keys_deleted(1, [10.0])
 
@@ -3339,7 +3365,7 @@ class TestKeyDeletePathsRaiseTheSyncGuard(unittest.TestCase):
         clips = {1: self._Clip({"obj": obj, "attr_name": "translateX", "shot_id": 0})}
         ctrl, store = self._controller(clips)
         crv = cmds.listConnections(f"{obj}.translateX", type="animCurve")[0]
-        store.edit_ledger.record_authored(crv, 10.0, 0, "fade_in", obj)
+        store.edit_ledger.record_authored(crv, 10.0, 0, "show", obj)
 
         widget = ctrl._get_sequencer_widget()
         widget.selected_keys = lambda: [{"clip_id": 1, "times": [10.0]}]
@@ -3632,7 +3658,7 @@ class TestToolMarkersOnTheTimeline(_ControllerCase):
     TAG = {
         "owner": "shot_manifest",
         "shot_id": 0,
-        "behavior": "fade_in",
+        "behavior": "show",
         "objects": ["ctlA"],
     }
 
@@ -4685,7 +4711,7 @@ class TestKeySelectionEdits(_ControllerCase):
 
     # -- the shot system's claims follow the key edits (mirror of blendertk) --
 
-    def _claim(self, frame, behavior="fade_in"):
+    def _claim(self, frame, behavior="show"):
         """Claim cube A's translateX key at *frame* for a behavior of S0."""
         crv = cmds.keyframe(self.a, at="translateX", q=True, name=True)[0]
         self.ctrl.sequencer.ledger.record_authored(
@@ -5072,6 +5098,18 @@ class TestAttributeSelectionMirrorsTheChannelBox(_ControllerCase):
     def test_a_header_label_click_clears_the_highlight(self):
         self.ctrl.on_track_selected([str(self.a)])
         self.assertEqual(self.mirrored, [[]])
+
+    def test_a_clicked_clip_is_named_in_the_footer_as_the_outliner_names_it(self):
+        """Bug: the footer read "|FILTER_SERVICE|DOOR · rotateY · 236-281 (45f)" (scripts-6a's review of the demo,
+        11-28): its node's whole path (Fixed: 2026-11-28)."""
+        said = []
+        self.ctrl._set_footer = lambda text, **_k: said.append(text)
+        path = cmds.ls(str(self.a), long=True)[0]
+        tid = self.widget.add_track("probe")
+        cid = self.widget.add_clip(tid, 0, 40, obj=path, attr_name="translateX", orig_start=0.0, orig_end=40.0)
+        self.ctrl.on_selection_changed([cid])
+        self.assertTrue(said, "the click is said")
+        self.assertTrue(said[-1].startswith(path.rsplit("|", 1)[-1] + " · translateX"), said[-1])
 
     def test_a_key_selection_carries_its_attributes(self):
         cid = self._clip(attr_name="translateX")

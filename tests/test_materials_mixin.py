@@ -363,6 +363,30 @@ class TestOneHostOnlyControls(_NoMigration):
         self.assertEqual(labels, ["Selected Objects", "Choose Materials..."])
         sb.handlers.marking_menu.show.assert_called_once_with(ui)
 
+    def test_color_swap_gets_the_hosts_folder_selections_and_repoint(self):
+        """The host hands Color Swap its texture folder, the selections a colour map comes from, and how the scene
+        takes the result (``TexturePathEditor.repoint``)."""
+        slots, sb = _mock_slots()
+        ui = mock.MagicMock()
+        sb.handlers.external_app.launch.return_value = ui
+        sb.tk.EnvUtils.source_images_dir.return_value = "C:/proj/sourceimages"
+        provider = mock.Mock()
+        sb.tk.MatUtils.get_texture_scopes.return_value = {"Selected Objects": provider}
+        slots.b036()
+        sb.handlers.external_app.launch.assert_called_once_with("color_swap", show=False)
+        self.assertEqual(ui.slots.source_dir, "C:/proj/sourceimages")
+        ui.slots.register_source.assert_called_once_with("Selected Objects", provider)
+        ui.slots.register_repoint.assert_called_once_with(sb.tk.TexturePathEditor.return_value.repoint)
+        sb.handlers.marking_menu.show.assert_called_once_with(ui)
+
+    def test_texture_combine_is_listed_with_the_materials_it_rewrites(self):
+        slots, sb = _mock_slots()
+        rows = {label: slot for items in slots._TOOLS_ITEMS.values() for label, slot, *_ in items}
+        self.assertEqual(rows["Texture Combine"], "b035")
+        self.assertEqual(rows["Color Swap"], "b036")
+        slots.b035()
+        sb.handlers.marking_menu.show.assert_called_once_with("texture_combine")
+
     def test_a_failed_extapp_launch_is_said(self):
         slots, sb = _mock_slots()
         sb.handlers.external_app.launch.side_effect = RuntimeError("not installed")

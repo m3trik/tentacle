@@ -85,7 +85,13 @@ class _FakeSubstance:
     APP = types.SimpleNamespace(not_found_message="Substance Painter was not found.")
     #: What ``parse_template`` answers, by script stem (``bake_lighting`` works
     #: on a project Painter holds).
-    META = {"new_project": {"WORKS_ON": "new"}, "bake_lighting": {"WORKS_ON": "project"}}
+    META = {
+        "new_project": {"WORKS_ON": "new"},
+        "bake_lighting": {"WORKS_ON": "project"},
+        "update_mesh": {"WORKS_ON": "mesh", "REUSE_RECORDED_EXPORT": True},
+    }
+    #: What ``recorded_mesh_conflict`` answers: the scene another record names.
+    CONFLICT = None
     #: The running Painters' records ``painters`` lists.
     RECORDS = []
     #: Every template path the panel asked about (a fresh list per toolkit).
@@ -145,7 +151,30 @@ class _FakeSubstance:
         cls.parsed.append(Path(template_path))
         return dict(cls.META.get(Path(template_path).stem, {}))
 
+    def recorded_mesh_conflict(self):
+        return self.CONFLICT
+
+    #: What the panel may pass: names both hosts' ``send`` declares. Their
+    #: catch-all drops any other keyword with a warning, so the fake refuses it
+    #: (the real signature is held to this list in Maya, below).
+    SEND_KEYWORDS = frozenset(
+        {
+            "objects",
+            "template",
+            "mode",
+            "target",
+            "output_dir",
+            "params",
+            "background",
+            "on_queued",
+            "adopt_recorded_mesh",
+        }
+    )
+
     def send(self, **kwargs):
+        unknown = sorted(set(kwargs) - self.SEND_KEYWORDS)
+        if unknown:
+            raise TypeError(f"send() names no {unknown}")
         self.sent = kwargs
         return {}
 
@@ -405,6 +434,39 @@ class TestSubstanceBridgeSend(unittest.TestCase):
         )
         slots.sb.progress.assert_called_once_with(text="Working: New Project")
         self.assertEqual(slots._bridge.logger.said("error"), [])
+
+    def _update_mesh(self, answer, conflict="C:/p/a_v001.ma"):
+        """An Update Mesh whose scene's record names *conflict*, *answer* clicked."""
+        slots = _stub(pair=("update_mesh", ptk.SEND_TO))
+        _scoped(slots, ["|a"])
+        slots._bridge.CONFLICT = conflict
+        slots.sb.message_box.return_value = answer
+        combo = mock.MagicMock()
+        combo.count.return_value = len(_FakeSubstance.list_template_modes())
+        combo.itemData.side_effect = lambda i: _FakeSubstance.list_template_modes()[i]
+        slots.ui = types.SimpleNamespace(cmb000=combo)
+        slots.b000()
+        return slots, combo
+
+    def test_an_update_of_another_scenes_mesh_asks_first(self):
+        """A Save As copy's Update Mesh overwrote the mesh the original scene's
+        Painter project is built from (measured 2026-11-25). The maintainer's
+        call, 2026-11-27: the panel asks; Update re-records this scene."""
+        slots, _combo = self._update_mesh("Cancel")
+        self.assertIsNone(slots._bridge.sent)
+        self.assertIn("a_v001.ma", slots.sb.message_box.call_args.args[0])
+        slots, _combo = self._update_mesh("Update")
+        self.assertTrue(slots._bridge.sent["adopt_recorded_mesh"])
+
+    def test_new_project_picks_that_script_and_sends_nothing(self):
+        slots, combo = self._update_mesh("New Project")
+        self.assertIsNone(slots._bridge.sent)
+        combo.setCurrentIndex.assert_called_once_with(_FakeSubstance.list_template_modes().index(IMPORT))
+
+    def test_an_update_of_this_scenes_own_mesh_asks_nothing(self):
+        slots, _combo = self._update_mesh("Cancel", conflict=None)
+        slots.sb.message_box.assert_not_called()
+        self.assertNotIn("adopt_recorded_mesh", slots._bridge.sent)
 
     def test_a_script_on_a_project_needs_no_selection(self):
         """``bake_lighting`` works on a project Painter holds: an empty Scope is
@@ -730,6 +792,18 @@ class TestSubstanceBridgePanelInMaya(unittest.TestCase):
         modes = slots.list_template_modes()
         self.assertEqual(modes[slots.select_initial_template_index(modes)], IMPORT)
         self.assertEqual(slots.PRESETS_ROOT, Path("mayatk") / "substance_bridge")
+
+    def test_every_keyword_the_panel_sends_is_one_the_send_names(self):
+        """``send`` swallows a keyword it does not name (its catch-all logs and
+        drops it): the panel's Update answer was lost that way."""
+        import inspect
+
+        named = {
+            name
+            for name, parameter in inspect.signature(self.mtk.SubstanceBridge.send).parameters.items()
+            if parameter.kind is not inspect.Parameter.VAR_KEYWORD
+        }
+        self.assertLessEqual(_FakeSubstance.SEND_KEYWORDS, named)
 
     def test_the_rows_the_panel_drives_are_the_registrys(self):
         params = self.mtk.SubstanceBridge.params_registry().PARAMS

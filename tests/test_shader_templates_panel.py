@@ -187,6 +187,54 @@ class TestShaderTemplatesPanelManage(_PanelCase):
                 self.assertEqual(combo.inits, 0)
         self.assertEqual(store.source("Mine"), "user")
 
+    def test_rename_through_the_combo_and_a_real_enter(self):
+        """REGRESSION (review 2026-11-27): Rename never worked on a real combo.
+        At ``on_editing_finished`` the combo already shows the NEW name, so
+        the rename looked that up and logged "'Ours' is a shipped template
+        and read-only" (the fake combo above still answered the old name).
+        The name is captured as the edit opens, and Enter commits only it."""
+        from qtpy import QtCore, QtWidgets
+        from qtpy.QtTest import QTest
+        from uitk.widgets.comboBox import ComboBox
+        from uitk.widgets.label import Label
+
+        QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        store = _store(self.tmpdir())
+        slots, sb = self.panel(store)
+        sb.registered_widgets.Label = Label
+        combo = ComboBox()
+        self.addCleanup(combo.deleteLater)
+        combo.is_initialized = False
+        combo.init_slot = lambda: slots.refresh_templates(combo)
+        sb.loaded_ui.shader_templates.cmb002 = combo
+        slots.cmb002_init(combo)
+        combo.setCurrentIndex(combo.findText("Mine"))
+
+        slots.lbl000()
+        combo.lineEdit().setText("Ours")
+        QTest.keyClick(combo.lineEdit(), QtCore.Qt.Key_Return)
+
+        self.assertEqual(self.logged(slots, "ERROR"), [])
+        self.assertEqual(store.source("Ours"), "user")
+        self.assertIsNone(store.source("Mine"))
+        self.assertGreaterEqual(combo.findText("Ours"), 0)
+
+    def test_rename_of_a_shipped_template_is_refused_before_the_edit_opens(self):
+        from qtpy import QtWidgets
+        from uitk.widgets.comboBox import ComboBox
+
+        QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        store = _store(self.tmpdir())
+        slots, sb = self.panel(store)
+        combo = ComboBox()
+        self.addCleanup(combo.deleteLater)
+        slots.refresh_templates(combo)
+        combo.setCurrentIndex(combo.findText("glTF 2.0"))
+        sb.loaded_ui.shader_templates.cmb002 = combo
+        slots.lbl000()
+        self.assertFalse(combo.isEditable())
+        self.assertTrue(any("read-only" in m for m in self.logged(slots, "ERROR")))
+
     def test_names_are_made_file_safe(self):
         self.assertEqual(ShaderTemplatesSlots._sanitize_name('  a/b:c*  '), "abc")
 
