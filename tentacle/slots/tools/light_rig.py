@@ -169,9 +169,9 @@ class LightRigSlots(Slots, ptk.LoggingMixin):
             return
         info = self._user_info(name)
         desc = f" — {info['description']}" if info.get("description") else ""
-        self.ui.footer.setText(
-            f"{name}: {info.get('lights', '?')} lights in {info.get('group', '?')}{desc}"
-        )
+        lights = info.get("lights")
+        count = ptk.StrUtils.counted(lights, "light") if isinstance(lights, (int, float)) else "? lights"
+        self.ui.footer.setText(f"{name}: {count} in {info.get('group', '?')}{desc}")
 
     def b000(self) -> None:
         """Apply the picked rig: it replaces the scene's rig (Swap Back returns)."""
@@ -195,7 +195,7 @@ class LightRigSlots(Slots, ptk.LoggingMixin):
             )
         else:
             self._notify(
-                f"Applied {name}: {len(report['lights'])} lights in {report['group']}.",
+                f"Applied {name}: {ptk.StrUtils.counted(len(report['lights']), 'light')} in {report['group']}.",
                 "success",
             )
 

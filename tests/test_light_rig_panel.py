@@ -187,6 +187,19 @@ class TestLightRigPanelVerbs(_PanelCase):
         slots.engine.apply.assert_called_once_with("B")
         self.assertEqual(_footer(sb), ("Applied B: 2 lights in RIG.", "success"))
 
+    def test_one_light_is_said_as_one(self):
+        """The footer counted "1 lights" (seen recording the panel's demo, 11-29)."""
+        slots, sb = self._picked("B", _fake_tk(info={"B": {"lights": 1, "group": "RIG"}}))
+        slots.engine.apply.return_value = {
+            "name": "B", "group": "RIG", "lights": ["L1"], "skipped": [], "disconnected": []
+        }
+        slots.b000()
+        self.assertEqual(_footer(sb), ("Applied B: 1 light in RIG.", "success"))
+        combo = mock.MagicMock()
+        combo.currentData.return_value = "B"
+        slots.cmb000(1, combo)
+        sb.loaded_ui.light_rig.footer.setText.assert_called_with("B: 1 light in RIG")
+
     def test_apply_reports_the_plugs_it_took_over(self):
         slots, sb = self._picked("B")
         slots.engine.apply.return_value = {
