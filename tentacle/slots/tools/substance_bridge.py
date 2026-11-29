@@ -57,50 +57,21 @@ class SubstanceBridgeSlots(HostBridge):
 
     HELP_SPEC = {
         "title": "Substance Bridge",
-        "body": "Run a script in Substance Painter: a built-in one or your own, "
-        "each a Python file Painter runs as written. A script on a mesh exports "
-        "the selection first (FBX, or USD per <b>Format</b>); a script on a "
-        "project runs on the one named in <b>Project</b>, else the one open in "
-        "Painter.",
+        "body": "Run a Substance Painter script, built-in or your own, on the selection (exported first: FBX, or USD "
+        "per <b>Format</b>) or on a project: the one in <b>Project</b>, else the one open in Painter.",
         "steps": [
-            "Pick a script from the dropdown (its description is logged).",
-            "Select the objects for a script on a mesh (New Project, Update Mesh).",
-            "Set its rows; <b>Painter</b> picks where it runs (Auto finds the "
-            "Painter holding the project).",
-            "Click <b>Run in Painter</b>: the log follows the script to its end.",
-        ],
-        "sections": [
-            (
-                "Scripts",
-                [
-                    "<b>New Project</b> — a project from the selection, its mesh "
-                    "maps on their own texture sets.",
-                    "<b>Update Mesh</b> — the selection re-exported over the mesh the "
-                    "last send recorded, reloaded in the Painter holding that "
-                    "project (paint kept where UVs match).",
-                    "<b>Bake Lighting to Diffuse</b>, <b>Bake Mesh Maps</b>, "
-                    "<b>Export Textures</b> — on a project.",
-                ],
-            ),
+            "Pick a script: <b>New Project</b>, <b>Update Mesh</b> (paint kept where UVs match), or a bake or "
+            "export on a project.",
+            "Select the objects for a mesh script, set its rows (<b>Painter</b>: where it runs), and click <b>Run "
+            "in Painter</b>.",
         ],
         "notes": [
-            "<b>Your Painter</b>: <i>Install in Painter</i> (Utilities) puts the "
-            "<i>substance_rpc</i> plugin in Painter's plugins folder, ticked in "
-            "Painter's <i>Python</i> menu; a Painter you open then runs a script "
-            "only when you click Run, and its edits are in Painter's undo history, an entry per step named for the script. "
-            "Untick it there to switch it off. A Painter this panel launches "
-            "loads the plugin on its own.",
-            "<b>Bake Source</b> — define the set once with <b>Set From "
-            "Selection</b> and every New Project / Update Mesh ships it as a "
-            "companion <i>&lt;name&gt;_source.fbx</i>, set as Painter's "
-            "<i>Hipoly Mesh</i>. The set's contents ARE the switch. It lives in "
-            "the scene, so it survives saves and restarts and is independent of "
-            "the <b>Scope</b>.",
-            "Your own scripts: <i>Copy to My Scripts</i> on the dropdown's menu "
-            "copies the selected one into your folder to edit; a script reads its "
-            "values from <code>args</code>, shows panel rows with "
-            "<code>__KEY__</code> tokens in a <code># Rows:</code> line and "
-            "declares its own with <code># Row: __KEY__ int 4 \"Label\"</code>.",
+            "<b>Bake Source</b>: <b>Set From Selection</b> once; every New Project or Update Mesh then ships it as "
+            "Painter's <i>Hipoly Mesh</i>.",
+            "<i>Install in Painter</i> (Utilities) lets a Painter you open run a script when you click Run, each "
+            "step an undo entry there.",
+            "<i>Copy to My Scripts</i> (the dropdown's menu) copies a script to edit; its format is in the Substance "
+            "Scripts guide.",
         ],
     }
 

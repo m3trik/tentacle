@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-11-29 -- The Substance, RizomUV and Marmoset Bridge help cards at a glance (`slots/tools/substance_bridge.py`, `rizom_bridge.py`, `marmoset_bridge.py` `HELP_SPEC`).** Each was over 300 words. Their header-menu lists and the Substance script format are gone from the card (the format is the Substance Scripts guide's); each card's last step still names its run button, as the panels' tests hold.
+  - Test(s): affected, 38 + 90 passed.
 - **2026-11-29 -- Fifteen help cards at a glance (`slots/tools/` `audio_clips`, `channels`, `color_id`, `curtain`, `curve_to_tube`, `cut_on_axis`, `game_shader`, `key_stash`, `mirror`, `naming`, `shell_xform`, `smart_bake`, `telescope_rig`, `tube_rig`, `wheel_rig` `HELP_SPEC`).** Each was over the guide check's 150 words (155 to 288); each is under it now. A line was cut only where its control's tooltip already says it (checked against each panel's `.ui` and code tooltips); what has no tooltip stays, shorter: Channels' table gestures and scrub keys, Mirror's pivot rules, Shell Xform's snap modes. Smart Bake's card names Blender's driven types apart from Maya's.
   - Test(s): affected, 38 + 222 and 38 + 265 passed (6 skipped).
 - **2026-11-29 -- Lightmap Baker: its guide beside the panel, a recorded GIF, a card at a glance (`slots/tools/lightmap_baker.py` `HELP_SPEC`, `DOCS_URL`; new `docs/tools/lightmap_baker.md`, `docs/tools/images/lightmap_baker.gif`).** The card is three steps to bake, two to manage and two notes; each control keeps its tooltip. The result fields, the sets and where the maps land stay mayatk's reference page, which the guide links. Shot Sequencer's Extend to Keys tooltip says "neighboring".

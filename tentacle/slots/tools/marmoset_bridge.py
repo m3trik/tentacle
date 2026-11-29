@@ -58,51 +58,18 @@ class MarmosetBridgeSlots(HostBridge):
         "sidecar; Toolbag runs the rendered template with your parameter values "
         "substituted in.",
         "steps": [
-            "Set the <b>Output Dir</b> (or leave it blank: the hand-off "
-            "goes to a temp folder per send).",
-            "Select one or more mesh objects.",
-            "Pick a <b>Template + Mode</b> from the dropdown.",
-            "Tweak the template's exposed parameters.",
-            "Click <b>Send to Marmoset</b>.",
-        ],
-        "sections": [
-            (
-                "Modes",
-                [
-                    "<b>send_to</b> — opens Toolbag for interactive work.",
-                    "<b>roundtrip</b> — runs Toolbag headless, then "
-                    "re-surfaces generated maps as clickable links in the "
-                    "log panel below. Only a bake with <b>Assign Material</b> "
-                    "on changes the scene (see below).",
-                    "A roundtrip runs Toolbag hidden: <b>hold Esc</b> to "
-                    "cancel one, or tick <b>Show App Window</b> to see (and "
-                    "answer) a dialog it stops on.",
-                ],
-            ),
+            "Select the mesh objects and pick a <b>Template + Mode</b>; set its rows (a blank <b>Output Dir</b> "
+            "sends to a temp folder).",
+            "Click <b>Send to Marmoset</b>: <b>send_to</b> opens Toolbag; <b>roundtrip</b> runs it "
+            "hidden and links the maps it wrote in the log (<b>hold Esc</b> to cancel).",
         ],
         "notes": [
-            "For the <b>bake</b> template: select the bake <i>source</i> "
-            "geometry once and use the <b>Bake Source</b> row's <b>Set From "
-            "Selection</b> (the set saves with the scene and is shared "
-            "with the Substance bridge). Then select the bake <i>target</i> "
-            "meshes and Send -- the source rides along automatically, hidden "
-            "or not, and pairs explicitly, no name suffixes required. The "
-            "Suffix rows gray out while the set exists; clear it to fall back "
-            "to naming (with <b>Include Children</b> on, one suffixed group "
-            "tags every mesh under it).",
-            "A <b>bake (roundtrip)</b> with <b>Assign Material</b> on wires "
-            "the baked maps into one material per texture set — restoring the "
-            "source's packed-map layout — and assigns it to the bake-target "
-            "meshes where the source material was (Maya keeps the shader type "
-            "the meshes wore). Re-baking <i>replaces</i> that material and its "
-            "maps rather than stacking a new one beside it.",
-            "Edge padding and bit depth are managed automatically: padding "
-            "derives from the map size, bit depth from the per-map output "
-            "templates.",
-            "Add custom templates by dropping new files into the "
-            "templates folder (use <code>__KEY__</code> tokens from "
-            "<i>parameters.py</i> for tunable values), then use <b>Refresh "
-            "Templates</b> on the template dropdown's menu.",
+            "<b>Bake</b>: set the source once with the <b>Bake Source</b> row's <b>Set From Selection</b> (saved "
+            "in the scene), then select the targets and Send.",
+            "A bake roundtrip with <b>Assign Material</b> on wires the maps into one material per texture set on "
+            "the targets, replaced on a re-bake.",
+            "Drop a template into the templates folder (<code>__KEY__</code> tokens for its rows), then "
+            "<b>Refresh Templates</b> on the dropdown's menu.",
         ],
     }
 
