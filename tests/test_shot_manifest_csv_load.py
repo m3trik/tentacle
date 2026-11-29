@@ -65,6 +65,7 @@ def _make_stub_controller():
         ctrl, steps
     )
     ctrl._count_objects = ShotManifestController._count_objects
+    ctrl._watch_csv = lambda path: None  # a sheet read again as it changes: no file watcher in a stub
     return ctrl
 
 

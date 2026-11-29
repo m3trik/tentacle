@@ -135,7 +135,8 @@ class ViewCombosMixin:
             )
             if data.description:
                 lines.append(html.escape(data.description))
-        elif isinstance(data, BuilderObject):
+            lines.extend(self._row_lines(data))
+        elif isinstance(data, (BuilderObject, ptk.HelperRow)):
             parent = item.parent()
             step = parent.data(0, Qt.UserRole) if parent is not None else None
             where = (
@@ -144,6 +145,8 @@ class ViewCombosMixin:
                 else ""
             )
             lines.append(f"<b>{html.escape(data.name or '')}</b>{where}")
+            if isinstance(data, ptk.HelperRow):  # what it is, and for which row
+                lines.append(html.escape(self._helper_note(data)))
             # Its behaviors as its chips say them: each one's state line, in its colour.
             cell = tree.itemWidget(item, COL_BEHAVIORS)
             for chip in getattr(cell, "shown", ()):
@@ -166,6 +169,69 @@ class ViewCombosMixin:
                 f"<span style='color:gray'>(+{len(chosen) - 1} more selected)</span>"
             )
         detail.setHtml("<br>".join(lines))
+
+    #: Header menu > Rows Built Elsewhere (kept per user): the detail lists a
+    #: step's rows the tool that runs the steps builds, beside those built here.
+    ROWS_ELSEWHERE = "rows_elsewhere"
+
+    def _row_builder(self, row) -> Tuple[str, bool]:
+        """``(words, here)``: who builds sheet *row* (a row read in cells), in a
+        few words, and whether this Build makes anything of it -- the look it
+        keys or marks, the helper it places, the state it gives.  The rest is
+        the tool's that runs the steps."""
+        word = str(row.get("word") or "")
+        elsewhere = "built by the tool that runs the steps"
+        if row.get("places"):
+            return "placed here: its helper's row", True
+        looks = ", ".join(row.get("looks") or ())
+        if row.get("left"):
+            return f"{elsewhere}: its {looks} is its own, and Build keys a look only as the scene's recipe has it", False
+        if word in self._behavior_types():
+            if not any(behaviors for _name, behaviors in row.get("shot") or ()):
+                return f"{elsewhere} (the template leaves a step's own looks to it)", False
+            mode = self._behavior_mode(word)
+            if mode == "key":
+                # The recipe keys a row's own fade, opacity and pulses (EffectRecipe.for_row): only the rest is lost.
+                lost = ", ".join(n for n in row.get("looks") or () if n not in ptk.EffectRecipe.ROW_SETTINGS)
+                return ("keyed here, as the scene's recipe has it: its %s is not keyed" % lost if lost else "keyed here"), True
+            if mode == "marker":
+                return "marked here, for keying by hand", True
+            return f"off here: {elsewhere}", False
+        if str((row.get("settings") or {}).get("state") or "").strip():
+            return "its state given here; the tool that runs the steps switches it", True
+        if row.get("take"):
+            return f"its take's objects listed here; {elsewhere}", False
+        return elsewhere, False
+
+    def _row_lines(self, step) -> List[str]:
+        """*step*'s sheet rows for the detail, a line each: the row as its
+        sentence, its settings, and who builds it (:meth:`_row_builder`) --
+        built here in the theme's text, built elsewhere in its own dark state
+        (``ELSEWHERE_COLOR``), never struck through.  The rows built elsewhere
+        leave the list while Header menu > Rows Built Elsewhere is off."""
+        import html
+
+        from .manifest_data import ELSEWHERE_COLOR
+
+        show_elsewhere = bool(self._settings.value(self.ROWS_ELSEWHERE, True))
+        out = []
+        for row in getattr(step, "rows", None) or ():
+            if not row.get("cells"):
+                continue
+            words, here = self._row_builder(row)
+            if not here and not show_elsewhere:
+                continue
+            said = html.escape(str(row.get("says") or row.get("word") or ""))
+            settings = row.get("settings") or {}
+            if settings:
+                said += " <span style='opacity:0.7'>(%s)</span>" % html.escape(
+                    "; ".join(f"{k}={v}" for k, v in settings.items())
+                )
+            line = f"• {said} &mdash; <i>{html.escape(words)}</i>"
+            out.append(line if here else f"<span style='color:{ELSEWHERE_COLOR}'>{line}</span>")
+        if out:
+            out.insert(0, "<b>Rows</b>")
+        return out
 
     def _search_words(self) -> List[str]:
         """The words typed in the view row's search field, lower case; none when it is empty."""
@@ -194,6 +260,8 @@ class ViewCombosMixin:
             elif isinstance(data, BuilderObject):
                 words.append(data.name or "")
                 words.extend(data.behaviors or ())
+            elif isinstance(data, ptk.HelperRow):
+                words.extend((data.name, data.word, data.target))
         return " ".join(w for w in words if w).lower()
 
     def _fill_view_combo(self, cmb, title: str, lister: str) -> None:
@@ -311,7 +379,7 @@ class ViewCombosMixin:
             row.setSelected(True)
         if rows:
             tree.scrollToItem(rows[0])
-        self._set_footer(f"{len(rows)} row(s) selected.")
+        self._set_footer(f"{ptk.StrUtils.counted(len(rows), 'row')} selected.")
 
     @staticmethod
     def _counted(label: str, n: int) -> str:

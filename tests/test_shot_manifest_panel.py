@@ -117,6 +117,7 @@ from tentacle.slots.tools._shot_manifest.manifest_data import (
     COL_START,
     COL_END,
     COL_STATUS,
+    COL_NOTES,
 )
 
 
@@ -806,6 +807,19 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
         record = self.store.manifest_edits[self.SHEET]["steps"]["A01"]
         self.assertEqual(record, {"description": "Updated description"})
 
+    def test_notes_are_a_hidden_column_a_local_edit_changes(self):
+        """Revision 4.2 (2026-11-27): a comment is the sheet's Notes column, never a word;
+        the panel shows it in a column hidden until shown, and an edit of it is a Local
+        Edit, the sheet's own kept beside, drawn as a redline."""
+        self._load()
+        self.assertEqual(self.tree.headerItem().text(COL_NOTES), "Notes")
+        self.assertTrue(self.tree.isColumnHidden(COL_NOTES), "hidden until shown")
+        self._commit(self.tree.topLevelItem(0), COL_NOTES, "Mine")
+        self.assertEqual(self.ctrl._steps[0].notes, "Mine")
+        record = self.store.manifest_edits[self.SHEET]["steps"]["A01"]
+        self.assertEqual(record, {"notes": "Mine"})
+        self.assertTrue(self.tree.topLevelItem(0).font(COL_NOTES).italic(), "a redline")
+
     def test_rename_keeps_the_step_id_and_its_typed_range(self):
         """Bug (superseded): a rename rewrote ``step_id`` -- the step's shot
         binding -- so a renamed built step built a second shot.
@@ -922,7 +936,7 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
         """User 2026-11-23: consolidate the behaviors, a suffix saying how one
         is set (the Unity manifest's chips). Added: 2026-11-24 -- fade_in and
         fade_out are one Fade (pythontk ``Behaviors.family_of``): their chips
-        read *Fade · in* / *Fade · out*, and one chip's mode sets both."""
+        read *Fade in* / *Fade out*, and one chip's mode sets both."""
         from tentacle.slots.tools._shot_manifest.manifest_data import COL_BEHAVIORS
 
         self.addCleanup(self.ctrl._settings.clear, "keyed_behaviors")
@@ -931,7 +945,7 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
         cell = self.tree.itemWidget(self.tree.topLevelItem(0).child(0), COL_BEHAVIORS)
         self.assertEqual(
             {c.behavior: c.text for c in cell.shown},
-            {"fade_in": "Fade · in", "fade_out": "Fade · out"},
+            {"fade_in": "Fade in", "fade_out": "Fade out"},
         )
         self.ctrl._set_behavior_mode("fade_out", "key")  # Key for Every Row on one chip
         self.assertEqual(self.ctrl._keyed_behaviors(), frozenset({"fade_in", "fade_out"}))
@@ -1001,6 +1015,70 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
         cell = self.tree.itemWidget(self.tree.topLevelItem(0).child(0), COL_BEHAVIORS)
         width = self.tree.header().sectionSize(COL_BEHAVIORS)
         self.assertEqual(width, min(max(cell.preferred_width(), low), high))
+
+    def test_the_behaviors_column_follows_chips_an_assessment_grows(self):
+        """Bug: the column was sized only as the table was built; a chip an
+        assessment redrew in place (a type set to Marker leads with its glyph)
+        read cut off until the next full redraw. Fixed: 2026-11-27 -- fitted
+        again after each assessment."""
+        from pythontk import ObjectStatus, StepStatus
+        from tentacle.slots.tools._shot_manifest.manifest_data import COL_BEHAVIORS
+        from tentacle.slots.tools._shot_manifest.table_presenter import ManifestTableMixin
+
+        self._load()
+        low, high = ManifestTableMixin.BEHAVIORS_WIDTH
+        child = self.tree.topLevelItem(0).child(0)
+        obj = child.data(0, QtCore.Qt.UserRole)
+        cell = self.tree.itemWidget(child, COL_BEHAVIORS)
+        before = cell.preferred_width()
+        drawn = self.ctrl._behavior_chips
+
+        def longer(o, step_id=None):  # what a longer state says on the chip's face
+            return [c._replace(text=c.text + " (a longer state)") for c in drawn(o, step_id)]
+
+        results = [StepStatus("A01", built=True, objects=[ObjectStatus(obj.name, True, "valid", list(obj.behaviors))])]
+        self.ctrl._last_results = results
+        with patch.object(self.ctrl, "_behavior_chips", side_effect=longer):
+            self.ctrl._apply_assessment(results)
+        self.assertGreater(cell.preferred_width(), before)
+        width = self.tree.header().sectionSize(COL_BEHAVIORS)
+        self.assertEqual(width, min(max(cell.preferred_width(), low), high))
+
+
+class TestTheSheetFieldSaysASheetChangedSinceItWasRead(unittest.TestCase, _ControllerHarness):
+    """The maintainer (2026-11-27): the sheet field coloured for a broken link or an outdated sheet, a re-read
+    button left of it only while it helps -- as the Unity Manifest's source row."""
+
+    def setUp(self):
+        import pythontk as ptk
+
+        self.setup_controller()
+        tmp = ptk.TempArtifacts("mtk_manifest_sheet_watch", policy="scoped")
+        self.addCleanup(tmp.cleanup)
+        self.csv = os.path.join(tmp.dir_path(), "sheet.csv")
+        with open(self.csv, "w", encoding="utf-8", newline="") as fh:
+            fh.write("Step,Step Contents,Asset Names\nA01.),Red Door fades in,\n")
+
+    def test_a_changed_file_turns_the_field_amber_and_offers_reload_and_a_link_always_offers_it(self):
+        ctrl = self.ctrl
+        ctrl._csv_path = self.csv
+        ctrl._watch_csv(self.csv)
+        self.assertFalse(ctrl._csv_reload_on, "read just now: nothing to read again")
+        self.assertIn(self.csv.replace("\\", "/"), [f.replace("\\", "/") for f in ctrl._csv_watcher.files()])
+        ctrl._on_csv_file_changed(self.csv)
+        self.assertFalse(ctrl._csv_reload_on, "the same stamp: no change")
+
+        ctrl._csv_stamp = (0.0, 0)  # as if read before the save below
+        ctrl.ui.txt_csv_path.set_action_color.reset_mock()
+        ctrl._on_csv_file_changed(self.csv)
+        ctrl.ui.txt_csv_path.set_action_color.assert_called_with("warning")
+        self.assertTrue(ctrl._csv_reload_on, "Reload shows while it helps")
+
+        ctrl._watch_csv("https://example.com/sheet.csv")
+        self.assertTrue(ctrl._csv_reload_on, "a link's change cannot be seen: Reload always")
+        self.assertEqual(ctrl._csv_watcher.files(), [], "nothing on disk to watch")
+        ctrl._watch_csv("")
+        self.assertFalse(ctrl._csv_reload_on, "the scene's own shots: nothing to read")
 
 
 class TestTheSheetsOptionsLiveOnTheScene(unittest.TestCase, _ControllerHarness):
@@ -2082,7 +2160,7 @@ class TestIncrementalPlacement(unittest.TestCase, _ControllerHarness):
             ],
         )
         self.sb.message_box.assert_called_once()
-        self.assertIn("1 existing shot(s)", self.sb.message_box.call_args.args[0])
+        self.assertIn("1 existing shot moves later", self.sb.message_box.call_args.args[0])
 
     def test_consecutive_new_steps_keep_their_sheet_order(self):
         length = self.ctrl._initial_shot_length
@@ -2394,7 +2472,11 @@ class TestAStepWithNoShot(unittest.TestCase, _ControllerHarness):
         self._menu("A03")["Mark 'A03' as No Shot"].trigger()
         self._settle()
         self.assertEqual(self._row("A03").text(COL_START), "no shot")
-        self.assertEqual(self._row("A03").foreground(COL_START).color().name().lower(), "#e0a040")
+        self.assertEqual(
+            self._row("A03").foreground(COL_START).color().name().lower(),
+            StepStatus.EDIT_COLOR.lower(),
+            "a redline wears every manifest's edit colour",
+        )
         built = self._menu("A01")["Mark 'A01' as No Shot"]
         self.assertFalse(built.isEnabled())
         self.assertIn("Build never removes a shot", built.toolTip())
@@ -2956,6 +3038,18 @@ class TestRowStatus(unittest.TestCase, _ControllerHarness):
     def _row(self, step_id):
         return self.ctrl._step_items([step_id])[0]
 
+    def test_a_missing_objects_row_says_the_engines_words(self):
+        """Bug: the panel restated pythontk's sentence for a missing object, and
+        both said "Build never creates objects" though Build makes its helpers,
+        channels and audio nodes. Fixed: 2026-11-27 -- one sentence, the
+        engine's (``StepStatus.HELP``), saying what Build never makes."""
+        from pythontk import StepStatus
+
+        self._assess()
+        tip = self.tree.row_tooltip(self._row("A01").child(0))
+        self.assertIn(StepStatus.HELP["missing_object"], tip)
+        self.assertNotIn("never creates objects", StepStatus.HELP["missing_object"])
+
     def _tinted(self, item):
         return [
             c
@@ -3388,6 +3482,24 @@ class TestEditsMode(unittest.TestCase, _ControllerHarness):
         self.assertFalse(self.ctrl._editor.viewing_original)
         self.assertTrue(self.ctrl._rebuild_edited, "Compare kept the mode")
         self.assertEqual(self.tree.topLevelItem(0).text(COL_STEP), "Renamed")
+
+    def test_the_original_view_keeps_its_mark_in_the_footer_and_the_mark_returns(self):
+        """The view's only sign was the footer's message, which an assessment's summary
+        replaced within half a second (scripts-a6's review of the demo, 2026-11-28): a
+        mark beside it stays while the sheet as delivered shows. Added: 2026-11-28"""
+        from uitk.widgets.footer import Footer
+
+        self.ui.footer = Footer()
+        self.ctrl._editor.view_original(True)
+        mark = self.ui.footer.findChild(QtWidgets.QPushButton, "btn_original_sheet")
+        self.assertIsNotNone(mark, "a mark in the footer")
+        self.assertFalse(mark.isHidden(), "shown while the sheet as delivered shows")
+        self.ctrl._set_footer("Assessment: 3/3 steps built")
+        self.assertFalse(mark.isHidden(), "the footer's message replaced, the mark stays")
+        mark.click()
+        self.assertFalse(self.ctrl._editor.viewing_original, "pressing it returns to the manifest")
+        self.assertTrue(mark.isHidden())
+        self.assertEqual(self.cmb.currentData(), "keep", "the Edits mode in force again")
 
     def test_the_combo_follows_a_view_set_elsewhere(self):
         self.ctrl._editor.view_original(True)
@@ -4435,7 +4547,7 @@ class TestSceneChangeCallback(unittest.TestCase, _ControllerHarness):
         scene changed ran on the next scene, which opens unassessed.
         Fixed: 2026-10-12"""
         self.ctrl._first_shown = False  # no repopulate: only the drop is under test
-        self.ctrl._reassess_soon(note="Hid 2 step(s).")
+        self.ctrl._reassess_soon(note="Hid 2 steps.")
         self.ctrl._reassess_on_show = True
 
         self.ctrl._on_scene_changed()
@@ -4840,13 +4952,32 @@ class TestExportButton(unittest.TestCase, _ControllerHarness):
             [
                 "Step\tName\tShot\tStatus",
                 "A01\tA01\tA01_1\tbuilt",
-                "\t\tA01_2\tnot in doc",
+                "\t\tA01_2\tnot in sheet",
                 "A02\tA02\tA02\tbuilt",
-                "A03\tA03\t\tmissing shot",
+                "A03\tA03\t\tnot built",
             ],
         )
         self.assertEqual(
             self._footer(), "Copied 4 rows as CSV -- paste it into a spreadsheet."
+        )
+
+    def test_the_status_is_the_words_the_table_shows(self):
+        """Bug: the export wrote the assessment's status, so a step with a
+        Build pending (a Local Edit's rename) went as "valid" while the table
+        read "to update" (scripts-a6's review, 2026-11-28). It writes the
+        words the table's Status column shows; a row with none, its status."""
+        from pythontk import StepStatus
+
+        self._load()
+        self.ctrl._last_results = [StepStatus(step_id=s.step_id, built=True) for s in self.ctrl._steps]
+        self.ctrl._last_results[1].updates = ["name"]
+        self.ctrl._mark_step_rows()
+        self.assertEqual(self._row("A02").text(COL_STATUS), "to update", "the table's words")
+        lines = self._copy(columns=["step", "status"]).splitlines()
+        self.assertEqual(
+            lines,
+            ["Step\tStatus", "A01\tno objects", "\tnot in sheet", "A02\tto update", "A03\tno objects"],
+            "each row in the words its Status cell shows",
         )
 
     def test_a_local_edit_and_hidden_missing_shots_are_what_goes(self):
@@ -5510,13 +5641,14 @@ class TestControllerColumnLayout(unittest.TestCase):
         cls.fmt_behavior = staticmethod(ManifestData.fmt_behavior)
 
     def test_headers_count(self):
-        """Six data columns, and the row's cause in words (Status, 2026-11-22)."""
-        self.assertEqual(len(self.HEADERS), 7)
+        """Six data columns, the row's cause in words (Status, 2026-11-22), and the
+        sheet's Notes (revision 4.2, 2026-11-27; hidden until shown)."""
+        self.assertEqual(len(self.HEADERS), 8)
 
     def test_headers_names(self):
         self.assertEqual(
             self.HEADERS,
-            ["Step", "Section", "Description", "Behaviors", "Start", "End", "Status"],
+            ["Step", "Section", "Description", "Behaviors", "Start", "End", "Status", "Notes"],
         )
 
     def test_no_objects_column(self):
@@ -5542,8 +5674,8 @@ class TestControllerColumnLayout(unittest.TestCase):
         self.assertEqual(h[self.COL_END], "End")
 
     def test_fmt_behavior(self):
-        self.assertEqual(self.fmt_behavior("fade_in"), "Fade · in")
-        self.assertEqual(self.fmt_behavior("fade_out"), "Fade · out")
+        self.assertEqual(self.fmt_behavior("fade_in"), "Fade in")
+        self.assertEqual(self.fmt_behavior("fade_out"), "Fade out")
         self.assertEqual(self.fmt_behavior("set_clip"), "Set Clip")
         self.assertEqual(self.fmt_behavior(""), "")
 
@@ -6008,6 +6140,204 @@ class TestRenderedRowColors(unittest.TestCase):
                 50,
                 f"{status} fg too dark: {fg_hex} L={c.lightness()}",
             )
+
+
+class TestHelperRows(unittest.TestCase, _ControllerHarness):
+    """Under each step, the object each placing row happens at -- a viewpoint,
+    an arrow's tip, a picture's camera -- with its state, and the verbs both
+    manifests share: Select, Swap, Place Again and Accept; Next to Check walks
+    what a build placed.  Before (2026-11-26) a helper a build made was found
+    and moved only through the Outliner, and a placing row showed no row."""
+
+    def setUp(self):
+        import maya.cmds as cmds
+
+        self.cmds = cmds
+        cmds.file(new=True, force=True)
+        self.store = _fresh_store()
+        self.setup_controller()
+        root = cmds.group(empty=True, name="DELIVERY")
+        body = cmds.polyCube(name="BODY", width=100, height=200, depth=60)[0]
+        cmds.xform(body, translation=(0, 100, 0))
+        latch = cmds.polyCube(name="LATCH", width=10, height=10, depth=4)[0]
+        cmds.xform(latch, translation=(20, 110, 32))
+        cmds.parent(body, latch, root)
+        self.spot = cmds.spaceLocator(name="SPOT")[0]
+        cmds.select(clear=True)
+        step = BuilderStep(step_id="A01", section="A", section_title="Section A", description="Open the latch")
+        step.rows = [
+            {"word": "teleport", "places": "stand", "assets": ["BODY"], "settings": {}},  # its own: VIEW_A01_BODY
+            {"word": "pip", "places": "view", "assets": ["LATCH"], "settings": {}},  # its own: CAM_A01_LATCH
+            {"word": "indicate", "places": "point", "assets": ["GONE"], "settings": {}},
+        ]
+        self.ctrl._sheet_steps = [step]
+        self.ctrl._steps = self.ctrl._editor.apply([step])
+        self.ctrl._populate_table()
+
+    def _settle(self):
+        for _ in range(4):
+            QtWidgets.QApplication.processEvents()
+
+    def _helpers(self):
+        """``{name: (state words, chip text, data)}`` of A01's helper rows."""
+        from pythontk import HelperRow
+
+        parent = self.ctrl._step_items(["A01"])[0]
+        out = {}
+        for j in range(parent.childCount()):
+            child = parent.child(j)
+            data = child.data(0, QtCore.Qt.UserRole)
+            if isinstance(data, HelperRow):
+                chips = self.tree.itemWidget(child, 3)
+                out[data.name] = (child.text(COL_STATUS), [c.text for c in chips.shown], data, child)
+        return out
+
+    def _build_helpers(self):
+        with self.store.scene_edit("test_place"):
+            self.ctrl._manifest(self.store).place_helpers(self.ctrl._steps)
+        self.ctrl._redraw()
+
+    def test_each_placing_row_shows_its_object_and_what_it_owes(self):
+        rows = self._helpers()
+        self.assertEqual(sorted(rows), ["ARROW_A01_GONE", "CAM_A01_LATCH", "VIEW_A01_BODY"])
+        self.assertEqual(rows["VIEW_A01_BODY"][0], "to place", "Build makes it")
+        self.assertEqual(rows["ARROW_A01_GONE"][0], "can't place")
+        self.assertIn("GONE", self.tree.row_tooltip(rows["ARROW_A01_GONE"][3]), "said, with why")
+        self.assertTrue(any("Teleport" in text for text in rows["VIEW_A01_BODY"][1]), "its word, as its chip")
+        self.assertFalse(self.ctrl._quiet_rows(), "a step whose helper owes something is never hidden as quiet")
+
+    def test_a_build_says_what_to_check_and_next_to_check_walks_them(self):
+        self._build_helpers()
+        rows = self._helpers()
+        self.assertEqual([rows[n][0] for n in ("VIEW_A01_BODY", "CAM_A01_LATCH")], ["to check", "to check"])
+        note = self.ctrl._helpers_note({"made": ["VIEW_A01_BODY", "CAM_A01_LATCH"], "kept": [], "skipped": [("ARROW_A01_GONE", "")]})
+        self.assertEqual(note, "Made 2 helpers; 1 not placed (see its row); 2 to check: Next to Check walks them.")
+
+        first = self.ctrl.next_to_check()
+        self.assertEqual(first, "VIEW_A01_BODY")
+        self.assertEqual(self.cmds.ls(selection=True), ["VIEW_A01_BODY"], "selected and framed")
+        second = self.ctrl.next_to_check()
+        self.assertEqual(second, "CAM_A01_LATCH", "pressed again: the one shown accepted, the next one shown")
+        self.assertEqual(self._helpers()["VIEW_A01_BODY"][0], "", "looked at: it owes nothing")
+        self.cmds.xform("CAM_A01_LATCH", worldSpace=True, translation=(60.0, 120.0, 90.0))
+        self.ctrl._redraw()
+        self.assertIsNone(self.ctrl.next_to_check(), "moving it is looking at it: none left")
+
+    def test_place_again_and_accept_are_one_undo_step_each(self):
+        self._build_helpers()
+        before = self.cmds.xform("CAM_A01_LATCH", query=True, worldSpace=True, translation=True)
+        self.cmds.xform("CAM_A01_LATCH", worldSpace=True, translation=(60.0, 120.0, 90.0))
+        self.ctrl._redraw()
+        helper = self._helpers()["CAM_A01_LATCH"][2]
+        self.assertTrue(helper.placeable)
+        self.assertTrue(self.ctrl.place_helper_again(helper))
+        again = self.cmds.xform("CAM_A01_LATCH", query=True, worldSpace=True, translation=True)
+        self.assertTrue(all(abs(a - b) < 1e-3 for a, b in zip(before, again)), "where Placement places it")
+        self.assertEqual(self._helpers()["CAM_A01_LATCH"][0], "to check")
+        self.cmds.undo()
+        self.assertEqual([round(c, 3) for c in self.cmds.xform("CAM_A01_LATCH", query=True, worldSpace=True, translation=True)],
+                         [60.0, 120.0, 90.0], "one undo puts the move back")
+
+    def test_swap_makes_the_selected_object_the_rows_and_gives_the_sheets_fix(self):
+        helper = self._helpers()["CAM_A01_LATCH"][2]
+        self.cmds.select(self.spot, replace=True)
+        menu = QtWidgets.QMenu()
+        self.addCleanup(menu.deleteLater)
+        self.ctrl._add_helper_actions(menu, helper)
+        texts = [a.text() for a in menu.actions() if a.text()]
+        self.assertIn("Use Selected: 'SPOT'", texts)
+        self.assertFalse(next(a for a in menu.actions() if a.text() == "Place Again").isEnabled(),
+                         "nothing to place again before it is made")
+        self.assertTrue(self.ctrl.swap_helper(helper, "SPOT"))
+        self._settle()
+        rows = self._helpers()
+        self.assertIn("SPOT", rows, "the row happens at the chosen object")
+        swapped = rows["SPOT"][2]
+        self.assertTrue(swapped.swapped and swapped.sheet_where == "")
+        self.assertEqual(rows["SPOT"][0], "", "it is in the scene: nothing owed")
+        self.assertIn("Sheet: its own helper", rows["SPOT"][3].toolTip(COL_DESC), "a redline, the sheet's object beside it")
+        self.assertEqual(self.ctrl.helper_fix(swapped), "where=SPOT")
+        self.assertFalse(swapped.placeable, "a person's choice stands where they put it")
+        self.assertEqual(self.ctrl._manifest(self.store).place_helpers(self.ctrl._steps)["made"], ["VIEW_A01_BODY"],
+                         "a build makes no camera for a row that happens at the chosen object")
+        self.assertTrue(self.ctrl.revert_helper_swap(swapped))
+        self._settle()
+        self.assertIn("CAM_A01_LATCH", self._helpers(), "back to its own helper")
+
+
+class TestTheStepsRows(unittest.TestCase, _ControllerHarness):
+    """A selected step's detail lists its sheet rows: each as its sentence, with its
+    settings and who builds it.  What this Build makes reads in the theme's text; what
+    the tool that runs the steps builds, in a dark state of its own -- never struck
+    through, which is a behavior a person turned off.  Before (2026-11-27) the panel
+    showed none of a row's own words or settings, nor which tool builds it."""
+
+    def setUp(self):
+        self.store = _fresh_store()
+        self.setup_controller()
+        step = BuilderStep(step_id="A01", section="A", section_title="Section A", description="Open it")
+        step.rows = [
+            {"cells": True, "word": "highlight", "says": "The latch glows", "settings": {}, "shot": [["LATCH", ["highlight"]]],
+             "looks": [], "left": False},
+            {"cells": True, "word": "highlight", "says": "The lid glows red", "settings": {"color": "#FF0000"},
+             "shot": [["LID", []]], "looks": ["color"], "left": True},
+            {"cells": True, "word": "highlight", "says": "The pin glows steady", "settings": {"style": "steady"},
+             "shot": [["PIN", ["highlight"]]], "looks": ["style"], "left": False},  # a linear sheet's: keyed, its style said
+            {"cells": True, "word": "fade_in", "says": "The door fades in", "settings": {"fade": "2"},
+             "shot": [["DOOR", ["fade_in"]]], "looks": ["fade"], "left": False},  # a linear sheet's own fade: keyed by the recipe
+            {"cells": True, "word": "teleport", "says": "The user is brought to the door", "settings": {}, "places": "stand", "shot": []},
+            {"cells": True, "word": "set", "says": "The LED turns amber", "settings": {"state": "amber"}, "shot": []},
+            {"cells": True, "word": "button", "says": "A Next button", "settings": {}, "shot": []},
+        ]
+        self.step = step
+        self.ctrl._sheet_steps = [step]
+        self.ctrl._steps = [step]
+        self.ctrl._behavior_sets.clear()  # as a sheet's load does: the modes are read again, Key for what its cells name
+
+    def test_each_row_says_who_builds_it_and_the_ones_built_elsewhere_are_dark_never_struck(self):
+        from tentacle.slots.tools._shot_manifest.manifest_data import ELSEWHERE_COLOR
+
+        self.ctrl._settings.setValue(self.ctrl.ROWS_ELSEWHERE, True)
+        lines = self.ctrl._row_lines(self.step)
+        self.assertEqual(lines[0], "<b>Rows</b>")
+        here = [line for line in lines[1:] if ELSEWHERE_COLOR not in line]
+        there = [line for line in lines[1:] if ELSEWHERE_COLOR in line]
+        self.assertEqual(len(here), 5, "the latch, pin and door keyed, the viewpoint placed, the state given: %s" % here)
+        self.assertTrue(any("its style is not keyed" in line for line in here), "what a keyed row's look loses is said")
+        door = [line for line in here if "fade=2" in line]
+        self.assertEqual(len(door), 1, here)
+        self.assertIn("keyed here", door[0])
+        self.assertNotIn("not keyed", door[0], "a row's own fade is keyed by the recipe (EffectRecipe.for_row): nothing lost")
+        self.assertEqual(len(there), 2, "the red lid and the button: %s" % there)
+        self.assertTrue(any("color=#FF0000" in line and "its color is its own" in line for line in there),
+                        "a look of its own: built whole by the tool that runs the steps, and why")
+        self.assertFalse(any("line-through" in line for line in lines), "a dark state, never the struck one")
+
+    def test_the_rows_built_elsewhere_can_be_left_out(self):
+        self.ctrl._settings.setValue(self.ctrl.ROWS_ELSEWHERE, False)
+        lines = self.ctrl._row_lines(self.step)
+        self.assertEqual(len(lines), 6, "the heading and the five rows built here")
+        self.ctrl._settings.setValue(self.ctrl.ROWS_ELSEWHERE, True)
+
+    def test_a_chip_and_its_edit_say_how_build_keys_it_now(self):
+        """Before (2026-11-27) a chip's Edit said only "Render Effects' Fade page, on 'X' alone"."""
+        self.store.update_effect_recipe(fade_frames=12)
+        self.ctrl._behavior_sets.clear()
+        tip = self.ctrl._chip_tip("fade_in", "Fade in", None, "")
+        self.assertIn("12 frames, the scene's", tip, "its keys, from the scene's recipe")
+        edit = self.ctrl._effect_tip("fade_in", "Fade", "DOOR")
+        self.assertIn("Edit Fade: DOOR", edit)
+        self.assertIn("12 frames, the scene's", edit)
+        self.assertIn("every object's", edit, "its timing is the scene's")
+        self.assertNotIn("Keys", self.ctrl._chip_tip("set_clip", "Clip", None, ""), "a behavior the recipe does not time says no keys")
+
+    def test_a_build_says_the_states_it_gave(self):
+        report, failed = ShotManifestController._build_report(
+            {}, {"states": {"given": [("LED", "amber"), ("LAMP", "on")], "kept": [], "skipped": [("PANEL", "red", "no group")]}}
+        )
+        self.assertIn("2 states given", report)
+        self.assertIn("1 state left to the tool that runs the steps", report)
+        self.assertFalse(failed, "a state left is no failure")
 
 
 if __name__ == "__main__":
