@@ -743,13 +743,13 @@ class TestLightmapBakerPanelSetup(_PanelCase):
         self.assertIn("Maya: Arnold", body)
         self.assertIn("Blender: Cycles", body)
 
-    def test_the_help_links_mayatks_reference(self):
-        self.assertTrue(
-            LightmapBakerSlots.DOCS_URL.endswith("/mayatk/blob/main/docs/lightmap_baker.md")
+    def test_the_help_links_the_tools_guide(self):
+        self.assertEqual(
+            LightmapBakerSlots.DOCS_URL,
+            "https://github.com/m3trik/tentacle/blob/main/docs/tools/lightmap_baker.md",
         )
-        doc = os.path.join(MONO, "mayatk", "docs", "lightmap_baker.md")
-        if os.path.isdir(os.path.join(MONO, "mayatk")):
-            self.assertTrue(os.path.isfile(doc), doc)
+        doc = os.path.join(MONO, "tentacle", "docs", "tools", "lightmap_baker.md")
+        self.assertTrue(os.path.isfile(doc), doc)
 
     def test_the_page_picker_lists_bake_then_manage_and_rereads_on_show(self):
         slots, sb, ui, tk = _panel()

@@ -619,7 +619,7 @@ class ShotSequencerSlots(Slots, ptk.LoggingMixin):
             setObjectName="chk_extend_to_keys",
             setToolTip=(
                 "Grow the current shot to cover keys created outside it.\n"
-                "Keys inside a neighbouring shot are never claimed."
+                "Keys inside a neighboring shot are never claimed."
             ),
         )
         spn_reach = widget.menu.add(

@@ -17,7 +17,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class LightmapBakerSlots(Slots, ptk.LoggingMixin):
@@ -63,41 +63,26 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                     "environment, hidden lights.",
                     "<b>Exclude</b>: no map, still casts shadow and bounce. <b>Isolate</b>: moving parts, "
                     "baked alone.",
-                    "Any other unbaked mesh is taken to move and left out of the render.",
-                    "A field's icons are its switches: Reflection Probe, Denoise, Adaptive Sampling, Beside "
-                    "Textures.",
+                    "Pick a <b>Preset</b>, then <b>Bake Lightmaps</b>.",
                 ],
             ),
             (
                 "Manage",
                 [
-                    "Every map the scene reads and its state; hover a row for what it means and how to fix it. "
-                    "Highlight rows to select their objects.",
-                    "Right-click: <b>Re-Bake</b>, <b>Combine</b>, <b>Start Tracking</b> or <b>Revert</b> the "
-                    "selection, or open a map's folder.",
-                    "Footer: <b>Select</b> picks maps by state; <b>Fix All</b> fixes every one that needs it.",
-                    "A duplicate material bakes one atlas with the one it duplicates (Maya: so does one "
-                    "material in two shading groups).",
-                    "<b>Bake Report</b> (header menu): every map, and why each object re-bakes.",
-                ],
-            ),
-            (
-                "Run",
-                [
-                    "<b>Preset</b> sets the Quality of every bake and re-bake.",
-                    "The wiring rides the hidden <i>data_export</i> node (Maya: export with the <b>Scene "
-                    "Exporter</b>, a plain Export Selection drops it; Blender: export the FBX with <b>Custom "
-                    "Properties</b> on).",
+                    "Every map the scene reads and its state; hover a row for what it means and how to fix it.",
+                    "Right-click to <b>Re-Bake</b>, <b>Combine</b> or <b>Revert</b>; <b>Fix All</b> fixes every "
+                    "map that needs it.",
                 ],
             ),
         ],
         "notes": [
-            "Maya: needs Arnold (mtoa). Blender: Cycles ships with it.",
+            "Export with the <b>Scene Exporter</b> (Blender: the FBX with <b>Custom Properties</b> on): the "
+            "wiring rides its hidden <i>data_export</i> node.",
+            "Maya needs Arnold (mtoa); Blender's Cycles ships with it.",
         ],
     }
 
-    #: The full reference (mayatk's doc covers both hosts).
-    DOCS_URL = "https://github.com/m3trik/mayatk/blob/main/docs/lightmap_baker.md"
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/lightmap_baker.md"
 
     # Packing labels for the Packing combobox (cmb002). Atlas by Material
     # (index 1, the default) consolidates a material group into one shared EXR
