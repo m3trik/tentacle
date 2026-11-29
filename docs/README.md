@@ -88,7 +88,7 @@ Three panels carry a procedure from the sheet it is written on to the engine tha
 
 ## Standalone apps
 
-With [extapps](https://github.com/m3trik/extapps) installed, the menus also open ten of its standalone apps by name: the Map Packer, Map Converter, Map Compositor and Color Swap for textures; the Metashape, RealityScan and Brush Splat workflows for photogrammetry and Gaussian splats; the Mesh Converter; Unity Scripts; and the WebXR Preview. Opened from Maya or Blender, Unity Scripts and the WebXR Preview send the current scene, exported by the DCC, to Unity or to a browser or headset, and Color Swap opens on the selection's colour maps and can point the scene at its result. If extapps is missing, the first app you open installs it, within the version range `tentacletk[apps]` declares. Outside a DCC, the `extapps` command opens any of them.
+With [extapps](https://github.com/m3trik/extapps) installed, the menus also open ten of its standalone apps by name: the Map Packer, Map Converter, Map Compositor and Color Swap for textures; the Metashape, RealityScan and Brush Splat workflows for photogrammetry and Gaussian splats; the Mesh Converter; Unity Scripts; and the WebXR Preview. Opened from Maya or Blender, Unity Scripts and the WebXR Preview send the current scene, exported by the DCC, to Unity or to a browser or headset, and Color Swap offers the selection's color maps and can point the scene at its result. If extapps is missing, the first app you open installs it, within the version range `tentacletk[apps]` declares. Outside a DCC, the `extapps` command opens any of them.
 
 ## How it works
 

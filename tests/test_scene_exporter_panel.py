@@ -86,7 +86,7 @@ class _FakeExporter(ptk.SceneExporterBase):
         self.calls.append(("edit_fbx_preset", preset))
 
     def fbx_preset_summary(self, preset):
-        return ["Animation: on", "Embed Media: off"] if preset else []
+        return ["Animation: on", "Up Axis: Y"] if preset else []
 
     @staticmethod
     def objects_to_export(export_mode="visible"):

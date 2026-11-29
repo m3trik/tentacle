@@ -421,6 +421,20 @@ class TestKeysBatchMoved(unittest.TestCase):
 
         self.assertEqual(host.footers[-1], "Moved 1 key on kb_named.translateX")
 
+    def test_a_key_move_keeps_its_nodes_namespace_in_the_footer(self):
+        """The outliner shows a node's namespace, so the footer keeps it: the host's ``leaf_name`` drops the path
+        alone (``ptk.NodeNames.leaf`` dropped the namespace too; found in review)."""
+        if not cmds.namespace(exists="KBNS"):
+            cmds.namespace(add="KBNS")
+        cube = self._keyed_cube("KBNS:kb_spaced", (10, 20))
+        cube = cmds.ls(cmds.parent(cube, cmds.group(empty=True, name="KB_NS_GRP"))[0], long=True)[0]
+        seq = ShotSequencer([ShotBlock(0, "S0", 0, 30, [cube])])
+        host = self._host({1: self._Clip({"obj": cube, "attr_name": "translateX", "shot_id": 0})}, seq)
+
+        host.on_keys_batch_moved([(1, [(20.0, 24.0)])])
+
+        self.assertEqual(host.footers[-1], "Moved 1 key on KBNS:kb_spaced.translateX")
+
     def test_noop_drag_leaves_no_snapshot_behind(self):
         cube = self._keyed_cube("kb_noop", (10, 20))
         seq = ShotSequencer([ShotBlock(0, "S0", 0, 30, [cube])])

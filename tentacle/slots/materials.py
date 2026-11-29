@@ -174,10 +174,10 @@ class MaterialsSlots(Slots):
             (
                 "Color Swap",
                 "b036",
-                "Recolour a base colour map by colour pairs, picked on the map: "
-                "each keeps its wear and shading, greys stay. Opens on the "
-                "selection's colour maps; the result can replace the source in "
-                "the scene (one undo step).",
+                "Recolor a base color map by color pairs, picked on the map: "
+                "each keeps its wear and shading, grays stay. Its source list "
+                "offers the selection's color maps; the result can replace the "
+                "source in the scene (one undo step).",
             ),
         ],
         "External": [
@@ -1600,9 +1600,10 @@ class MaterialsSlots(Slots):
         self.sb.handlers.marking_menu.show("texture_combine")
 
     # ------------------------------------------------------------------ standalone apps
-    def _open_texture_app(self, app, scopes=False):
-        """Open a texture-file panel (Map Packer, Map Converter) on the project's
-        texture folder, with the host's selection scopes when *scopes*."""
+    def _open_texture_app(self, app, setup=None):
+        """Open a texture-file panel (Map Packer, Map Converter, Color Swap) on
+        the project's texture folder; *setup* is handed its Slots first, for
+        what the host gives that panel (its scopes, its scene)."""
         ui = self.launch_app(app, show=False)
         if ui is None:
             return
@@ -1611,9 +1612,18 @@ class MaterialsSlots(Slots):
             folder = self.tk.EnvUtils.source_images_dir()
             if folder:
                 slots.source_dir = folder
-            if scopes:
-                self._register_texture_scopes(slots)
+            if setup is not None:
+                setup(slots)
         self.sb.handlers.marking_menu.show(ui)
+
+    def _register_color_swap(self, slots):
+        """What the host gives the Color Swap: the selections a color map can
+        come from (the panel keeps the color maps among their textures), and
+        the scene taking the result (``TexturePathEditor.repoint``: every file
+        node reading the source reads it, one undo step)."""
+        for label, provider in self.tk.MatUtils.get_texture_scopes().items():
+            slots.register_source(label, provider)
+        slots.register_repoint(self.tk.TexturePathEditor().repoint)
 
     def _register_texture_scopes(self, slots):
         """Offer the host's texture scopes in the panel's Scope picker: the
@@ -1650,28 +1660,15 @@ class MaterialsSlots(Slots):
 
     def b016(self, widget=None):
         """Map Converter."""
-        self._open_texture_app("converter", scopes=True)
+        self._open_texture_app("converter", self._register_texture_scopes)
 
     def b022(self, widget=None):
         """Map Compositor."""
         self.launch_app("compositor")
 
     def b036(self, widget=None):
-        """Color Swap, given the host's context: the project's texture folder, the selections a colour map can come
-        from (the panel keeps the colour maps among their textures), and the scene taking the result
-        (``TexturePathEditor.repoint``: every file node reading the source reads it, one undo step)."""
-        ui = self.launch_app("color_swap", show=False)
-        if ui is None:
-            return
-        slots = getattr(ui, "slots", None)
-        if slots is not None:
-            folder = self.tk.EnvUtils.source_images_dir()
-            if folder:
-                slots.source_dir = folder
-            for label, provider in self.tk.MatUtils.get_texture_scopes().items():
-                slots.register_source(label, provider)
-            slots.register_repoint(self.tk.TexturePathEditor().repoint)
-        self.sb.handlers.marking_menu.show(ui)
+        """Color Swap."""
+        self._open_texture_app("color_swap", self._register_color_swap)
 
     def b023(self, widget=None):
         """Metashape Workflow."""

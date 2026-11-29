@@ -1168,6 +1168,7 @@ class TestRenderEffectsPanelLoaded(unittest.TestCase):
         self.assertEqual(self.Store.active().effect_recipe.pulse_count, 2)
 
     def test_the_cycle_readout_says_a_count_holds_the_rest_lit(self):
+        self.addCleanup(self.ui.s001.setValue, self.ui.s001.value())  # a saved field: left as found
         self.ui.s001.setValue(20.0)
         self.Store.active().update_effect_recipe(pulse_count=2)
         self.app.processEvents()

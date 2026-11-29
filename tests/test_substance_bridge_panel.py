@@ -154,7 +154,27 @@ class _FakeSubstance:
     def recorded_mesh_conflict(self):
         return self.CONFLICT
 
+    #: What the panel may pass: names both hosts' ``send`` declares. Their
+    #: catch-all drops any other keyword with a warning, so the fake refuses it
+    #: (the real signature is held to this list in Maya, below).
+    SEND_KEYWORDS = frozenset(
+        {
+            "objects",
+            "template",
+            "mode",
+            "target",
+            "output_dir",
+            "params",
+            "background",
+            "on_queued",
+            "adopt_recorded_mesh",
+        }
+    )
+
     def send(self, **kwargs):
+        unknown = sorted(set(kwargs) - self.SEND_KEYWORDS)
+        if unknown:
+            raise TypeError(f"send() names no {unknown}")
         self.sent = kwargs
         return {}
 
@@ -772,6 +792,18 @@ class TestSubstanceBridgePanelInMaya(unittest.TestCase):
         modes = slots.list_template_modes()
         self.assertEqual(modes[slots.select_initial_template_index(modes)], IMPORT)
         self.assertEqual(slots.PRESETS_ROOT, Path("mayatk") / "substance_bridge")
+
+    def test_every_keyword_the_panel_sends_is_one_the_send_names(self):
+        """``send`` swallows a keyword it does not name (its catch-all logs and
+        drops it): the panel's Update answer was lost that way."""
+        import inspect
+
+        named = {
+            name
+            for name, parameter in inspect.signature(self.mtk.SubstanceBridge.send).parameters.items()
+            if parameter.kind is not inspect.Parameter.VAR_KEYWORD
+        }
+        self.assertLessEqual(_FakeSubstance.SEND_KEYWORDS, named)
 
     def test_the_rows_the_panel_drives_are_the_registrys(self):
         params = self.mtk.SubstanceBridge.params_registry().PARAMS
