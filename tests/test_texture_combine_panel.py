@@ -242,15 +242,16 @@ class TestTextureCombineSetup(_PanelCase):
         self.assertEqual([d for _, d in _items(combo)], ["combine", "transfer"])
 
     def test_help_speaks_the_hosts_uv_word_and_links_the_docs(self):
+        import pythontk as ptk
+
         for host in (MAYA, BLENDER):
             slots, sb, ui = _panel(host=host)
             header = mock.MagicMock()
             slots.header_init(header)
-            steps = sb.tooltip.fmt.call_args.kwargs["steps"]
-            self.assertIn(host["terms"]["uv"], steps[-1])
-            self.assertEqual(
-                header.set_help_text.call_args.kwargs["url"], slots.HELP_URL
-            )
+            spec, terms = header.set_help_text.call_args.args[0], header.set_help_text.call_args.kwargs["terms"]
+            self.assertIs(spec, slots.HELP_SPEC, "the help is declared once")
+            self.assertIn(host["terms"]["uv"], ptk.TooltipFormat.fill(spec, terms)["steps"][-1])
+            self.assertEqual(header.set_help_text.call_args.kwargs["url"], slots.DOCS_URL)
 
     def test_parse_scale(self):
         parse = TextureCombineSlots.parse_scale

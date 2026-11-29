@@ -17,11 +17,26 @@ from typing import Optional
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class LightRigSlots(Slots, ptk.LoggingMixin):
-    HELP_URL = "https://github.com/m3trik/mayatk/blob/main/docs/light_rig.md"
+    #: The header's help card, and its guide's shared block (``sync_tool_help.py``): each control's own tooltip
+    #: says what it does.
+    HELP_SPEC = {
+        "title": "Light Rigs",
+        "body": "Save the scene's lights as named rigs, swap between them, and restore any one exactly.",
+        "steps": [
+            "<b>＋</b> on the dropdown saves the lights under the rig group, with the plugs the rig overrides.",
+            "Pick a rig and press <b>Apply</b>: its lights replace the group's, in one undo.",
+            "<b>Swap Back</b> returns to the rig Apply replaced; press it again to toggle.",
+        ],
+        "notes": [
+            "A light outside the group is never deleted. An override takes over a driven plug (Swap Back "
+            "reconnects it) and leaves a locked one alone; both are reported.",
+        ],
+    }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/light_rig.md"
 
     #: How many Compare With Scene lines the message box shows; the rest go to
     #: the log.
@@ -117,24 +132,7 @@ class LightRigSlots(Slots, ptk.LoggingMixin):
             setObjectName="open_rig_folder",
             setToolTip="Open the folder the rig library lives in.",
         )
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Light Rigs",
-                body="Save the scene's lights as named rigs, swap between them, and restore any one.",
-                steps=[
-                    "<b>＋</b> on the dropdown saves the lights under the rig group (and the plugs its rig overrides).",
-                    "Pick a rig and press <b>Apply</b>: it replaces the lights in its group. Lights outside the "
-                    "group are never deleted; an override on a driven plug takes it over (Swap Back reconnects it), "
-                    "and a locked plug is left alone -- both reported.",
-                    "<b>Swap Back</b> returns to the rig Apply replaced; press it again to toggle.",
-                    "<b>☰</b> renames, duplicates, locks, compares with the scene and deletes; a double-click renames.",
-                ],
-                notes=[
-                    "Rigs are shared JSON presets (light_rigs): every scene, and the look-match tool, see the same library."
-                ],
-            ),
-            url=self.HELP_URL,
-        )
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def cmb000_init(self, widget) -> None:
         widget.set_cells(

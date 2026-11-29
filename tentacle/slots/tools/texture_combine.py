@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 from ._texture_combine.transfer_mode import TransferMode
 
@@ -36,7 +36,23 @@ from ._texture_combine.transfer_mode import TransferMode
 class TextureCombineSlots(Slots, ptk.LoggingMixin):
     """Switchboard slots for the ``texture_combine.ui`` panel."""
 
-    HELP_URL = "https://github.com/m3trik/mayatk/blob/main/docs/texture_combine.md"
+    #: The header's help card, and its guide's shared block (``sync_tool_help.py``); ``{uv}`` is the host's word for a
+    #: texture coordinate set (``TextureTransfer.TERMS``), Maya's where no host says (the guide).
+    HELP_SPEC = {
+        "title": "Texture Combine",
+        "body": "Merge several materials into one atlas and one material, in place, or move UVs or textures "
+        "between meshes.",
+        "steps": [
+            "<b>Combine</b>: select the meshes. The table shows the share of the atlas each source material gets "
+            "and the resolution it keeps; edit <b>Scale</b> to rebalance, then press <b>Combine</b>.",
+            "A combine is kept in the scene: pick it from <b>Combined Set</b> to <b>Update</b> it, re-combine "
+            "revised maps into the same layout, or restore the originals.",
+            "<b>Transfer</b>: the source's {uv} onto the targets, or its textures into each target's own layout.",
+        ],
+        "notes": ["Nothing is duplicated, and the originals are recorded in the scene."],
+    }
+    HELP_TERMS = {"uv": "UV Set"}
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/texture_combine.md"
     MODE_COMBINE = "combine"
     MODE_TRANSFER = "transfer"
     #: Material row data for Overwrite target (``TextureTransfer``'s
@@ -157,31 +173,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             setObjectName="open_output_folder",
             setToolTip="Open the folder the maps are written to.",
         )
-        uv = self.tk.TextureTransfer.TERMS["uv"]
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Texture Combine",
-                body="Merge several materials into one atlas and one material, in "
-                "place -- or move UVs / textures between meshes.",
-                steps=[
-                    "<b>Combine</b>: select the meshes. The table lists each source "
-                    "material with the share of the atlas it gets and the "
-                    "resolution it keeps; edit <b>Scale</b> (or add a mesh or "
-                    "island override) to rebalance, then <b>Combine</b>.",
-                    "<b>Sizing</b>: equal texel density, or keep each map's own "
-                    "island proportions. Stacked islands stay stacked.",
-                    "A stored combine re-opens from the <b>Combined Set</b> picker: "
-                    "<b>Update</b> re-packs it; its option box re-combines revised "
-                    "maps into the same layout, restores the originals, or forgets it.",
-                    f"<b>Transfer</b>: the source's {uv} onto the targets, or its "
-                    "textures into each target's own layout.",
-                ],
-                notes=[
-                    "Nothing is duplicated, and the originals are recorded in the scene."
-                ],
-            ),
-            url=self.HELP_URL,
-        )
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL, terms={"uv": self.tk.TextureTransfer.TERMS["uv"]})
 
     def cmb_mode_init(self, widget) -> None:
         widget.setToolTip(

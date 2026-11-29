@@ -114,7 +114,10 @@ class TestLightRigPanelSetup(_PanelCase):
         header.refresh_requested.connect.assert_called_once_with(slots.refresh)
         names = [c.kwargs.get("setObjectName") for c in header.menu.add.call_args_list]
         self.assertEqual(names, ["open_rig_folder"])
-        self.assertEqual(header.set_help_text.call_args.kwargs["url"], LightRigSlots.HELP_URL)
+        # The help is declared once (HELP_SPEC), and its guide is the panel's own repo's.
+        self.assertEqual(header.set_help_text.call_args.args, (LightRigSlots.HELP_SPEC,))
+        self.assertEqual(header.set_help_text.call_args.kwargs["url"], LightRigSlots.DOCS_URL)
+        self.assertEqual(LightRigSlots.DOCS_URL, "https://github.com/m3trik/tentacle/blob/main/docs/tools/light_rig.md")
 
     def test_open_rig_folder_opens_the_library(self):
         slots, _sb = _panel()
