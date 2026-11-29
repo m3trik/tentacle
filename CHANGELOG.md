@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-11-29 -- Shadow Rig: a guide of its own with a recorded GIF, and a card at a glance (`slots/tools/shadow_rig.py` `HELP_SPEC`, `DOCS_URL`; new `docs/tools/shadow_rig.md`, `docs/tools/images/shadow_rig.gif`).** Its only page was the Horizon type's design review; the guide links it. The card is four steps and a note (was eleven steps, three sections and two notes, 766 words); each control keeps its tooltip.
+  - Test(s): affected, 38 + 64 passed; recorded with no step error, its frames judged.
 - **2026-11-29 -- Emissive Groups: its guide beside the panel, a recorded GIF, a card at a glance; a State list wide enough to read (`slots/tools/emissive_groups.py` `HELP_SPEC`, `DOCS_URL`, `_state_box`; new `docs/tools/emissive_groups.md`, `docs/tools/images/emissive_groups.gif`).** The card is three steps and a note (was five steps and four notes); the model, scene data and delivery stay mayatk's reference page, which the guide links. A State cell's list opened as narrow as its cell (46 px) and clipped the state names; it opens as wide as its widest name.
   - Test(s): affected, 38 passed; the list's width seen in the recording (62 px, every name whole).
 - **2026-11-29 -- Light Rigs: one light is "1 light" (`slots/tools/light_rig.py` `cmb000`, `b000`); its guide leads with a recorded GIF (`docs/tools/light_rig.md`, `docs/tools/images/light_rig.gif`).** The footer said "1 lights" (seen recording the guide's GIF); it counts through `ptk.StrUtils.counted`.
