@@ -12,6 +12,24 @@ from tentacle import Slots
 
 
 class BridgeSlots(Slots):
+    HELP_SPEC = {
+        "title": "Bridge",
+        "body": "Connect two open edge loops with new polygon faces.",
+        "steps": [
+            "Select the border edges of two open loops on the same mesh, with matching edge counts (in "
+            "Blender: in Edit Mode).",
+            "Pick a <b>Type</b>: Linear / Blend / Curve. Curve builds a NURBS handle you can shape, and the "
+            "bridge rebuilds on each preview or commit.",
+            "Adjust <b>Divisions</b>, <b>Smoothing Angle</b>, <b>Offset</b>, <b>Taper</b>, and <b>Twist</b>.",
+            "Toggle <b>Preview</b> to iterate, or press <b>Create</b> to commit.",
+        ],
+        "notes": [
+            "<b>Cleanup</b> deletes the control curve and construction history a Curve bridge leaves behind.",
+            "A control the host cannot build is disabled, its tooltip says why (Blender bridges Linear only: "
+            "no Blend, Curve, Taper, Twist or Cleanup).",
+        ],
+    }
+
     # polyBridgeEdge mutates the mesh in place with construction history. On a
     # historyless mesh (e.g. a freshly combined cylinder) the preview rollback
     # would bake the bridge in when it deletes the auto-created orig-shape,
@@ -85,30 +103,7 @@ class BridgeSlots(Slots):
         """Configure header help text."""
         # Gesture-scoped window: pin button + auto-hide on key_show release.
         widget.config_buttons("menu", "collapse", "pin")
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Bridge",
-                body="Connect two open edge loops with new polygon faces.",
-                steps=[
-                    "Select the border edges of two open loops on the same mesh, "
-                    "with matching edge counts (in Blender: in Edit Mode).",
-                    "Pick a <b>Type</b>: Linear / Blend / Curve. Curve builds a "
-                    "NURBS handle you can shape, and the bridge rebuilds on each "
-                    "preview or commit.",
-                    "Adjust <b>Divisions</b>, <b>Smoothing Angle</b>, <b>Offset</b>, "
-                    "<b>Taper</b>, and <b>Twist</b>.",
-                    "Toggle <b>Preview</b> to iterate, or press <b>Create</b> to "
-                    "commit.",
-                ],
-                notes=[
-                    "<b>Cleanup</b> deletes the control curve and construction "
-                    "history a Curve bridge leaves behind.",
-                    "A control the host cannot build is disabled, its tooltip "
-                    "says why (Blender bridges Linear only: no Blend, Curve, "
-                    "Taper, Twist or Cleanup).",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def perform_operation(self, objects, contract=None):
         """Bridge *objects* (Maya's Preview passes its cleanup *contract*)."""

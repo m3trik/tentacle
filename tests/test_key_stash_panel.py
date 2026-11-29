@@ -162,8 +162,8 @@ class TestKeyStashPanelSetup(_PanelCase):
         header.refresh_requested.connect.assert_called_once_with(
             slots.refresh_from_scene
         )
-        self.assertEqual(sb.tooltip.fmt.call_args.kwargs["title"], "Key Stash")
-        header.set_help_text.assert_called_once_with(sb.tooltip.fmt.return_value)
+        self.assertEqual(header.set_help_text.call_args.args[0]["title"], "Key Stash")
+        header.set_help_text.assert_called_once_with(slots.HELP_SPEC)
 
 
 class TestKeyStashPanelList(_PanelCase):

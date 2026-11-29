@@ -23,6 +23,95 @@ from tentacle import Slots
 
 
 class ShadowRigSlots(Slots, ptk.LoggingMixin):
+    HELP_SPEC = {
+        "title": "Shadow Rig",
+        "body": (
+            "Create a projected-shadow plane rig that exports cleanly for game engines (Unity, WebXR). The plane "
+            "carries the target's shadow as a PNG -- its geometry projected onto the ground through the source, "
+            "the way a real shadow forms: an overhead source draws the footprint, a low one the long stretched "
+            "shape, an area light a penumbra that softens away from the contact. A live expression (Blender: "
+            "drivers) keeps the plane's direction, reach and fade tracking the source and the target."
+        ),
+        "steps": [
+            "Select one or more target meshes.",
+            "Pick the <b>Rig</b> type -- <b>Projected</b> (one silhouette the model re-places) or "
+            "<b>Horizon</b> (also bakes a horizon map the engine samples per frame, so the outline follows a "
+            "runtime light).",
+            "Pick <b>Planes</b> -- <b>Combined</b> builds one plane for the whole selection, <b>Per object</b> "
+            "one per object -- and <b>Atlas</b>: <b>Auto</b> packs the planes' tiles into one texture per kind "
+            "once two rigs exist, so the engines batch and instance them.",
+            "Enable <b>Preview</b> to build the rig live. The source (a locator; in Blender an Empty) is "
+            "created once and survives every refresh -- move it to place the light, or pick a real light with "
+            "<b>Source From Selection</b> (the pick icon beside Source Name).",
+            "Tweak <b>Resolution</b> and <b>Include Children</b>; the preview refreshes on each change.",
+            "Press <b>Create Shadow</b> to commit, or disable Preview to discard.",
+            "Move the source, or the target under it: <b>Follow Source</b> (on by default) re-renders every "
+            "silhouette as soon as either has moved -- the plane already follows both, but the drawn shape is "
+            "one direction's projection. Off, or after a geometry edit (which it does not watch), press "
+            "<b>Reproject</b> (the refresh icon beside Source Name) or <b>Recalculate Silhouette</b>.",
+            "<b>Softness</b> is the diameter the shadow gives the source (world units; a directional light: "
+            "degrees). It lives on the source, so every rig it lights, Unity and the viewer share one "
+            "penumbra; 0 is sharp.",
+            "<b>Intensity</b> (overall darkness, 0-1) and <b>Ground Y</b> (the floor's height -- Blender's Z "
+            "-- when it is not at 0) build into a new rig, and apply at once to the rig(s) the selection "
+            "touches -- a baked or unlinked plane too.",
+            "A committed <b>Horizon</b> rig shows its live preview at once, so its outline morphs as the light "
+            "moves; the <b>Live Horizon Preview</b> box mirrors what stands.",
+            "Export through the <b>Scene Exporter</b>: the rig's <i>shadows</i> record rides the data_export "
+            "carrier (in Maya its smart bake also bakes the expression). For a plain FBX export or a bridge, "
+            "press <b>Bake to Keyframes</b> first.",
+        ],
+        "sections": [
+            (
+                "Sources",
+                [
+                    "<b>Source Name</b> -- one or more object names, comma-separated; one shadow plane is "
+                    "built per source.",
+                    "<b>Source From Selection</b> -- use the selected object(s), lights included, as the "
+                    "source(s). A directional light (Blender: a Sun) projects along its direction, like the "
+                    "sun. A fixture -- its selected <b>faces</b> in Maya, a mesh in <b>Edit Mode</b> in "
+                    "Blender -- gets a real area light per shape, the way the Lighting panel builds them, and "
+                    "that light becomes the source.",
+                    "<b>Reproject</b> -- re-render the silhouette of every rig the named source(s) light, from "
+                    "where the source and the target are now: the manual form of Follow Source, and the one to "
+                    "press after a geometry edit. A Horizon rig's live map follows the light on its own; its "
+                    "fallback silhouette is redrawn like the rest.",
+                ],
+            ),
+            (
+                "Utility",
+                [
+                    "Every Utility button acts on the rig(s) the selection touches -- the plane, its group, a "
+                    "target, the source, or any other part of the rig -- also on rigs built in an earlier "
+                    "session.",
+                    "<b>Recalculate Silhouette</b> re-renders the PNG; its option box holds the deeper "
+                    "updates: <b>Apply Source</b> (re-point the rig at the Source Name field) and <b>Rebuild "
+                    "Rig</b> (re-create it from the target's current geometry with the panel's options). "
+                    "<b>Bake to Keyframes</b>' option box holds <b>Restore Expression</b>, its inverse; "
+                    "<b>Delete Rig</b> tears the rig down.",
+                ],
+            ),
+            (
+                "Plane attributes",
+                [
+                    "<b>shadowIntensity</b> / <b>falloffPower</b> -- overall strength (the panel's Intensity) "
+                    "and how fast an elongated shadow lightens.",
+                    "<b>maxStretch</b> -- cap on the shadow's reach, in object heights.",
+                    "<b>fadeHeight</b> -- rise off the ground at which the shadow has fully faded.",
+                    "<b>groundHeight</b> -- world height (Maya's Y, Blender's Z) of the ground the shadow lies "
+                    "on (the panel's Ground Y).",
+                ],
+            ),
+        ],
+        "notes": [
+            "An engine that reads the export's shadows record sets the plane up on import: export via the "
+            "Scene Exporter (in Maya with Embed Textures on). Other engines: assign an unlit/transparent "
+            "shader with the PNG by hand.",
+            "The fade is the engine's to evaluate each frame from the record's terms (intensity, falloff, fade "
+            "height); the plane's material previews it here, and nothing keys it.",
+        ],
+    }
+
     #: Rig types the panel offers, keyed by the ``Rig:`` combo's label -> the
     #: name of the host engine's builder, ``ShadowRig.<builder>(targets,
     #: source_names, **options) -> [rigs]``. The strategy seam a new rig type
@@ -90,130 +179,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Shadow Rig",
-                body="Create a projected-shadow plane rig that exports cleanly "
-                "for game engines (Unity, WebXR). The plane carries the "
-                "target's shadow as a PNG -- its geometry projected onto the "
-                "ground through the source, the way a real shadow forms: an "
-                "overhead source draws the footprint, a low one the long "
-                "stretched shape, an area light a penumbra that softens away "
-                "from the contact. A live expression (Blender: drivers) keeps "
-                "the plane's direction, reach and fade tracking the source and "
-                "the target.",
-                steps=[
-                    "Select one or more target meshes.",
-                    "Pick the <b>Rig</b> type -- <b>Projected</b> (one silhouette "
-                    "the model re-places) or <b>Horizon</b> (also bakes a "
-                    "horizon map the engine samples per frame, so the outline "
-                    "follows a runtime light).",
-                    "Pick <b>Planes</b> -- <b>Combined</b> builds one plane for "
-                    "the whole selection, <b>Per object</b> one per object -- and "
-                    "<b>Atlas</b>: <b>Auto</b> packs the planes' tiles into one "
-                    "texture per kind once two rigs exist, so the engines batch "
-                    "and instance them.",
-                    "Enable <b>Preview</b> to build the rig live. The source (a "
-                    "locator; in Blender an Empty) is created once and survives "
-                    "every refresh -- move it to place the light, or pick a real "
-                    "light with <b>Source From Selection</b> (the pick icon "
-                    "beside Source Name).",
-                    "Tweak <b>Resolution</b> and <b>Include Children</b>; the "
-                    "preview refreshes on each change.",
-                    "Press <b>Create Shadow</b> to commit, or disable Preview "
-                    "to discard.",
-                    "Move the source, or the target under it: <b>Follow "
-                    "Source</b> (on by default) re-renders every silhouette as "
-                    "soon as either has moved -- the plane already follows "
-                    "both, but the drawn shape is one direction's projection. "
-                    "Off, or after a geometry edit (which it does not watch), "
-                    "press <b>Reproject</b> (the refresh icon beside Source "
-                    "Name) or <b>Recalculate Silhouette</b>.",
-                    "<b>Softness</b> is the diameter the shadow gives the "
-                    "source (world units; a directional light: degrees). It "
-                    "lives on the source, so every rig it lights, Unity and "
-                    "the viewer share one penumbra; 0 is sharp.",
-                    "<b>Intensity</b> (overall darkness, 0-1) and <b>Ground "
-                    "Y</b> (the floor's height -- Blender's Z -- when it is not "
-                    "at 0) build into a new rig, and apply at once to the "
-                    "rig(s) the selection touches -- a baked or unlinked plane "
-                    "too.",
-                    "A committed <b>Horizon</b> rig shows its live preview at "
-                    "once, so its outline morphs as the light moves; the "
-                    "<b>Live Horizon Preview</b> box mirrors what stands.",
-                    "Export through the <b>Scene Exporter</b>: the rig's "
-                    "<i>shadows</i> record rides the data_export carrier (in "
-                    "Maya its smart bake also bakes the expression). For a "
-                    "plain FBX export or a bridge, press <b>Bake to "
-                    "Keyframes</b> first.",
-                ],
-                sections=[
-                    (
-                        "Sources",
-                        [
-                            "<b>Source Name</b> -- one or more object names, "
-                            "comma-separated; one shadow plane is built per source.",
-                            "<b>Source From Selection</b> -- use the selected "
-                            "object(s), lights included, as the source(s). A "
-                            "directional light (Blender: a Sun) projects along "
-                            "its direction, like the sun. A fixture -- its "
-                            "selected <b>faces</b> in Maya, a mesh in <b>Edit "
-                            "Mode</b> in Blender -- gets a real area light per "
-                            "shape, the way the Lighting panel builds them, and "
-                            "that light becomes the source.",
-                            "<b>Reproject</b> -- re-render the silhouette of every "
-                            "rig the named source(s) light, from where the source "
-                            "and the target are now: the manual form of Follow "
-                            "Source, and the one to press after a geometry edit. "
-                            "A Horizon rig's live map follows the light on its "
-                            "own; its fallback silhouette is redrawn like the rest.",
-                        ],
-                    ),
-                    (
-                        "Utility",
-                        [
-                            "Every Utility button acts on the rig(s) the "
-                            "selection touches -- the plane, its group, a target, "
-                            "the source, or any other part of the rig -- also on "
-                            "rigs built in an earlier session.",
-                            "<b>Recalculate Silhouette</b> re-renders the PNG; "
-                            "its option box holds the deeper updates: <b>Apply "
-                            "Source</b> (re-point the rig at the Source Name "
-                            "field) and <b>Rebuild Rig</b> (re-create it from the "
-                            "target's current geometry with the panel's options). "
-                            "<b>Bake to Keyframes</b>' option box holds <b>Restore "
-                            "Expression</b>, its inverse; <b>Delete Rig</b> tears "
-                            "the rig down.",
-                        ],
-                    ),
-                    (
-                        "Plane attributes",
-                        [
-                            "<b>shadowIntensity</b> / <b>falloffPower</b> -- overall "
-                            "strength (the panel's Intensity) and how fast an "
-                            "elongated shadow lightens.",
-                            "<b>maxStretch</b> -- cap on the shadow's reach, in "
-                            "object heights.",
-                            "<b>fadeHeight</b> -- rise off the ground at which the "
-                            "shadow has fully faded.",
-                            "<b>groundHeight</b> -- world height (Maya's Y, "
-                            "Blender's Z) of the ground the shadow lies on (the "
-                            "panel's Ground Y).",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "An engine that reads the export's shadows record sets "
-                    "the plane up on import: export via the Scene "
-                    "Exporter (in Maya with Embed Textures on). Other engines: "
-                    "assign an unlit/transparent shader with the PNG by hand.",
-                    "The fade is the engine's to evaluate each frame from the "
-                    "record's terms (intensity, falloff, fade height); the "
-                    "plane's material previews it here, and nothing keys "
-                    "it.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def _init_tooltips(self):
         """Set the polished (uitk ``fmt``) tooltips for every option and action."""

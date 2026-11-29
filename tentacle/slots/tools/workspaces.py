@@ -76,7 +76,7 @@ class WorkspacesSlots(Slots):
                 }
             ]
         if specs:
-            widget.set_help_text(self.sb.tooltip.fmt(**specs[0]))
+            widget.set_help_text(specs[0])  # drawn when the card is first read
 
     # ------------------------------------------------------------------ the map
     def txt000_init(self, widget):

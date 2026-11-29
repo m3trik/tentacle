@@ -17,6 +17,36 @@ from tentacle import Slots
 
 
 class SmartBakeSlots(Slots, ptk.LoggingMixin):
+    HELP_SPEC = {
+        "title": "Smart Bake",
+        "body": (
+            "Analyzes the scene for what drives its animation — constraints, IK, driven keys, expressions, motion "
+            "paths and driven blend shapes (in Blender: constraints, IK, drivers and driven shape keys) — then "
+            "bakes only what is actually driven; already-keyed channels are untouched."
+        ),
+        "steps": [
+            "Pick <b>Scope</b> — <b>Auto</b> (default) scans the whole scene and bakes only what's actually "
+            "driven; <b>Selected</b> restricts the scan to your selection.",
+            "Adjust the options below and click <b>Bake</b>.",
+            "Click <b>Unbake</b> at any time — even after saving and reopening the scene — to reverse the most "
+            "recent bake.",
+        ],
+        "sections": [
+            (
+                "Safety",
+                [
+                    "<b>Override Layer</b> (default) bakes over the original animation, which stays connected "
+                    "underneath — fully reversible. <b>Base Layer</b> bakes into the base animation and "
+                    "disconnects the drivers — still reversed by Unbake. (Blender bakes into a fresh action "
+                    "and mutes the rig either way.)",
+                    "<b>Delete Inputs</b> (Base Layer only) permanently removes the drivers. Not reversible by "
+                    "Unbake; a scene backup is saved automatically unless Backup is set to Never. <b>Mute "
+                    "Drivers</b> mutes them instead.",
+                ],
+            ),
+        ],
+    }
+
     # Combo index -> SmartBake(backup_file=...) value. Index is the source of
     # truth so reordering the combo labels can't silently remap the value.
     _BACKUP_MODES = (("Auto", None), ("Always", True), ("Never", False))
@@ -118,42 +148,7 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
         # Every field back to its default, on uitk's shared reset grammar: its
         # tooltip teaches Shift+Click (save as defaults) and Ctrl+Shift+Click.
         self._reset_gesture = self.sb.ResetGesture(reset)
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Smart Bake",
-                body="Analyzes the scene for what drives its animation — "
-                "constraints, IK, driven keys, expressions, motion paths and "
-                "driven blend shapes (in Blender: constraints, IK, drivers and "
-                "driven shape keys) — then bakes only what is actually driven; "
-                "already-keyed channels are untouched.",
-                steps=[
-                    "Pick <b>Scope</b> — <b>Auto</b> (default) scans the whole "
-                    "scene and bakes only what's actually driven; "
-                    "<b>Selected</b> restricts the scan to your selection.",
-                    "Adjust the options below and click <b>Bake</b>.",
-                    "Click <b>Unbake</b> at any time — even after saving and "
-                    "reopening the scene — to reverse the most recent bake.",
-                ],
-                sections=[
-                    (
-                        "Safety",
-                        [
-                            "<b>Override Layer</b> (default) bakes over the "
-                            "original animation, which stays connected "
-                            "underneath — fully reversible. <b>Base Layer</b> "
-                            "bakes into the base animation and disconnects the "
-                            "drivers — still reversed by Unbake. (Blender bakes "
-                            "into a fresh action and mutes the rig either way.)",
-                            "<b>Delete Inputs</b> (Base Layer only) permanently "
-                            "removes the drivers. Not reversible by Unbake; a "
-                            "scene backup is saved automatically unless Backup "
-                            "is set to Never. <b>Mute Drivers</b> mutes them "
-                            "instead.",
-                        ],
-                    )
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def _on_bake_layer_changed(self, text: str) -> None:
         # delete_inputs is a base-layer-only behavior — ignored (and visibly

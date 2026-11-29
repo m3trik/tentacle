@@ -12,6 +12,35 @@ from .duplicate_linear import INTERPOLATION_MODES
 
 
 class CutOnAxisSlots(Slots):
+    HELP_SPEC = {
+        "title": "Cut on Axis",
+        "body": "Slice selected meshes along an axis, then optionally delete or mirror the cut half.",
+        "steps": [
+            "Select one or more mesh objects.",
+            "Check an <b>Axis</b> (X / -X / Y / -Y / Z / -Z).",
+            "Pick a <b>Pivot</b> — Manip / Object / World / Center.",
+            "Set <b>Amount</b> (number of slices) and <b>Offset</b>.",
+            "Optionally set <b>Spacing</b> and an <b>Interpolation</b> curve to control cut distribution.",
+            "Toggle <b>Preview</b>, then press <b>Cut</b> to commit.",
+        ],
+        "sections": [
+            (
+                "Options",
+                [
+                    "<b>Spacing</b> — gap between adjacent cuts. 0 fills the axis evenly; &gt;0 fixes the span "
+                    "between cuts.",
+                    "<b>Interpolation</b> — distribute cuts across the span (linear keeps them even; "
+                    "ease/weighted bias density toward one end). <b>Bias</b>/<b>Curve</b> tune the selected "
+                    "curve.",
+                    "<b>Delete</b> — discard faces on the negative side of the axis after cutting.",
+                    "<b>Mirror</b> — after deleting one side, mirror the remaining half across the axis to "
+                    "rebuild symmetric geometry.",
+                    "<b>Manip</b> — Maya's manipulator pivot; in Blender, the Transform Pivot Point setting.",
+                ],
+            ),
+        ],
+    }
+
     # Maya's polyCut mutates the mesh in place. On a historyless mesh (frozen /
     # imported) it spawns an intermediate orig-shape that holds the only
     # pristine copy, so the preview's node-diff rollback would bake the cut in
@@ -79,42 +108,7 @@ class CutOnAxisSlots(Slots):
         """Configure header help text."""
         # Gesture-scoped window: pin button + auto-hide on key_show release.
         widget.config_buttons("menu", "collapse", "pin")
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Cut on Axis",
-                body="Slice selected meshes along an axis, then optionally "
-                "delete or mirror the cut half.",
-                steps=[
-                    "Select one or more mesh objects.",
-                    "Check an <b>Axis</b> (X / -X / Y / -Y / Z / -Z).",
-                    "Pick a <b>Pivot</b> — Manip / Object / World / Center.",
-                    "Set <b>Amount</b> (number of slices) and <b>Offset</b>.",
-                    "Optionally set <b>Spacing</b> and an <b>Interpolation</b> "
-                    "curve to control cut distribution.",
-                    "Toggle <b>Preview</b>, then press <b>Cut</b> to commit.",
-                ],
-                sections=[
-                    (
-                        "Options",
-                        [
-                            "<b>Spacing</b> — gap between adjacent cuts. 0 fills "
-                            "the axis evenly; &gt;0 fixes the span between cuts.",
-                            "<b>Interpolation</b> — distribute cuts across the "
-                            "span (linear keeps them even; ease/weighted bias "
-                            "density toward one end). <b>Bias</b>/<b>Curve</b> "
-                            "tune the selected curve.",
-                            "<b>Delete</b> — discard faces on the negative side of "
-                            "the axis after cutting.",
-                            "<b>Mirror</b> — after deleting one side, mirror the "
-                            "remaining half across the axis to rebuild symmetric "
-                            "geometry.",
-                            "<b>Manip</b> — Maya's manipulator pivot; in Blender, "
-                            "the Transform Pivot Point setting.",
-                        ],
-                    ),
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def toggle_weight_ui(self):
         """Enable the weight fields only for the modes that consume them:

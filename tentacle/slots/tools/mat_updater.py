@@ -20,6 +20,66 @@ from tentacle import Slots
 
 
 class MatUpdaterSlots(Slots):
+    HELP_SPEC = {
+        "title": "Material Updater",
+        "body": (
+            "Reconfigure scene materials for a target workflow — resolve each material's texture set, generate the "
+            "packed maps the preset calls for (ORM / MSAO), and rewire the shading network to the result.<br>A "
+            "preset that wants LOOSE maps goes the other way too: a packed map it does not call for is unpacked "
+            "into the channels it carries and retired — a loose map already on disk (or discovered in the texture "
+            "folder) always wins over an extracted one, and a packing whose channels cannot be recovered is kept "
+            "rather than lost.<br>Image <i>optimization</i> — file format, resolution clamp, secondary scale, bit "
+            "depth, archiving originals — is not done here: run the <b>Map Converter</b>'s <b>Optimize</b> tool "
+            "for that."
+        ),
+        "steps": [
+            "Pick a <b>Selection Mode</b> (Selected Objects / All Scene Materials / Browse... for texture files).",
+            "Open the header menu (▸) and configure the processing and file-management options below.",
+            "Press <b>Update Materials</b> to run.",
+        ],
+        "sections": [
+            (
+                "Processing options",
+                [
+                    "<b>Missing Maps</b> — what an ORM / MSAO does when a source channel can't be resolved: "
+                    "<i>Skip Map</i> writes nothing unless the gap is harmless (an absent AO fills white), "
+                    "<i>Pack If 2+ Maps</i> packs once at least two channels resolved, <i>Pack Anyway</i> "
+                    "packs regardless (absent channels take their default fill). In Blender, written for "
+                    "engine export; never wired into the Principled BSDF.",
+                    "<b>Use Input Fallbacks</b> — generate missing inputs from related ones (e.g. Base Color "
+                    "from Diffuse).",
+                    "<b>Use Output Fallbacks</b> — substitute missing outputs (e.g. AO alone for Mask Map). "
+                    "Disabled when Missing Maps is set to Pack Anyway.",
+                    "<b>Discover Maps in Texture Folder</b> — gap-fill each material with same-base-name "
+                    "textures sitting in the texture folder (Maya: sourceimages; Blender: the workspace "
+                    "folder) that were never connected. Only missing map types are added; connected textures "
+                    "are kept.",
+                    "<b>Shader Type</b> (Maya) — retype each material before its textures are wired (textures, "
+                    "constants and geometry assignments carry across). Leave on <i>Keep Current Type</i> to "
+                    "change textures only; pick a target to bring legacy blinn / lambert / phong materials "
+                    "into the run, which are otherwise skipped for having no connector.",
+                    "<b>Dry Run</b> — preview the plan without writing files. <b>Apply</b> then appears in the "
+                    "footer to commit the preview.",
+                ],
+            ),
+            (
+                "File management",
+                [
+                    "<b>Transfer Mode</b> (Maya) — Copy / Move / Use Existing. Blender writes processed "
+                    "textures straight to the Output Folder.",
+                    "<b>Output Folder</b> — destination for processed textures (disabled when Use Existing is "
+                    "selected).",
+                ],
+            ),
+            (
+                "Notes",
+                [
+                    "In Blender, needs Pillow — installed into Blender's Python on first run.",
+                ],
+            ),
+        ],
+    }
+
     msg_intro = "Reconfigure existing materials for a target workflow preset."
 
     #: The selection-mode combo's entries, in order (the combo saves its index).
@@ -307,78 +367,7 @@ class MatUpdaterSlots(Slots):
             cmb_transfer.currentIndexChanged.connect(_update_move_to_state)
             _update_move_to_state()
 
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Material Updater",
-                body="Reconfigure scene materials for a target workflow — "
-                "resolve each material's texture set, generate the packed maps "
-                "the preset calls for (ORM / MSAO), and rewire the shading "
-                "network to the result.<br>"
-                "A preset that wants LOOSE maps goes the other way too: a packed map it does not call for is unpacked into the channels it carries and retired — a loose map already on disk (or discovered in the texture folder) always wins over an extracted one, and a packing whose channels cannot be recovered is kept rather than lost.<br>"
-                "Image <i>optimization</i> — file format, resolution clamp, "
-                "secondary scale, bit depth, archiving originals — is not done "
-                "here: run the <b>Map Converter</b>'s <b>Optimize</b> tool for that.",
-                steps=[
-                    "Pick a <b>Selection Mode</b> (Selected Objects / All "
-                    "Scene Materials / Browse... for texture files).",
-                    "Open the header menu (▸) and configure the processing "
-                    "and file-management options below.",
-                    "Press <b>Update Materials</b> to run.",
-                ],
-                sections=[
-                    (
-                        "Processing options",
-                        [
-                            "<b>Missing Maps</b> — what an ORM / MSAO does when a "
-                            "source channel can't be resolved: <i>Skip Map</i> "
-                            "writes nothing unless the gap is harmless (an absent "
-                            "AO fills white), <i>Pack If 2+ Maps</i> packs once at "
-                            "least two channels resolved, <i>Pack Anyway</i> packs "
-                            "regardless (absent channels take their default fill). "
-                            "In Blender, written for engine export; never wired "
-                            "into the Principled BSDF.",
-                            "<b>Use Input Fallbacks</b> — generate missing inputs "
-                            "from related ones (e.g. Base Color from Diffuse).",
-                            "<b>Use Output Fallbacks</b> — substitute missing "
-                            "outputs (e.g. AO alone for Mask Map). Disabled when "
-                            "Missing Maps is set to Pack Anyway.",
-                            "<b>Discover Maps in Texture Folder</b> — gap-fill each "
-                            "material with same-base-name textures sitting in "
-                            "the texture folder (Maya: sourceimages; Blender: the "
-                            "workspace folder) that were never connected. Only "
-                            "missing map types are added; connected textures are kept.",
-                            "<b>Shader Type</b> (Maya) — retype each material "
-                            "before its textures are wired (textures, constants and "
-                            "geometry assignments carry across). Leave on "
-                            "<i>Keep Current Type</i> to change textures only; "
-                            "pick a target to bring legacy blinn / lambert / "
-                            "phong materials into the run, which are otherwise "
-                            "skipped for having no connector.",
-                            "<b>Dry Run</b> — preview the plan without writing "
-                            "files. <b>Apply</b> then appears in the footer to "
-                            "commit the preview.",
-                        ],
-                    ),
-                    (
-                        "File management",
-                        [
-                            "<b>Transfer Mode</b> (Maya) — Copy / Move / Use "
-                            "Existing. Blender writes processed textures straight "
-                            "to the Output Folder.",
-                            "<b>Output Folder</b> — destination for processed "
-                            "textures (disabled when Use Existing is selected).",
-                        ],
-                    ),
-                    (
-                        "Notes",
-                        [
-                            "In Blender, needs Pillow — installed into Blender's "
-                            "Python on first run.",
-                        ],
-                    ),
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     # The header menu's widgets, reached through it: they are no part of the .ui.
     @property

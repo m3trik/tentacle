@@ -735,17 +735,17 @@ class TestLightmapBakerPanelSetup(_PanelCase):
         header.config_buttons.assert_called_once_with("menu", "collapse", "hide")
         names = [call.kwargs.get("setObjectName") for call in header.menu.add.call_args_list]
         self.assertEqual(names, ["show_bake_state"])
-        self.assertEqual(sb.tooltip.fmt.call_args.kwargs["title"], "Lightmap Baker")
+        self.assertEqual(header.set_help_text.call_args.args[0]["title"], "Lightmap Baker")
         self.assertEqual(
-            header.set_help_text.call_args.kwargs["url"], LightmapBakerSlots.HELP_URL
+            header.set_help_text.call_args.kwargs["url"], LightmapBakerSlots.DOCS_URL
         )
-        body = sb.tooltip.fmt.call_args.kwargs["body"]
+        body = header.set_help_text.call_args.args[0]["body"]
         self.assertIn("Maya: Arnold", body)
         self.assertIn("Blender: Cycles", body)
 
     def test_the_help_links_mayatks_reference(self):
         self.assertTrue(
-            LightmapBakerSlots.HELP_URL.endswith("/mayatk/blob/main/docs/lightmap_baker.md")
+            LightmapBakerSlots.DOCS_URL.endswith("/mayatk/blob/main/docs/lightmap_baker.md")
         )
         doc = os.path.join(MONO, "mayatk", "docs", "lightmap_baker.md")
         if os.path.isdir(os.path.join(MONO, "mayatk")):
@@ -2016,7 +2016,7 @@ class TestLightmapBakerPanelLoads(unittest.TestCase):
         self.assertIs(self.slots.tk, self.btk)
 
     def test_the_help_card_links_the_reference(self):
-        self.assertEqual(self.ui.header.help_url(), LightmapBakerSlots.HELP_URL)
+        self.assertEqual(self.ui.header.help_url(), LightmapBakerSlots.DOCS_URL)
 
     def test_the_dials_take_cycles_units(self):
         """Seeded in their ``_init``, the tier's values are the factory

@@ -10,6 +10,19 @@ from tentacle import Slots
 
 
 class BevelSlots(Slots):
+    HELP_SPEC = {
+        "title": "Bevel",
+        "body": "Add chamfer bevels to the selected polygon edges.",
+        "steps": [
+            "Select one or more polygon edges.",
+            "Set <b>Width</b> and <b>Segments</b> (1+).",
+            "Toggle <b>Preview</b> to iterate non-destructively, or press <b>Create</b> to commit.",
+        ],
+        "notes": [
+            "The other bevel options use the <i>Bevel.bevel</i> defaults.",
+        ],
+    }
+
     # Maya's polyBevel3 rewrites the mesh's edge topology in place: without a
     # geometry snapshot the preview's rollback leaves the bevel baked in, and
     # the captured edge indices shift, so the next refresh bevels other edges.
@@ -38,21 +51,7 @@ class BevelSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Bevel",
-                body="Add chamfer bevels to the selected polygon edges.",
-                steps=[
-                    "Select one or more polygon edges.",
-                    "Set <b>Width</b> and <b>Segments</b> (1+).",
-                    "Toggle <b>Preview</b> to iterate non-destructively, "
-                    "or press <b>Create</b> to commit.",
-                ],
-                notes=[
-                    "The other bevel options use the <i>Bevel.bevel</i> defaults.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def perform_operation(self, objects, contract=None):
         """Bevel *objects* (Maya's Preview passes its cleanup *contract*)."""

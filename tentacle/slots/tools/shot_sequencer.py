@@ -21,11 +21,6 @@ from ._shot_sequencer.controller import ShotSequencerController
 from ._shot_sequencer.shot_edit_dialog import ShotEditDialog
 from ._shot_sequencer.shot_layer import ShotLayer
 
-# Arrow-key labels for the help's key list, kept out of the f-strings that use
-# them (a backslash inside an f-string expression is a SyntaxError before 3.12).
-_KB_LEFT = "←"
-_KB_RIGHT = "→"
-
 #: Where the window keeps its live controller, so a slots re-init over the same
 #: loaded window tears the previous one down first.
 _CONTROLLER_ATTR = "_shot_seq_controller"
@@ -36,6 +31,38 @@ _GRAPH_SYNC_ATTR = "_shot_seq_graph_sync"
 
 class ShotSequencerSlots(Slots, ptk.LoggingMixin):
     """Switchboard slots for the ``shot_sequencer.ui`` panel."""
+
+    HELP_SPEC = {
+        "title": "Shot Sequencer",
+        "body": "Shots on the ruler, objects as tracks, keys as clips, rows or curves.",
+        "sections": [
+            (
+                "Shots",
+                [
+                    "<b>+</b> adds a shot; the dropdown and <b>◄ / ►</b> change shots.",
+                    "<b>Scope</b> shows the current, adjacent or all shots; <b>View</b> switches Standard, Compact "
+                    "and Graph.",
+                ],
+            ),
+            (
+                "Editing",
+                [
+                    "Drag a clip to move its keys; drag its edge to scale them.",
+                    "Drag a shot's edge to resize it as its neighbors ripple; Ctrl moves the bound only, Shift "
+                    "retimes its keys, Alt resizes about the center.",
+                    "Right-click anything for its menu; Ctrl+Z undoes every edit.",
+                ],
+            ),
+            (
+                "Keys",
+                [
+                    "<kbd>←</kbd> / <kbd>→</kbd> prev / next key &nbsp;·&nbsp; <kbd>F</kbd> frame &nbsp;·&nbsp; "
+                    "<kbd>M</kbd> marker &nbsp;·&nbsp; <kbd>Del</kbd> delete",
+                    "<kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd> copy / paste keys",
+                ],
+            ),
+        ],
+    }
 
     #: The header-menu rows this panel builds at runtime (``header_init``) and
     #: the slots below answer to. No ``.ui`` declares them; saved settings key on
@@ -722,51 +749,11 @@ class ShotSequencerSlots(Slots, ptk.LoggingMixin):
         self._set_help(widget)
 
     #: The full guide; the header's help is its short form.
-    HELP_URL = "https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md"
+    DOCS_URL = "https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md"
 
     def _set_help(self, header) -> None:
-        """The header's help: the essentials at a glance, and the full guide
-        a click away (:attr:`HELP_URL`)."""
-        kbd = self.sb.tooltip.kbd
-        dot = " &nbsp;·&nbsp; "
-        header.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Shot Sequencer",
-                body="Shots on the ruler, objects as tracks, keys as clips, rows or curves.",
-                sections=[
-                    (
-                        "Shots",
-                        [
-                            "<b>+</b> adds a shot; the dropdown and <b>◄ / ►</b> change shots.",
-                            "<b>Scope</b> shows the current, adjacent or all shots; <b>View</b> switches Standard, Compact and Graph.",
-                        ],
-                    ),
-                    (
-                        "Editing",
-                        [
-                            "Drag a clip to move its keys; drag its edge to scale them.",
-                            "Drag a shot's edge to resize it as neighbours ripple; Ctrl moves the bound only, Shift retimes its keys, Alt resizes about the centre.",
-                            "Right-click anything for its menu; Ctrl+Z undoes every edit.",
-                        ],
-                    ),
-                    (
-                        "Keys",
-                        [
-                            dot.join(
-                                (
-                                    f"{kbd(_KB_LEFT)} / {kbd(_KB_RIGHT)} prev / next key",
-                                    f"{kbd('F')} frame",
-                                    f"{kbd('M')} marker",
-                                    f"{kbd('Del')} delete",
-                                )
-                            ),
-                            f"{kbd('Ctrl', 'C')} / {kbd('Ctrl', 'V')} copy / paste keys",
-                        ],
-                    ),
-                ],
-            ),
-            url=self.HELP_URL,
-        )
+        """The header's help: the essentials at a glance, and the full guide a click away (:attr:`DOCS_URL`)."""
+        header.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     # ---- widget slots (objectName -> method) -------------------------------
 

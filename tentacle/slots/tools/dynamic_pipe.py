@@ -11,6 +11,23 @@ from tentacle import Slots
 
 
 class DynamicPipeSlots(Slots):
+    HELP_SPEC = {
+        "title": "Dynamic Pipe",
+        "body": (
+            "Build a pipe-style mesh through a chain of handles: each handle drives one cross-section, and moving "
+            "a handle in the viewport reshapes the pipe live."
+        ),
+        "steps": [
+            "Place handles along the desired path: locators in Maya, Empties in Blender.",
+            "Select them in path order (Maya follows the selection order; Blender, which keeps none, follows "
+            "their <b>names</b>: handle_01, handle_02, ...).",
+            "Press <b>Initialize Pipe</b>.",
+        ],
+        "notes": [
+            "Requires at least two handles.",
+        ],
+    }
+
     def __init__(self, switchboard):
         super().__init__(switchboard)
         self.ui = self.sb.loaded_ui.dynamic_pipe
@@ -18,23 +35,7 @@ class DynamicPipeSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Dynamic Pipe",
-                body="Build a pipe-style mesh through a chain of handles: each "
-                "handle drives one cross-section, and moving a handle in the "
-                "viewport reshapes the pipe live.",
-                steps=[
-                    "Place handles along the desired path: locators in Maya, "
-                    "Empties in Blender.",
-                    "Select them in path order (Maya follows the selection order; "
-                    "Blender, which keeps none, follows their <b>names</b>: "
-                    "handle_01, handle_02, ...).",
-                    "Press <b>Initialize Pipe</b>.",
-                ],
-                notes=["Requires at least two handles."],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def b000(self):
         """Initialize Pipe: build the pipe through the selected handles."""

@@ -11,46 +11,46 @@ from tentacle import Slots
 
 
 class SnapSlots(Slots):
+    HELP_SPEC = {
+        "title": "Snap",
+        "body": (
+            "Snap vertices to other vertices, surfaces, or the world grid. Each button has an option box (▸) for "
+            "its per-tool parameters."
+        ),
+        "sections": [
+            (
+                "Snap to Surface",
+                [
+                    "Select the source mesh(es), then the target mesh last (in Blender: the active object).",
+                    "Source verts are projected onto the target surface.",
+                    "Option box: <b>Offset</b>, <b>Threshold</b>, <b>Invert</b>.",
+                ],
+            ),
+            (
+                "Snap to Closest Vertex",
+                [
+                    "Select exactly two meshes: source first, target last.",
+                    "Source verts within <b>Tolerance</b> snap to the closest target vert.",
+                ],
+            ),
+            (
+                "Snap to Grid",
+                [
+                    "Select objects or vertices.",
+                    "Option box: <b>Grid Size</b> + per-axis filter (X/Y/Z).",
+                    "Vertices snap their positions; objects snap their pivots.",
+                ],
+            ),
+        ],
+    }
+
     def __init__(self, switchboard):
         super().__init__(switchboard)
         self.ui = self.sb.loaded_ui.snap
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Snap",
-                body="Snap vertices to other vertices, surfaces, or the world grid. "
-                "Each button has an option box (▸) for its per-tool parameters.",
-                sections=[
-                    (
-                        "Snap to Surface",
-                        [
-                            "Select the source mesh(es), then the target mesh last "
-                            "(in Blender: the active object).",
-                            "Source verts are projected onto the target surface.",
-                            "Option box: <b>Offset</b>, <b>Threshold</b>, <b>Invert</b>.",
-                        ],
-                    ),
-                    (
-                        "Snap to Closest Vertex",
-                        [
-                            "Select exactly two meshes: source first, target last.",
-                            "Source verts within <b>Tolerance</b> snap to the "
-                            "closest target vert.",
-                        ],
-                    ),
-                    (
-                        "Snap to Grid",
-                        [
-                            "Select objects or vertices.",
-                            "Option box: <b>Grid Size</b> + per-axis filter (X/Y/Z).",
-                            "Vertices snap their positions; objects snap their pivots.",
-                        ],
-                    ),
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def b000_init(self, widget):
         """Initialize Snap to Surface button option box."""

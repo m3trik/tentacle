@@ -25,6 +25,27 @@ INTERPOLATION_MODES = [
 
 
 class DuplicateLinearSlots(Slots):
+    HELP_SPEC = {
+        "title": "Duplicate Linear",
+        "body": (
+            "Duplicate selected objects along a linear path with per-copy translate, rotate, and scale offsets."
+        ),
+        "steps": [
+            "Select one or more objects.",
+            "Set <b>Copies</b> and the end-state <b>Translate</b> / <b>Rotate</b> / <b>Scale</b> offsets — "
+            "each copy interpolates from source to that final offset.",
+            "Pick an interpolation <b>Mode</b> (linear, ease in/out, weighted, sine, bounce, elastic, …).",
+            "Pick a <b>Pivot</b>.",
+            "Toggle <b>Preview</b>, then <b>Create</b> to commit.",
+        ],
+        "notes": [
+            "<b>Weight Bias</b> only applies to the <i>weighted</i> mode; <b>Weight Curve</b> applies to "
+            "non-linear modes. Disabled spinners are simply ignored by the current mode.",
+            "<b>Instance</b> copies share one mesh, so an edit to one shows in all; <b>Copy</b> makes "
+            "independent ones.",
+        ],
+    }
+
     # Defensive: duplicate_linear itself does not delete the original, but
     # the captured selection can be invalidated between refreshes (e.g. the
     # user invoked another tool that deleted it, or a sibling preview op
@@ -86,30 +107,7 @@ class DuplicateLinearSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Duplicate Linear",
-                body="Duplicate selected objects along a linear path with "
-                "per-copy translate, rotate, and scale offsets.",
-                steps=[
-                    "Select one or more objects.",
-                    "Set <b>Copies</b> and the end-state <b>Translate</b> / "
-                    "<b>Rotate</b> / <b>Scale</b> offsets — each copy interpolates "
-                    "from source to that final offset.",
-                    "Pick an interpolation <b>Mode</b> (linear, ease in/out, "
-                    "weighted, sine, bounce, elastic, …).",
-                    "Pick a <b>Pivot</b>.",
-                    "Toggle <b>Preview</b>, then <b>Create</b> to commit.",
-                ],
-                notes=[
-                    "<b>Weight Bias</b> only applies to the <i>weighted</i> mode; "
-                    "<b>Weight Curve</b> applies to non-linear modes. Disabled "
-                    "spinners are simply ignored by the current mode.",
-                    "<b>Instance</b> copies share one mesh, so an edit to one "
-                    "shows in all; <b>Copy</b> makes independent ones.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def toggle_weight_ui(self):
         """Disable the weight spinners the current interpolation mode ignores:

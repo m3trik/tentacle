@@ -49,8 +49,55 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
     stay the source of truth at bake time.
     """
 
+    HELP_SPEC = {
+        "title": "Lightmap Baker",
+        "body": (
+            "Bakes the scene's lighting into lightmaps the engine multiplies with the albedo, read on a second UV "
+            "set (Maya: Arnold; Blender: Cycles). Materials and texture UVs never change."
+        ),
+        "sections": [
+            (
+                "Bake",
+                [
+                    "<b>Scope</b>: Selected, Visible or Scene. Its icons pick the lights: scene lights, "
+                    "environment, hidden lights.",
+                    "<b>Exclude</b>: no map, still casts shadow and bounce. <b>Isolate</b>: moving parts, "
+                    "baked alone.",
+                    "Any other unbaked mesh is taken to move and left out of the render.",
+                    "A field's icons are its switches: Reflection Probe, Denoise, Adaptive Sampling, Beside "
+                    "Textures.",
+                ],
+            ),
+            (
+                "Manage",
+                [
+                    "Every map the scene reads and its state; hover a row for what it means and how to fix it. "
+                    "Highlight rows to select their objects.",
+                    "Right-click: <b>Re-Bake</b>, <b>Combine</b>, <b>Start Tracking</b> or <b>Revert</b> the "
+                    "selection, or open a map's folder.",
+                    "Footer: <b>Select</b> picks maps by state; <b>Fix All</b> fixes every one that needs it.",
+                    "A duplicate material bakes one atlas with the one it duplicates (Maya: so does one "
+                    "material in two shading groups).",
+                    "<b>Bake Report</b> (header menu): every map, and why each object re-bakes.",
+                ],
+            ),
+            (
+                "Run",
+                [
+                    "<b>Preset</b> sets the Quality of every bake and re-bake.",
+                    "The wiring rides the hidden <i>data_export</i> node (Maya: export with the <b>Scene "
+                    "Exporter</b>, a plain Export Selection drops it; Blender: export the FBX with <b>Custom "
+                    "Properties</b> on).",
+                ],
+            ),
+        ],
+        "notes": [
+            "Maya: needs Arnold (mtoa). Blender: Cycles ships with it.",
+        ],
+    }
+
     #: The full reference (mayatk's doc covers both hosts).
-    HELP_URL = "https://github.com/m3trik/mayatk/blob/main/docs/lightmap_baker.md"
+    DOCS_URL = "https://github.com/m3trik/mayatk/blob/main/docs/lightmap_baker.md"
 
     # Packing labels for the Packing combobox (cmb002). Atlas by Material
     # (index 1, the default) consolidates a material group into one shared EXR
@@ -394,59 +441,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             "re-bake would redo and why, and the visible meshes no bake "
             "renders. Its links select objects and open folders.",
         )
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Lightmap Baker",
-                body="Bakes the scene's lighting into lightmaps the engine "
-                "multiplies with the albedo, read on a second UV set (Maya: "
-                "Arnold; Blender: Cycles). Materials and texture UVs never change.",
-                sections=[
-                    (
-                        "Bake",
-                        [
-                            "<b>Scope</b>: Selected, Visible or Scene. Its icons pick "
-                            "the lights: scene lights, environment, hidden lights.",
-                            "<b>Exclude</b>: no map, still casts shadow and bounce. "
-                            "<b>Isolate</b>: moving parts, baked alone.",
-                            "Any other unbaked mesh is taken to move and left out "
-                            "of the render.",
-                            "A field's icons are its switches: Reflection Probe, "
-                            "Denoise, Adaptive Sampling, Beside Textures.",
-                        ],
-                    ),
-                    (
-                        "Manage",
-                        [
-                            "Every map the scene reads and its state; hover a row "
-                            "for what it means and how to fix it. Highlight rows "
-                            "to select their objects.",
-                            "Right-click: <b>Re-Bake</b>, <b>Combine</b>, <b>Start "
-                            "Tracking</b> or <b>Revert</b> the selection, or open a "
-                            "map's folder.",
-                            "Footer: <b>Select</b> picks maps by state; <b>Fix "
-                            "All</b> fixes every one that needs it.",
-                            "A duplicate material bakes one atlas with the one it "
-                            "duplicates (Maya: so does one material in two "
-                            "shading groups).",
-                            "<b>Bake Report</b> (header menu): every map, and why "
-                            "each object re-bakes.",
-                        ],
-                    ),
-                    (
-                        "Run",
-                        [
-                            "<b>Preset</b> sets the Quality of every bake and re-bake.",
-                            "The wiring rides the hidden <i>data_export</i> node "
-                            "(Maya: export with the <b>Scene Exporter</b>, a plain "
-                            "Export Selection drops it; Blender: export the FBX "
-                            "with <b>Custom Properties</b> on).",
-                        ],
-                    ),
-                ],
-                notes=["Maya: needs Arnold (mtoa). Blender: Cycles ships with it."],
-            ),
-            url=self.HELP_URL,
-        )
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     # ------------------------------------------------------------------
     # Preset combobox (uitk preset template, semantic mode)

@@ -540,10 +540,10 @@ class TestPanelSurface(_PanelCase):
         self.assertFalse(self.ui.chk_adjust.restore_state)
 
     def test_the_help_card_links_the_tools_reference(self):
-        self.assertTrue(self.slots.HELP_URL.endswith("/docs/articulated_rig.md"))
+        self.assertTrue(self.slots.DOCS_URL.endswith("/docs/articulated_rig.md"))
         header = mock.MagicMock()
         self.slots.header_init(header)
-        self.assertEqual(header.set_help_text.call_args.kwargs["url"], self.slots.HELP_URL)
+        self.assertEqual(header.set_help_text.call_args.kwargs["url"], self.slots.DOCS_URL)
 
     def test_log_links_dispatch_through_the_host(self):
         self.slots._on_log_link_clicked("action://select?node=arm_RIG")

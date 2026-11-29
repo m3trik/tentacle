@@ -17,6 +17,43 @@ from tentacle import Slots
 
 
 class CurtainSlots(Slots):
+    HELP_SPEC = {
+        "title": "Curtain",
+        "body": (
+            "Drape a pleated cloth curtain from a <b>rail</b>: a selected curve, a mesh edge loop (in Blender: "
+            "edges selected in Edit Mode) or two or more objects in a row, or a generated straight rail when "
+            "nothing usable is selected."
+        ),
+        "steps": [
+            "Toggle <b>Preview</b> (a rail is auto-created from Width/Curvature if you haven't selected your own).",
+            "Set <b>Hanging Points</b> (the pleats/pins) and <b>Fullness</b>.",
+            "Dial <b>Gravity</b> — how far the fabric falls between hanging points.",
+            "Press <b>Create</b> to commit.",
+        ],
+        "sections": [
+            (
+                "Model",
+                [
+                    "Each <b>Hanging Point</b> is a pleat where the fabric pins to the rail — one clean gather "
+                    "at the rail — and bellies into a full fold between consecutive points, so the count maps "
+                    "roughly 1:1 to the folds you see. The spans sag down a real <b>catenary</b> (cosh).",
+                    "<b>Gravity</b> sets the sag depth (wider gaps fall further); <b>Catenary Tension</b> "
+                    "shapes that curve.",
+                    "<b>Taper</b> gathers the pleats at the top and flares them toward the hem.",
+                    "<b>Mid Folds</b> fork V-folds down from some hang points (seed varies which), breaking "
+                    "the plain in/out belly; <b>Creases</b> add diagonal V break-lines; <b>Sway</b> randomly "
+                    "leans a subset of the folds left or right along the rail (not just in/out); the "
+                    "<b>Ends</b> group bends each end; <b>Round</b> softens the hooks.",
+                ],
+            ),
+        ],
+        "notes": [
+            "The <b>preset</b> combo loads built-in looks (Stage Swag, Shower Curtain) and saves your own.",
+            "<b>Select Result</b> selects the finished curtain on <b>Create</b> so you can see the result.",
+            "Maya and Blender share the drape engine: identical settings drape identically.",
+        ],
+    }
+
     #: The rail Position fields and the axis each one sets. They share a tight
     #: row with Get, so they carry no reset buttons and no "X/Y/Z" prefixes: the
     #: value text is tinted by axis instead.
@@ -85,54 +122,7 @@ class CurtainSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text (the preset combo lives in the panel)."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Curtain",
-                body="Drape a pleated cloth curtain from a <b>rail</b>: a selected "
-                "curve, a mesh edge loop (in Blender: edges selected in Edit Mode) "
-                "or two or more objects in a row, or a generated straight rail "
-                "when nothing usable is selected.",
-                steps=[
-                    "Toggle <b>Preview</b> (a rail is auto-created from "
-                    "Width/Curvature if you haven't selected your own).",
-                    "Set <b>Hanging Points</b> (the pleats/pins) and <b>Fullness</b>.",
-                    "Dial <b>Gravity</b> — how far the fabric falls between "
-                    "hanging points.",
-                    "Press <b>Create</b> to commit.",
-                ],
-                sections=[
-                    (
-                        "Model",
-                        [
-                            "Each <b>Hanging Point</b> is a pleat where the fabric "
-                            "pins to the rail — one clean gather at the rail — and "
-                            "bellies into a full fold between consecutive points, so "
-                            "the count maps roughly 1:1 to the folds you see. The "
-                            "spans sag down a real <b>catenary</b> (cosh).",
-                            "<b>Gravity</b> sets the sag depth (wider gaps fall "
-                            "further); <b>Catenary Tension</b> shapes that curve.",
-                            "<b>Taper</b> gathers the pleats at the top and flares "
-                            "them toward the hem.",
-                            "<b>Mid Folds</b> fork V-folds down from some hang "
-                            "points (seed varies which), breaking the plain in/out "
-                            "belly; <b>Creases</b> add diagonal V break-lines; "
-                            "<b>Sway</b> randomly leans a subset of the folds left "
-                            "or right along the rail (not just in/out); the "
-                            "<b>Ends</b> group bends each end; <b>Round</b> softens "
-                            "the hooks.",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "The <b>preset</b> combo loads built-in looks "
-                    "(Stage Swag, Shower Curtain) and saves your own.",
-                    "<b>Select Result</b> selects the finished curtain on "
-                    "<b>Create</b> so you can see the result.",
-                    "Maya and Blender share the drape engine: identical settings "
-                    "drape identically.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
         # Align every spinbox's value column once the panel's fonts and styles
         # are settled (deferred a tick so QFontMetrics sees the themed font).
         self.sb.QtCore.QTimer.singleShot(0, self._align_spinbox_prefixes)

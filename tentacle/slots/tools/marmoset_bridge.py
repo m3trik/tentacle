@@ -87,7 +87,7 @@ class MarmosetBridgeSlots(HostBridge):
             "with the Substance bridge). Then select the bake <i>target</i> "
             "meshes and Send -- the source rides along automatically, hidden "
             "or not, and pairs explicitly, no name suffixes required. The "
-            "Suffix rows grey out while the set exists; clear it to fall back "
+            "Suffix rows gray out while the set exists; clear it to fall back "
             "to naming (with <b>Include Children</b> on, one suffixed group "
             "tags every mesh under it).",
             "A <b>bake (roundtrip)</b> with <b>Assign Material</b> on wires "

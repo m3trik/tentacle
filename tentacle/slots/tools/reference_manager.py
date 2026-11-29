@@ -19,6 +19,66 @@ from ._reference_manager.controller import ReferenceManagerController
 class ReferenceManagerSlots(Slots):
     """Switchboard slots for the ``reference_manager.ui`` panel."""
 
+    HELP_SPEC = {
+        "title": "Reference Manager",
+        "body": (
+            "A workspace scene-file manager: browse a project's scene files, open / save / rename / delete them, "
+            "and reference them into the current scene (Blender: linked libraries)."
+        ),
+        "steps": [
+            "Set a <b>Root Directory</b> (▸ to browse / recent); pick a <b>Workspace</b>.",
+            "Click the row's <b>reference</b> icon to reference / un-reference, the <b>open</b> icon to open "
+            "the scene, the <b>display</b> icon to cycle Normal → Reference → Template. Selecting rows "
+            "references them too.",
+            "<b>Double-click</b> the name to rename; right-click for the full action menu.",
+            "<b>Double-click</b> the <b>Notes</b> column to annotate a file (saved with the project).",
+        ],
+        "sections": [
+            (
+                "Footer",
+                [
+                    "<b>Un-Reference All</b> removes every reference from the scene.",
+                    "<b>Save To Workspace</b> saves the current scene into the workspace using the "
+                    "<b>Naming</b> options; hovering the button previews the exact path it would write.",
+                ],
+            ),
+            (
+                "Header menu",
+                [
+                    "<b>Naming</b> (case / suffix / folder structure) is panel-wide: Save and Rename apply it, "
+                    "and the filters below match against it.",
+                    "<b>Filter by Suffix / Folder Structure</b> narrow the list; <b>Hide Suffix / "
+                    "Extension</b> shorten the displayed name; <b>Show Notes Column</b> reveals Notes.",
+                    "<b>Include Types</b> (ma / mb / fbx / usd / blend) picks which file types list. The "
+                    "host's own types reference natively; a foreign row's reference icon bakes it to a cached "
+                    "scene and references that — right-click <b>Unlink and Import</b> for a local copy instead.",
+                    "<b>Operations</b>: <b>Unlink and Import All</b> (Maya: and <b>Convert to Assembly</b>; "
+                    "the button beside Unlink cycles what an unlink does with the namespace).",
+                ],
+            ),
+            (
+                "Root Directory (▸ option box)",
+                [
+                    "Browse / recent folders; <b>Open Directory</b>; <b>Set To Current Workspace</b>; "
+                    "<b>Recursive Search</b>; <b>Ignore Empty Workspaces</b>; <b>New Workspace</b> / <b>Mark "
+                    "As Workspace</b> (a workspace.mel project both Maya and Blender read).",
+                ],
+            ),
+            (
+                "Filter field (▸ option box)",
+                [
+                    "Toggle the filter on/off; <b>Ignore Case</b>; choose what it matches — <b>Files</b>, "
+                    "<b>Notes</b>, or both.",
+                ],
+            ),
+        ],
+        "notes": [
+            "<b>Right-click</b> a file row for its actions (open, rename, delete, copy path, reveal, …).",
+            "The <b>Workspaces</b> field's ▸ action sets the session's project to the selected workspace "
+            "(opening a scene from the list does it automatically).",
+        ],
+    }
+
     def __init__(self, switchboard):
         super().__init__(switchboard)
         self.ui = self.sb.loaded_ui.reference_manager
@@ -273,75 +333,7 @@ class ReferenceManagerSlots(Slots):
         )
         # Un-Reference All lives on the footer only (_setup_footer_actions).
         self._wire_header_menu(menu)
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Reference Manager",
-                body="A workspace scene-file manager: browse a project's scene files, "
-                "open / save / rename / delete them, and reference them into the "
-                "current scene (Blender: linked libraries).",
-                steps=[
-                    "Set a <b>Root Directory</b> (▸ to browse / recent); pick a <b>Workspace</b>.",
-                    "Click the row's <b>reference</b> icon to reference / un-reference, the "
-                    "<b>open</b> icon to open the scene, the <b>display</b> icon to cycle "
-                    "Normal → Reference → Template. Selecting rows references them too.",
-                    "<b>Double-click</b> the name to rename; right-click for the full action menu.",
-                    "<b>Double-click</b> the <b>Notes</b> column to annotate a file (saved with the project).",
-                ],
-                sections=[
-                    (
-                        "Footer",
-                        [
-                            "<b>Un-Reference All</b> removes every reference from the scene.",
-                            "<b>Save To Workspace</b> saves the current scene into the "
-                            "workspace using the <b>Naming</b> options; hovering the "
-                            "button previews the exact path it would write.",
-                        ],
-                    ),
-                    (
-                        "Header menu",
-                        [
-                            "<b>Naming</b> (case / suffix / folder structure) is "
-                            "panel-wide: Save and Rename apply it, and the filters "
-                            "below match against it.",
-                            "<b>Filter by Suffix / Folder Structure</b> narrow the list; "
-                            "<b>Hide Suffix / Extension</b> shorten the displayed name; "
-                            "<b>Show Notes Column</b> reveals Notes.",
-                            "<b>Include Types</b> (ma / mb / fbx / usd / blend) picks which "
-                            "file types list. The host's own types reference natively; a "
-                            "foreign row's reference icon bakes it to a cached scene and "
-                            "references that — right-click <b>Unlink and Import</b> for a "
-                            "local copy instead.",
-                            "<b>Operations</b>: <b>Unlink and Import All</b> (Maya: and "
-                            "<b>Convert to Assembly</b>; the button beside Unlink cycles "
-                            "what an unlink does with the namespace).",
-                        ],
-                    ),
-                    (
-                        "Root Directory (▸ option box)",
-                        [
-                            "Browse / recent folders; <b>Open Directory</b>; <b>Set To "
-                            "Current Workspace</b>; <b>Recursive Search</b>; <b>Ignore Empty "
-                            "Workspaces</b>; <b>New Workspace</b> / <b>Mark As Workspace</b> "
-                            "(a workspace.mel project both Maya and Blender read).",
-                        ],
-                    ),
-                    (
-                        "Filter field (▸ option box)",
-                        [
-                            "Toggle the filter on/off; <b>Ignore Case</b>; choose what it "
-                            "matches — <b>Files</b>, <b>Notes</b>, or both.",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "<b>Right-click</b> a file row for its actions (open, rename, "
-                    "delete, copy path, reveal, …).",
-                    "The <b>Workspaces</b> field's ▸ action sets the session's project "
-                    "to the selected workspace (opening a scene from the list does it "
-                    "automatically).",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def _wire_header_menu(self, menu):
         """(Re)wire the header menu's live parts to THIS instance: each Include Types

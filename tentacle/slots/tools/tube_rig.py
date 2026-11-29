@@ -14,6 +14,47 @@ from tentacle import Slots
 
 
 class TubeRigSlots(Slots):
+    HELP_SPEC = {
+        "title": "Tube Rig",
+        "body": (
+            "Generate joint rigs along tube-shaped meshes (Blender: an armature's bones). The tool finds the "
+            "tube's centerline and sizes the controls to the measured tube radius."
+        ),
+        "sections": [
+            (
+                "Quick start (One-Click)",
+                [
+                    "Select a tube mesh.",
+                    "Pick a <b>Mode</b> preset — irrelevant options disable per mode.",
+                    "Press <b>Full Rig</b> — it runs Steps 1 → 2 → 3 with the parameter values set in each "
+                    "step page.",
+                ],
+            ),
+            (
+                "Step-by-step",
+                [
+                    "<b>Step 1</b> creates the joints, <b>Step 2</b> the controls, <b>Step 3</b> the skin bind "
+                    "— the same operations One-Click runs, one at a time.",
+                    "Each step's tooltip states exactly what to select, and in what order.",
+                ],
+            ),
+            (
+                "Utility",
+                [
+                    "<b>Add End Constraints</b> pins the tube ends to anchor objects.",
+                    "<b>Remove Rig</b> / <b>Rename Rig</b> / <b>Rebind Skin</b> act on whatever rig the "
+                    "selection touches, also on rigs built in an earlier session (Maya only for now).",
+                ],
+            ),
+        ],
+        "notes": [
+            "Every button is a <b>single undo</b> — one <b>Ctrl+Z</b> reverts a whole build, bind or removal, "
+            "batch runs included. The footer shows what a run is doing; hold <b>Esc</b> to cancel a batch.",
+            "<b>Joints = Auto</b> places one joint per edge loop (Blender: a default count along the centerline).",
+            "Select several tubes to rig them in one go; a typed name is suffixed <b>_01</b>, <b>_02</b>, …",
+        ],
+    }
+
     #: Utility buttons -> the ``TubeRig`` method each one needs. Blender's
     #: ``TubeRig`` keeps no rig registry or scene record yet, so it has no
     #: teardown, rename or rebind to find a built rig by; those buttons are
@@ -81,57 +122,7 @@ class TubeRigSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Tube Rig",
-                body="Generate joint rigs along tube-shaped meshes (Blender: "
-                "an armature's bones). The tool finds the tube's centerline and "
-                "sizes the controls to the measured tube radius.",
-                sections=[
-                    (
-                        "Quick start (One-Click)",
-                        [
-                            "Select a tube mesh.",
-                            "Pick a <b>Mode</b> preset — irrelevant options "
-                            "disable per mode.",
-                            "Press <b>Full Rig</b> — it runs Steps 1 → 2 → 3 "
-                            "with the parameter values set in each step page.",
-                        ],
-                    ),
-                    (
-                        "Step-by-step",
-                        [
-                            "<b>Step 1</b> creates the joints, <b>Step 2</b> "
-                            "the controls, <b>Step 3</b> the skin bind — the "
-                            "same operations One-Click runs, one at a time.",
-                            "Each step's tooltip states exactly what to "
-                            "select, and in what order.",
-                        ],
-                    ),
-                    (
-                        "Utility",
-                        [
-                            "<b>Add End Constraints</b> pins the tube ends to "
-                            "anchor objects.",
-                            "<b>Remove Rig</b> / <b>Rename Rig</b> / <b>Rebind "
-                            "Skin</b> act on whatever rig the selection touches, "
-                            "also on rigs built in an earlier session (Maya "
-                            "only for now).",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "Every button is a <b>single undo</b> — one <b>Ctrl+Z</b> "
-                    "reverts a whole build, bind or removal, batch runs "
-                    "included. The footer shows what a run is doing; hold "
-                    "<b>Esc</b> to cancel a batch.",
-                    "<b>Joints = Auto</b> places one joint per edge loop "
-                    "(Blender: a default count along the centerline).",
-                    "Select several tubes to rig them in one go; a typed "
-                    "name is suffixed <b>_01</b>, <b>_02</b>, …",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def _init_tooltips(self):
         """Set the polished (uitk ``fmt``) tooltips for every option and step."""

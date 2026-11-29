@@ -166,7 +166,7 @@ class TestSmartBakePanelSetup(_PanelCase):
         )
         # Reset speaks uitk's shared grammar (Shift / Ctrl+Shift+Click).
         sb.ResetGesture.assert_called_once_with(header.menu.add.return_value)
-        self.assertEqual(sb.tooltip.fmt.call_args.kwargs["title"], "Smart Bake")
+        self.assertEqual(header.set_help_text.call_args.args[0]["title"], "Smart Bake")
 
 
 class TestSmartBakePanelBake(_PanelCase):

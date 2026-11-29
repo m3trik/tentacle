@@ -25,6 +25,35 @@ class EmissiveGroupsSlots(Slots):
     (``tb000``) keeps each copy in step with its base material.
     """
 
+    HELP_SPEC = {
+        "title": "Emissive Groups",
+        "body": (
+            "Group faces into regions whose glow plays on its own: each group's faces wear a copy of their "
+            "material made for the group, its emission keyed by the group's weight, so the viewport shows what the "
+            "engine plays."
+        ),
+        "steps": [
+            "Select faces (or meshes), name the group, press Add.",
+            "Set each group's Weight in the table (0 = off, 1 = the base material's own glow).",
+            "An indicator light: pick its State (off, green, blue, amber, red) -- a tint over its material's "
+            "emission color and a weight.",
+            "Key it: table menu &gt; Key Weights (or Key States) @ Current Frame.",
+            "Export as usual: each keyed copy's weight, tint and states ride the file; a game engine switches "
+            "a state by name.",
+        ],
+        "notes": [
+            "A copy shares its base's maps; after changing a base, press Sync (an export says which copies are "
+            "out of step).",
+            "One copy per material and group: a face is in one group, and a region is whole faces -- cut a "
+            "face to split it.",
+            "A keyed group's Weight and State edits key it at the current frame (a state holds until the next "
+            "key).",
+            "The material needs an emission weight to key (Standard Surface, Principled BSDF); a state's tint, "
+            "an unmapped emission color (white shows each tint as named).",
+        ],
+    }
+    DOCS_URL = "https://github.com/m3trik/mayatk/blob/main/docs/emissive_groups.md"
+
     COLUMNS = ("Group", "Weight", "State", "Materials", "Faces")
     WEIGHT_COL = 1
     STATE_COL = 2
@@ -62,40 +91,7 @@ class EmissiveGroupsSlots(Slots):
                 ],
             ),
         )
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Emissive Groups",
-                body=(
-                    "Group faces into regions whose glow plays on its own: each "
-                    "group's faces wear a copy of their material made for the "
-                    "group, its emission keyed by the group's weight, so the "
-                    "viewport shows what the engine plays."
-                ),
-                steps=[
-                    "Select faces (or meshes), name the group, press Add.",
-                    "Set each group's Weight in the table (0 = off, 1 = the "
-                    "base material's own glow).",
-                    "An indicator light: pick its State (off, green, blue, "
-                    "amber, red) -- a tint over its material's emission colour "
-                    "and a weight.",
-                    "Key it: table menu &gt; Key Weights (or Key States) @ "
-                    "Current Frame.",
-                    "Export as usual: each keyed copy's weight, tint and states "
-                    "ride the file; a game engine switches a state by name.",
-                ],
-                notes=[
-                    "A copy shares its base's maps; after changing a base, "
-                    "press Sync (an export says which copies are out of step).",
-                    "One copy per material and group: a face is in one group, "
-                    "and a region is whole faces -- cut a face to split it.",
-                    "A keyed group's Weight and State edits key it at the "
-                    "current frame (a state holds until the next key).",
-                    "The material needs an emission weight to key (Standard "
-                    "Surface, Principled BSDF); a state's tint, an unmapped "
-                    "emission colour (white shows each tint as named).",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def txt000_init(self, widget) -> None:
         """Group-name field -- clearable back to the auto-derived name."""

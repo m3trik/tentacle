@@ -11,6 +11,35 @@ from tentacle import Slots
 
 
 class DuplicateRadialSlots(Slots):
+    HELP_SPEC = {
+        "title": "Duplicate Radial",
+        "body": "Duplicate selected objects in a radial / circular pattern around a chosen pivot.",
+        "steps": [
+            "Select one or more objects.",
+            "Set <b>Copies</b>, <b>Start Angle</b>, <b>End Angle</b>, and the <b>Rotate Axis</b> (X / Y / Z).",
+            "Pick the <b>Pivot</b> — Object or World.",
+            "Optionally set per-copy <b>Translate</b> / <b>Rotate</b> / <b>Scale</b> offsets and a <b>Pivot "
+            "Offset</b>.",
+            "Toggle <b>Preview</b>, then <b>Duplicate</b> to commit.",
+        ],
+        "sections": [
+            (
+                "Options",
+                [
+                    "<b>Instance</b> — copies share one mesh; cheaper, and edits propagate.",
+                    "<b>Keep Original</b> — leave the source object in place (off discards it after the "
+                    "pattern is built).",
+                    "<b>Combine</b> — merge the result into a single mesh.",
+                    "<b>Suffix</b> — append a location-based alphabetical suffix to the copy names.",
+                ],
+            ),
+        ],
+        "notes": [
+            "<b>Weight Bias</b> and <b>Weight Curve</b> control non-uniform angular spacing between start and "
+            "end angle.",
+        ],
+    }
+
     # With keep_original=False, duplicate_radial deletes the original
     # transform. MUTATES_SELECTION=True tells Maya's Preview to duplicate+hide
     # the captured selection before perform_operation so rollback (and the next
@@ -52,40 +81,7 @@ class DuplicateRadialSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Duplicate Radial",
-                body="Duplicate selected objects in a radial / circular pattern "
-                "around a chosen pivot.",
-                steps=[
-                    "Select one or more objects.",
-                    "Set <b>Copies</b>, <b>Start Angle</b>, <b>End Angle</b>, and "
-                    "the <b>Rotate Axis</b> (X / Y / Z).",
-                    "Pick the <b>Pivot</b> — Object or World.",
-                    "Optionally set per-copy <b>Translate</b> / <b>Rotate</b> / "
-                    "<b>Scale</b> offsets and a <b>Pivot Offset</b>.",
-                    "Toggle <b>Preview</b>, then <b>Duplicate</b> to commit.",
-                ],
-                sections=[
-                    (
-                        "Options",
-                        [
-                            "<b>Instance</b> — copies share one mesh; cheaper, and "
-                            "edits propagate.",
-                            "<b>Keep Original</b> — leave the source object in place "
-                            "(off discards it after the pattern is built).",
-                            "<b>Combine</b> — merge the result into a single mesh.",
-                            "<b>Suffix</b> — append a location-based alphabetical "
-                            "suffix to the copy names.",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "<b>Weight Bias</b> and <b>Weight Curve</b> control non-uniform "
-                    "angular spacing between start and end angle.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def s015_init(self, widget):
         """Initialize Weight Bias."""

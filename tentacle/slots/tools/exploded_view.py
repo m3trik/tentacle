@@ -10,6 +10,27 @@ from tentacle import Slots
 
 
 class ExplodedViewSlots(Slots):
+    HELP_SPEC = {
+        "title": "Exploded View",
+        "body": (
+            "Spread selected objects outward from their shared center to inspect interior parts. Each object's "
+            "original position is stored on it, so the explode is fully reversible."
+        ),
+        "sections": [
+            (
+                "Actions",
+                [
+                    "<b>Explode</b> — push the selected objects apart from the group's center (a selected "
+                    "group explodes its children).",
+                    "<b>Un-Explode</b> — return selected objects to their stored positions.",
+                    "<b>Un-Explode All</b> — reset every exploded object in the scene (regardless of selection).",
+                    "<b>Toggle Explode</b> — alternate between exploded and original views on the current "
+                    "selection.",
+                ],
+            ),
+        ],
+    }
+
     def __init__(self, switchboard):
         super().__init__(switchboard)
         self.ui = self.sb.loaded_ui.exploded_view
@@ -19,30 +40,7 @@ class ExplodedViewSlots(Slots):
         """Configure header help text."""
         # Gesture-scoped window: pin button + auto-hide on key_show release.
         widget.config_buttons("menu", "collapse", "pin")
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Exploded View",
-                body="Spread selected objects outward from their shared "
-                "center to inspect interior parts. Each object's original "
-                "position is stored on it, so the explode is fully reversible.",
-                sections=[
-                    (
-                        "Actions",
-                        [
-                            "<b>Explode</b> — push the selected objects apart from "
-                            "the group's center (a selected group explodes its "
-                            "children).",
-                            "<b>Un-Explode</b> — return selected objects to their "
-                            "stored positions.",
-                            "<b>Un-Explode All</b> — reset every exploded object "
-                            "in the scene (regardless of selection).",
-                            "<b>Toggle Explode</b> — alternate between exploded "
-                            "and original views on the current selection.",
-                        ],
-                    ),
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def b000(self):
         """Explode."""

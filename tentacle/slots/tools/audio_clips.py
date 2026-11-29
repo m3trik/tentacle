@@ -41,6 +41,45 @@ class AudioClipsSlots(Slots):
     - **Footer**: the list's count; an action's report.
     """
 
+    HELP_SPEC = {
+        "title": "Audio Clips",
+        "body": (
+            "The scene's audio files, placed on the timeline. Maya keys <b>tracks</b> on a carrier node and mixes "
+            "them into one composite WAV for Time-Slider scrubbing; Blender's are <b>clips</b>, Sequencer sound "
+            "strips that play as they are."
+        ),
+        "steps": [
+            "<b>Add…</b> in the list's option box (▸) browses for audio files (Maya: a file's stem names its "
+            "track, and re-adding a stem swaps its file and keeps its keys; Blender: each file becomes a clip "
+            "at the current frame).",
+            "Select one in the list and move the playhead to where it should start.",
+            "Press the button under the list: <b>Key Audio Event</b> keys the track on there (Maya; a track "
+            "can play many times), <b>Move To Current Frame</b> moves the clip there (Blender).",
+        ],
+        "sections": [
+            (
+                "Its option box (▸)",
+                [
+                    "<b>Select Carrier Node</b> / <b>Reveal In Sequencer</b> — show where the audio lives.",
+                    "Maya: <b>Sync Audio to Timeline</b> rebuilds the composite after keys change elsewhere; "
+                    "<b>Auto End None</b> keys the track off where its file ends; <b>Next Event</b> keys the "
+                    "next track; <b>Key All</b> lays every track end to end.",
+                ],
+            ),
+            (
+                "Blender",
+                [
+                    "<b>Trim</b> shaves frames off the selected clip's ends; <b>Sync Scene Range</b> fits the "
+                    "frame range to the clips.",
+                ],
+            ),
+        ],
+        "notes": [
+            "A control the host has no use for is hidden there: Blender's Sequencer plays and decodes every "
+            "clip itself, and a Maya track has no trim.",
+        ],
+    }
+
     #: The header Export combo's modes, in its order (it saves its index).
     EXPORT_MODES = ("Composite", "Keyed Tracks", "All Tracks")
     #: Sync Scene Range's fit modes, in its combo's order (it saves its index).
@@ -175,54 +214,7 @@ class AudioClipsSlots(Slots):
             inspects,
         )
 
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Audio Clips",
-                body="The scene's audio files, placed on the timeline. Maya keys "
-                "<b>tracks</b> on a carrier node and mixes them into one "
-                "composite WAV for Time-Slider scrubbing; Blender's are "
-                "<b>clips</b>, Sequencer sound strips that play as they are.",
-                steps=[
-                    "<b>Add…</b> in the list's option box (▸) browses for audio "
-                    "files (Maya: a file's stem names its track, and re-adding a "
-                    "stem swaps its file and keeps its keys; Blender: each file "
-                    "becomes a clip at the current frame).",
-                    "Select one in the list and move the playhead to where it "
-                    "should start.",
-                    "Press the button under the list: <b>Key Audio Event</b> "
-                    "keys the track on there (Maya; a track can play many "
-                    "times), <b>Move To Current Frame</b> moves the clip there "
-                    "(Blender).",
-                ],
-                sections=[
-                    (
-                        "Its option box (▸)",
-                        [
-                            "<b>Select Carrier Node</b> / <b>Reveal In "
-                            "Sequencer</b> — show where the audio lives.",
-                            "Maya: <b>Sync Audio to Timeline</b> rebuilds the "
-                            "composite after keys change elsewhere; <b>Auto End "
-                            "None</b> keys the track off where its file ends; "
-                            "<b>Next Event</b> keys the next track; <b>Key "
-                            "All</b> lays every track end to end.",
-                        ],
-                    ),
-                    (
-                        "Blender",
-                        [
-                            "<b>Trim</b> shaves frames off the selected clip's "
-                            "ends; <b>Sync Scene Range</b> fits the frame range "
-                            "to the clips.",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "A control the host has no use for is hidden there: "
-                    "Blender's Sequencer plays and decodes every clip itself, "
-                    "and a Maya track has no trim.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def btn_export(self) -> None:
         """Export the audio in the header's Export mode (Maya)."""

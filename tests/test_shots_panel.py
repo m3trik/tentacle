@@ -259,8 +259,9 @@ class TestShotsUi(_PanelCase):
 
     def test_the_help_names_each_button_by_its_label_for_either_host(self):
         slots, sb, _cls = _slots()
-        slots.header_init(mock.MagicMock())
-        sections = sb.tooltip.fmt.call_args.kwargs["sections"]
+        header = mock.MagicMock()
+        slots.header_init(header)
+        sections = header.set_help_text.call_args.args[0]["sections"]
         text = " ".join(line for _title, lines in sections for line in lines)
         for name in (
             "btn_swap_shot",
