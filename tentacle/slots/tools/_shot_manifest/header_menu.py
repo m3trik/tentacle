@@ -54,6 +54,17 @@ class HeaderMenuMixin:
             setToolTip="Show full DAG paths instead of leaf node names.",
         )
         chk_long.toggled.connect(self._on_long_names_toggled)
+        chk_rows = menu.add(
+            "QCheckBox",
+            setText="Rows Built Elsewhere",
+            setChecked=bool(self._settings.value(self.ROWS_ELSEWHERE, True)),
+            setToolTip=(
+                "List, in a selected step's detail, the rows the tool that runs the steps builds\n"
+                "(a button, a pause, a take played), beside those Build makes here. Off: only\n"
+                "what Build makes here."
+            ),
+        )
+        chk_rows.toggled.connect(self._on_rows_elsewhere_toggled)
         self._editor.add_header_options(menu)
         self._add_build_options(menu)
 
@@ -516,6 +527,11 @@ class HeaderMenuMixin:
         self._settings.setValue("long_names", checked)
         self._redraw()
 
+    def _on_rows_elsewhere_toggled(self, checked: bool) -> None:
+        """Persist the detail's Rows Built Elsewhere, and show the detail by it."""
+        self._settings.setValue(self.ROWS_ELSEWHERE, bool(checked))
+        self._show_detail()
+
     def _set_hide_missing(self, on: bool) -> None:
         """Hide (or show) the steps without a shot -- the view row's Hide /
         Show, a step row's Hide flyout -- kept per user; a showing assessment
@@ -541,7 +557,7 @@ class HeaderMenuMixin:
         hidden = self._apply_issues_filter()
         if on:
             self._set_footer(
-                f"{hidden} step(s) with nothing to do hidden (Show \u25b8 Steps "
+                f"{ptk.StrUtils.counted(hidden, 'step')} with nothing to do hidden (Show \u25b8 Steps "
                 "With Nothing to Do): a view, Build still takes every step."
                 if self._last_results
                 else "Steps with nothing to do hide once Assess has run."
@@ -554,7 +570,7 @@ class HeaderMenuMixin:
         hidden = len(self._steps) - shown
         if hidden:
             return (
-                f"{hidden} step(s) without a shot hidden (Show \u25b8 Steps "
+                f"{ptk.StrUtils.counted(hidden, 'step')} without a shot hidden (Show \u25b8 Steps "
                 "Without a Shot): Build does not create them."
             )
         return f"{shown} steps shown."

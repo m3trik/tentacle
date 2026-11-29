@@ -8,9 +8,9 @@ Composed of one mixin per job, each its own module: the table's rows
 following the scene's store (:mod:`.store_follow`), where the steps come from
 (:mod:`.manifest_source`), the mapping template (:mod:`.mapping_picker`), the
 rows' context menus (:mod:`.row_menus`), the header menu
-(:mod:`.header_menu`), the view row above the table (:mod:`.view_combos`)
-and the Export button's preview
-(:mod:`.export_preview`).  Local Edits are a collaborator
+(:mod:`.header_menu`), the view row above the table (:mod:`.view_combos`),
+the Export button's preview (:mod:`.export_preview`) and the placing rows'
+helpers (:mod:`.helper_rows`).  Local Edits are a collaborator
 (:class:`~.manifest_editor.ManifestEditor`).
 
 One copy for both hosts: every host call goes through :attr:`manifest_host`,
@@ -26,7 +26,8 @@ from pythontk import BuilderStep, ColumnMap, ShotPairing, StepStatus
 
 from .export_preview import ExportPreviewMixin
 from .header_menu import HeaderMenuMixin
-from .manifest_data import COL_STATUS, COL_STEP, ERROR_COLOR, HEADERS, SETTINGS_NS
+from .helper_rows import ManifestHelpersMixin
+from .manifest_data import COL_NOTES, COL_STATUS, COL_STEP, ERROR_COLOR, HEADERS, SETTINGS_NS
 from .manifest_editor import ManifestEditor
 from .manifest_source import ManifestSourceMixin
 from .mapping_picker import MappingPickerMixin
@@ -47,6 +48,7 @@ class ShotManifestController(
     HeaderMenuMixin,
     ViewCombosMixin,
     ExportPreviewMixin,
+    ManifestHelpersMixin,
     ptk.LoggingMixin,
 ):
     """Business logic for the Shot Manifest UI (see the module docstring)."""
@@ -96,7 +98,7 @@ class ShotManifestController(
         # The cause sits beside the step it marks, whatever its index: the
         # layout's default order, which a user's own drag outranks.
         rest = [c for c in range(len(HEADERS)) if c not in (COL_STEP, COL_STATUS)]
-        tree.enable_column_config(default_order=[COL_STEP, COL_STATUS, *rest])
+        tree.enable_column_config(default_order=[COL_STEP, COL_STATUS, *rest], hidden_by_default=(COL_NOTES,))
         # Colour tags: this panel's palette per user, the tags per sheet on the
         # scene's store (ManifestTags), a strip down each step row.
         self._row_tags = tree.enable_row_tags(
@@ -182,6 +184,7 @@ class ShotManifestController(
         self._setup_detail()
         self._restore_color_overrides()
         self._move_action_buttons_to_footer()
+        self._setup_next_check()
         self._setup_export_button()
         self.ui.on_first_show.connect(self._on_first_show)
         self.ui.on_show.connect(self._on_show)
@@ -479,10 +482,10 @@ class ShotManifestController(
         locked = sum(1 for shot in moving if shot.locked)
         note = f" ({locked} of them locked)" if locked else ""
         answer = self.sb.message_box(
-            f"<b>Insert {len(inserts)} new shot(s)?</b><br>"
+            f"<b>Insert {ptk.StrUtils.counted(len(inserts), 'new shot')}?</b><br>"
             "Each goes in sheet order, after its previous step's shot.<br>"
-            f"{len(moving)} existing shot(s){note} move later to make room, "
-            "their keys with them.",
+            f"{ptk.StrUtils.counted(len(moving), 'existing shot')}{note} move{'s' if len(moving) == 1 else ''} "
+            f"later to make room, {'its' if len(moving) == 1 else 'their'} keys with {'it' if len(moving) == 1 else 'them'}.",
             "Insert",
             "Cancel",
         )
@@ -541,11 +544,14 @@ class ShotManifestController(
             self._rebase_typed_ranges(store, typed, ridden, ranges_before, ids_before)
 
             report, failed = self._build_report(actions, beh)
-            self._set_footer(report, color=ERROR_COLOR if failed else "")
             self._sync_store_gap(store)
 
             # Refresh tree with post-build assessment
             self._apply_post_build(assessment, store)
+            # What its helpers owe, read from the rows just drawn: the first
+            # build says what to do next.
+            note = self._helpers_note(beh.get("placed"))
+            self._set_footer(f"{report} {note}" if note else report, color=ERROR_COLOR if failed else "")
             self._update_build_button()
         except Exception as exc:
             self._build_failed(exc)
@@ -602,8 +608,9 @@ class ShotManifestController(
                 lead=lead.format(n=done, s="" if done == 1 else "s"),
                 omit=(("shots", "patched"), ("shots", "skipped")),
             )
-            self._set_footer(report, color=ERROR_COLOR if failed else "")
             self._apply_post_build(assessment, store)
+            note = self._helpers_note(beh.get("placed"))
+            self._set_footer(f"{report} {note}" if note else report, color=ERROR_COLOR if failed else "")
             self._update_build_button()
         except Exception as exc:
             self._build_failed(exc)
@@ -741,10 +748,12 @@ class ShotManifestController(
             "edited by hand, kept (Edits: Rebuild Hand-Edited Shots rebuilds them)",
         ),
         ("shots", "locked", "locked, left as they are"),
-        ("behaviors", "applied", "behaviors applied"),
-        ("behaviors", "skipped", "behaviors kept (animator keys)"),
-        ("behaviors", "marked", "behaviors marked (Shot Sequencer)"),
-        ("behaviors", "failed", "behaviors failed (see log)"),
+        ("behaviors", "applied", "behavior applied"),
+        ("behaviors", "skipped", "behavior kept (animator keys)"),
+        ("behaviors", "marked", "behavior marked (Shot Sequencer)"),
+        ("behaviors", "failed", "behavior failed (see log)"),
+        ("states", "given", "state given"),
+        ("states", "skipped", "state left to the tool that runs the steps"),
     )
 
     @classmethod
@@ -754,16 +763,24 @@ class ShotManifestController(
         """A build's footer line from its shot *actions* and behavior
         outcomes *beh*, and whether anything failed (a behavior, or a shot
         not built).  *lead* opens it; the ``(source, key)`` entries of
-        :attr:`BUILD_REPORT` in *omit* are left out (what the lead says)."""
+        :attr:`BUILD_REPORT` in *omit* are left out (what the lead says). An
+        entry's words lead with its noun where it has one, singular, which a
+        count says in the plural (``ptk.StrUtils.counted``); a shot's are its
+        outcome alone."""
         counts = {
             "shots": lambda key: sum(1 for a in actions.values() if a == key),
             "behaviors": lambda key: len(beh.get(key, [])),
+            "states": lambda key: len((beh.get("states") or {}).get(key, [])),
         }
         parts, failed = [], False
         for source, key, words in cls.BUILD_REPORT:
             n = counts[source](key)
             if n and (source, key) not in omit:
-                parts.append(f"{n} {words}")
+                if source == "shots":
+                    parts.append(f"{n} {words}")
+                else:
+                    noun, rest = words.split(" ", 1)
+                    parts.append(f"{ptk.StrUtils.counted(n, noun)} {rest}")
                 failed = failed or key in ("refused", "failed")
         return (f"{lead}: {', '.join(parts)}." if parts else f"{lead}."), failed
 
@@ -945,18 +962,18 @@ class ShotManifestController(
         if quiet:  # said every time, so a filtered table never reads as a short sheet
             parts.append(f"{quiet} with nothing to do hidden (Show)")
         if missing_obj_names:
-            parts.append(f"{len(missing_obj_names)} missing objects")
+            parts.append(ptk.StrUtils.counted(len(missing_obj_names), "missing object"))
         if missing_beh_names:
-            parts.append(f"{len(missing_beh_names)} missing behaviors")
+            parts.append(ptk.StrUtils.counted(len(missing_beh_names), "missing behavior"))
         if stale_names:
             parts.append(f"{len(stale_names)} to re-key (older recipe)")
         if n_dropped:
-            parts.append(f"{n_dropped} dropped behavior(s) to remove")
+            parts.append(f"{ptk.StrUtils.counted(n_dropped, 'dropped behavior')} to remove")
         if n_additional:
-            parts.append(f"{n_additional} scene objects")
+            parts.append(ptk.StrUtils.counted(n_additional, "scene object"))
         if n_shrinkable:
             parts.append(f"{n_shrinkable} shrinkable")
         if n_updates:
-            parts.append(f"{n_updates} shot(s) to update ({', '.join(pending)})")
+            parts.append(f"{ptk.StrUtils.counted(n_updates, 'shot')} to update ({', '.join(pending)})")
         self._set_footer(f"{note} Assessment: {', '.join(parts)}".strip())
         self._update_build_button()

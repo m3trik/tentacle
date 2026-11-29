@@ -23,6 +23,7 @@ from .manifest_data import (
     COL_DESC,
     COL_END,
     COL_START,
+    COL_NOTES,
     COL_STATUS,
     COL_STEP,
     ERROR_COLOR,
@@ -259,11 +260,11 @@ class ManifestTableMixin:
         if color:
             state = f"<span style='color:{color}'>{state}</span>"
         modes = {value: label for label, value in self.BEHAVIOR_MODES}
-        return ptk.TooltipFormat.fmt(
-            title=html.escape(text),
-            rows=[("Here", state), ("Every row", modes.get(self._behavior_mode(raw), ""))],
-            hint=self._CHIP_CLICK,
-        )
+        rows = [("Here", state), ("Every row", modes.get(self._behavior_mode(raw), ""))]
+        keys = self._recipe_line(self._effect_of(raw))
+        if keys:
+            rows.append(("Keys", keys))
+        return ptk.TooltipFormat.fmt(title=html.escape(text), rows=rows, hint=self._CHIP_CLICK)
 
     def _make_behavior_chips(
         self, obj, tree, child_item, choices, step_id: str = None
@@ -304,7 +305,7 @@ class ManifestTableMixin:
         locked grey until hovered, then the theme's text -- one style sheet
         on the cells' parent, the tree's viewport, set again only when it
         changed."""
-        states = StepStatus.BEHAVIOR_STATES
+        states = StepStatus.CHIP_STATES  # a behavior's, and a placing row's object's
         sheet = BehaviorChips.style_sheet(
             {s: ManifestData.chip_look(s)[0] for s in states},
             lines={s: ManifestData.chip_line(s) for s in states},
@@ -334,6 +335,12 @@ class ManifestTableMixin:
     #: The Behaviors column's width bounds: its chips' width within them, a
     #: chip past the upper one elided.
     BEHAVIORS_WIDTH = (110, 320)
+
+    def _fit_behaviors(self, tree) -> None:
+        """Size the Behaviors column to its chips as they read now
+        (:meth:`_behaviors_width`): as the table is built, and again after an
+        assessment redraws them in place."""
+        tree.header().resizeSection(COL_BEHAVIORS, self._behaviors_width(tree))
 
     def _behaviors_width(self, tree) -> int:
         """The Behaviors column's width: the widest cell's chips whole
@@ -402,7 +409,7 @@ class ManifestTableMixin:
                 f"Edit {verb}\u2026",
                 lambda _c=False: self._refused(step_id) or self._open_effect(step_id, obj, channel),
             )
-            edit.setToolTip(f"Render Effects' {verb} page, on '{leaf}' alone: how Build keys it.")
+            edit.setToolTip(self._effect_tip(raw, verb, leaf))
         menu.aboutToHide.connect(menu.deleteLater)
         menu.popup(pos)
 
@@ -431,15 +438,20 @@ class ManifestTableMixin:
             match_parent_width=False,
         )
         menu.add("Separator", setTitle=f"Add to {self.manifest_host.leaf_name(obj.name)}")
+        menu.add_filter()  # by a word's name and what it does, as the Unity Manifest's + menu
         boxes = []  # the + shows only while there is one (_color_behavior_chips)
-        for raw in choices:
-            box = menu.add(
-                "QCheckBox",
-                setText=ManifestData.fmt_behavior(raw),
-                setToolTip=self._behavior_about(raw),
-            )
-            box.setProperty("behavior_raw", raw)
-            boxes.append(box)
+        # In the behavior groups every manifest lists (ptk.ManifestActions.GROUPS: Hints, Scene...), a section each.
+        for group, words in ptk.ManifestActions.in_groups(choices):
+            if group:
+                menu.add("Separator", setTitle=group)
+            for raw in words:
+                box = menu.add(
+                    "QCheckBox",
+                    setText=ManifestData.fmt_behavior(raw),
+                    setToolTip=self._behavior_about(raw),
+                )
+                box.setProperty("behavior_raw", raw)
+                boxes.append(box)
 
         def _apply():
             added = [b.property("behavior_raw") for b in boxes if b.isChecked()]
@@ -517,6 +529,7 @@ class ManifestTableMixin:
 
         _kind_cache: dict = {}
         steps_by_id = {s.step_id: s for s in self._steps}
+        self._read_helpers()  # the placing rows' objects and their states, read once
 
         for step, shot in self._rows(pairing):
             if step is None:
@@ -527,9 +540,11 @@ class ManifestTableMixin:
             section = self._section_text(step)
 
             parent = tree.create_item(
-                [step.shot_name, section, self._step_text(step), "", "", "", ""],
+                [step.shot_name, section, self._step_text(step), "", "", "", "", step.notes],
                 data=step,
             )
+            if step.notes:
+                parent.setToolTip(COL_NOTES, step.notes)
             if pairing.how.get(step.step_id) == "order":
                 parent.setToolTip(
                     COL_STEP,
@@ -538,7 +553,9 @@ class ManifestTableMixin:
                 )
             # Child rows: object name in Description column, behavior label
             for obj in step.objects:
-                child = tree.create_item(["", "", "", "", "", "", ""], data=obj, parent=parent)
+                child = tree.create_item(["", "", "", "", "", "", "", obj.notes], data=obj, parent=parent)
+                if obj.notes:
+                    child.setToolTip(COL_NOTES, obj.notes)
                 if obj.kind == "audio":
                     font = child.font(COL_DESC)
                     font.setItalic(True)
@@ -552,6 +569,8 @@ class ManifestTableMixin:
                 self._make_behavior_chips(
                     obj, tree, child, _kind_cache[obj.kind], step.step_id
                 )
+            # The object each placing row happens at (helper_rows).
+            self._add_helper_rows(tree, parent, step)
             if shot is not None:
                 self._add_member_rows(
                     tree, parent, shot, listed=[o.name for o in step.objects]
@@ -590,6 +609,7 @@ class ManifestTableMixin:
 
         self._apply_formatting(tree)
         self._apply_row_tags(tree)
+        self._update_next_check()  # its count, from the rows just read
         tree.set_stretch_column(2)  # Stretch "Description" column
         tree.restore_column_state()  # Persist user header changes
         self._editor.decorate()
@@ -756,7 +776,7 @@ class ManifestTableMixin:
         header = tree.header()
         header.setMinimumSectionSize(60)
         header.resizeSection(COL_STEP, 140)
-        header.resizeSection(COL_BEHAVIORS, self._behaviors_width(tree))
+        self._fit_behaviors(tree)
         header.resizeSection(COL_START, 55)
         header.resizeSection(COL_END, 55)
         header.resizeSection(COL_STATUS, 110)
@@ -920,14 +940,6 @@ class ManifestTableMixin:
     def _object_issues(self, obj_st) -> list:
         """An object row's ``(status, text)`` issues (:meth:`_set_row_status`)."""
         status = obj_st.status
-        if status == "missing_object":
-            return [
-                (
-                    status,
-                    f"Not found in {self.manifest_host.APP} -- an artist's to add; "
-                    "Build never creates objects.",
-                )
-            ]
         if status == "missing_behavior":
             lines = []
             for b in obj_st.broken_behaviors or obj_st.behaviors:
@@ -1037,6 +1049,7 @@ class ManifestTableMixin:
                 )
 
         self._editor.decorate()
+        self._fit_behaviors(tree)  # the chips redrawn in place may read longer now
         self._apply_issues_filter()
         self._refresh_export_preview()  # an open one shows these rows
         self._show_detail()  # a selected row says what it says now
@@ -1063,9 +1076,11 @@ class ManifestTableMixin:
                 continue
             if self._range_issues.get(step.step_id):
                 continue
-            members = (item.child(j).data(0, Qt.UserRole) for j in range(item.childCount()))
+            members = [item.child(j).data(0, Qt.UserRole) for j in range(item.childCount())]
             if any(isinstance(m, BuilderObject) and m.origin == "member" for m in members):
                 continue  # in its shot, not in the step: marked
+            if any(isinstance(m, ptk.HelperRow) and m.state in self.HELPER_LABELS for m in members):
+                continue  # a helper to place, to check, or that cannot be placed
             if self._editor.is_edited(step):
                 continue  # a redline shows
             quiet.append(item)
@@ -1130,7 +1145,7 @@ class ManifestTableMixin:
             if r.step_id in ids
         ]
         self.logger.info("Expand Missing (%d steps):\n%s", len(lines), "\n".join(lines))
-        self._set_footer(f"{len(ids)} step(s) with issues expanded.")
+        self._set_footer(f"{ptk.StrUtils.counted(len(ids), 'step')} with issues expanded.")
         for item in self._step_items(ids):
             item.setExpanded(True)
 
@@ -1144,5 +1159,5 @@ class ManifestTableMixin:
         for row in rows:
             row.setExpanded(True)
         self._set_footer(
-            f"{len(rows)} step(s) with objects not in the manifest expanded."
+            f"{ptk.StrUtils.counted(len(rows), 'step')} with objects not in the manifest expanded."
         )

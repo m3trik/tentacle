@@ -277,14 +277,14 @@ class TestShotManifestPanelLoads(unittest.TestCase):
         )
 
     def test_tbl_steps_headers(self):
-        """The tree carries the unified layout: six data columns and Status."""
+        """The tree carries the unified layout: six data columns, Status and Notes."""
         from tentacle.slots.tools._shot_manifest.manifest_data import HEADERS
 
         self.assertIsNotNone(self.ui.tbl_steps)
         # populate_table sets header labels; before first populate the column
         # count may be default — assert the constant is the layout's contract.
-        self.assertEqual(len(HEADERS), 7)
-        self.assertEqual(HEADERS[0], "Step")
+        self.assertEqual(len(HEADERS), 8)
+        self.assertEqual((HEADERS[0], HEADERS[-1]), ("Step", "Notes"))
 
     def test_template_options_render_and_apply(self):
         """The template declares its settings: the default's options appear as
@@ -602,7 +602,7 @@ class TestShotManifestPanelLoads(unittest.TestCase):
         texts = [extra.text(c) for c in range(len(HEADERS))]
         # Its cause in words in the Status column (2026-11-22), nothing else.
         self.assertEqual(
-            texts, ["", "", "ExtraObj", "", "", "", StepStatus.LABELS["additional"]]
+            texts, ["", "", "ExtraObj", "", "", "", StepStatus.LABELS["additional"], ""]
         )
 
     def test_expand_missing_uses_logger_and_footer(self):
@@ -1393,7 +1393,7 @@ class TestShotManifestLocalEdits(unittest.TestCase):
             soon.assert_not_called()  # none showing: nothing to keep current
             self.ctrl._last_results = [StepStatus(step_id="A01", built=False)]
             self._trigger(self._row("A01"), "Show Hidden Steps (1) > A02")
-        soon.assert_called_once_with(note="Showed 1 step(s).")
+        soon.assert_called_once_with(note="Showed 1 step.")
 
     def test_a_reload_keeps_a_showing_assessment_and_a_scene_swap_drops_it(self):
         from unittest import mock
@@ -1420,7 +1420,7 @@ class TestShotManifestLocalEdits(unittest.TestCase):
         Fixed: 2026-10-12"""
         self.addCleanup(setattr, self.ctrl, "_first_shown", self.ctrl._first_shown)
         self.ctrl._first_shown = False  # no repopulate: only the drop is under test
-        self.ctrl._reassess_soon(note="Hid 2 step(s).")
+        self.ctrl._reassess_soon(note="Hid 2 steps.")
         self.ctrl._reassess_on_show = True
 
         self.ctrl._on_scene_changed()
@@ -1906,7 +1906,7 @@ class TestShotManifestIncrementalPlacement(unittest.TestCase):
             ],
         )
         self.message_box.assert_called_once()
-        self.assertIn("1 existing shot(s)", self.message_box.call_args.args[0])
+        self.assertIn("1 existing shot moves later", self.message_box.call_args.args[0])
 
     def test_consecutive_new_steps_keep_their_sheet_order(self):
         length = self.ctrl._initial_shot_length

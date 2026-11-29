@@ -116,6 +116,8 @@ class RenderEffectsSlots(Slots):
         ("pulse_duty", "s003", 100),
         ("pulse_lead_in", "s004", 1),
         ("pulse_lead_out", "s005", 1),
+        ("ghost_opacity", "s006", 1),
+        ("pulse_count", "s007", 1),
     )
 
     def __init__(self, switchboard):
@@ -457,6 +459,7 @@ class RenderEffectsSlots(Slots):
         self.cmb_effect(index)
         picker.setVisible(False)
         self.ui.header.setText(f"{label} · {title}".upper() if title else label.upper())
+        self._mark_scene_fields(True)
         carrying = self._carrying(channel, objects)
         self._set_mode(
             channel, REVISE if objects and len(carrying) == len(objects) else CREATE
@@ -469,6 +472,7 @@ class RenderEffectsSlots(Slots):
         if self._focus is None:
             return
         self._focus = None
+        self._mark_scene_fields(False)
         picker = getattr(self.ui, "cmb_effect", None)
         if picker is not None:
             picker.setVisible(True)
@@ -480,6 +484,28 @@ class RenderEffectsSlots(Slots):
         if shown is not None:
             self._update_apply_readout(shown)
         self._refit()
+
+    #: What a recipe field's tooltip leads with while the panel is focused on
+    #: one object: the page reads as that object's, and these are every one's.
+    SCENE_FIELD_NOTE = (
+        "Every object in this scene: the scene's effect recipe, which every Build keys by "
+        "(a sheet row naming its own look is built by the tool that runs the steps)."
+    )
+
+    def _mark_scene_fields(self, on: bool) -> None:
+        """While focused on one object (*on*), lead each recipe field's tooltip
+        with :attr:`SCENE_FIELD_NOTE`: the fade's length and the pulse's timing
+        are the scene's, so changing one here changes every object's next
+        Build; off, its own tooltip again."""
+        for _field, name, _scale in self.RECIPE_FIELDS:
+            spin = self.ui_field(name)
+            if spin is None:
+                continue
+            own = spin.property("scene_field_tip")
+            if own is None:
+                own = spin.toolTip()
+                spin.setProperty("scene_field_tip", own)
+            spin.setToolTip(f"<b>{self.SCENE_FIELD_NOTE}</b><br>{own}" if on else own)
 
     def _focused_apply(self, channel: str):
         """The manifest's re-key while focused on *channel* in the mode it
@@ -996,6 +1022,23 @@ class RenderEffectsSlots(Slots):
             ),
         )
         settings.add(
+            "QDoubleSpinBox",
+            setPrefix="Ghost: ",
+            setObjectName="s006",
+            setDecimals=2,
+            setMinimum=0.01,
+            setMaximum=1.0,
+            setSingleStep=0.05,
+            setToolTip=self.sb.tooltip.fmt(
+                body="The opacity a ghosted object holds while its row's span lasts (1: opaque).",
+                bullets=[
+                    "The scene's effect recipe: the Shot Manifest's ghosts dip to it, and a "
+                    "Unity build reads it as the kit's default.",
+                    "A row's own <b>opacity</b> setting is over it.",
+                ],
+            ),
+        )
+        settings.add(
             "QCheckBox",
             setText="End at Playhead",
             setObjectName="chk000",
@@ -1215,6 +1258,22 @@ class RenderEffectsSlots(Slots):
                 bullets=["The scene's effect recipe -- the manifest keys it too."],
             ),
         )
+        settings.add(
+            "QSpinBox",
+            setPrefix="Pulses: ",
+            setObjectName="s007",
+            setMinimum=int(ptk.EffectRecipe.LIMITS["pulse_count"][0]),
+            setMaximum=999,
+            setSpecialValueText="No limit",
+            setToolTip=self.sb.tooltip.fmt(
+                body="How many times it pulses, then it stays lit to its end.",
+                bullets=[
+                    "<b>No limit</b> (-1): it pulses as long as it shows.",
+                    "A sheet row's <b>pulses</b> sets its own.",
+                    "The scene's effect recipe -- the manifest keys it too.",
+                ],
+            ),
+        )
         self._cycle_readout = settings.add(
             "QLabel",
             setObjectName="lbl_cycles",
@@ -1267,7 +1326,7 @@ class RenderEffectsSlots(Slots):
         ]
         # One look, two ends: they move together unless the artist unlocks one.
         self.sb.link_spinboxes(self.ui, gaps, initial=True)
-        for name in ("s001", "s002", "s004", "s005"):
+        for name in ("s001", "s002", "s004", "s005", "s007"):
             getattr(rows, name).valueChanged.connect(
                 lambda *_: self._update_cycle_readout()
             )
@@ -1358,8 +1417,9 @@ class RenderEffectsSlots(Slots):
         )
 
     def _update_cycle_readout(self):
-        """Restate how many cycles the train between the leads holds
-        (``EffectRecipe.pulse_cycles``), in seconds like the fields.
+        """Restate how many cycles the train between the leads beats
+        (``EffectRecipe.pulse_cycles``), in seconds like the fields, and
+        whether the recipe's count stops it short, lit to its end.
 
         The readout is an aid, so it declines rather than raises when it cannot
         read the fields: a cosmetic label must never be what stops a page from
@@ -1370,10 +1430,18 @@ class RenderEffectsSlots(Slots):
         if readout is None or length is None:
             return
         try:
-            cycles = self._recipe_obj().pulse_cycles(float(length.value()))
+            recipe = self._recipe_obj()
+            seconds = float(length.value())
+            cycles = recipe.pulse_cycles(seconds)
+            held = recipe.replace(pulse_count=-1).pulse_cycles(seconds)
         except (TypeError, ValueError, AttributeError):
             return
-        tail = "" if abs(cycles - int(cycles)) < 0.01 else " (last one is cut)"
+        if held > cycles + 0.01:
+            tail = ", then lit"
+        elif abs(cycles - int(cycles)) < 0.01:
+            tail = ""
+        else:
+            tail = " (last one is cut)"
         readout.setText(f"≈ {cycles:.1f} cycles{tail}")
 
     def _apply_highlight_colors(self, objects, colors) -> list:

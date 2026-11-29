@@ -186,6 +186,8 @@ class TestRenderEffectsPanelSetup(_PanelCase):
                 ("pulse_duty", "s003", 100),
                 ("pulse_lead_in", "s004", 1),
                 ("pulse_lead_out", "s005", 1),
+                ("ghost_opacity", "s006", 1),
+                ("pulse_count", "s007", 1),
             ),
         )
 
@@ -271,7 +273,7 @@ class TestRenderEffectsPanelPages(_PanelCase):
         names = [c.kwargs.get("setObjectName") for c in settings.add.call_args_list]
         self.assertEqual(
             [n for n in names if n],
-            ["s000", "chk000", "cmb_direction", "chk_delete_vis_keys"],
+            ["s000", "s006", "chk000", "cmb_direction", "chk_delete_vis_keys"],
         )
         self.assertEqual(
             [c.args for c in settings.add.return_value.addItem.call_args_list],
@@ -696,6 +698,36 @@ class TestRenderEffectsPanelFocus(_PanelCase):
         with self.assertRaises(ValueError):
             slots.focus("glow", [])
 
+    def test_a_focused_page_says_its_recipe_fields_are_every_objects(self):
+        """Bug: focused from the Shot Manifest on one object, the page reads as that
+        object's effect alone, yet its fade length and pulse timing are the scene's
+        recipe: a change made there changed every object's next Build, unsaid.
+        Fixed: 2026-11-27"""
+        from qtpy import QtWidgets
+
+        self._app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])  # real spin boxes need one
+        slots, sb, ui = _panel(shown=0)
+        spins = {}
+
+        def field(name):
+            if name not in spins:
+                spins[name] = QtWidgets.QDoubleSpinBox()
+                spins[name].setToolTip("its own tip")
+            return spins[name]
+
+        slots.ui_field = field
+        sb.tk.RenderEffects.select_objects.return_value = ["|Red_Door"]
+        combo = mock.MagicMock()
+        combo.findData.side_effect = lambda mode: {CREATE: 0, REVISE: 1}[mode]
+        slots._mode_combos["highlight"] = combo
+        slots.focus("highlight", ["Red_Door"], title="Red_Door · S03")
+        names = [name for _field, name, _scale in slots.RECIPE_FIELDS]
+        self.assertTrue(all(spins[n].toolTip().startswith(f"<b>{slots.SCENE_FIELD_NOTE}</b>") for n in names),
+                        "every recipe field says it is the scene's")
+        self.assertTrue(all(spins[n].toolTip().endswith("its own tip") for n in names), "its own words kept")
+        slots.unfocus()
+        self.assertEqual({spins[n].toolTip() for n in names}, {"its own tip"}, "unfocused: its own tooltip again")
+
     def test_unfocus_brings_the_picker_back(self):
         slots, sb, ui, combo = self._focused()
         slots.unfocus()
@@ -1116,10 +1148,38 @@ class TestRenderEffectsPanelLoaded(unittest.TestCase):
         self.Store.active().update_effect_recipe(pulse_period=2.86)
         self.assertAlmostEqual(self.ui.s002.value(), 2.86, msg="decimals stay")
 
+    def test_the_ghosts_opacity_is_the_scenes_recipe_both_ways(self):
+        """The scene's default ghost level had no field: only a row's own ``opacity`` set it. Added: 2026-11-27"""
+        self.Store.active().update_effect_recipe(ghost_opacity=0.4)
+        self.assertAlmostEqual(self.ui.s006.value(), 0.4)
+        self.ui.s006.setValue(0.6)
+        self.app.processEvents()
+        self.assertAlmostEqual(self.Store.active().effect_recipe.ghost_opacity, 0.6)
+
+    def test_the_pulse_count_is_the_scenes_recipe_both_ways(self):
+        """USER 2026-11-28: how many times a highlight pulses, -1 (shown as No
+        limit) for as long as it shows."""
+        self.assertEqual(self.ui.s007.value(), -1)
+        self.assertEqual(self.ui.s007.text(), "No limit")
+        self.Store.active().update_effect_recipe(pulse_count=3)
+        self.assertEqual(self.ui.s007.value(), 3)
+        self.ui.s007.setValue(2)
+        self.app.processEvents()
+        self.assertEqual(self.Store.active().effect_recipe.pulse_count, 2)
+
+    def test_the_cycle_readout_says_a_count_holds_the_rest_lit(self):
+        self.ui.s001.setValue(20.0)
+        self.Store.active().update_effect_recipe(pulse_count=2)
+        self.app.processEvents()
+        self.assertIn("2.0 cycles, then lit", self.ui.lbl_cycles.text())
+        self.Store.active().update_effect_recipe(pulse_count=-1)
+        self.app.processEvents()
+        self.assertNotIn("then lit", self.ui.lbl_cycles.text())
+
     def test_recipe_fields_never_restore_from_qsettings(self):
         """A restore lands after the recipe was read and would write the last
         value set in ANY scene over this one's."""
-        for name in ("s000", "s002", "s003", "s004", "s005"):
+        for name in ("s000", "s002", "s003", "s004", "s005", "s006", "s007"):
             self.assertFalse(getattr(self.ui, name).restore_state, name)
         # The panel's own fields still persist per user.
         self.assertTrue(self.ui.s001.restore_state)

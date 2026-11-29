@@ -39,7 +39,7 @@ from typing import Callable, List, Optional, Tuple
 
 import pythontk as ptk
 
-from .manifest_data import COL_DESC, COL_START, COL_STEP, EDIT_COLOR, ERROR_COLOR
+from .manifest_data import COL_DESC, COL_NOTES, COL_START, COL_STEP, EDIT_COLOR, ERROR_COLOR
 
 
 class ManifestEditor:
@@ -82,6 +82,7 @@ class ManifestEditor:
         #: Showing the sheet as delivered (:meth:`view_original`): a view of
         #: this session, never saved -- a panel opens on the manifest.
         self.viewing_original = False
+        self._original_mark = None  # the footer's mark of that view (_mark_original)
         self._edits_row = None
         self._cmb_edits = None
         self._btn_reset = None
@@ -188,20 +189,44 @@ class ManifestEditor:
             return
         self.viewing_original = on
         host = self.host
+        self._mark_original(on)
         self.refresh()  # the rows it now shows, drawn whatever Assess can reach
         if host._last_results:
             host._reassess_soon()  # it judged the other steps
         host._update_build_button()
         n = self.edits.count()
         if on:
-            hidden = f" ({n} local edit(s) hidden)" if n else ""
+            hidden = f" ({ptk.StrUtils.counted(n, 'local edit')} hidden)" if n else ""
             host._set_footer(
                 f"Comparing to the original sheet{hidden}: read-only, and Build "
                 "is off until you pick another Edits mode."
             )
         else:
-            applied = f": {n} local edit(s) applied" if n else ""
+            applied = f": {ptk.StrUtils.counted(n, 'local edit')} applied" if n else ""
             host._set_footer(f"Back to your manifest{applied}.")
+
+    def _mark_original(self, on: bool) -> None:
+        """Show the footer's mark of the original-sheet view while it shows (*on*): it stays
+        whatever the footer says meanwhile (an assessment's summary replaces a message), and
+        pressing it returns to the manifest. Made on first use; none without a footer to
+        hold it (a harness's)."""
+        from qtpy import QtWidgets
+
+        if self._original_mark is None and on:
+            footer = getattr(self.host.ui, "footer", None)
+            if not isinstance(footer, QtWidgets.QWidget) or not hasattr(footer, "add_widget"):
+                return
+            mark = QtWidgets.QPushButton("Original Sheet  \u2715")
+            mark.setObjectName("btn_original_sheet")
+            mark.setToolTip(
+                "Showing the sheet as delivered, without your local edits: read-only,\n"
+                "and Build is off. Press to return to your manifest; nothing was lost."
+            )
+            mark.clicked.connect(lambda _checked=False: self.view_original(False))
+            footer.add_widget(mark, side="left", background=True)
+            self._original_mark = mark
+        if self._original_mark is not None:
+            self._original_mark.setVisible(on)
 
     def refuse_viewing(self, to: str = "edit") -> bool:
         """Say so and return ``True`` while the original sheet is viewed:
@@ -222,7 +247,7 @@ class ManifestEditor:
             return
         if confirm:
             answer = self.host.sb.message_box(
-                f"<b>Reset {n} local edit(s)?</b><br>The manifest returns to "
+                f"<b>Reset {ptk.StrUtils.counted(n, 'local edit')}?</b><br>The manifest returns to "
                 "the sheet as delivered; the next Build applies it.",
                 "Yes",
                 "No",
@@ -230,7 +255,7 @@ class ManifestEditor:
             if answer != "Yes":
                 return
         self.edits.clear()
-        self._commit(f"Reset {n} local edit(s): the sheet as delivered.")
+        self._commit(f"Reset {ptk.StrUtils.counted(n, 'local edit')}: the sheet as delivered.")
 
     # ---- the layer -----------------------------------------------------------
 
@@ -349,6 +374,8 @@ class ManifestEditor:
             text = data.description
         elif self._editable(data) and column == COL_DESC:
             text = data.name  # the full name, whatever the display form
+        elif column == COL_NOTES and (isinstance(data, ptk.BuilderStep) or self._editable(data)):
+            text = data.notes
         else:
             return False
         step = (
@@ -400,6 +427,19 @@ class ManifestEditor:
         if pending["column"] != column:
             return False
         text = item.text(column)
+        if column == COL_NOTES:
+            if text == data.notes:
+                return True  # a repaint of the open cell, not the commit
+            self._pending = None
+            if isinstance(data, ptk.BuilderStep):
+                self.edits.set_step(data.step_id, "notes", text, sheet=data.sheet.get("notes", data.notes))
+                self._commit(f"Edited the notes of '{data.shot_name}'.")
+            else:
+                step = item.parent().data(0, Qt.UserRole)
+                home, sheet_name = ptk.ManifestEdits.anchor(step, data)
+                self.edits.set_object(home, sheet_name, "notes", text, sheet=data.sheet.get("notes", data.notes))
+                self._commit(f"Edited the notes of '{data.name}'.")
+            return True
         if isinstance(data, ptk.BuilderStep) and column == COL_STEP:
             if text.strip() == data.shot_name:
                 return True  # a repaint of the open cell, not the commit
@@ -491,6 +531,47 @@ class ManifestEditor:
         sheet = obj.sheet.get("behaviors", obj.behaviors)
         self.edits.set_object(home, sheet_name, "behaviors", behaviors, sheet=sheet)
         self._commit(f"Edited the behaviors of '{obj.name}' in '{step.shot_name}'.")
+        return True
+
+    def _placing_row(self, step_id: str, index: int):
+        """``(step, row)``: step *step_id* of the table and its row *index*, or
+        ``(step, None)``; ``(None, None)`` for no such step, said when it is
+        locked or the original sheet is viewed."""
+        step = next((s for s in self.host._steps if s.step_id == step_id), None)
+        if step is None or self.refuse_viewing("swap") or self.refuse_locked(step):
+            return None, None
+        rows = step.rows or []
+        return step, (rows[index] if 0 <= index < len(rows) else None)
+
+    def set_swap(self, step_id: str, index: int, where: str) -> bool:
+        """Make *where* the object step *step_id*'s placing row *index* happens
+        at (``ManifestEdits.set_swap``): this scene's alone, marked, until the
+        sheet's row names it -- the footer says the sheet's fix.  ``False``
+        where nothing was recorded."""
+        step, row = self._placing_row(step_id, index)
+        where = str(where or "").strip()
+        if row is None or not where:
+            return False
+        sheet = ptk.ManifestEdits.row_identity(row)[2]
+        self.edits.set_swap(step_id, row, where)
+        if where == sheet:
+            footer = f"Back to the sheet's '{where}' in '{step.shot_name}'."
+        else:
+            footer = (
+                f"'{where}' is where its row of '{step.shot_name}' happens now, in this scene alone: "
+                f"for every tool to use it, add 'where={where}' to that row's Settings in the sheet "
+                "(its menu: Copy the Sheet's Fix)."
+            )
+        self._commit(footer)
+        return True
+
+    def revert_swap(self, step_id: str, index: int) -> bool:
+        """Drop the swap of step *step_id*'s placing row *index*: the sheet's
+        object, or the row's own helper, again."""
+        step, row = self._placing_row(step_id, index)
+        if row is None or not self.edits.revert_swap(step_id, row):
+            return False
+        self._commit(f"Reverted its row of '{step.shot_name}' to the sheet's object.")
         return True
 
     # ---- the context menu ----------------------------------------------------
@@ -599,7 +680,7 @@ class ManifestEditor:
             self.edits.set_step(sid, "animated", animated, sheet=sheet)
         if step_ids:
             what = "a shot" if animated else "no shot"
-            self._commit(f"Marked {len(step_ids)} step(s) as {what}.")
+            self._commit(f"Marked {ptk.StrUtils.counted(len(step_ids), 'step')} as {what}.")
 
     def _hide_flyout(self, menu, step, selected: List[str]) -> None:
         """A step row's Hide flyout: the step, the selected steps, the steps
@@ -734,7 +815,7 @@ class ManifestEditor:
             self.edits.set_step(sid, "hidden", hidden)
         if step_ids:
             verb = "Hid" if hidden else "Showed"
-            self._commit(f"{verb} {len(step_ids)} step(s).")
+            self._commit(f"{verb} {ptk.StrUtils.counted(len(step_ids), 'step')}.")
 
     def unlocked_hidden_objects(self) -> List[Tuple[str, str]]:
         """The hidden objects :meth:`show_hidden_objects` shows, as
@@ -754,7 +835,7 @@ class ManifestEditor:
         for home, sheet_name in hidden:
             self.edits.set_object(home, sheet_name, "hidden", False)
         if hidden:
-            self._commit(f"Showed {len(hidden)} object(s).")
+            self._commit(f"Showed {ptk.StrUtils.counted(len(hidden), 'object')}.")
 
     def hide_object(self, home: str, sheet_name: str, hidden: bool = True) -> None:
         """Hide (or show) an object: a hidden one leaves its step, and Build
@@ -798,11 +879,11 @@ class ManifestEditor:
             and any(o.name == new for o in s.objects)
         ]
         if clashes:
-            self._refuse(f"Not renamed: {', '.join(clashes)} already list(s) '{new}'.")
+            self._refuse(f"Not renamed: {', '.join(clashes)} already list{'s' if len(clashes) == 1 else ''} '{new}'.")
             return 0
         n = self.edits.rename_all(steps, name, new)
         self._commit(
-            f"Renamed '{name}' to '{new}' in {n} place(s){self._scene_note(new)}."
+            f"Renamed '{name}' to '{new}' in {ptk.StrUtils.counted(n, 'place')}{self._scene_note(new)}."
         )
         return n
 
@@ -840,10 +921,13 @@ class ManifestEditor:
                 for j in range(parent.childCount()):
                     child = parent.child(j)
                     obj = child.data(0, Qt.UserRole)
+                    if isinstance(obj, ptk.HelperRow) and obj.swapped:
+                        sheet = f"where={obj.sheet_where}" if obj.sheet_where else "its own helper"
+                        self._mark(child, COL_DESC, f"Sheet: {sheet}")
                     if not isinstance(obj, ptk.BuilderObject):
                         continue
                     for note in self._object_notes(obj, names):
-                        self._mark(child, COL_DESC, note)
+                        self._mark(child, COL_NOTES if note.startswith("Sheet notes:") else COL_DESC, note)
         finally:
             tree.blockSignals(False)
 
@@ -852,8 +936,10 @@ class ManifestEditor:
         they are in force: what :meth:`decorate` marks as a redline."""
         if not self.enabled or not isinstance(step, ptk.BuilderStep):
             return False
-        return bool(self._step_notes(step)) or any(
-            self._object_notes(obj, {}) for obj in step.objects
+        return (
+            bool(self._step_notes(step))
+            or any(self._object_notes(obj, {}) for obj in step.objects)
+            or bool(self.edits.swaps.get(step.step_id))
         )
 
     def _step_notes(self, step) -> List[Tuple[int, str]]:
@@ -867,6 +953,8 @@ class ManifestEditor:
             notes.append((COL_DESC, f"Sheet: {sheet}"))
         if "animated" in step.sheet:
             notes.append((COL_START, "Sheet: a shot" if step.sheet["animated"] else "Sheet: no shot"))
+        if "notes" in step.sheet:
+            notes.append((COL_NOTES, f"Sheet: {step.sheet['notes'] or '(empty)'}"))
         hidden = self.edits.hidden_objects(step.step_id)
         if hidden:
             listed = ", ".join(name for _home, name in hidden)
@@ -884,6 +972,8 @@ class ManifestEditor:
         if "behaviors" in obj.sheet:
             sheet = ", ".join(obj.sheet["behaviors"]) or "none"
             notes.append(f"Sheet behaviors: {sheet}")
+        if "notes" in obj.sheet:
+            notes.append(f"Sheet notes: {obj.sheet['notes'] or '(empty)'}")
         return notes
 
     @staticmethod

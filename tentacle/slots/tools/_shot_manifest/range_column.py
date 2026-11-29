@@ -378,6 +378,7 @@ class RangeColumnMixin:
             last_resolved=self._last_resolved,
             from_step_idx=from_step_idx,
             default_duration=default_dur,
+            snap=store.snap if store is not None else None,  # the plan is where Build puts each shot
         )
         # A built timeline takes a new step's shot in sheet order, rippling
         # the rest: those are its frames, not the regions' guess -- and a
