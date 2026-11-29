@@ -1,5 +1,7 @@
 # Texture Combine
 
+![The tools and labels selected, combined in place into one material, and the atlas it wrote](images/texture_combine.gif)
+
 <!-- help:texture_combine -->
 <!-- Generated from the panel's HELP_SPEC by m3trik/scripts/sync_tool_help.py: change the panel, never this block. -->
 
