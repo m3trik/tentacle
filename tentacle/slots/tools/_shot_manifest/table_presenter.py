@@ -246,11 +246,52 @@ class ManifestTableMixin:
             lead = [mark] if mark else []
             if raw in marked and not struck:
                 lead.append(ManifestData.MARKED_GLYPH)
-            text = " ".join(lead + [ManifestData.fmt_behavior(raw)])
+            text = " ".join(lead + [self._chip_name(raw, self._look_of(step_id, obj, raw))])
             line = f"{text}  ({words})" if words else text
             tip = self._chip_tip(raw, text, color, words)
             chips.append(Chip(raw, text, state, line, tip, struck))
         return chips
+
+    @staticmethod
+    def _chip_name(raw: str, settings) -> str:
+        """A behavior's chip as both manifests say it: its block and the child its look
+        settings make (``Show at once``, ``ptk.ManifestActions.chip``); a behavior no block
+        names (a clip's) by its own name."""
+        if ptk.ManifestActions.built_in().get(raw) is None:
+            return ManifestData.fmt_behavior(raw)
+        return ptk.ManifestActions.chip(raw, settings=settings or {})
+
+    def _look_of(self, step_id: str, obj, raw: str) -> dict:
+        """*obj*'s own look settings for behavior *raw* in step *step_id* (its row's, under a
+        child added by hand): what its chip says and its Build keys."""
+        step = next((s for s in self._steps or () if s.step_id == step_id), None)
+        return dict(getattr(step, "look_settings", {}).get((obj.name, raw)) or {}) if step else {}
+
+    def _add_entries(self, obj, choices) -> list:
+        """What the + offers *obj*: each behavior of *choices* it lacks, and under each the
+        children of its block this Build keys whole -- ready-made, setting only what the
+        scene's recipe takes from a row (``EffectRecipe.ROW_SETTINGS``), so nothing offered is
+        dropped on the way to the keys. ``[(behavior, title, settings)]``, a behavior's own
+        entry with no settings."""
+        keyed = set(ptk.EffectRecipe.ROW_SETTINGS)
+        out = []
+        for raw in choices:
+            if raw in obj.behaviors:
+                continue
+            out.append((raw, ManifestData.fmt_behavior(raw), {}))
+            for child in ptk.ManifestActions.children(ptk.ManifestActions.built_in().get(raw)):
+                settings = child.get("settings") or {}
+                if settings and not child.get("cells") and ptk.ManifestActions.ready_made(child) and set(settings) <= keyed:
+                    out.append((raw, child["title"], dict(settings)))
+        return out
+
+    def _add_chosen(self, step_id: str, obj, chosen) -> None:
+        """Give *obj* in *step_id* what the + had ticked, ``[(behavior, settings)]``: one Local
+        Edit, a child's settings kept with its behavior."""
+        added = list(dict.fromkeys(raw for raw, _settings in chosen))
+        settings = {raw: s for raw, s in chosen if s}
+        if added:
+            self._editor.set_behaviors(step_id, obj, list(obj.behaviors) + added, **({"settings": settings} if settings else {}))
 
     def _chip_tip(self, raw: str, text: str, color: Optional[str], words: str) -> str:
         """A chip's tooltip: the behavior as its chip says it, its state here
@@ -440,23 +481,30 @@ class ManifestTableMixin:
         menu.add("Separator", setTitle=f"Add to {self.manifest_host.leaf_name(obj.name)}")
         menu.add_filter()  # by a word's name and what it does, as the Unity Manifest's + menu
         boxes = []  # the + shows only while there is one (_color_behavior_chips)
-        # In the behavior groups every manifest lists (ptk.ManifestActions.GROUPS: Hints, Scene...), a section each.
+        entries = self._add_entries(obj, choices)
+        # In the behavior groups every manifest lists (ptk.ManifestActions.GROUPS: Hints, Scene...), a section each;
+        # under each behavior its children this Build keys (revision 5: a child is its block with settings).
         for group, words in ptk.ManifestActions.in_groups(choices):
             if group:
                 menu.add("Separator", setTitle=group)
             for raw in words:
-                box = menu.add(
-                    "QCheckBox",
-                    setText=ManifestData.fmt_behavior(raw),
-                    setToolTip=self._behavior_about(raw),
-                )
-                box.setProperty("behavior_raw", raw)
-                boxes.append(box)
+                for _raw, title, settings in (e for e in entries if e[0] == raw):
+                    about = self._behavior_about(raw)
+                    if settings:
+                        said = ", ".join(f"{k}={v}" for k, v in settings.items())
+                        about = f"{ManifestData.fmt_behavior(raw)} with {said}" + (f": {about}" if about else "")
+                    box = menu.add(
+                        "QCheckBox",
+                        setText=title if not settings else f"\u2003{title}",
+                        setToolTip=about,
+                    )
+                    box.setProperty("behavior_raw", raw)
+                    box.setProperty("behavior_settings", settings)
+                    boxes.append(box)
 
         def _apply():
-            added = [b.property("behavior_raw") for b in boxes if b.isChecked()]
-            if added:
-                self._editor.set_behaviors(step_id, obj, list(obj.behaviors) + added)
+            chosen = [(b.property("behavior_raw"), b.property("behavior_settings") or {}) for b in boxes if b.isChecked()]
+            self._add_chosen(step_id, obj, chosen)
 
         menu.on_hidden.connect(_apply)
         # One menu per click, parented to the cell: else every click left a hidden menu behind.

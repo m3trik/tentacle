@@ -1003,6 +1003,37 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
         self.ctrl._color_behavior_chips(obj, cell, step_id="A01")
         self.assertIsNotNone(cell.plus)
 
+    def test_the_plus_lists_each_behaviors_children_the_build_keys(self):
+        """Revision 5 (the user's OK, 2026-11-29): under each behavior, the + offers its children
+        as ready-made entries -- only those whose settings this Build keys (``EffectRecipe.ROW_SETTINGS``:
+        a ring or an outline is the tool's that runs the steps, so it is not offered here). Ticking
+        one adds the behavior with those settings, one Local Edit, and its chip says the child."""
+        import pythontk as ptk
+        from tentacle.slots.tools._shot_manifest.manifest_data import COL_BEHAVIORS
+
+        self._load()
+        child = self.tree.topLevelItem(0).child(0)
+        obj = child.data(0, QtCore.Qt.UserRole)
+        cell = self.tree.itemWidget(child, COL_BEHAVIORS)
+        obj.behaviors = [b for b in obj.behaviors if b not in ("show", "highlight")]  # both to give
+        cell.setProperty("choices", ["show", "highlight"])
+        offered = self.ctrl._add_entries(obj, cell.property("choices"))
+        for raw, title, settings in offered:
+            with self.subTest(raw=raw, title=title):
+                self.assertTrue(set(settings) <= set(ptk.EffectRecipe.ROW_SETTINGS), settings)
+        self.assertNotIn("A ring around it", [title for _r, title, _s in offered])
+        self.assertIn(("show", "Show", {}), offered)
+        self.assertIn(("show", "At once", {"fade": "0"}), offered)
+        self.assertIn(("highlight", "Highlight", {}), offered)
+        with patch.object(self.ctrl._editor, "set_behaviors") as edited:
+            self.ctrl._add_chosen("A01", obj, [("show", {"fade": "0"})])
+        edited.assert_called_once_with("A01", obj, list(obj.behaviors) + ["show"], settings={"show": {"fade": "0"}})
+
+    def test_a_chip_says_the_child_its_look_settings_make(self):
+        self.assertEqual(self.ctrl._chip_name("show", {"fade": "0"}), "Show at once")
+        self.assertEqual(self.ctrl._chip_name("show", {}), "Show")
+        self.assertEqual(self.ctrl._chip_name("set_clip", {}), "Set Clip", "a behavior no block names")
+
     def test_the_behaviors_column_holds_its_chips(self):
         """The column stayed 110 px whatever its chips needed: they clipped.
         Fixed: 2026-11-23 -- sized from them, within bounds; past the bound a
@@ -6198,7 +6229,7 @@ class TestHelperRows(unittest.TestCase, _ControllerHarness):
         step.rows = [
             {"word": "travel", "places": "stand", "assets": ["BODY"], "settings": {}},  # its own: VIEW_A01_BODY
             {"word": "picture", "places": "view", "assets": ["LATCH"], "settings": {}},  # its own: CAM_A01_LATCH
-            {"word": "indicate", "places": "point", "assets": ["GONE"], "settings": {}},
+            {"word": "point", "places": "point", "assets": ["GONE"], "settings": {}},
         ]
         self.ctrl._sheet_steps = [step]
         self.ctrl._steps = self.ctrl._editor.apply([step])

@@ -520,16 +520,23 @@ class ManifestEditor:
             return " -- several scene objects have that name"
         return ""
 
-    def set_behaviors(self, step_id: str, obj, behaviors: List[str]) -> bool:
-        """Record *obj*'s ticked *behaviors* in step *step_id*; ``False``
-        (nothing recorded) while the original sheet is viewed.  The table redraws on the
-        next event-loop turn, after the behavior menu that asked has closed."""
+    def set_behaviors(self, step_id: str, obj, behaviors: List[str], settings=None) -> bool:
+        """Record *obj*'s ticked *behaviors* in step *step_id*, and with *settings*
+        (``{behavior: {name: value}}``: a child the + added) each one's own look over the
+        sheet's; ``False`` (nothing recorded) while the original sheet is viewed.  A behavior
+        taken away takes its own settings with it.  The table redraws on the next event-loop
+        turn, after the behavior menu that asked has closed."""
         step = next((s for s in self.host._steps if s.step_id == step_id), None)
         if step is None or self.refuse_viewing() or self.refuse_locked(step):
             return False
         home, sheet_name = ptk.ManifestEdits.anchor(step, obj)
         sheet = obj.sheet.get("behaviors", obj.behaviors)
         self.edits.set_object(home, sheet_name, "behaviors", behaviors, sheet=sheet)
+        record = self.edits.object_record(home, sheet_name) or {}
+        own = {b: s for b, s in dict(record.get("settings") or {}, **(settings or {})).items() if b in behaviors}
+        if own or record.get("settings"):
+            looks = obj.sheet.get("settings") or {b: dict(step.look_settings.get((obj.name, b)) or {}) for b in own}
+            self.edits.set_object(home, sheet_name, "settings", own, sheet=looks)
         self._commit(f"Edited the behaviors of '{obj.name}' in '{step.shot_name}'.")
         return True
 
@@ -972,6 +979,9 @@ class ManifestEditor:
         if "behaviors" in obj.sheet:
             sheet = ", ".join(obj.sheet["behaviors"]) or "none"
             notes.append(f"Sheet behaviors: {sheet}")
+        for behavior, settings in (obj.sheet.get("settings") or {}).items():
+            said = ", ".join(f"{k}={v}" for k, v in settings.items()) or "none"
+            notes.append(f"Sheet settings of {behavior}: {said}")
         if "notes" in obj.sheet:
             notes.append(f"Sheet notes: {obj.sheet['notes'] or '(empty)'}")
         return notes

@@ -27,7 +27,7 @@ import pythontk as ptk
 from pythontk import BuilderStep, HelperRow, StepStatus
 
 from .behavior_chips import BehaviorChips, Chip
-from .manifest_data import COL_BEHAVIORS, COL_DESC, ERROR_COLOR, ManifestData
+from .manifest_data import COL_BEHAVIORS, ERROR_COLOR, ManifestData
 
 
 class ManifestHelpersMixin:
