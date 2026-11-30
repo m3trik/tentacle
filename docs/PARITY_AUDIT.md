@@ -10,7 +10,7 @@
 |:--|:--|:--|
 | **1. Menu buttons** | category `.ui` widgets with a handler in the one Slots class | 243 across 27 categories; hidden by `requires` on Maya 6, on Blender 9 *(presence)*; 0 hollow handlers |
 | **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 381 chains at 473 sites; 21 one-host operations (hidden or guarded); **0 gap sites** |
-| **3. Tool panels** | the shared tools, per host | 49 tools: 49 both; 763 chains at 1110 sites; 42 one-host operations; **0 gap sites** |
+| **3. Tool panels** | the shared tools, per host | 49 tools: 49 both; 763 chains at 1109 sites; 42 one-host operations; **0 gap sites** |
 | **4. Helper surface** | public names, Blender covers of mayatk | **65%** (1603/2479 names); 0 modules absent |
 
 **Bottom line:** the gate PASSES — 0 gap(s): a call one host cannot resolve, or a signature that does not take it. Helper library at 65% with 0 module(s) absent; a name blendertk lacks is a gap only where a shared panel calls it.
@@ -99,7 +99,7 @@ Each tool's one Slots class (`slots/tools/<tool>.py`, its helpers in `_<tool>/`)
 | substance_bridge | both | 6 | 7 | 0 | 0 |
 | telescope_rig | both | 7 | 8 | 0 | 0 |
 | texture_combine | both | 34 | 59 | 0 | 0 |
-| texture_path_editor | both | 47 | 81 | 0 | 0 |
+| texture_path_editor | both | 47 | 80 | 0 | 0 |
 | tube_rig | both | 14 | 18 | 2 | 0 |
 | wheel_rig | both | 6 | 6 | 0 | 0 |
 | workspaces | both | 18 | 27 | 0 | 0 |
