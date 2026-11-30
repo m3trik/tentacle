@@ -525,12 +525,18 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
     def _set_source_names(self, names):
         self.ui.txt_source.setText(", ".join(names))
 
-    def _ensure_sources(self):
-        """Every named source exists (a missing one is created at the default
-        position: a locator in Maya, an Empty in Blender). Runs OUTSIDE the
-        preview's rollback -- see :meth:`prepare_operation`."""
+    def _ensure_sources(self, objects=None):
+        """Every named source exists: a missing one (a locator in Maya, an
+        Empty in Blender) is created above *objects* at a key light's angle
+        (``ShadowRig.source_position``), else at the default position. Runs
+        OUTSIDE the preview's rollback -- see :meth:`prepare_operation`."""
+        engine = self.tk.ShadowRig
+        position = engine.source_position(objects) if objects else None
         for name in self._source_names():
-            self.tk.ShadowRig.ensure_source(name)
+            if position is None:
+                engine.ensure_source(name)
+            else:
+                engine.ensure_source(name, position=position)
 
     def _on_sources_edited(self):
         """Source Name edited: create any new name first (outside the
@@ -555,9 +561,11 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
         Built inside :meth:`perform_operation` the source was a created node
         of every preview pass -- each refresh and the commit rolled it back
         and recreated it at the default position, discarding wherever the
-        user had placed it.
+        user had placed it. A source it creates stands above *objects*: at the
+        fixed default, 10 cm off the floor in a centimeter scene, the first
+        preview fanned a cart's shadow across the room.
         """
-        self._ensure_sources()
+        self._ensure_sources(objects)
 
     def source_from_selection(self):
         """Source From Selection (Source Name's option box): the selected

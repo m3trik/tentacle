@@ -177,10 +177,17 @@ class TestShadowRigPreview(_PanelCase):
 
     def test_the_source_exists_before_the_preview_builds(self):
         """Created inside a pass, the source was rolled back and recreated at
-        the default position on every refresh."""
+        the default position on every refresh. A new one stands above what
+        the preview shadows (``ShadowRig.source_position``): at the fixed
+        default, 10 cm off the floor in a centimeter scene, the first preview
+        fanned a cart's shadow across the room (2026-11-30)."""
         slots, sb = _panel(texts={"txt_source": "keyLight"})
+        sb.tk.ShadowRig.source_position.return_value = (72.0, 200.0, 124.0)
         slots.prepare_operation(["Box"])
-        sb.tk.ShadowRig.ensure_source.assert_called_once_with("keyLight")
+        sb.tk.ShadowRig.source_position.assert_called_once_with(["Box"])
+        sb.tk.ShadowRig.ensure_source.assert_called_once_with(
+            "keyLight", position=(72.0, 200.0, 124.0)
+        )
 
 
 class TestShadowRigCommitAndDiscard(_PanelCase):
