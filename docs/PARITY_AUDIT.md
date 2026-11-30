@@ -10,8 +10,8 @@
 |:--|:--|:--|
 | **1. Menu buttons** | category `.ui` widgets with a handler in the one Slots class | 243 across 27 categories; hidden by `requires` on Maya 6, on Blender 9 *(presence)*; 0 hollow handlers |
 | **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 381 chains at 473 sites; 21 one-host operations (hidden or guarded); **0 gap sites** |
-| **3. Tool panels** | the shared tools, per host | 49 tools: 49 both; 763 chains at 1109 sites; 42 one-host operations; **0 gap sites** |
-| **4. Helper surface** | public names, Blender covers of mayatk | **65%** (1603/2479 names); 0 modules absent |
+| **3. Tool panels** | the shared tools, per host | 49 tools: 49 both; 762 chains at 1110 sites; 42 one-host operations; **0 gap sites** |
+| **4. Helper surface** | public names, Blender covers of mayatk | **65%** (1604/2480 names); 0 modules absent |
 
 **Bottom line:** the gate PASSES — 0 gap(s): a call one host cannot resolve, or a signature that does not take it. Helper library at 65% with 0 module(s) absent; a name blendertk lacks is a gap only where a shared panel calls it.
 
@@ -37,11 +37,11 @@ Idiom-neutral: all public functions + class methods flattened to bare names (so 
 | nurbs_utils | 20 | 31 | 9 | 45% |
 | operations.py | 0 | 0 | 0 | — |
 | render_utils | 14 | 11 | 11 | 79% |
-| rig_utils | 253 | 231 | 172 | 68% |
+| rig_utils | 254 | 232 | 173 | 68% |
 | ui_utils | 82 | 130 | 39 | 48% |
 | uv_utils | 131 | 116 | 105 | 80% |
 | xform_utils | 94 | 48 | 43 | 46% |
-| **TOTAL (unique)** | **2479** | **2030** | **1603** | **65%** |
+| **TOTAL (unique)** | **2480** | **2031** | **1604** | **65%** |
 
 > Caveat: a Maya name with no Blender twin is often Maya machinery the Blender side does natively (`bpy.ops`) or does not need; it matters only where a shared panel calls it, which Layers 2-3 measure.
 
@@ -89,7 +89,7 @@ Each tool's one Slots class (`slots/tools/<tool>.py`, its helpers in `_<tool>/`)
 | rizom_bridge | both | 3 | 3 | 0 | 0 |
 | scene_exporter | both | 39 | 44 | 0 | 0 |
 | shader_templates | both | 19 | 24 | 0 | 0 |
-| shadow_rig | both | 48 | 79 | 0 | 0 |
+| shadow_rig | both | 47 | 80 | 0 | 0 |
 | shell_xform | both | 17 | 20 | 0 | 0 |
 | shot_manifest | both | 6 | 8 | 0 | 0 |
 | shot_sequencer | both | 8 | 9 | 0 | 0 |
