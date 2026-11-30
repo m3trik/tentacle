@@ -33,8 +33,8 @@ class EmissiveGroupsSlots(Slots):
             "Select faces or meshes, name the group, press <b>Add</b>.",
             "Set a group's <b>Weight</b> (0 off, 1 its material's own glow), or an indicator's <b>State</b> "
             "(off, green, blue, amber, red).",
-            "Key it from the table's menu (<b>Key Weights</b> or <b>Key States @ Current Frame</b>); a keyed "
-            "group's edits key themselves.",
+            "Key it from the table's menu (<b>Key Weights @ Current Frame</b> or <b>Key States @ Current "
+            "Frame</b>); a keyed group's edits key themselves.",
         ],
         "notes": [
             "Each group's faces wear a copy of their material, so the viewport shows what the engine plays; "
@@ -281,7 +281,7 @@ class EmissiveGroupsSlots(Slots):
     def _state_box(self, name: str, data: dict):
         """The State cell's dropdown: the group's states as the engine lists
         them (the defaults it would take, for one with none of its own: the
-        indicator states, or off / on where its colour cannot be tinted), the
+        indicator states, or off / on where its color cannot be tinted), the
         one it shows now picked (blank when it shows none of them)."""
         box = self.sb.QtWidgets.QComboBox()
         names = list(data["states"])
@@ -291,7 +291,7 @@ class EmissiveGroupsSlots(Slots):
         box.view().setMinimumWidth(widest + 32)  # the text, the item's padding and a scroll bar's room
         box.setCurrentIndex(names.index(data["state"]) + 1 if data.get("state") in names else 0)
         if data.get("tint") is None:
-            box.setToolTip("Its material's emission colour cannot be tinted: its states are its weight's.")
+            box.setToolTip("Its material's emission color cannot be tinted: its states are its weight's.")
         elif data["keyed"]:
             box.setToolTip("Keyed: a pick keys the state at the current frame.")
         else:

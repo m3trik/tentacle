@@ -67,12 +67,12 @@ class RenderEffectsSlots(Slots):
     HELP_SPEC = {
         "title": "Render Effects",
         "body": (
-            "Key per-object render effects for engine-ready control: an <b>Opacity</b> fade (alpha in the GLB, a "
-            "Unity controller via FBX) or a <b>Highlight</b> pulse (an additive emissive glow). A missing channel "
-            "is created, so keying is the only step."
+            "Key per-object render effects for engine-ready control: an <b>Opacity Fade</b> (alpha in the GLB, a "
+            "Unity controller via FBX) or a <b>Highlight Pulse</b> (an additive emissive glow). A missing channel "
+            "is created: keying is the only step."
         ),
         "steps": [
-            "Pick the effect at the top: <b>Create</b> sets it up on the selection, <b>Revise</b> changes one "
+            "Pick the effect, then its mode: <b>Create</b> sets it up on the selection, <b>Revise</b> changes one "
             "already there.",
             "Select objects and press <b>Key</b> to key it at the playhead. <b>WebXR</b> pushes the selection with "
             "the page's settings; <b>Remove</b> strips the effect's channel.",

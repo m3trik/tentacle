@@ -57,8 +57,9 @@ class ChannelsSlots(Slots):
                 "Table",
                 [
                     "Each row is an attribute the selection shares; an edit applies to every selected object.",
-                    "Edit in place, or wheel-scrub / middle-drag a value: <kbd>Ctrl</kbd> ×10, <kbd>Ctrl</kbd> + "
-                    "<kbd>Shift</kbd> ×100, <kbd>Alt</kbd> ÷10.",
+                    "Edit in place, or wheel-scrub a value (<kbd>Ctrl</kbd> ×10, <kbd>Ctrl</kbd> + "
+                    "<kbd>Shift</kbd> ×100, <kbd>Alt</kbd> ÷10) or middle-drag it (<kbd>Shift</kbd> ×10, "
+                    "<kbd>Ctrl</kbd> ×0.1).",
                     "Click a lock or key icon, or drag down its column over many rows (<kbd>Alt</kbd>: clear); "
                     "<kbd>Ctrl</kbd>+click the key column to break what drives the attribute.",
                     "Double-click a custom attribute's name to rename it; right-click rows for reset, copy / "

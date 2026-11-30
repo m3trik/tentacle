@@ -120,6 +120,37 @@ class TestPanelSurface(_PanelCase):
             self.assertTrue(callable(getattr(self.slots, name, None)), name)
 
 
+@unittest.skipUnless(qt_widgets_available(), "needs Qt widgets")
+class TestStateCell(unittest.TestCase):
+    """The State cell's dropdown, headless: it needs only Qt."""
+
+    @classmethod
+    def setUpClass(cls):
+        from types import SimpleNamespace
+
+        from qtpy import QtWidgets
+
+        from tentacle.slots.tools.emissive_groups import EmissiveGroupsSlots
+
+        cls.app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        cls.slots = SimpleNamespace(
+            sb=SimpleNamespace(QtWidgets=QtWidgets), _on_state_chosen=lambda *_: None
+        )
+        cls.build = staticmethod(EmissiveGroupsSlots._state_box)
+
+    def test_the_list_opens_as_wide_as_its_widest_state(self):
+        """Bug: the list opened as narrow as its cell and clipped "green". Fixed: 2026-11-29."""
+        states = {"off": {}, "green": {}, "amber": {}}
+        box = self.build(
+            self.slots,
+            "panel",
+            {"states": states, "state": "green", "tint": (0, 1, 0), "keyed": False},
+        )
+        widest = max(box.fontMetrics().horizontalAdvance(text) for text in states)
+        self.assertGreater(box.view().minimumWidth(), widest)
+        self.assertEqual(box.currentText(), "green")
+
+
 class TestPanelWorkflow(_PanelCase):
     """Buttons drive the engine and the table reflects scene state."""
 

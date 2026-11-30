@@ -66,7 +66,7 @@ Forty-nine panels, each a window over an API a script can call too:
 | Lighting and rendering | Lightmap Baker · HDR Manager · Light Rigs · Shadow Rig · Render Effects |
 | Scene and workflow | Scene Exporter · Hierarchy Sync · Reference Manager · Workspaces · Channels · Naming · DCC Bridge · Calculator |
 
-Each panel's **?** card says what it is and how it runs, and its [guide](tools/README.md) shares that card and adds what sets the tool apart.
+Each panel's **?** card says what it is and how it runs; a panel with a [guide](tools/README.md) shares that card there and adds what sets the tool apart.
 
 ### From build sheet to game engine
 

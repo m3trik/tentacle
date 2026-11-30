@@ -84,11 +84,11 @@ class RizomBridgeSlots(HostBridge):
     HELP_SPEC = {
         "title": "RizomUV Bridge",
         "body": "Round-trip the selected meshes through RizomUV with a Lua preset, "
-        "or send them one way and keep working in RizomUV.",
+        "or send them one way to keep working there.",
         "steps": [
-            "Select one or more mesh objects (for <b>pack</b> and <b>pack_into_existing</b>, faces or UVs: only the "
-            "shells they touch move).",
-            "Pick a <b>Lua preset</b> and set the rows it exposes, then click <b>Process Selected</b>.",
+            "Select the meshes (for <b>pack</b> and <b>pack_into_existing</b>, faces or UVs in Maya, Edit Mode "
+            "faces in Blender: only the shells they touch move).",
+            "Pick a <b>Lua preset</b>, set its rows, and click <b>Process Selected</b>.",
         ],
         "sections": [
             (
@@ -106,7 +106,7 @@ class RizomBridgeSlots(HostBridge):
             "<b>Hold Esc</b> cancels a round trip; <b>Show App Window</b> shows a dialog it stops on.",
             "Drop a <code>.lua</code> into the scripts folder (<code>__KEY__</code> tokens for its rows), then "
             "<b>Refresh Scripts</b> in the header menu. RizomUV is found on PATH or under "
-            "<code>Program Files\Rizom Lab</code>.",
+            "<code>Program Files\\Rizom Lab</code>.",
         ],
     }
 

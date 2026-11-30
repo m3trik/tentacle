@@ -33,32 +33,26 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         "tb_resolve_missing_textures",
     )
 
-    #: The host's words (``engine.LABELS``), Maya's where no host says.
-    HELP_TERMS = {
-        "shader": "Shader",
-        "file_node": "File Node",
-        "texture_dir": "Source Images",
-        "select_file_node": "Select File Node",
-        "graph": "Show in Hypershade",
-        "delete": "Delete File Node",
-    }
+    #: The host's words the card names (``engine.LABELS``), Maya's where no host says.
+    HELP_TERMS = {"select_file_node": "Select File Node", "graph": "Show in Hypershade"}
     HELP_SPEC = {
         "title": "Texture Path Editor",
         "body": (
             "Inspect and fix texture paths: every texture in the scene in one table, its path editable in place. "
-            "Path commands act on the selected rows if any, otherwise on every texture."
+            "Path commands act on the selected rows, else on every texture."
         ),
         "steps": [
             "Pick out the problem rows: <b>Select Broken Paths</b> and <b>Select Absolute Paths</b> (header menu).",
-            "Fix them from the header menu: <b>Resolve Missing Textures</b>, <b>Set Directory…</b>, <b>Collect "
-            "Textures…</b>, <b>Normalize Paths</b>; each one's option box (▸) holds its choices.",
+            "Fix them from the header menu: <b>Resolve Missing Textures</b>, <b>Set Directory…</b> and "
+            "<b>Normalize Paths</b> (choices in each one's option box ▸); <b>Collect Textures…</b> opens its own "
+            "panel.",
             "Or right-click a row: browse for its file, rename the file on disk, {select_file_node}, {graph}.",
         ],
         "notes": [
             "Editing only a path's file name renames the file too, inside the project.",
             "A copy or move never overwrites a different file of the same name; Move removes an original only once "
             "its copy matches byte for byte.",
-            "Right-click the column headers to show more columns.",
+            "Right-click a column header for more columns.",
             "Blender: Normalize Paths and copying into the project need the .blend saved.",
         ],
     }

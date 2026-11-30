@@ -213,8 +213,8 @@ class TestHelpLinksTheGuide(unittest.TestCase, _ControllerHarness):
         url = self.ui.header.set_help_text.call_args.kwargs.get("url")
         self.assertEqual(url, ShotManifestController.DOCS_URL)
         self.assertEqual(url, "https://github.com/m3trik/tentacle/blob/main/docs/tools/shot_manifest.md")
-        mono = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        self.assertTrue(os.path.isfile(os.path.join(mono, "tentacle", "docs", "tools", "shot_manifest.md")))
+        repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.assertTrue(os.path.isfile(os.path.join(repo, "docs", "tools", "shot_manifest.md")))
 
 
 class TestResolveRanges(unittest.TestCase, _ControllerHarness):

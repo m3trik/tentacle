@@ -9,7 +9,7 @@ Group faces into regions whose glow plays on its own, keyed like any channel and
 
 1. Select faces or meshes, name the group, press **Add**.
 2. Set a group's **Weight** (0 off, 1 its material's own glow), or an indicator's **State** (off, green, blue, amber, red).
-3. Key it from the table's menu (**Key Weights** or **Key States @ Current Frame**); a keyed group's edits key themselves.
+3. Key it from the table's menu (**Key Weights @ Current Frame** or **Key States @ Current Frame**); a keyed group's edits key themselves.
 
 > Each group's faces wear a copy of their material, so the viewport shows what the engine plays; press **Sync** after changing a base material.
 <!-- /help:emissive_groups -->

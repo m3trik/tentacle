@@ -748,7 +748,8 @@ class TestLightmapBakerPanelSetup(_PanelCase):
             LightmapBakerSlots.DOCS_URL,
             "https://github.com/m3trik/tentacle/blob/main/docs/tools/lightmap_baker.md",
         )
-        doc = os.path.join(MONO, "tentacle", "docs", "tools", "lightmap_baker.md")
+        repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        doc = os.path.join(repo, "docs", "tools", "lightmap_baker.md")
         self.assertTrue(os.path.isfile(doc), doc)
 
     def test_the_page_picker_lists_bake_then_manage_and_rereads_on_show(self):

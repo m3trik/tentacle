@@ -15,7 +15,7 @@ Give a mesh a projected shadow that plays in a game engine: a plane carrying its
 > The Utility buttons act on the rigs the selection touches, from any session.
 <!-- /help:shadow_rig -->
 
-Opened from the Lighting menu (**Shadow Rig**), in Maya and Blender.
+Opened from the Rigging menu's **Quick Rig** list (**Shadow Rig**), in Maya and Blender.
 
 ## What sets it apart
 

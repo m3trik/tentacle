@@ -8,11 +8,12 @@ One copy for both hosts: every host call goes through the controller's
 ``manifest_host``, the host library's ``ManifestHost`` (from ``Slots.tk``).
 """
 
-from tentacle import DOCS_BASE_URL
 from typing import List
 
 import pythontk as ptk
 from pythontk import SHOT_PALETTE
+
+from tentacle import DOCS_BASE_URL
 
 from .manifest_data import PASTEL_STATUS, ManifestData
 

@@ -70,8 +70,8 @@ class SubstanceBridgeSlots(HostBridge):
             "Painter's <i>Hipoly Mesh</i>.",
             "<i>Install in Painter</i> (Utilities) lets a Painter you open run a script when you click Run, each "
             "step an undo entry there.",
-            "<i>Copy to My Scripts</i> (the dropdown's menu) copies a script to edit; its format is in the Substance "
-            "Scripts guide.",
+            "<i>Copy to My Scripts</i> (the dropdown's menu) copies a script to edit; its format is in the extapps "
+            "repo's Substance Scripts guide (<code>docs/substance_scripts.md</code>).",
         ],
     }
 
