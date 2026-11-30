@@ -47,12 +47,12 @@ dependencies = [
 # Engine floors track the same release as the core pins: gate_on_app reaches
 # mtk./btk.<Bridge>.APP, and the AppSpec collapse that introduced APP lands in
 # mayatk 0.13.54 / blendertk 0.5.74 -- the engines published beside this one.
-maya = ["mayatk>=0.36.3"]
+maya = ["mayatk>=0.36.4"]
 blender = ["blendertk>=0.28.3"]
 # The standalone-apps product the menus open by name (Tcl.register_apps): the
 # floor is the first extapps shipping the apps, the cap the next minor, and
 # push.ps1 ratchets both on each release ($STANDALONE_RANGES).
-apps = ["extapps>=0.12.0,<0.13"]
+apps = ["extapps>=0.12.1,<0.13"]
 
 [project.urls]
 Homepage = "https://github.com/m3trik/tentacle"
