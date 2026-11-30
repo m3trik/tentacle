@@ -155,7 +155,7 @@ class SettingsSlots(Slots):
                 f"<b>Update available. Install now?</b><br>{rows}", "Yes", "No"
             )
             if user_choice != "Yes":
-                self.sb.message_box("<b>The update was cancelled.</b>")
+                self.sb.message_box("<b>The update was canceled.</b>")
                 return
 
             # One resolver run for the whole set (update() splits on whitespace).

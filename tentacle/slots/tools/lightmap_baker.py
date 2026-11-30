@@ -1334,7 +1334,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 if answer == "Move":
                     return True
                 if answer != "Keep":
-                    self.ui.footer.setText(f"{title} cancelled.")
+                    self.ui.footer.setText(f"{title} canceled.")
                     return None
         settings = ptk.BakeBaseline.SETTINGS in report.lighting
         if report.repack or settings:
@@ -1367,7 +1367,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 "Cancel",
             )
             if answer != "Bake All":
-                self.ui.footer.setText(f"{title} cancelled.")
+                self.ui.footer.setText(f"{title} canceled.")
                 return None
         return False
 
@@ -1788,7 +1788,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             default=list(labels)[-1],
         )
         if answer not in labels:
-            self.ui.footer.setText("Combine cancelled.")
+            self.ui.footer.setText("Combine canceled.")
             return None
         return labels[answer]
 
@@ -1867,7 +1867,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             yes="Fix All",
             no="Cancel",
         ):
-            self.ui.footer.setText("Fix All cancelled.")
+            self.ui.footer.setText("Fix All canceled.")
             return
         relocate = False
         if plan["rebake"]:
@@ -1912,7 +1912,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 tally(len(self._baker.track(plan["track"])), len(plan["track"]), "tracked")
         if cancelled:  # the artist said stop: nothing after it runs
             self._refresh_manage(footer=False)
-            self.ui.footer.setText(f"Fix All cancelled: {', '.join(parts)}.")
+            self.ui.footer.setText(f"Fix All canceled: {', '.join(parts)}.")
             return
         if plan["rebake"]:
             result = self._baking(
@@ -2002,7 +2002,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             no="Cancel",
         )
         if not confirmed:
-            self.ui.footer.setText("Revert cancelled.")
+            self.ui.footer.setText("Revert canceled.")
             return
         reverted = self._baker.revert(selection)
         self._refresh_manage(footer=False)

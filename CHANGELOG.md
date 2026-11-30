@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-11-30 -- The panels say "canceled" (`slots/tools/lightmap_baker.py`, `hdr_manager.py`, `shader_templates.py`, `_shot_manifest/controller.py`, `slots/settings.py`).** American spelling in every footer, log line and message that reports a cancel; the libraries' own messages are the backlog's spelling entry.
+  - Test(s): the four tests that quote them; affected, 524 passed and the two modules that pinned the old spelling, 70 passed.
 - **2026-11-29 -- The Scene Exporter's data-node viewer shows uitk's `eye` (`slots/tools/scene_exporter.py`).** It borrowed the Selection tool's `shell`, which moved to tentacle's own icons.
   - Test(s): `tests/test_scene_exporter_panel.py` holds it to an icon uitk ships again; `tests/test_tcl_launcher.py` new `test_the_products_icons_keep_uitks_grammar` (tentacle's six on uitk's grid, color and second tone).
 - **2026-11-29 -- The apps extra is extapps 0.12 (`pyproject.toml` `apps`).** extapps 0.12.0 is the first whose panels hand the header a help spec; the release waits for it on PyPI.

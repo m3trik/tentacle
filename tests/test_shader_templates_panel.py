@@ -330,7 +330,7 @@ class TestShaderTemplatesPanelRun(_PanelCase):
         slots, sb = self.panel(store)
         sb.QtWidgets.QInputDialog.getText.return_value = ("", False)
         slots.b002()
-        self.assertTrue(any("cancelled" in m for m in self.logged(slots, "INFO")))
+        self.assertTrue(any("canceled" in m for m in self.logged(slots, "INFO")))
 
         slots, sb = self.panel(store)
         sb.QtWidgets.QInputDialog.getText.return_value = ("Mine", True)

@@ -1566,7 +1566,7 @@ class TestLightmapBakerPanelManage(_PanelCase):
         self.assertIn("S_LM_1.exr", text)
         self.assertIn("Merges the duplicate materials (sMat, sMatDup)", text)
         self.assertEqual(buttons, ("1024 px: 80% detail", "2048 px: all detail", "Cancel"))
-        self.assertEqual(ui.footer.text(), "Combine cancelled.")
+        self.assertEqual(ui.footer.text(), "Combine canceled.")
         _asked(sb, "2048 px: all detail")
         slots.combine_selected()
         combined = [c for b in tk.LightmapBaker.instances for c in b.calls if c[0] == "combine"]
@@ -1634,7 +1634,7 @@ class TestLightmapBakerPanelManage(_PanelCase):
         tk.LightmapBaker.combine_result = _Result(refused="Combine cancelled.", cancelled=True)
         slots.fix_all()
         self.assertEqual(steps(), [("revert", ("|h",)), ("combine", ("S_LM.exr",), None)])
-        self.assertEqual(ui.footer.text(), "Fix All cancelled: 1 reverted, 1 not combined.")
+        self.assertEqual(ui.footer.text(), "Fix All canceled: 1 reverted, 1 not combined.")
 
     def test_fix_all_with_nothing_to_fix_asks_nothing(self):
         slots, sb, ui, tk = _panel(page="Manage")
@@ -1684,7 +1684,7 @@ class TestLightmapBakerPanelManage(_PanelCase):
         self.assertIn("Bounces", asked[0][0])
         self.assertIn("preset", asked[0][0])
         self.assertNotIn("rebake", [c[0] for b in tk.LightmapBaker.instances for c in b.calls])
-        self.assertEqual(ui.footer.text(), "Re-Bake cancelled.")
+        self.assertEqual(ui.footer.text(), "Re-Bake canceled.")
 
     def test_rebake_asks_before_an_atlas_repacks_whole(self):
         tk = _toolkit()
@@ -1730,7 +1730,7 @@ class TestLightmapBakerPanelManage(_PanelCase):
         self.assertIn("1 selected object", text)
         self.assertEqual(buttons, ("Ok", "Cancel"))
         self.assertNotIn("revert", [c[0] for c in slots._baker.calls])
-        self.assertEqual(ui.footer.text(), "Revert cancelled.")
+        self.assertEqual(ui.footer.text(), "Revert canceled.")
 
     def test_revert_routes_the_selected_meshes_once_confirmed(self):
         """Faces name their mesh, as for a bake: read as objects only, a face
