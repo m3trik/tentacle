@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-11-29 -- The Shot Manifest help card at a glance (`slots/tools/_shot_manifest/header_menu.py` `HELP_SPEC`).** It was 1,303 words, eight sections of the guide restated; the card is now the flow (the sheet, Assess, Build) and four notes (Local Edits, a row's fix and Lock, Behaviors, Export), and every card the guide check reads is at or under its 150 words. The detail it carried is the guide's (`mayatk/docs/shot_manifest.md`), but for two labeled menu items it never named (Hide ▸ Steps Without a Shot, Rename All), which the guide's move to the template is to carry.
+  - Test(s): affected, 62 + 318 passed.
 - **2026-11-29 -- The Texture Path Editor help card at a glance (`slots/tools/texture_path_editor.py` `HELP_SPEC`; `_help_spec` removed).** It was 648 words, one line per header-menu item; each item has its own tooltip, so the card keeps the flow (find the problem rows, fix them, a row's right-click) and the rules no single control holds: a file-name edit renames the file, a copy never overwrites a different file, Blender needs the .blend saved. With no Exclude Arnold Nodes line left to drop, the per-host card filter went with it.
   - Test(s): affected, 38 + 93 passed.
 - **2026-11-29 -- The Shots help card at a glance; three tooltips say "neighbor" (`slots/tools/shots.py` `HELP_SPEC`; `ui/tools/shots.ui`, `curtain.ui`, `key_stash.ui`).** The card was 563 words, a line per control; each control's tooltip already says it, so the card keeps the flow, the option boxes' rule and the two buttons that act past one shot. Add Space's, Mid Folds' and Store Keys' tooltips spelled it "neighbour".
