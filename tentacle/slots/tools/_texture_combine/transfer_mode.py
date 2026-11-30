@@ -282,7 +282,7 @@ class TransferMode:
                 self.ui.cmb_tt_source.setCurrentIndex(index)
         self.sync()
         self.slots.status(
-            f"Stored {len(self.sources)} source mesh(es)."
+            f"Stored {ptk.StrUtils.counted(len(self.sources), 'source mesh')}."
             if self.sources
             else "Nothing selected -- select the source meshes (or their "
             f"{self.terms['group']})."
@@ -309,7 +309,7 @@ class TransferMode:
         missing = len(stored) - len(alive)
         unreachable = len(alive) - selected
         self.slots.status(
-            f"Selected {selected} stored source mesh(es)."
+            f"Selected {ptk.StrUtils.counted(selected, 'stored source mesh')}."
             + (f" {missing} no longer in the scene; skipped." if missing else "")
             + (
                 f" {unreachable} not selectable (excluded collection, or selection "
@@ -497,7 +497,8 @@ class TransferMode:
     def uv_note(result) -> str:
         """The UV pass: how many it reached, and the ones sampled by proximity."""
         approximated = [r for r in result.uvs if r[2] != "topology"]
-        return f"Transferred UVs to <b>{len(result.uvs)}</b> object(s)." + (
+        reached = ptk.StrUtils.counted(len(result.uvs), "object")
+        return f"Transferred UVs to <b>{reached}</b>." + (
             f"<br><b>{len(approximated)}</b> did not match the source's topology "
             "and were sampled by proximity -- check the result."
             if approximated
@@ -516,9 +517,10 @@ class TransferMode:
         if result.texture_error:
             lines.append(f"<b>Transfer Textures:</b> {result.texture_error}")
         if result.maps is not None:
+            counted = ptk.StrUtils.counted
             lines.append(
-                f"Transferred <b>{result.map_count}</b> map(s) for "
-                f"<b>{len(result.maps)}</b> material(s)"
+                f"Transferred <b>{counted(result.map_count, 'map')}</b> for "
+                f"<b>{counted(len(result.maps), 'material')}</b>"
                 + self._folder_link(result.maps_folder)
             )
             if result.in_place:

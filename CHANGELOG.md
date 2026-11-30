@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-11-30 -- Texture Combine's reports count in English (`slots/tools/texture_combine.py`, `_texture_combine/transfer_mode.py`).** "Combined 11 meshes", "1 map revised", "Transferred UVs to 1 object", where they said "mesh(es)", "map(s)" and "object(s)" (`ptk.StrUtils.counted`); "1 combined object has no lightmap" agrees with its count.
+  - Test(s): `tests/test_texture_combine_panel.py`'s eight quoted reports; affected, 52 and 38 passed.
 - **2026-11-30 -- The panels say "canceled" (`slots/tools/lightmap_baker.py`, `hdr_manager.py`, `shader_templates.py`, `_shot_manifest/controller.py`, `slots/settings.py`).** American spelling in every footer, log line and message that reports a cancel; the libraries' own messages are the backlog's spelling entry.
   - Test(s): the four tests that quote them; affected, 524 passed and the two modules that pinned the old spelling, 70 passed.
 - **2026-11-29 -- The Scene Exporter's data-node viewer shows uitk's `eye` (`slots/tools/scene_exporter.py`).** It borrowed the Selection tool's `shell`, which moved to tentacle's own icons.
