@@ -1,6 +1,6 @@
 # Emissive Groups
 
-![The fault light switched off and the OK light green by their states, then its weight scrubbed](images/emissive_groups.gif)
+![Two status lights' states keyed at frame 1 and frame 40, played through the switch, then a weight scrubbed](images/emissive_groups.gif)
 
 <!-- help:emissive_groups -->
 <!-- Generated from the panel's HELP_SPEC by m3trik/scripts/sync_tool_help.py: change the panel, never this block. -->

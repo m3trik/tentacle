@@ -1,6 +1,7 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-11-30 -- Docs: the tool GIFs recorded flat and clean, about each tool's features (`docs/tools/images/` `light_rig`, `lightmap_baker`, `emissive_groups`, `texture_combine`, `shadow_rig`, `articulated_rig`; their guides' captions).** No viewport shadow maps (their blocky steps are gone from the walls and the tray). Light Rigs saves an edited rig with ＋ after the footer flags the edit; Lightmap Baker moves a part and Fix All re-bakes only what it reaches; Emissive Groups keys its states and plays the switch; Texture Combine ends with Restore. Recorded with no step error, each judged by its frames.
 - **2026-11-30 -- Texture Combine's reports count in English (`slots/tools/texture_combine.py`, `_texture_combine/transfer_mode.py`).** "Combined 11 meshes", "1 map revised", "Transferred UVs to 1 object", where they said "mesh(es)", "map(s)" and "object(s)" (`ptk.StrUtils.counted`); "1 combined object has no lightmap" agrees with its count.
   - Test(s): `tests/test_texture_combine_panel.py`'s eight quoted reports; affected, 52 and 38 passed.
 - **2026-11-30 -- The panels say "canceled" (`slots/tools/lightmap_baker.py`, `hdr_manager.py`, `shader_templates.py`, `_shot_manifest/controller.py`, `slots/settings.py`).** American spelling in every footer, log line and message that reports a cancel; the libraries' own messages are the backlog's spelling entry.
