@@ -1,6 +1,7 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-11-29 -- Docs: the Lightmap Baker and Light Rigs GIFs recorded again, their floor clean (`docs/tools/images/lightmap_baker.gif`, `light_rig.gif`).** The example room's ceiling spots striped the baked floor with the services' shadows (m3trik's `_Lights.lens_span`); recorded with no step error, each judged by its frames.
 - **2026-11-29 -- The Scene Exporter's footer says "Export canceled" (`slots/tools/scene_exporter.py`).** American spelling, as pythontk's log and mayatk's guide now say it.
   - Test(s): `tests/test_scene_exporter_panel.py` 45 passed; the one failure, `test_the_data_node_row_gets_one_viewer_action`, looks for an icon another session's uncommitted uitk icon change removed.
 - **2026-11-29 -- The tool list: every tool, by category (`slots/tools/__init__.py` new `CATEGORIES`; `docs/tools/README.md`).** The page listed the nine tools with a guide; it now lists all 49 under eight categories, each in the words of its own panel's help card, its guide linked where it has one. `CATEGORIES` declares each tool's category and the list's order; `m3trik/scripts/sync_tool_help.py` writes the list from it, and its check fails for a tool in no category. DCC Bridge and Workspaces, whose cards are computed for the host, give their line in the table. It is the one tool list the front-page READMEs link.
