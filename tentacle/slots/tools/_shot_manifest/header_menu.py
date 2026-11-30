@@ -8,6 +8,7 @@ One copy for both hosts: every host call goes through the controller's
 ``manifest_host``, the host library's ``ManifestHost`` (from ``Slots.tk``).
 """
 
+from tentacle import DOCS_BASE_URL
 from typing import List
 
 import pythontk as ptk
@@ -58,7 +59,7 @@ class HeaderMenuMixin:
         "off": "Build leaves {label} out on every row.",
     }
     #: The full guide; the header's help is its short form.
-    DOCS_URL = "https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md"
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/shot_manifest.md"
 
     def _setup_header_menu(self) -> None:
         """Configure the header option menu.

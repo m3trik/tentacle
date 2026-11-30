@@ -16,7 +16,7 @@ graph-editor half (``GraphSync``) are its library's.
 import pythontk as ptk
 from qtpy import QtCore
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 from ._shot_sequencer.controller import ShotSequencerController
 from ._shot_sequencer.shot_edit_dialog import ShotEditDialog
 from ._shot_sequencer.shot_layer import ShotLayer
@@ -749,7 +749,7 @@ class ShotSequencerSlots(Slots, ptk.LoggingMixin):
         self._set_help(widget)
 
     #: The full guide; the header's help is its short form.
-    DOCS_URL = "https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md"
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/shot_sequencer.md"
 
     def _set_help(self, header) -> None:
         """The header's help: the essentials at a glance, and the full guide a click away (:attr:`DOCS_URL`)."""
