@@ -600,17 +600,19 @@ class Tcl(_TclInternal):
         one Slots class, flat, paired by name, and tagged ``UiHandler.PANEL_TAG`` so a tool
         opens sticky in any host (the hosts' handlers defer to that rule). A tool one host
         serves (``slots.tools.HOSTS``) is left out of the other (:meth:`unserved_tools` of
-        the switchboard's ``context_tags``), so nothing there offers it. A tool that took
+        the switchboard's ``context_tags``), so nothing there offers it. ``icons/``: the
+        product's own icons (the mesh-selection constraints), found before uitk's. A tool that took
         over other panels' names (``slots.tools.RENAMED_FROM``) first receives their saved
         values (uitk's ``PanelRenames.carry``, once per host). :meth:`build` calls this,
         so the shared roots are written once.
         """
-        from uitk import PanelRenames, UiHandler
+        from uitk import IconManager, PanelRenames, UiHandler
 
         from tentacle.slots.tools import RENAMED_FROM
 
         PanelRenames.carry(switchboard, RENAMED_FROM)
         root = os.path.dirname(os.path.abspath(__file__))
+        IconManager.register_icon_dir(os.path.join(root, "icons"))
         slots = os.path.join(root, "slots")
         switchboard.register(slot_location=slots)
         unserved = Tcl.unserved_tools(getattr(switchboard, "context_tags", None))

@@ -875,7 +875,9 @@ class TestSceneExporterPanelRows(_PanelCase):
 
     def test_the_data_node_row_gets_one_viewer_action(self):
         """Added once (a repeat init must not stack a second button), with an
-        icon uitk ships."""
+        icon the launcher registers: uitk's, or tentacle's own, which
+        ``Tcl.register_shared`` puts ahead of them (``shell`` moved there with
+        the mesh-selection icons)."""
         slots, sb, ui = _panel()
         row = mock.MagicMock()
         row.is_initialized = False
@@ -885,8 +887,14 @@ class TestSceneExporterPanelRows(_PanelCase):
         row.option_box.add_action.assert_called_once()
         kwargs = row.option_box.add_action.call_args.kwargs
         self.assertEqual(kwargs["callback"], slots._show_data_node)
-        icons = os.path.join(os.path.dirname(__import__("uitk").__file__), "icons")
-        self.assertTrue(os.path.isfile(os.path.join(icons, f"{kwargs['icon']}.svg")))
+        folders = [
+            os.path.join(os.path.dirname(__import__(package).__file__), "icons")
+            for package in ("tentacle", "uitk")
+        ]
+        self.assertTrue(
+            any(os.path.isfile(os.path.join(f, f"{kwargs['icon']}.svg")) for f in folders),
+            f"{kwargs['icon']!r} is in neither {folders}",
+        )
 
     def test_the_viewer_shows_the_hosts_data_node_dump(self):
         slots, sb, ui = _panel()

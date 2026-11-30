@@ -2,4 +2,4 @@ include COPYING
 include COPYING.EXCEPTION
 include docs/README.md
 include pyproject.toml
-recursive-include tentacle *.ui *.json
+recursive-include tentacle *.ui *.json *.svg

@@ -123,6 +123,23 @@ class TestSharedRoots(unittest.TestCase):
         self.assertEqual(first, {"slot_location": first["slot_location"]})
         self.assertEqual(Path(first["slot_location"]), PKG / "slots")
 
+    def test_registers_the_products_icons_ahead_of_uitks(self):
+        """The mesh-selection constraints' icons are tentacle's own: its folder is
+        registered with uitk's ``IconManager``, so each name the Selection row asks for
+        loads, and uitk's set holds none of them."""
+        import uitk
+        from uitk import IconManager
+        from tentacle.slots.selection import SelectionSlots
+
+        Tcl.register_shared(mock.Mock(context_tags=set()))
+        self.assertIn(PKG / "icons", IconManager._icon_dirs)
+        shared = Path(uitk.__file__).resolve().parent / "icons"
+        for constraint, _label in SelectionSlots._CONSTRAINT_BUTTONS.values():
+            with self.subTest(icon=constraint):
+                self.assertTrue((PKG / "icons" / f"{constraint}.svg").is_file())
+                self.assertFalse((shared / f"{constraint}.svg").exists())
+                self.assertTrue(IconManager._load_svg_content(constraint))
+
     def test_registers_the_flat_tool_pair_under_the_panel_tag(self):
         from uitk import UiHandler
 

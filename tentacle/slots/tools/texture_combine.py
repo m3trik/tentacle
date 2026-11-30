@@ -234,7 +234,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             ),
             box.add_action(
                 callback=self.restore_set,
-                icon="restore",
+                icon="history",
                 tooltip="Restore the original UVs and materials (undoable).",
             ),
             box.add_action(

@@ -931,7 +931,7 @@ class ChannelsSlots(Slots):
                     "action": self._on_icon_cell_clicked,
                 },
                 "unlocked": {
-                    "icon": "unlock",
+                    "icon": "lock_open",
                     "color": clr["off"],
                     "tooltip": f"Unlocked — click to lock.\n{drag_tip}",
                     "action": self._on_icon_cell_clicked,
@@ -941,7 +941,7 @@ class ChannelsSlots(Slots):
         keyable = self.controller.KEYABLE_STATES
         states = {
             state: {
-                "icon": "disconnect" if state == "none" else "connect",
+                "icon": "link_off" if state == "none" else "link",
                 "color": clr.get(state, clr["connected"]),
                 "tooltip": self._conn_tooltip(state, label, state in keyable),
                 "action": self._on_icon_cell_clicked,
