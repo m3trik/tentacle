@@ -527,8 +527,15 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
 
     def _casters(self, objects=None):
         """What a source this panel creates stands above (the engine's
-        ``ensure_source`` *targets*): *objects*, else the selection."""
-        return objects if objects is not None else self.tk.CoreUtils.selected_objects()
+        ``ensure_source`` *targets*): *objects*; while Preview is on, the
+        objects it was enabled on (the selection may be its source by now);
+        else the selection."""
+        if objects is not None:
+            return objects
+        previewed = getattr(self, "_previewed", None)
+        if previewed and self.preview.is_enabled:
+            return previewed
+        return self.tk.CoreUtils.selected_objects()
 
     def _ensure_sources(self, objects=None):
         """Every named source exists: a missing one (a locator in Maya, an
@@ -564,8 +571,10 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
         and recreated it at the default position, discarding wherever the
         user had placed it. A source it creates stands above *objects*: at the
         fixed default, 10 cm off the floor in a centimeter scene, the first
-        preview fanned a cart's shadow across the room.
+        preview fanned a cart's shadow across the room. *objects* are kept
+        for the sources the panel makes while the preview stays on.
         """
+        self._previewed = list(objects or [])
         self._ensure_sources(objects)
 
     def source_from_selection(self):
@@ -1048,15 +1057,20 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
             return
         engine = self.tk.ShadowRig
         with self._one_step("Shadow Rig: Apply Source"):
+            # The rigs first: a source this makes stands above their targets, not above the
+            # planes the selection holds (a plane is a mesh, as wide as its shadow, and
+            # under a tall caster's top).
+            rigs = {plane: engine.from_plane(plane) for plane in planes}
+            casters = [t for rig in rigs.values() if rig for t in rig.targets]
             try:
-                source = engine.ensure_source(self._source_names()[0], targets=self._casters())
+                source = engine.ensure_source(self._source_names()[0], targets=casters or self._casters())
             except ValueError as e:  # Maya: the name is taken by a non-transform
                 self.sb.message_box(str(e))
                 return
             done, failed = [], []
             for plane in planes:
                 name = self._name(plane)
-                rig = engine.from_plane(plane)
+                rig = rigs[plane]
                 if rig is None:
                     failed.append(f"{name}: built before the stamps")
                     continue

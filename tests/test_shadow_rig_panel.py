@@ -264,6 +264,17 @@ class TestShadowRigSources(_PanelCase):
         sb.tk.ShadowRig.ensure_source.assert_called_once_with("keyLight", targets=["Cart"])
         slots.preview.refresh.assert_called_once()
 
+    def test_while_previewing_a_new_source_stands_above_the_previewed_objects(self):
+        """The selection may be the old source by now (selected to move it): the new name is still placed above
+        what Preview shadows (the third review, 2026-11-30)."""
+        slots, sb = _panel(texts={"txt_source": "keyLight"}, previewing=True)
+        slots.prepare_operation(["Cart"])
+        sb.tk.ShadowRig.ensure_source.reset_mock()
+        sb.tk.CoreUtils.selected_objects.return_value = ["|shadow_source"]
+        slots._built_sources = ["shadow_source"]  # the name the preview was built with, edited since
+        slots._on_sources_edited()
+        sb.tk.ShadowRig.ensure_source.assert_called_once_with("keyLight", targets=["Cart"])
+
     def test_an_unchanged_field_rebuilds_nothing(self):
         """editingFinished also fires on focus loss."""
         slots, sb = _panel(texts={"txt_source": "keyLight"}, previewing=True)
@@ -480,9 +491,12 @@ class TestShadowRigUtility(_PanelCase):
         engine.ensure_source.return_value = "|sun"
         rig_ok, rig_bad = mock.MagicMock(), mock.MagicMock()
         rig_bad.set_source.side_effect = RuntimeError("locked")
+        rig_ok.targets, rig_bad.targets = ["|grp|cart"], ["|grp|lamp"]
         engine.from_plane.side_effect = [rig_ok, None, rig_bad]
         slots.apply_source()
         rig_ok.set_source.assert_called_once_with("|sun", size=512)
+        # A source it makes stands above the rigs' targets, not the planes the selection holds (2026-11-30).
+        engine.ensure_source.assert_called_once_with("sun", targets=["|grp|cart", "|grp|lamp"])
         message = sb.message_box.call_args.args[0]
         self.assertIn("Source now sun: p1", message)
         self.assertIn("p2: built before the stamps", message)
