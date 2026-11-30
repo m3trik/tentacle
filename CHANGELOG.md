@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-11-29 -- Docs: the front page is the product, its design and how to start; the tools are one link away (`docs/README.md`).** Kept: the opening, the marking-menu GIF, the install steps, the chord table, the two diagrams and Customize. Highlights is a Design table of eight choices in plain statements (commands by direction, one toolset for two DCCs with the parity scorecard linked, native behavior, help on the panel, settings that survive updates, every panel scriptable, one-file install, test-driven). The hand-kept table of 49 panel names and the tour of tools are gone: the page links the eight categories of `docs/tools/README.md`, the generated list. Install keeps its two steps on screen, with updating, team deployment and pip folded below them; Development is a line of links.
+  - Test(s): docs only; `check_docs.py --workspace .` (links and anchors), `generate_readme_diagrams.py --check` and `sync_tool_help.py --check` pass.
 - **2026-11-29 -- Docs: the Lightmap Baker and Light Rigs GIFs recorded again, their floor clean (`docs/tools/images/lightmap_baker.gif`, `light_rig.gif`).** The example room's ceiling spots striped the baked floor with the services' shadows (m3trik's `_Lights.lens_span`); recorded with no step error, each judged by its frames.
 - **2026-11-29 -- The Scene Exporter's footer says "Export canceled" (`slots/tools/scene_exporter.py`).** American spelling, as pythontk's log and mayatk's guide now say it.
   - Test(s): `tests/test_scene_exporter_panel.py` 45 passed; the one failure, `test_the_data_node_row_gets_one_viewer_action`, looks for an icon another session's uncommitted uitk icon change removed.
