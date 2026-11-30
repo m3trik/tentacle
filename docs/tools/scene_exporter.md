@@ -1,6 +1,6 @@
 # Scene Exporter
 
-![The export that ships: progress, the log, the success banner](https://raw.githubusercontent.com/m3trik/mayatk/main/docs/images/scene_exporter_export.gif)
+![An export stopped by a check: the dialog and the log name the shape; fixed, every check passes and the FBX and GLB are written](https://raw.githubusercontent.com/m3trik/mayatk/main/docs/images/scene_exporter_checks.gif)
 
 <!-- help:scene_exporter -->
 <!-- Generated from the panel's HELP_SPEC by m3trik/scripts/sync_tool_help.py: change the panel, never this block. -->
@@ -22,15 +22,19 @@ a five-step filter service, from the shots the Shot Manifest built to the FBX a 
 
 ## What sets it apart
 
-- **One press, and the scene comes back as it was.** Export runs an ordered list of fixes (**Tasks**) and gates
-  (**Checks**), writes FBX, GLB, both or USD, then puts back every edit it staged for the write, last first, however
-  the run ends: written, canceled, stopped by a check or failed. Undo is off for the run, so your next Ctrl+Z is
-  still your own.
-- **A failed check stops the run and asks.** Nothing is written until you answer, and the log names what failed
-  (the shape, the material), so the fix is one step away.
+- **Its checks catch what a delivery must not hold, before anything is written.** The **Checks** run with the
+  tasks: a part on a default material, hidden or overlapping geometry, a texture that fails to resolve, a file
+  reference left in. A failed one stops the run and asks, and its dialog and the log name what failed (the shape,
+  the material), so the fix is one step away.
+- **One scene, several targets.** What a target needs changed is changed for the file only: constraints, IK and
+  driven keys are baked to keys on a layer of their own, and textures are packed into the layout the target reads
+  (Unity, Unreal, glTF) in staged copies. Every staged edit is then put back, last first, however the run ends:
+  written, canceled, stopped by a check or failed. Each target's setup is a saved **Preset**.
+- **GLB, where the host has no exporter for it.** Format writes FBX, GLB, both or USD. Maya exports no GLB of its
+  own: the run converts it from the FBX it has just checked, so it carries the same takes.
 - **Each shot ships as a named take.** A shot is a take named after it, and a shot a sheet splits ships each part
-  under its own name (the example's FBX, read back: `A01_1`, `A01_2`, `B01`, `B02`); Unity imports each as a named
-  animation clip.
+  under its own name (the example's FBX, read back: `A01_1`, `A01_2`, `B01_1` to `B01_5`, `B02`); Unity imports each
+  as a named animation clip.
 - **The scene's records ride along.** Its shots, audio cues, materials and render effects (and lightmaps, shadow
   planes, LOD groups or an articulated rig where it has them) travel as JSON records, in the FBX's user properties
   and a GLB's root `extras`, with the sounds and maps they name embedded under the names the records give them.
