@@ -1,6 +1,6 @@
 # Lightmap Baker
 
-![The room baked with Arnold at the Preview preset, its maps listed, then lit by them in the WebXR preview](images/lightmap_baker.gif)
+![The room baked with Arnold, its maps listed; a part moved, Manage marking what the move reaches and Fix All re-baking only that; then the room lit by its maps in the WebXR preview](images/lightmap_baker.gif)
 
 <!-- help:lightmap_baker -->
 <!-- Generated from the panel's HELP_SPEC by m3trik/scripts/sync_tool_help.py: change the panel, never this block. -->

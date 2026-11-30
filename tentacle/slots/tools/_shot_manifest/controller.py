@@ -530,7 +530,7 @@ class ShotManifestController(
                     initial_shot_length=self._initial_shot_length,
                 )
                 if inserts and not self._confirm_inserts(inserts, store):
-                    self._set_footer("Build cancelled -- no shot moved.")
+                    self._set_footer("Build canceled -- no shot moved.")
                     return
 
             ranges_before = (dict(self._user_ranges), dict(self._seeded_ranges))
@@ -644,7 +644,7 @@ class ShotManifestController(
         resolved = self._resolve_ranges()
         placement = self._placement_on_regions()
         if placement is None:
-            self._set_footer("Build cancelled -- set the steps' ranges first.")
+            self._set_footer("Build canceled -- set the steps' ranges first.")
             return False, None
         if not placement:
             resolved = self._resolve_ranges(regions=False)

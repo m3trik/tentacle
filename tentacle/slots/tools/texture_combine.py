@@ -259,7 +259,8 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             widget.addItem("New Combine", "")
             for name in combines.names():
                 revised = len(combines.stale(name))
-                label = f"{name}  ({revised} map(s) revised)" if revised else name
+                maps = ptk.StrUtils.counted(revised, "map")
+                label = f"{name}  ({maps} revised)" if revised else name
                 widget.addItem(label, name)
             index = widget.findData(keep)
             widget.setCurrentIndex(max(index, 0))
@@ -327,7 +328,8 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
         if not members:
             return self.status(f"{name}: none of its meshes are in the scene.")
         combines.select(members)
-        self.status(f"Selected {len(members)} mesh(es) of {name}.")
+        meshes = ptk.StrUtils.counted(len(members), "mesh", "meshes")
+        self.status(f"Selected {meshes} of {name}.")
 
     def recombine_set(self) -> None:
         name = self._current_set()
@@ -340,9 +342,11 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             except ValueError as error:
                 return self.sb.message_box(f"<b>Re-combine:</b><br>{error}")
         self._refresh_sets(select=name)
+        counted = ptk.StrUtils.counted
         self.sb.message_box(
-            f"Re-combined <b>{name}</b>: <b>{len(result['maps'])}</b> map(s) re-read "
-            f"for <b>{result['meshes']}</b> mesh(es), layout unchanged."
+            f"Re-combined <b>{name}</b>: <b>{counted(len(result['maps']), 'map')}</b> "
+            f"re-read for <b>{counted(result['meshes'], 'mesh', 'meshes')}</b>, "
+            "layout unchanged."
             + self._folder_link(result["maps"])
         )
 
@@ -356,9 +360,10 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             return self.sb.message_box(f"<b>Restore:</b><br>{error}")
         self._refresh_sets(select="")
         self._on_set()
+        meshes = ptk.StrUtils.counted(len(restored), "mesh", "meshes")
         self.sb.message_box(
-            f"Restored <b>{len(restored)}</b> mesh(es) of <b>{name}</b>: original UVs "
-            "and materials. The combined maps stay on disk; Ctrl+Z undoes."
+            f"Restored <b>{meshes}</b> of <b>{name}</b>: "
+            "original UVs and materials. The combined maps stay on disk; Ctrl+Z undoes."
         )
 
     def forget_set(self) -> None:
@@ -623,13 +628,16 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
         meshes = len(self._inputs.transforms)
         stacks = sum(g.stacks for g in self._plan.groups.values()) if self._plan else 0
         atlas = self.ui.cmb_atlas.currentData() or 4096
-        text = f"{meshes} mesh(es) · {len(mats)} material(s) -> {atlas} px"
+        counted = ptk.StrUtils.counted
+        materials = counted(len(mats), "material")
+        text = f"{counted(meshes, 'mesh', 'meshes')} · {materials} -> {atlas} px"
         if stacks:
-            text += f" · {stacks} stack(s) kept"
+            text += f" · {counted(stacks, 'stack')} kept"
         if name:
             revised = self.tk.TextureCombine.stale(name)
             if revised:
-                text = f"{len(revised)} source map(s) revised -- Re-combine. " + text
+                maps = counted(len(revised), "source map")
+                text = f"{maps} revised -- Re-combine. " + text
         else:
             owner = self.tk.TextureCombine.owner(self._inputs.transforms)
             if owner:
@@ -1064,9 +1072,12 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
         self.sb.message_box(self._report(result))
 
     def _report(self, result: Dict[str, Any]) -> str:
+        counted = ptk.StrUtils.counted
         lines = [
-            f"Combined <b>{result['meshes']}</b> mesh(es) into <b>{result['material']}</b>: "
-            f"<b>{len(result['maps'])}</b> map(s) at {result['map_size']} px, "
+            f"Combined <b>{counted(result['meshes'], 'mesh', 'meshes')}</b> into "
+            f"<b>{result['material']}</b>: "
+            f"<b>{counted(len(result['maps']), 'map')}</b> "
+            f"at {result['map_size']} px, "
             f"{result['utilization']:.0%} of the atlas filled."
         ]
         sources = self._inputs.sources if self._inputs is not None else {}
@@ -1091,8 +1102,11 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             lines.append(f"Lightmaps: already in <b>{lm['map']}</b>.")
         unbaked = lm.get("unbaked") or []
         if how and unbaked:
+            has = "has" if len(unbaked) == 1 else "have"
+            objects = ptk.StrUtils.counted(len(unbaked), "combined object")
+            them = "it" if len(unbaked) == 1 else "them"
             lines.append(
-                f"{len(unbaked)} combined object(s) have no lightmap -- the next bake "
-                "gives them one in the same atlas."
+                f"{objects} {has} no lightmap "
+                f"-- the next bake gives {them} one in the same atlas."
             )
         return "<br><br>".join(lines) + self._folder_link(result["maps"])

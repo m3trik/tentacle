@@ -1,6 +1,6 @@
 # Light Rigs
 
-![A rig picked, applied over the room and swapped back](images/light_rig.gif)
+![A rig applied over the room, its lamp turned up and flagged as edited, saved as a rig of its own with ＋, then swapped back](images/light_rig.gif)
 
 <!-- help:light_rig -->
 <!-- Generated from the panel's HELP_SPEC by m3trik/scripts/sync_tool_help.py: change the panel, never this block. -->

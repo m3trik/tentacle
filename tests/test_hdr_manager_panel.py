@@ -778,7 +778,7 @@ class TestHdrManagerPanelAdd(_PanelCase):
         slots._add_hdrs([os.path.join(folder, "x.hdr")], where="selection", careful=True)
         self.assertIn("already exists", slots.sb.message_box.call_args.args[0])
         self.assertEqual(slots.manager.set_paths, [])
-        self.assertIn("cancelled", ui.footer.text)
+        self.assertIn("canceled", ui.footer.text)
 
     def test_the_import_is_the_managers(self):
         """One careful file imports strictly and asks before an overwrite; a

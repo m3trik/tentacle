@@ -304,7 +304,7 @@ class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
         )
         name = self._sanitize_name(name)
         if not ok or not name:
-            self.logger.info("Save cancelled.")
+            self.logger.info("Save canceled.")
             return
 
         if self._store.exists(name):

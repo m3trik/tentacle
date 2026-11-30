@@ -224,7 +224,7 @@ class DccBridgeSlots(HostBridge):
                 else self._prompt_save_path(template)
             )
             if not out_path:
-                self.bridge.logger.info("Cancelled.")
+                self.bridge.logger.info("Canceled.")
                 return
 
         self.bridge.logger.info(

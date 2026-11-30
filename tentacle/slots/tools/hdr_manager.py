@@ -839,7 +839,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
             self._report_failed_add(result["failed"], mode)
             return
         if result["cancelled"]:
-            self._notify(f"{mode.capitalize()} cancelled.", level="info")
+            self._notify(f"{mode.capitalize()} canceled.", level="info")
             return
 
         added = result["added"]

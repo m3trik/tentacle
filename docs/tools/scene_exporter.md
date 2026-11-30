@@ -24,7 +24,7 @@ a five-step filter service, from the shots the Shot Manifest built to the FBX a 
 
 - **One press, and the scene comes back as it was.** Export runs an ordered list of fixes (**Tasks**) and gates
   (**Checks**), writes FBX, GLB, both or USD, then puts back every edit it staged for the write, last first, however
-  the run ends: written, cancelled, stopped by a check or failed. Undo is off for the run, so your next Ctrl+Z is
+  the run ends: written, canceled, stopped by a check or failed. Undo is off for the run, so your next Ctrl+Z is
   still your own.
 - **A failed check stops the run and asks.** Nothing is written until you answer, and the log names what failed
   (the shape, the material), so the fix is one step away.

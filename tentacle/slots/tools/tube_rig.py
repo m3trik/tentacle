@@ -509,7 +509,7 @@ class TubeRigSlots(Slots):
         if remaining <= 0:
             return ""
         return (
-            f"<br><br>Cancelled with {remaining} left — Ctrl+Z reverts the "
+            f"<br><br>Canceled with {remaining} left — Ctrl+Z reverts the "
             "whole run in one step."
         )
 

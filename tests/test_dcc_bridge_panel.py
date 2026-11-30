@@ -468,7 +468,7 @@ class TestDccBridgeBlocking(unittest.TestCase):
         slots.sb.save_file_dialog.return_value = None
         slots.b000()
         self.assertEqual(slots._bridge.calls, [])
-        self.assertIn("Cancelled.", slots._bridge.logger.said("info"))
+        self.assertIn("Canceled.", slots._bridge.logger.said("info"))
 
     def test_an_extension_the_engine_cannot_write_falls_back(self):
         """``resolve_save_path`` would append ``.blend`` to a ``.usd`` name, so the

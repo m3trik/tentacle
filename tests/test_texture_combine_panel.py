@@ -274,7 +274,7 @@ class TestCombineMode(_PanelCase):
             _items(ui.cmb_set),
             [
                 ("New Combine", ""),
-                ("kit  (1 map(s) revised)", "kit"),
+                ("kit  (1 map revised)", "kit"),
                 ("crate", "crate"),
             ],
         )
@@ -284,7 +284,7 @@ class TestCombineMode(_PanelCase):
         sb.tk.TextureCombine.members.return_value = ["|a", "|b"]
         slots.select_set()
         sb.tk.TextureCombine.select.assert_called_once_with(["|a", "|b"])
-        self.assertEqual(_footer(ui), "Selected 2 mesh(es) of kit.")
+        self.assertEqual(_footer(ui), "Selected 2 meshes of kit.")
         sb.tk.TextureCombine.members.return_value = []
         slots.select_set()
         self.assertIn("none of its meshes are in the scene", _footer(ui))
@@ -353,7 +353,23 @@ class TestCombineMode(_PanelCase):
         self.assertEqual(
             (kwargs["sizing"], kwargs["normalize"]), ("proportional", "resolution")
         )
-        self.assertIn("Combined <b>2</b> mesh(es) into <b>kit_MAT</b>", _message(sb))
+        self.assertIn("Combined <b>2 meshes</b> into <b>kit_MAT</b>", _message(sb))
+
+    def test_the_report_counts_in_english(self):
+        """It said "mesh(es)" and "object(s)" (2026-11-30): one object reads singular, its verb and pronoun too."""
+        slots, sb, ui = _panel(mode="combine")
+        slots._inputs = None
+        for unbaked, said in (
+            (["|a"], "1 combined object has no lightmap -- the next bake gives it one"),
+            (["|a", "|b"], "2 combined objects have no lightmap -- the next bake gives them one"),
+        ):
+            with self.subTest(unbaked=len(unbaked)):
+                result = self._result()
+                result["meshes"] = 1
+                result["lightmaps"] = {"how": "kept", "map": "kit_Lightmap.exr", "unbaked": unbaked}
+                text = slots._report(result)
+                self.assertIn("Combined <b>1 mesh</b> into <b>kit_MAT</b>: <b>1 map</b>", text)
+                self.assertIn(said, text)
 
     def test_a_shader_type_reaches_the_combine(self):
         slots, sb, ui = _panel({"cmb_shader": "stingray"}, mode="combine")
@@ -541,7 +557,7 @@ class TestTransferWords(_TransferCase):
             mode="first", do_uvs=True, uvs=[("src", "tgt", "topology")]
         )
         slots, sb, ui = self._run(result)
-        self.assertIn("Transferred UVs to <b>1</b> object(s).", _message(sb))
+        self.assertIn("Transferred UVs to <b>1 object</b>.", _message(sb))
         self.assertNotIn("proximity", _message(sb))
         result.uvs = [("src", "tgt", "nearest")]
         slots, sb, ui = self._run(result)
@@ -555,7 +571,7 @@ class TestTransferWords(_TransferCase):
         )  # fmt: skip
         slots, sb, ui = self._run(result)
         text = _message(sb)
-        self.assertIn("Transferred <b>1</b> map(s) for <b>1</b> material(s)", text)
+        self.assertIn("Transferred <b>1 map</b> for <b>1 material</b>", text)
         self.assertIn('<a href="action://open?path=/out">/out</a>', text)
         self.assertIn("Named <b>crate</b> after the source", text)
         result.typed, result.named = True, "crate_1"
@@ -593,8 +609,8 @@ class TestTransferWords(_TransferCase):
             warnings=["kept <x>"],
         )
         note = TransferMode.overwrite_note(result)
-        self.assertIn("Overwrote <b>1</b> file(s) in place: own.png", note)
-        self.assertIn("Wrote <b>1</b> new file(s)", note)
+        self.assertIn("Overwrote <b>1 file</b> in place: own.png", note)
+        self.assertIn("Wrote <b>1 new file</b>", note)
         self.assertIn("&bull; kept &lt;x&gt;", note)
         note = TransferMode.overwrite_note(
             ptk.TransferResult(warnings=[f"w{i}" for i in range(9)])
@@ -611,7 +627,7 @@ class TestStoredSources(_TransferCase):
         slots.transfer.capture_source()
         self.assertEqual(slots.transfer.sources, ["|a"])
         ui.cmb_tt_source.setCurrentIndex.assert_called_once_with(3)
-        self.assertEqual(_footer(ui), "Stored 1 source mesh(es).")
+        self.assertEqual(_footer(ui), "Stored 1 source mesh.")
 
     def test_select_reports_the_deleted_and_the_unselectable(self):
         slots, sb, ui = _panel(mode="transfer")
@@ -621,7 +637,7 @@ class TestStoredSources(_TransferCase):
         sb.tk.TextureCombine.select.assert_called_once_with(["|a"])
         self.assertEqual(
             _footer(ui),
-            "Selected 1 stored source mesh(es). 1 no longer in the scene; skipped.",
+            "Selected 1 stored source mesh. 1 no longer in the scene; skipped.",
         )
         # Blender declines an object in an excluded collection: said, not forced.
         sb.tk.TextureCombine.select.return_value = 0
@@ -771,7 +787,7 @@ class TestTextureCombinePanelInMaya(_PanelCase):
         self.cmds.select([a, b], replace=True)
         slots, sb = self._run({})
         self.assertEqual(self.uv_calls, [([a], [b], {"match_by_similarity": False})])
-        self.assertIn("Transferred UVs to <b>1</b> object(s).", _message(sb))
+        self.assertIn("Transferred UVs to <b>1 object</b>.", _message(sb))
 
     def test_auto_finds_the_combined_target_wherever_it_was_picked(self):
         cmds = self.cmds
