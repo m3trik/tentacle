@@ -1034,7 +1034,7 @@ class TestSceneExporterPanelExport(_PanelCase):
         slots.exporter.export_result = False
         slots.exporter.cancel = True
         self._run(slots)
-        self.assertEqual(slots.ui.footer.texts, [("Export cancelled", "warning")])
+        self.assertEqual(slots.ui.footer.texts, [("Export canceled", "warning")])
 
     def test_the_armed_override_skips_the_checks_on_the_run_that_disarms_it(self):
         """Disarming happens AFTER the run -- the run itself still overrides.

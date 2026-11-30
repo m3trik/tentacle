@@ -935,7 +935,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             if exported:
                 footer.setText("Export complete", level="success")
             elif exporter.export_cancelled:
-                footer.setText("Export cancelled", level="warning")
+                footer.setText("Export canceled", level="warning")
             else:
                 footer.setText("Export aborted — see the log", level="warning")
 
