@@ -13,7 +13,7 @@ a category's slots open one BY NAME through the host's external-app handler
 """
 
 #: ``{category: its tools}``, every tool once, in the order the tool list shows
-#: them (``docs/tools/README.md``, the one list each front-page README links):
+#: them (``docs/tools/README.md``, the one tool list: no README keeps another):
 #: the categories as a reader looks for them, and in each the tools with the
 #: most to show first. ``m3trik/scripts/sync_tool_help.py`` writes that list from
 #: this table and each panel's own help card, and its ``--check`` fails for a
