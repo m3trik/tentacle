@@ -355,6 +355,22 @@ class TestCombineMode(_PanelCase):
         )
         self.assertIn("Combined <b>2 meshes</b> into <b>kit_MAT</b>", _message(sb))
 
+    def test_the_report_counts_in_english(self):
+        """It said "mesh(es)" and "object(s)" (2026-11-30): one object reads singular, its verb and pronoun too."""
+        slots, sb, ui = _panel(mode="combine")
+        slots._inputs = None
+        for unbaked, said in (
+            (["|a"], "1 combined object has no lightmap -- the next bake gives it one"),
+            (["|a", "|b"], "2 combined objects have no lightmap -- the next bake gives them one"),
+        ):
+            with self.subTest(unbaked=len(unbaked)):
+                result = self._result()
+                result["meshes"] = 1
+                result["lightmaps"] = {"how": "kept", "map": "kit_Lightmap.exr", "unbaked": unbaked}
+                text = slots._report(result)
+                self.assertIn("Combined <b>1 mesh</b> into <b>kit_MAT</b>: <b>1 map</b>", text)
+                self.assertIn(said, text)
+
     def test_a_shader_type_reaches_the_combine(self):
         slots, sb, ui = _panel({"cmb_shader": "stingray"}, mode="combine")
         slots.engine.combine.return_value = self._result()
@@ -593,8 +609,8 @@ class TestTransferWords(_TransferCase):
             warnings=["kept <x>"],
         )
         note = TransferMode.overwrite_note(result)
-        self.assertIn("Overwrote <b>1</b> file(s) in place: own.png", note)
-        self.assertIn("Wrote <b>1</b> new file(s)", note)
+        self.assertIn("Overwrote <b>1 file</b> in place: own.png", note)
+        self.assertIn("Wrote <b>1 new file</b>", note)
         self.assertIn("&bull; kept &lt;x&gt;", note)
         note = TransferMode.overwrite_note(
             ptk.TransferResult(warnings=[f"w{i}" for i in range(9)])

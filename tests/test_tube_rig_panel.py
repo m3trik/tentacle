@@ -294,7 +294,7 @@ class TestTubeRigOneClick(_PanelCase):
         rigs["hoseB"].build.assert_not_called()
         text = self.message(sb)
         self.assertIn("created: hoseA_RIG", text)
-        self.assertIn("Cancelled with 1 left", text)
+        self.assertIn("Canceled with 1 left", text)
         self.assertIn("one step", text)
 
     def test_nothing_selected_is_refused_before_any_undo_step(self):

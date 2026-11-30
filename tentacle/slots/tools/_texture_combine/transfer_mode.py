@@ -282,7 +282,9 @@ class TransferMode:
                 self.ui.cmb_tt_source.setCurrentIndex(index)
         self.sync()
         self.slots.status(
-            f"Stored {ptk.StrUtils.counted(len(self.sources), 'source mesh')}."
+            "Stored "
+            + ptk.StrUtils.counted(len(self.sources), "source mesh", "source meshes")
+            + "."
             if self.sources
             else "Nothing selected -- select the source meshes (or their "
             f"{self.terms['group']})."
@@ -308,8 +310,9 @@ class TransferMode:
         selected = self.tk.TextureCombine.select(alive)
         missing = len(stored) - len(alive)
         unreachable = len(alive) - selected
+        noun = ("stored source mesh", "stored source meshes")
         self.slots.status(
-            f"Selected {ptk.StrUtils.counted(selected, 'stored source mesh')}."
+            f"Selected {ptk.StrUtils.counted(selected, *noun)}."
             + (f" {missing} no longer in the scene; skipped." if missing else "")
             + (
                 f" {unreachable} not selectable (excluded collection, or selection "
@@ -547,15 +550,15 @@ class TransferMode:
         now, and the run's warnings (what was left alone, and why)."""
         over, added, warnings = result.overwritten, result.added, result.warnings
         text = (
-            f"Overwrote <b>{len(over)}</b> file(s) in place: "
+            f"Overwrote <b>{ptk.StrUtils.counted(len(over), 'file')}</b> in place: "
             + ", ".join(os.path.basename(p) for p in over)
             if over
             else "No file was overwritten in place."
         )
         if added:
             text += (
-                f"<br>Wrote <b>{len(added)}</b> new file(s) the targets' own "
-                "materials now read."
+                f"<br>Wrote <b>{ptk.StrUtils.counted(len(added), 'new file')}</b> "
+                "the targets' own materials now read."
             )
         if warnings:
             shown = warnings[: cls.NOTE_LIMIT]
@@ -585,8 +588,9 @@ class TransferMode:
             parts.append(f"<b>{rebound}</b> bound to the source's own map")
         if resampled:
             parts.append(f"<b>{len(resampled)}</b> resampled into the target's layout")
+        reached = ptk.StrUtils.counted(len(transferred), "object")
         return (
-            f"Transferred lightmaps to <b>{len(transferred)}</b> object(s): "
+            f"Transferred lightmaps to <b>{reached}</b>: "
             + ", ".join(parts)
             + "."
             + self._folder_link(result.lightmap_folder)
