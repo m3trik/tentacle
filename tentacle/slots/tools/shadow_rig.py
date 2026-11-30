@@ -525,18 +525,19 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
     def _set_source_names(self, names):
         self.ui.txt_source.setText(", ".join(names))
 
+    def _casters(self, objects=None):
+        """What a source this panel creates stands above (the engine's
+        ``ensure_source`` *targets*): *objects*, else the selection."""
+        return objects if objects is not None else self.tk.CoreUtils.selected_objects()
+
     def _ensure_sources(self, objects=None):
         """Every named source exists: a missing one (a locator in Maya, an
-        Empty in Blender) is created above *objects* at a key light's angle
-        (``ShadowRig.source_position``), else at the default position. Runs
+        Empty in Blender) is created above the casters (:meth:`_casters`) at a
+        key light's angle, the engine placing it only when it creates it. Runs
         OUTSIDE the preview's rollback -- see :meth:`prepare_operation`."""
-        engine = self.tk.ShadowRig
-        position = engine.source_position(objects) if objects else None
+        engine, targets = self.tk.ShadowRig, self._casters(objects)
         for name in self._source_names():
-            if position is None:
-                engine.ensure_source(name)
-            else:
-                engine.ensure_source(name, position=position)
+            engine.ensure_source(name, targets=targets)
 
     def _on_sources_edited(self):
         """Source Name edited: create any new name first (outside the
@@ -854,7 +855,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
             planes = []
             try:
                 for name in self._source_names():
-                    source = engine.ensure_source(name)
+                    source = engine.ensure_source(name, targets=self._casters())
                     for plane in engine.set_source_softness(source, value):
                         if plane not in planes:
                             planes.append(plane)
@@ -1048,7 +1049,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
         engine = self.tk.ShadowRig
         with self._one_step("Shadow Rig: Apply Source"):
             try:
-                source = engine.ensure_source(self._source_names()[0])
+                source = engine.ensure_source(self._source_names()[0], targets=self._casters())
             except ValueError as e:  # Maya: the name is taken by a non-transform
                 self.sb.message_box(str(e))
                 return

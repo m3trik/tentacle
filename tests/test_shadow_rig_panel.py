@@ -182,12 +182,8 @@ class TestShadowRigPreview(_PanelCase):
         default, 10 cm off the floor in a centimeter scene, the first preview
         fanned a cart's shadow across the room (2026-11-30)."""
         slots, sb = _panel(texts={"txt_source": "keyLight"})
-        sb.tk.ShadowRig.source_position.return_value = (72.0, 200.0, 124.0)
         slots.prepare_operation(["Box"])
-        sb.tk.ShadowRig.source_position.assert_called_once_with(["Box"])
-        sb.tk.ShadowRig.ensure_source.assert_called_once_with(
-            "keyLight", position=(72.0, 200.0, 124.0)
-        )
+        sb.tk.ShadowRig.ensure_source.assert_called_once_with("keyLight", targets=["Box"])
 
 
 class TestShadowRigCommitAndDiscard(_PanelCase):
@@ -262,8 +258,10 @@ class TestShadowRigSources(_PanelCase):
 
     def test_an_edit_under_preview_creates_the_source_then_refreshes(self):
         slots, sb = _panel(texts={"txt_source": "keyLight"}, previewing=True)
+        sb.tk.CoreUtils.selected_objects.return_value = ["Cart"]
         slots._on_sources_edited()
-        sb.tk.ShadowRig.ensure_source.assert_called_once_with("keyLight")
+        # A new name is placed above the selection, as Preview's first source is (the second review, 2026-11-30).
+        sb.tk.ShadowRig.ensure_source.assert_called_once_with("keyLight", targets=["Cart"])
         slots.preview.refresh.assert_called_once()
 
     def test_an_unchanged_field_rebuilds_nothing(self):
@@ -356,7 +354,7 @@ class TestShadowRigBoxes(_PanelCase):
     def test_softness_sets_the_sources_and_recalculates_what_they_light(self):
         slots, sb = _panel(texts={"txt_source": "a, b"})
         engine = sb.tk.ShadowRig
-        engine.ensure_source.side_effect = lambda name: f"|{name}"
+        engine.ensure_source.side_effect = lambda name, **_: f"|{name}"
         engine.set_source_softness.side_effect = [["p1"], ["p1", "p2"]]
         slots.s001(0.75)
         engine.set_source_softness.assert_any_call("|a", 0.75)
