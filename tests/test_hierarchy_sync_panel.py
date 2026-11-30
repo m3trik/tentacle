@@ -266,7 +266,8 @@ class TestHierarchySyncPanelRows(_PanelCase):
                 "Log Level: ERROR",
             ],
         )
-        help_kwargs = sb.tooltip.fmt.call_args.kwargs
+        call = header.set_help_text.call_args
+        help_kwargs = ptk.TooltipFormat.fill(call.args[0], call.kwargs["terms"])  # as the card shows it
         steps = " ".join(help_kwargs["steps"])
         self.assertIn(".ma / .mb / .fbx", steps)  # the host's reference formats
         for label in ("Diff", "Pull", "Fix"):

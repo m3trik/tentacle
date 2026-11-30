@@ -3,6 +3,7 @@
 """Each shared tool's one Slots class, paired by name with its ``ui/tools/<tool>.ui``
 (``Tcl.register_shared``). A package, so a class imports by its module path.
 
+:data:`CATEGORIES` declares each tool's category, the order the tool list reads in.
 :data:`HOSTS` declares the tools one host serves; every other tool serves both.
 :data:`RENAMED_FROM` declares the panel names a tool took over, and
 :data:`RENAMED_HOSTS` the host each served. The host-free standalone apps
@@ -10,6 +11,78 @@
 a category's slots open one BY NAME through the host's external-app handler
 (``self.sb.handlers.external_app.launch("converter")``), never from here.
 """
+
+#: ``{category: its tools}``, every tool once, in the order the tool list shows
+#: them (``docs/tools/README.md``, the one tool list: no README keeps another):
+#: the categories as a reader looks for them, and in each the tools with the
+#: most to show first. ``m3trik/scripts/sync_tool_help.py`` writes that list from
+#: this table and each panel's own help card, and its ``--check`` fails for a
+#: tool named in no category, so a new panel takes one to pass. A row is a
+#: tool's name; a tool whose card is computed for its host (so no literal says
+#: what it is) gives ``(tool, title, sentence)`` instead.
+CATEGORIES = {
+    "Shots": ("shot_manifest", "shot_sequencer", "shots"),
+    "Animation": ("smart_bake", "key_stash", "blendshape_animator", "audio_clips"),
+    "Rigging": ("articulated_rig", "tube_rig", "wheel_rig", "telescope_rig"),
+    "Lighting and rendering": (
+        "lightmap_baker",
+        "light_rig",
+        "shadow_rig",
+        "hdr_manager",
+        "render_effects",
+    ),
+    "Materials": (
+        "emissive_groups",
+        "game_shader",
+        "shader_templates",
+        "mat_updater",
+        "color_id",
+        "substance_bridge",
+        "marmoset_bridge",
+    ),
+    "UVs and textures": (
+        "texture_combine",
+        "shell_xform",
+        "rizom_bridge",
+        "texture_path_editor",
+    ),
+    "Scene and export": (
+        "scene_exporter",
+        "hierarchy_sync",
+        "reference_manager",
+        (
+            "workspaces",
+            "Workspaces",
+            "Browse a directory tree of workspaces and switch between them, or define a project's file rules, "
+            "in the <i>workspace.mel</i> format Maya and Blender share.",
+        ),
+        "channels",
+        "naming",
+        (
+            "dcc_bridge",
+            "DCC Bridge",
+            "Send the selected objects to a fresh copy of the other DCC (Blender from Maya, Maya from Blender), "
+            "which runs the chosen import template.",
+        ),
+        "calculator",
+    ),
+    "Modeling": (
+        "bevel",
+        "bridge",
+        "mirror",
+        "cut_on_axis",
+        "snap",
+        "duplicate_linear",
+        "duplicate_radial",
+        "duplicate_grid",
+        "curve_to_tube",
+        "dynamic_pipe",
+        "curtain",
+        "image_tracer",
+        "image_to_plane",
+        "exploded_view",
+    ),
+}
 
 #: ``{tool: hosts it serves}`` (``Tcl.HOSTS`` keys) for the tools that serve one
 #: host, each with the reason. A tool not named here serves every host. The

@@ -17,6 +17,26 @@ from ._shots.controller import ShotsController
 class ShotsSlots(Slots):
     """Switchboard slots for the ``shots.ui`` panel."""
 
+    HELP_SPEC = {
+        "title": "Shots",
+        "body": (
+            "Generation settings, shot properties, and gap control shared by the Shot Manifest and Shot Sequencer."
+        ),
+        "steps": [
+            "Choose a generation mode and set <b>Min Gap</b>, then open the Shot Manifest or Shot Sequencer to "
+            "generate shots.",
+            "Edit one shot in <b>Selected Shot</b>; act on the whole timeline in <b>All Shots</b>.",
+            "The shot dropdown's arrows step through the shots; <b>+</b> appends one (Initial Length long, a gap "
+            "after the last).",
+        ],
+        "notes": [
+            "A button's option box (▸) holds its choices, and the button names the pick: <b>Swap With</b>'s shot, "
+            "<b>Shift To</b>'s frame, <b>Delete Stale Shots</b>' scope.",
+            "<b>Swap With</b> trades two shots' places, keys and all, or copies one's animation over the other; "
+            "deleting shots removes their records only, never a key.",
+        ],
+    }
+
     #: The option-box rows the controller builds at runtime and the slots below
     #: answer to. No ``.ui`` declares them; saved settings key on these names,
     #: so they never change.
@@ -55,63 +75,7 @@ class ShotsSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Shots",
-                body="Generation settings, shot properties, and gap control shared by the Shot Manifest and Shot Sequencer.",
-                sections=[
-                    (
-                        "Quick Start",
-                        [
-                            "Choose a generation mode and set <b>Min Gap</b>.",
-                            "Open the Shot Manifest or Shot Sequencer to generate shots.",
-                            "Edit one shot in <b>Selected Shot</b>; act on the whole timeline in <b>All Shots</b>.",
-                            "The shot dropdown's arrows step to the previous / next shot; <b>+</b> appends a new one (Initial Length long, the gap after the last shot).",
-                        ],
-                    ),
-                    (
-                        "Generate from Animation",
-                        [
-                            "<b>Auto-Detect</b> — Scans all scene animation; groups contiguous segments separated by gaps larger than Min Gap.",
-                            "<b>All Keys</b> — Each selected keyframe becomes a shot boundary (select keys in the Graph Editor first).",
-                            "<b>Skip Zero-Value</b> — Like All Keys but ignores keys with a value of 0.",
-                            "<b>Zero = Shot End</b> — Non-zero keys start shots, zero-value keys end them (Min Gap is disabled).",
-                            "<b>Min Gap</b> — Minimum frame gap that separates segments into distinct shots.",
-                        ],
-                    ),
-                    (
-                        "Build Defaults",
-                        [
-                            "<b>Initial Length</b> — Default frame length for a new shot before content-driven resizing.",
-                            "<b>Fit</b> — Extend Only grows a shot to fit its content but never shrinks. Shrink &amp; Extend resizes to fit exactly.",
-                            "<b>Snap to Whole Frames</b> — Round all frame values to integers at write time.",
-                        ],
-                    ),
-                    (
-                        "Selected Shot",
-                        [
-                            "<b>Name</b> — Human-readable shot label.",
-                            "<b>Start / End</b> — Frame range (syncs with Sequencer).",
-                            "<b>Description</b> — Free-text notes.",
-                            "<b>Move To</b> — Set position; click option box ▸ to reorder.",
-                            "<b>Swap With</b> — Trades timeline places with the shot picked in the option box ▸ (named on the button), each taking its keys along. <b>Retain</b> options leave a name, description, lock or metadata in place instead, so the animation changes places under them. Mode <b>Copy Over</b> instead replaces the picked shot's animation with a copy of the selected shot's (its length too); the picked shot keeps its name, description, lock and metadata.",
-                            "<b>Add Space</b> — Frames of empty room; option box ▸ to add it at the head or the tail. The shot's start never moves: leading room pushes the shot's content and everything after it later. A negative value removes room.",
-                            "<b>Trim Empty</b> — Trim both ends; option box ▸ for leading / trailing only.",
-                            "<b>Delete</b> — Removes the shot, its keys, and the space it occupied; option box ▸ to keep either.",
-                        ],
-                    ),
-                    (
-                        "All Shots",
-                        [
-                            "<b>Apply Gap</b> — Re-space the shots to the gap its option box ▸ holds. The option box also picks the scope (All Shots / Start / End / Start &amp; End) and <b>Override Locked Gaps</b>, which spends the gap on locked gaps too, without unlocking them.",
-                            "<b>Shift To</b> — Moves every shot so the first one starts on the frame set in its option box ▸ (named on the button), keeping their spacing and the animation inside them.",
-                            "<b>Trim Empty (All)</b> — Trim every shot; option box ▸ for leading / trailing only.",
-                            "<b>Delete Shots</b> — Deletes shot records by scope, picked in the option box ▸ and named on the button: <b>Stale</b> (every object they name is gone from the file and nothing in their frames is keyed; an export ships them as takes that hold still, and names them), <b>Empty</b> (nothing they name is keyed in their frames) or <b>All</b>. No key or other shot moves. The option box's <b>Leave Stale Shots Out of Exports</b> keeps the stale shots' records but leaves them out of every export of this file.",
-                        ],
-                    ),
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     # ---- widget slots (objectName -> method) ---------------------------------
 

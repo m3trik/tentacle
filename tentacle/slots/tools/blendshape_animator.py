@@ -38,6 +38,41 @@ STATUS_KEYS = {
 
 
 class BlendshapeAnimatorSlots(Slots):
+    HELP_SPEC = {
+        "title": "Blendshape Animator",
+        "body": (
+            "Build a morph between two meshes, add in-between (tween) shapes for custom curve control, edit them, "
+            "and apply the edits back to the morph (Maya: a blendShape node; Blender: a shape key)."
+        ),
+        "sections": [
+            (
+                "Setup",
+                [
+                    "Select two meshes — Maya: the <b>source</b> first, the <b>target</b> second; Blender: the "
+                    "contributing shape, then the receiving mesh last (active).",
+                    "Click <b>Create Setup</b>. The option box (▸) offers <i>Load From Existing</i> for "
+                    "resuming an in-progress setup.",
+                ],
+            ),
+            (
+                "Edit",
+                [
+                    "Add tweens by <b>weight</b> (count or comma-separated values) or by <b>frame</b>.",
+                    "Click rows in the tween list to select; right-click for per-tween actions (re-apply, "
+                    "delete, etc.) — supports multi-select.",
+                ],
+            ),
+            (
+                "Apply &amp; export",
+                [
+                    "<b>Apply All Edits</b> — bulk-apply every queued edit back to the morph.",
+                    "<b>Diagnostics</b> — flag topology mismatches and recover lost keys.",
+                    "<b>Export</b> — finalize the scene for baking / FBX.",
+                ],
+            ),
+        ],
+    }
+
     #: The groups that need a bound setup.
     _GATED_GROUPS = ("edit_group", "diagnostics_group", "export_group")
 
@@ -138,48 +173,7 @@ class BlendshapeAnimatorSlots(Slots):
     def header_init(self, widget) -> None:
         """Configure header buttons and help."""
         widget.config_buttons("menu", "minimize", "hide")
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Blendshape Animator",
-                body="Build a morph between two meshes, add in-between "
-                "(tween) shapes for custom curve control, edit them, and "
-                "apply the edits back to the morph (Maya: a blendShape node; "
-                "Blender: a shape key).",
-                sections=[
-                    (
-                        "Setup",
-                        [
-                            "Select two meshes — Maya: the <b>source</b> first, "
-                            "the <b>target</b> second; Blender: the contributing "
-                            "shape, then the receiving mesh last (active).",
-                            "Click <b>Create Setup</b>. The option box (▸) offers "
-                            "<i>Load From Existing</i> for resuming an in-progress "
-                            "setup.",
-                        ],
-                    ),
-                    (
-                        "Edit",
-                        [
-                            "Add tweens by <b>weight</b> (count or comma-separated "
-                            "values) or by <b>frame</b>.",
-                            "Click rows in the tween list to select; right-click "
-                            "for per-tween actions (re-apply, delete, etc.) — "
-                            "supports multi-select.",
-                        ],
-                    ),
-                    (
-                        "Apply &amp; export",
-                        [
-                            "<b>Apply All Edits</b> — bulk-apply every queued edit "
-                            "back to the morph.",
-                            "<b>Diagnostics</b> — flag topology mismatches and "
-                            "recover lost keys.",
-                            "<b>Export</b> — finalize the scene for baking / FBX.",
-                        ],
-                    ),
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     # =========================================================================
     # Setup section (b000)

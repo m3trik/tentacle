@@ -196,8 +196,8 @@ class TestWorkspacesParts(_PanelCase):
         names = [c.kwargs.get("setObjectName") for c in header.menu.add.call_args_list]
         self.assertIn("new_project", names)
         self.assertNotIn("btn_create", names)
-        self.assertEqual(sb.tooltip.fmt.call_args.kwargs["title"], "Workspace Map")
-        header.set_help_text.assert_called_once_with(sb.tooltip.fmt.return_value)
+        header.set_help_text.assert_called_once()
+        self.assertEqual(header.set_help_text.call_args.args[0]["title"], "Workspace Map")
 
         slots, sb = _panel(host="blender")
         header = mock.MagicMock()
@@ -213,7 +213,7 @@ class TestWorkspacesParts(_PanelCase):
         self.assertIn("new_project", names)
         titles = [c.kwargs["setTitle"] for c in calls if "setTitle" in c.kwargs]
         self.assertEqual(len(titles), len(set(titles)), titles)
-        card = sb.tooltip.fmt.call_args.kwargs
+        card = header.set_help_text.call_args.args[0]
         self.assertEqual(card["title"], "Workspaces")
         self.assertEqual(
             [title for title, _ in card["sections"]][:2],

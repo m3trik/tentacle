@@ -23,10 +23,35 @@ from typing import Any, Dict, List, Mapping
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class SceneExporterSlots(Slots, ptk.LoggingMixin):
+    HELP_SPEC = {
+        "title": "Scene Exporter",
+        "body": (
+            "Batch-export scene objects to FBX, GLB or USD through configurable task pipelines and saved presets."
+        ),
+        "steps": [
+            "Pick an export <b>Preset</b> — the whole panel's configuration under a name (Save / Rename / "
+            "Delete from its toolbar).",
+            "Adjust <b>Settings</b> (FBX preset, format, units, scope, texture template), <b>Tasks</b> (scene "
+            "prep) and <b>Checks</b> (validation gates), and set the output path.",
+            "Press <b>Export</b> to run.",
+        ],
+        "sections": [
+            (
+                "Log",
+                [
+                    "The panel shows each run's progress; every export also appends its full detail to the "
+                    "scene's own log file (in your user cache, never beside the FBX), linked at the run's end "
+                    "-- and a run that ships a GLB ends with a link that opens it in the WebXR preview.",
+                ],
+            ),
+        ],
+    }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/scene_exporter.md"
+
     # Rows of the Settings combo (cmb008), by group. Names resolve to a UI-only
     # widget spec (``_SETTINGS_WIDGETS``) or to a ``task_definitions`` entry
     # tagged ``"panel": "settings"`` — a task the engine dispatches (or a flag
@@ -337,35 +362,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         run at INFO and every export appends its full detail, down to DEBUG,
         to the scene's run log (``SceneExporter.log_file_path``), linked on
         the run's last line."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Scene Exporter",
-                body="Batch-export scene objects to FBX, GLB or USD through "
-                "configurable task pipelines and saved presets.",
-                steps=[
-                    "Pick an export <b>Preset</b> — the whole panel's "
-                    "configuration under a name (Save / Rename / Delete from "
-                    "its toolbar).",
-                    "Adjust <b>Settings</b> (FBX preset, format, units, scope, "
-                    "texture template), <b>Tasks</b> (scene prep) and "
-                    "<b>Checks</b> (validation gates), and set the output path.",
-                    "Press <b>Export</b> to run.",
-                ],
-                sections=[
-                    (
-                        "Log",
-                        [
-                            "The panel shows each run's progress; every export "
-                            "also appends its full detail to the scene's own "
-                            "log file (in your user cache, never beside the "
-                            "FBX), linked at the run's end -- and a run that "
-                            "ships a GLB ends with a link that opens it in the "
-                            "WebXR preview.",
-                        ],
-                    ),
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def cmb000_init(self, widget) -> None:
         """Init FBX Preset — a Settings row (``cmb008``), created by
@@ -787,7 +784,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             return
         widget.option_box.add_action(
             callback=self._show_data_node,
-            icon="shell",
+            icon="eye",
             tooltip="Show what this ships: the scene's data_export node contents.",
         )
 
@@ -938,7 +935,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             if exported:
                 footer.setText("Export complete", level="success")
             elif exporter.export_cancelled:
-                footer.setText("Export cancelled", level="warning")
+                footer.setText("Export canceled", level="warning")
             else:
                 footer.setText("Export aborted — see the log", level="warning")
 

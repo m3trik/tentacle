@@ -257,19 +257,19 @@ class TestShotsUi(_PanelCase):
     def test_no_runtime_row_is_declared_by_the_ui(self):
         self.assertEqual(set(ShotsSlots.RUNTIME_WIDGETS) & set(self.widgets), set())
 
-    def test_the_help_names_each_button_by_its_label_for_either_host(self):
+    def test_the_help_names_its_buttons_by_their_labels_for_either_host(self):
+        """The card is a glance (each button's own tooltip says what it does);
+        the buttons it does name, it names as their labels read in either host."""
         slots, sb, _cls = _slots()
-        slots.header_init(mock.MagicMock())
-        sections = sb.tooltip.fmt.call_args.kwargs["sections"]
-        text = " ".join(line for _title, lines in sections for line in lines)
-        for name in (
-            "btn_swap_shot",
-            "btn_trim_empty",
-            "b000",
-            "btn_apply_gap",
-            "btn_shift_all",
-            "btn_trim_all",
-        ):
+        header = mock.MagicMock()
+        slots.header_init(header)
+        spec = header.set_help_text.call_args.args[0]
+        text = " ".join(
+            list(spec.get("steps") or [])
+            + list(spec.get("notes") or [])
+            + [line for _title, lines in spec.get("sections") or [] for line in lines]
+        )
+        for name in ("btn_swap_shot", "btn_shift_all", "btn_delete_shots"):
             with self.subTest(button=name):
                 self.assertIn(f"<b>{self._text(name)}</b>", text)
         for host in ("Maya", "Blender"):

@@ -31,6 +31,39 @@ from ._hierarchy_sync.tree_renderer import (
 class HierarchySyncSlots(Slots, ptk.LoggingMixin):
     """Switchboard slots for the ``hierarchy_sync.ui`` panel."""
 
+    #: ``{formats}``: the reference formats the host reads (``reference_formats``), Maya's where no host says.
+    HELP_TERMS = {"formats": ".ma / .mb / .fbx"}
+    HELP_SPEC = {
+        "title": "Hierarchy Sync",
+        "body": (
+            "Compare the scene's hierarchy against a reference file, then bring in what is missing or repair what "
+            "drifted."
+        ),
+        "steps": [
+            "Click the <b>folder icon</b> in the source tree header to browse for a reference scene ({formats}).",
+            "Press <b>Diff</b> to compare the current scene against the reference. Differences are highlighted "
+            "in both trees and logged below.",
+            "Select objects in the reference tree and press <b>Pull</b> to bring them in at their reference "
+            "hierarchy position.",
+            "Press <b>Fix</b> to repair: stub missing objects, quarantine extras, fix reparented and renamed "
+            "objects.",
+        ],
+        "sections": [
+            (
+                "Header menu",
+                [
+                    "<b>Dry Run</b> — preview changes without modifying the scene.",
+                    "<b>Log Level</b> — control verbosity of the output panel.",
+                    "<b>Hide Ignored</b> — hide ignored items from the trees instead of dimming them.",
+                ],
+            ),
+        ],
+        "notes": [
+            "<b>Right-click</b> either tree for more: refresh, show differences, ignore items, select, rename "
+            "or delete objects.",
+        ],
+    }
+
     #: The header menu's Log Level rows (index 1, INFO, is the default).
     _LOG_LEVELS = {
         "Log Level: DEBUG": 10,
@@ -169,40 +202,7 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
         )
         widget.menu.chk_hide_ignored.toggled.connect(self._on_hide_ignored_toggled)
 
-        formats = " / ".join(self.session.reference_formats())
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Hierarchy Sync",
-                body="Compare the scene's hierarchy against a reference file, "
-                "then bring in what is missing or repair what drifted.",
-                steps=[
-                    "Click the <b>folder icon</b> in the source tree header to "
-                    f"browse for a reference scene ({formats}).",
-                    "Press <b>Diff</b> to compare the current scene against the "
-                    "reference. Differences are highlighted in both trees and "
-                    "logged below.",
-                    "Select objects in the reference tree and press <b>Pull</b> "
-                    "to bring them in at their reference hierarchy position.",
-                    "Press <b>Fix</b> to repair: stub missing objects, quarantine "
-                    "extras, fix reparented and renamed objects.",
-                ],
-                sections=[
-                    (
-                        "Header menu",
-                        [
-                            "<b>Dry Run</b> — preview changes without modifying the scene.",
-                            "<b>Log Level</b> — control verbosity of the output panel.",
-                            "<b>Hide Ignored</b> — hide ignored items from the "
-                            "trees instead of dimming them.",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "<b>Right-click</b> either tree for more: refresh, show "
-                    "differences, ignore items, select, rename or delete objects.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC, terms={"formats": " / ".join(self.session.reference_formats())})
 
     def _on_hide_ignored_toggled(self, state):
         """Hide the ignored items, or show them dimmed."""

@@ -11,6 +11,33 @@ from tentacle import Slots
 
 
 class DuplicateGridSlots(Slots):
+    HELP_SPEC = {
+        "title": "Duplicate Grid",
+        "body": "Duplicate selected objects into a 3D grid layout.",
+        "steps": [
+            "Select one or more objects.",
+            "Set per-axis counts <b>Dimensions X/Y/Z</b> (minimum 1) and the per-axis <b>Spacing X/Y/Z</b> gap "
+            "added between copies.",
+            "Each field has a reset button; each spacing field also has a <b>lock</b> — lock two or more to "
+            "move them together by the same amount. Resetting a field clears its lock.",
+            "Toggle <b>Preview</b> to iterate, or press <b>Create</b> to commit.",
+        ],
+        "sections": [
+            (
+                "Output",
+                [
+                    "<b>Combine</b> — merge every copy into a single mesh.",
+                    "<b>Instance</b> — copies that share one mesh (cheaper; editing any copy updates the "
+                    "rest), grouped.",
+                    "<b>Unique</b> — independent copies, grouped.",
+                ],
+            ),
+        ],
+        "notes": [
+            "Spacing may be negative to overlap copies. Very large grids prompt for confirmation first.",
+        ],
+    }
+
     # Defensive backstop, in parity with DuplicateLinear/Radial. duplicate_grid
     # neither deletes nor mutates the source, so the rollback already restores
     # cleanly; MUTATES_SELECTION=True keeps Maya's Preview duplicate+hide
@@ -67,37 +94,7 @@ class DuplicateGridSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Duplicate Grid",
-                body="Duplicate selected objects into a 3D grid layout.",
-                steps=[
-                    "Select one or more objects.",
-                    "Set per-axis counts <b>Dimensions X/Y/Z</b> (minimum 1) and "
-                    "the per-axis <b>Spacing X/Y/Z</b> gap added between copies.",
-                    "Each field has a reset button; each spacing field also has a "
-                    "<b>lock</b> — lock two or more to move them together by the "
-                    "same amount. Resetting a field clears its lock.",
-                    "Toggle <b>Preview</b> to iterate, or press <b>Create</b> "
-                    "to commit.",
-                ],
-                sections=[
-                    (
-                        "Output",
-                        [
-                            "<b>Combine</b> — merge every copy into a single mesh.",
-                            "<b>Instance</b> — copies that share one mesh (cheaper; "
-                            "editing any copy updates the rest), grouped.",
-                            "<b>Unique</b> — independent copies, grouped.",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "Spacing may be negative to overlap copies. Very large grids "
-                    "prompt for confirmation first.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def b001_init(self, widget):
         """Reset to Defaults, on uitk's shared reset grammar (Shift+Click saves the

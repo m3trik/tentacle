@@ -48,6 +48,37 @@ _log = logging.getLogger(__name__)
 class ChannelsSlots(Slots):
     """Switchboard slots for the ``channels.ui`` panel."""
 
+    HELP_SPEC = {
+        "title": "Channels",
+        "body": "Inspect, edit, lock and key the selected objects' attributes in a spreadsheet-style table, with "
+        "bulk operations and wheel-scrub editing (Blender: transform channels and custom properties).",
+        "sections": [
+            (
+                "Table",
+                [
+                    "Each row is an attribute the selection shares; an edit applies to every selected object.",
+                    "Edit in place, or wheel-scrub a value (<kbd>Ctrl</kbd> ×10, <kbd>Ctrl</kbd> + "
+                    "<kbd>Shift</kbd> ×100, <kbd>Alt</kbd> ÷10) or middle-drag it (<kbd>Shift</kbd> ×10, "
+                    "<kbd>Ctrl</kbd> ×0.1).",
+                    "Click a lock or key icon, or drag down its column over many rows (<kbd>Alt</kbd>: clear); "
+                    "<kbd>Ctrl</kbd>+click the key column to break what drives the attribute.",
+                    "Double-click a custom attribute's name to rename it; right-click rows for reset, copy / "
+                    "paste, mute and freeze.",
+                ],
+            ),
+            (
+                "Selection helpers (footer)",
+                [
+                    "<b>Shape</b> and <b>History</b> select the selection's shape or construction-history nodes.",
+                ],
+            ),
+        ],
+        "notes": [
+            "The combo and the name field filter what shows; the header menu creates attributes and opens the "
+            "host's own channel editors.",
+        ],
+    }
+
     # Column indices -- Name | Lock | Key (connection) | Value | Type
     COL_NAME = 0
     COL_LOCK = 1
@@ -471,79 +502,14 @@ class ChannelsSlots(Slots):
             )
             button.clicked.connect(lambda *_, k=key, n=label: self._open_editor(k, n))
 
-        widget.set_help_text(self._help_text())
+        widget.set_help_text(self._help_spec())
 
-    def _help_text(self):
-        kbd = self.sb.tooltip.kbd
-        sections = [
-            (
-                "Table",
-                [
-                    "Each row is one attribute the selection shares; an edit "
-                    "applies to every selected object.",
-                    "Edit a value in place, or wheel-scrub / middle-drag over a "
-                    "value cell.",
-                    "Click a lock / key icon to toggle that row.",
-                    "Drag down a column to lock / key every row it crosses; "
-                    f"{kbd('Alt')}+drag to unlock / remove those keys.",
-                    f"{kbd('Ctrl')}+click or drag the key column to break what "
-                    "drives the attribute.",
-                    "Double-click a custom attribute's name to rename it.",
-                    "Right-click rows for lock, reset, copy / paste, mute and "
-                    "freeze actions.",
-                ],
-            ),
-            (
-                "Wheel-scrub modifiers",
-                [
-                    "plain &mdash; ×1",
-                    f"{kbd('Ctrl')} &mdash; ×10 (coarse)",
-                    f"{kbd('Ctrl', 'Shift')} &mdash; ×100 (very coarse)",
-                    f"{kbd('Alt')} &mdash; ÷10 (fine)",
-                    f"{kbd('Ctrl', 'Alt')} &mdash; smallest representable step",
-                ],
-            ),
-            (
-                "Filter and target",
-                [
-                    "The combo picks which attributes show (<b>Custom</b>, "
-                    "<b>Keyable</b>, <b>Locked</b> …); its option box inverts it.",
-                    "The name field filters by wildcard; its option box turns it off.",
-                    "The field below names the target: double-click to rename. "
-                    "Its target icon shows and edits only the active object.",
-                ],
-            ),
-            (
-                "Header menu",
-                [
-                    "<b>Create Attribute …</b> — add a custom attribute.",
-                    "<b>Compact View</b> — shorter rows; the object name moves to "
-                    "the footer.",
-                    "<b>Auto-fit Window</b> — resize columns and grow/shrink the "
-                    "window to match contents on every refresh.",
-                    "<b>Editors</b> — open the application's own channel editors.",
-                ],
-            ),
-        ]
+    def _help_spec(self):
+        """:attr:`HELP_SPEC` as this host serves it: the footer's selection helpers only where it has shape nodes."""
         if self._host_has("get_shape_nodes"):
-            sections.append(
-                (
-                    "Selection helpers (footer)",
-                    [
-                        "<b>Shape</b> (cube icon) — select the shape node(s) of "
-                        "the current selection.",
-                        "<b>History</b> (history icon) — select the "
-                        "construction-history node(s).",
-                    ],
-                )
-            )
-        return self.sb.tooltip.fmt(
-            title="Channels",
-            body="Inspect, edit, lock and key the selected objects' attributes "
-            "in a spreadsheet-style table, with bulk operations and wheel-scrub "
-            "editing (Blender: transform channels and custom properties).",
-            sections=sections,
-        )
+            return self.HELP_SPEC
+        sections = [s for s in self.HELP_SPEC["sections"] if s[0] != "Selection helpers (footer)"]
+        return {**self.HELP_SPEC, "sections": sections}
 
     def _open_editor(self, key, label):
         """Open the host's *key* editor; say so when it cannot."""
@@ -965,7 +931,7 @@ class ChannelsSlots(Slots):
                     "action": self._on_icon_cell_clicked,
                 },
                 "unlocked": {
-                    "icon": "unlock",
+                    "icon": "lock_open",
                     "color": clr["off"],
                     "tooltip": f"Unlocked — click to lock.\n{drag_tip}",
                     "action": self._on_icon_cell_clicked,
@@ -975,7 +941,7 @@ class ChannelsSlots(Slots):
         keyable = self.controller.KEYABLE_STATES
         states = {
             state: {
-                "icon": "disconnect" if state == "none" else "connect",
+                "icon": "link_off" if state == "none" else "link",
                 "color": clr.get(state, clr["connected"]),
                 "tooltip": self._conn_tooltip(state, label, state in keyable),
                 "action": self._on_icon_cell_clicked,

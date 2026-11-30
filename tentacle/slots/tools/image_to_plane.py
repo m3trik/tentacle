@@ -15,6 +15,34 @@ from tentacle import Slots
 
 
 class ImageToPlaneSlots(Slots):
+    HELP_SPEC = {
+        "title": "Image to Plane",
+        "body": (
+            "Creates textured planes from image files — one plane per image, sized to its aspect ratio, with the "
+            "image as a new material's Base Color (and opacity when the image has alpha)."
+        ),
+        "steps": [
+            "Press <b>Browse…</b> to queue one or more image files.",
+            "Pick a <b>Material Type</b> (Maya: Stingray PBS / Standard Surface; Blender builds a Principled "
+            "BSDF, so the choice is disabled there).",
+            "Set the <b>Material Affix</b> (default <code>_MAT</code>). The affix option box selects Suffix / "
+            "Prefix / Auto, or the shared naming convention.",
+            "Set the <b>Plane Height</b> in scene units (width is derived from each image's aspect ratio).",
+            "Press <b>Create Planes</b>.",
+        ],
+        "sections": [
+            (
+                "Menu options",
+                [
+                    "<b>Group Result</b> — parent all created planes under a single group (an Empty in Blender).",
+                ],
+            ),
+        ],
+        "notes": [
+            "Use <b>Remove Selected</b> to delete planes and their auto-created materials together.",
+        ],
+    }
+
     IMAGE_FILTER = "Image Files (*.png *.jpg *.jpeg *.tga *.bmp *.tif *.tiff *.exr *.hdr);;All Files (*.*)"
 
     def __init__(self, switchboard):
@@ -46,39 +74,7 @@ class ImageToPlaneSlots(Slots):
             "(an Empty in Blender).",
         )
 
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Image to Plane",
-                body="Creates textured planes from image files — one plane "
-                "per image, sized to its aspect ratio, with the image as a new "
-                "material's Base Color (and opacity when the image has alpha).",
-                steps=[
-                    "Press <b>Browse…</b> to queue one or more image files.",
-                    "Pick a <b>Material Type</b> (Maya: Stingray PBS / Standard "
-                    "Surface; Blender builds a Principled BSDF, so the choice is "
-                    "disabled there).",
-                    "Set the <b>Material Affix</b> (default <code>_MAT</code>). "
-                    "The affix option box selects Suffix / Prefix / Auto, or "
-                    "the shared naming convention.",
-                    "Set the <b>Plane Height</b> in scene units (width is "
-                    "derived from each image's aspect ratio).",
-                    "Press <b>Create Planes</b>.",
-                ],
-                sections=[
-                    (
-                        "Menu options",
-                        [
-                            "<b>Group Result</b> — parent all created planes under "
-                            "a single group (an Empty in Blender).",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "Use <b>Remove Selected</b> to delete planes and their "
-                    "auto-created materials together.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     # ------------------------------------------------------------------
     # Settings

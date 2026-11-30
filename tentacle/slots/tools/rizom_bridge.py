@@ -84,58 +84,28 @@ class RizomBridgeSlots(HostBridge):
     HELP_SPEC = {
         "title": "RizomUV Bridge",
         "body": "Round-trip the selected meshes through RizomUV with a Lua preset, "
-        "or send them one way and keep working in RizomUV.",
+        "or send them one way to keep working there.",
         "steps": [
-            "Select one or more mesh objects.",
-            "Pick a <b>Lua preset</b> from the dropdown.",
-            "Tweak the parameters that the preset exposes.",
-            "Click <b>Process Selected</b>.",
+            "Select the meshes (for <b>pack</b> and <b>pack_into_existing</b>, faces or UVs in Maya, Edit Mode "
+            "faces in Blender: only the shells they touch move).",
+            "Pick a <b>Lua preset</b>, set its rows, and click <b>Process Selected</b>.",
         ],
         "sections": [
             (
                 "Presets",
                 [
-                    "<b>pack / unwrap_hard / unwrap_organic / unwrap_hybrid "
-                    "/ optimize</b> — round trip: copies of the selection export "
-                    "with an <code>__RZTMP</code> suffix, RizomUV runs the script "
-                    "headlessly, and the UVs are transferred back onto the "
-                    "originals. (unwrap_hybrid needs RizomUV 2022+.)",
-                    "<b>send</b> — one way: exports the selection directly (no "
-                    "rename), optionally collects the materials' textures, then "
-                    "launches RizomUV detached. Save inside RizomUV when done.",
-                    "<b>pack_into_existing</b> — packs the selection's shells into "
-                    "the empty space of the layout shared by every mesh using the "
-                    "selection's material(s), at that layout's texel density "
-                    "(shrunk only if they don't fit); the existing shells don't "
-                    "move.",
-                ],
-            ),
-            (
-                "Header menu",
-                [
-                    "<b>Open UV Editor</b> — open the UV Editor (Blender: in a new "
-                    "window) to inspect the result.",
-                    "<b>Open Scripts Folder</b> — reveal the bundled Lua preset "
-                    "folder in the file manager.",
-                    "<b>Refresh Scripts</b> — re-scan the scripts folder and "
-                    "rebuild the script combo.",
-                    "<b>Clear Log</b> — clear the log panel below.",
+                    "<b>pack</b>, <b>unwrap_*</b>, <b>optimize</b>: a round trip. RizomUV runs hidden on copies and the "
+                    "UVs come back onto the originals (unwrap_hybrid needs RizomUV 2022+).",
+                    "<b>send</b>: one way. RizomUV opens on the export; save there.",
+                    "<b>pack_into_existing</b>: packs the shells into the free space of the layout their material "
+                    "shares.",
                 ],
             ),
         ],
         "notes": [
-            "<b>pack</b> and <b>pack_into_existing</b> honour a shell selection "
-            "(Maya: faces or UVs; Blender: Edit Mode faces): only the shells it "
-            "touches move (any part of a shell picks all of it), and every other "
-            "shell stays exactly where it is and is packed around. The other "
-            "presets work on whole objects.",
-            "A round trip runs RizomUV hidden: <b>hold Esc</b> to cancel one, or "
-            "tick <b>Show App Window</b> to see (and answer) a dialog it stops on.",
-            "Add custom presets by dropping new <code>.lua</code> files into the "
-            "scripts folder (use <code>__KEY__</code> tokens from "
-            "<i>parameters.py</i> for tunable values), then click "
-            "<b>Refresh Scripts</b>.",
-            "RizomUV must be installed: it is found on PATH or under "
+            "<b>Hold Esc</b> cancels a round trip; <b>Show App Window</b> shows a dialog it stops on.",
+            "Drop a <code>.lua</code> into the scripts folder (<code>__KEY__</code> tokens for its rows), then "
+            "<b>Refresh Scripts</b> in the header menu. RizomUV is found on PATH or under "
             "<code>Program Files\\Rizom Lab</code>.",
         ],
     }

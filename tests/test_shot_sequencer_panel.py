@@ -431,15 +431,15 @@ class TestTheHeaderMenu(_PanelCase):
     def test_sticky_chrome_and_the_guide(self):
         slots, header = self._built()
         header.config_buttons.assert_called_with("refresh", "menu", "collapse", "hide")
-        self.assertEqual(header.set_help_text.call_args.kwargs["url"], slots.HELP_URL)
+        self.assertEqual(header.set_help_text.call_args.kwargs["url"], slots.DOCS_URL)
 
     def test_the_help_names_no_host(self):
+        """The card as it renders (the spec ``_set_help`` hands the header), so a host named anywhere in it fails."""
         slots, _sb_, _cls = self._slots()
         header = mock.MagicMock()
-        slots.sb.tooltip.fmt = lambda **kw: repr(kw)
-        slots.sb.tooltip.kbd = lambda *keys: "+".join(keys)
         slots._set_help(header)
-        text = header.set_help_text.call_args.args[0]
+        text = ptk.TooltipFormat.fmt(**header.set_help_text.call_args.args[0])
+        self.assertIn("Shots", text, "the card rendered empty: the check would pass on nothing")
         for word in ("Maya", "Blender"):
             self.assertNotIn(word, text)
 

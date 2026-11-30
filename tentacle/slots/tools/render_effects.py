@@ -64,6 +64,29 @@ class RenderEffectsSlots(Slots):
     - **Footer**: What Key will do; an action's report.
     """
 
+    HELP_SPEC = {
+        "title": "Render Effects",
+        "body": (
+            "Key per-object render effects for engine-ready control: an <b>Opacity Fade</b> (alpha in the GLB, a "
+            "Unity controller via FBX) or a <b>Highlight Pulse</b> (an additive emissive glow). A missing channel "
+            "is created: keying is the only step."
+        ),
+        "steps": [
+            "Pick the effect, then its mode: <b>Create</b> sets it up on the selection, <b>Revise</b> changes one "
+            "already there.",
+            "Select objects and press <b>Key</b> to key it at the playhead. <b>WebXR</b> pushes the selection with "
+            "the page's settings; <b>Remove</b> strips the effect's channel.",
+        ],
+        "notes": [
+            "The fade's frames and the pulse's timing and colors are the scene's <b>effect recipe</b>, saved with "
+            "it and keyed by the Shot Manifest's Build: editing it changes no key, and Build re-keys what an older "
+            "recipe made.",
+            "Opened from a Shot Manifest row, the panel focuses that object, and <b>Key</b> re-keys its behaviors "
+            "where the manifest places them.",
+            "A fade also keys the visibility.",
+        ],
+    }
+
     #: The pages, in picker order: ``(channel, label, page, keyer, Key text)``
     #: -- the keyer is the method Key (``b000``) runs while the page shows. The
     #: channel is the name both hosts' ``RenderEffects`` take.
@@ -174,89 +197,7 @@ class RenderEffectsSlots(Slots):
                 ],
             ),
         )
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Render Effects",
-                body="Key per-object render effects for engine-ready control: an "
-                "<b>Opacity</b> fade (alpha in the GLB, a Unity controller via "
-                "FBX) or a <b>Highlight</b> pulse (an additive emissive glow "
-                "with a per-object colour). Each tool creates its channel on the "
-                "selection when missing, so keying is the only step.",
-                steps=[
-                    "Pick the effect at the top; its page holds everything that "
-                    "tool writes. Once they are set, fold <b>Settings</b>: the "
-                    "page keeps its mode, the window its Key.",
-                    "Select one or more objects and press <b>Key</b> under the "
-                    "page -- it keys that effect at the playhead.",
-                    "<b>WebXR</b>, beside it, pushes the selection with the "
-                    "effect at the page's settings -- not the objects' own keys: "
-                    "the deliverable's own GLB build, nothing in the scene "
-                    "written, and whatever the objects already carry left out.",
-                    "<b>Remove</b>, under WebXR, strips that effect's channel "
-                    "(the channel and its keys) from the selection.",
-                ],
-                sections=[
-                    (
-                        "The scene's recipe",
-                        [
-                            "The fade's frames, the pulse's period, duty and "
-                            "leads -- and, in Create, its colours -- are the "
-                            "scene's <b>effect recipe</b>: saved with the scene, "
-                            "and what the Shot Manifest's Build keys its fades "
-                            "and highlights with.",
-                            "Editing one changes the recipe, never a key. Build "
-                            "re-keys the manifest's effects made with an older "
-                            "recipe (Assess flags them); a channel the Build "
-                            "creates takes the recipe's colours.",
-                            "A pulse's Length and End at Playhead are this "
-                            "panel's own -- they place one keying.",
-                        ],
-                    ),
-                    (
-                        "Create and Revise",
-                        [
-                            "Each page opens on <b>Create</b>: the tool sets its "
-                            "effect up on the selection, making the channel "
-                            "where it is missing.",
-                            "<b>Revise</b> changes an effect that is already "
-                            "there — the objects in the selection that carry "
-                            "the channel, or every such object in the scene "
-                            "when nothing is selected.",
-                            "The page shows only the fields the mode writes, and "
-                            "the footer says what Key is about to do. After an "
-                            "action it shows that action's report until your "
-                            "next pick, page or mode.",
-                        ],
-                    ),
-                    (
-                        "From the Shot Manifest",
-                        [
-                            "Right-click an object row and choose its effect: "
-                            "the panel opens on that effect alone, named for "
-                            "the object and its shot, the object selected.",
-                            "<b>Key</b> then re-keys the object's behaviors "
-                            "where the manifest places them -- not at the "
-                            "playhead. Hiding the panel ends the focus.",
-                        ],
-                    ),
-                    (
-                        "Header menu",
-                        [
-                            "<b>Last Selected Only</b> — only the most-recent "
-                            "selection (Blender: the active object) "
-                            "participates, in every effect's Key, WebXR and "
-                            "Remove.",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "A channel is a keyable value on the object (Maya: an "
-                    "attribute; Blender: a custom property). The opacity fade "
-                    "also keys the object's visibility (Blender: its render "
-                    "visibility) to match.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     # ------------------------------------------------------------------
     # Pages and the scene's recipe

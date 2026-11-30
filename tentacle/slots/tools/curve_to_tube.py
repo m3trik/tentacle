@@ -13,6 +13,23 @@ from tentacle import Slots
 
 
 class CurveToTubeSlots(Slots):
+    HELP_SPEC = {
+        "title": "Curve to Tube",
+        "body": (
+            "Sweep a circular profile along the selected curves to build a tube: a smooth NURBS tube (in Blender, "
+            "a beveled curve) or a polygon mesh."
+        ),
+        "steps": [
+            "Select one or more curves and pick an <b>Output</b>: NURBS or Polygon.",
+            "Set <b>Radius</b> and <b>Sections</b>; for a polygon tube, <b>Path Res</b>, <b>Caps</b> and "
+            "<b>Quads</b>.",
+            "Toggle <b>Preview</b> to iterate, then <b>Create</b>.",
+        ],
+        "notes": [
+            "<b>Keep History</b> keeps the curve driving the tube: edit the curve and the tube follows.",
+        ],
+    }
+
     # A live polygon tube resamples its source curve in place (Maya's RDP ring
     # placement): PRESERVE_GEOMETRY makes Maya's Preview snapshot the selected
     # curves and restore them on rollback. Blender's Preview snapshots every
@@ -68,37 +85,7 @@ class CurveToTubeSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Curve to Tube",
-                body="Sweep a circular profile along the selected curves to build "
-                "a tube: a smooth NURBS tube (in Blender, a beveled curve) or a "
-                "polygon mesh.",
-                steps=[
-                    "Select one or more curves.",
-                    "Pick an <b>Output</b> type (NURBS or Polygon).",
-                    "Set <b>Radius</b> and <b>Sections</b> (sides around).",
-                    "For polygon, set <b>Path Res</b> (ring density along the "
-                    "curve) and toggle <b>Caps</b> / <b>Quads</b>.",
-                    "Toggle <b>Preview</b> to iterate, then <b>Create</b> to commit.",
-                ],
-                notes=[
-                    "<b>Sections</b> sets the profile smoothness for NURBS and "
-                    "the exact number of sides for polygon.",
-                    "<b>Path Res</b> sets the ring density along the path; higher "
-                    "= finer. Maya places the rings by curvature (dense where the "
-                    "curve bends, sparse on straight runs), Blender evenly. "
-                    "<b>Path Res</b>, <b>Caps</b> and <b>Quads</b> apply to "
-                    "polygon output only.",
-                    "<b>Keep History</b> keeps the curve driving the tube: edit the "
-                    "curve and the tube updates. The topology is the same either "
-                    "way. (Blender has no live curve-to-mesh, so a polygon tube is "
-                    "always baked there.)",
-                    "<b>Select Result</b> selects the finished tube(s) so you can "
-                    "see the resulting tessellation.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def _toggle_output_options(self, *_):
         """Enable only the options that apply to the current output type."""

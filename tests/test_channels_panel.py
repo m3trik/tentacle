@@ -285,12 +285,12 @@ class TestChannelsPanelSetup(_PanelCase):
         for host, footer in (("maya", True), ("blender", False)):
             with self.subTest(host=host):
                 slots, sb = _panel(host)
-                slots._help_text()
-                sections = sb.tooltip.fmt.call_args.kwargs["sections"]
-                titles = [title for title, _lines in sections]
+                spec = slots._help_spec()
+                titles = [title for title, _lines in spec["sections"]]
                 self.assertEqual("Selection helpers (footer)" in titles, footer)
-                body = sb.tooltip.fmt.call_args.kwargs["body"]
-                self.assertNotIn("Maya node", body)
+                self.assertNotIn("Maya node", spec["body"])
+                # The declared card is left whole: a host only drops what it lacks.
+                self.assertIn("Selection helpers (footer)", [t for t, _ in slots.HELP_SPEC["sections"]])
 
     def test_launch_config_pins_filters_and_searches(self):
         slots, sb = _panel()

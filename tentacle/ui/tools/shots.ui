@@ -527,7 +527,7 @@ Option box ▸ for the mode, the shot, and what stays in place.</string>
          <property name="toolTip">
           <string>Empty room to add to the selected shot.
 Option box ▸ to add it at the head or the tail.
-Neighbouring shots ripple, so the spacing between shots is kept.
+Neighboring shots ripple, so the spacing between shots is kept.
 A negative value removes room instead.</string>
          </property>
          <property name="prefix">

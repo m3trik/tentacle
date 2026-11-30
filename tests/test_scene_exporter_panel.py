@@ -875,7 +875,8 @@ class TestSceneExporterPanelRows(_PanelCase):
 
     def test_the_data_node_row_gets_one_viewer_action(self):
         """Added once (a repeat init must not stack a second button), with an
-        icon uitk ships."""
+        icon uitk ships: a viewer's ``eye``, never another tool's glyph (it
+        borrowed the Selection tool's ``shell``, which moved to tentacle)."""
         slots, sb, ui = _panel()
         row = mock.MagicMock()
         row.is_initialized = False
@@ -1034,7 +1035,7 @@ class TestSceneExporterPanelExport(_PanelCase):
         slots.exporter.export_result = False
         slots.exporter.cancel = True
         self._run(slots)
-        self.assertEqual(slots.ui.footer.texts, [("Export cancelled", "warning")])
+        self.assertEqual(slots.ui.footer.texts, [("Export canceled", "warning")])
 
     def test_the_armed_override_skips_the_checks_on_the_run_that_disarms_it(self):
         """Disarming happens AFTER the run -- the run itself still overrides.

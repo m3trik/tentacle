@@ -11,6 +11,26 @@ from tentacle import Slots
 
 
 class MirrorSlots(Slots):
+    HELP_SPEC = {
+        "title": "Mirror",
+        "body": (
+            "Mirror selected meshes across an axis, optionally merging seam vertices and discarding the original "
+            "half."
+        ),
+        "steps": [
+            "Select one or more mesh objects and check an <b>Axis</b> (X / Y / Z).",
+            "Pick a <b>Pivot</b>: <b>Manip</b> and <b>Object</b> mirror about the object's own axes; <b>World</b> and "
+            "the <b>Bounding Box</b> pivots about the world's. <b>Center</b> symmetrizes one half, <b>Border</b> "
+            "mirrors across the max face; the <b>—</b> toggle flips either.",
+            "Pick a <b>Merge Mode</b>, then toggle <b>Preview</b> to iterate or press <b>Create</b>.",
+        ],
+        "notes": [
+            "<b>Instance</b> makes a linked half with a negative scale, which engines handle unevenly: bake it "
+            "(Un-Instance, then freeze scale) before export.",
+            "<b>Manip</b> is Maya's manipulator pivot; in Blender, the Transform Pivot Point setting.",
+        ],
+    }
+
     # Maya's polySeparate inside EditUtils.mirror deletes the original
     # transform: MUTATES_SELECTION=True tells Maya's Preview to duplicate+hide
     # the selection before perform_operation so rollback can restore it.
@@ -99,66 +119,7 @@ class MirrorSlots(Slots):
         """Configure header help text."""
         # Gesture-scoped window: pin button + auto-hide on key_show release.
         widget.config_buttons("menu", "collapse", "pin")
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Mirror",
-                body="Mirror selected meshes across an axis, optionally merging "
-                "seam vertices and discarding the original half.",
-                steps=[
-                    "Select one or more mesh objects.",
-                    "Check an <b>Axis</b> (X / Y / Z). The <b>—</b> toggle makes "
-                    "it negative; it only applies to the Bounding Box pivots and "
-                    "is disabled otherwise.",
-                    "Pick a <b>Pivot</b> — Manip / Object / World, or a Bounding "
-                    "Box pivot (see below).",
-                    "Pick a <b>Merge Mode</b>.",
-                    "Toggle <b>Preview</b> to iterate, or press <b>Create</b> "
-                    "to commit.",
-                ],
-                sections=[
-                    (
-                        "Mirror plane",
-                        [
-                            "<b>Manip</b> / <b>Object</b> — the plane passes through "
-                            "that pivot and follows the object's <b>own</b> axes, so a "
-                            "rotated object mirrors about its own X/Y/Z (the same frame "
-                            "rule Cut On Axis uses). Manip is Maya's manipulator pivot; "
-                            "in Blender, the Transform Pivot Point setting.",
-                            "<b>World</b> and both <b>Bounding Box</b> pivots use world "
-                            "axes regardless of how the object is rotated.",
-                        ],
-                    ),
-                    (
-                        "Bounding Box pivots",
-                        [
-                            "<b>Center</b> — keep one half and mirror it across the "
-                            "center to symmetrize. The <b>—</b> toggle flips which "
-                            "half is kept.",
-                            "<b>Border</b> — mirror across the max face of the axis; "
-                            "the <b>—</b> toggle flips it to the min face.",
-                        ],
-                    ),
-                    (
-                        "Options",
-                        [
-                            "<b>Instance</b> — output a linked copy instead of new "
-                            "geometry: the mirrored half shares the source's mesh, "
-                            "so editing either half updates both. Merge Mode, "
-                            "Delete Original and Un-Instance don't apply, and the "
-                            "Bounding Box (center) pivot can't be used (it cuts "
-                            "geometry). Best for modeling: the linked half carries "
-                            "a negative scale, which game engines handle unevenly — "
-                            "bake it (Un-Instance, then freeze scale) before export, "
-                            "or mirror with Instance off.",
-                            "Instance links are broken automatically — mirroring a "
-                            "shared mesh would rewrite every other instance.",
-                            "<b>Delete Original Half</b> — discard the source side "
-                            "after the mirror copy is created (Merge OFF only).",
-                        ],
-                    ),
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def prepare_operation(self, objects):
         """Break instance links once, before the preview contract exists.

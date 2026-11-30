@@ -13,6 +13,8 @@ from typing import List
 import pythontk as ptk
 from pythontk import SHOT_PALETTE
 
+from tentacle import DOCS_BASE_URL
+
 from .manifest_data import PASTEL_STATUS, ManifestData
 
 
@@ -25,6 +27,28 @@ class HeaderMenuMixin:
     mapping picker's ``_loaded_sheet()``.
     """
 
+    #: ``{marked}``: the glyph a marked behavior's chip shows (``ManifestData.MARKED_GLYPH``).
+    HELP_TERMS = {"marked": "◆"}
+    HELP_SPEC = {
+        "title": "Shot Manifest",
+        "body": "Check the scene's shots against a build sheet, or review the shots the scene already has: a row "
+        "per step, its behaviors as chips.",
+        "steps": [
+            "Browse to the sheet (a CSV, or a Google Sheets link and Enter), or leave the field empty to review the "
+            "scene's own shots.",
+            "<b>Assess</b> compares the scene with it and stays current: a row's icon and Status say what is off.",
+            "<b>Build</b> creates or updates the shots and keys their behaviors; it counts what it changes, and "
+            "keeps locked and hand-edited shots.",
+        ],
+        "notes": [
+            "Local Edits (double-click, right-click) revise the manifest, never the sheet: an edited cell is "
+            "italic, its tooltip the sheet's value.",
+            "A step row's right-click leads with its fix; <b>Lock</b> makes a step final.",
+            "<b>Behaviors</b> (header menu): Key, Marker ({marked} on the timeline) or Off, per type.",
+            "<b>Export</b> previews the table as CSV, JSON or Markdown.",
+        ],
+    }
+
     _COLOR_SETTINGS_NS = "ShotManifest/colors"
     #: What Build does with a behavior type (the header menu's choice per
     #: type): key it, mark it on the timeline instead, or leave it alone.
@@ -36,7 +60,7 @@ class HeaderMenuMixin:
         "off": "Build leaves {label} out on every row.",
     }
     #: The full guide; the header's help is its short form.
-    HELP_URL = "https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md"
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/shot_manifest.md"
 
     def _setup_header_menu(self) -> None:
         """Configure the header option menu.
@@ -95,179 +119,7 @@ class HeaderMenuMixin:
         )
 
         self.ui.header.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Shot Manifest",
-                body="Check the scene's shots against a build sheet, or review the shots the scene already has.",
-                sections=[
-                    (
-                        "Quick Start \u2014 Build Sheet",
-                        [
-                            "Browse to a CSV file, or paste a web address (a Google "
-                            "Sheets share link works) and press Enter.",
-                            "Review parsed steps in the table; edit ranges as needed.",
-                            "Click <b>Build</b> to create shots with behaviors applied.",
-                            "Click <b>Assess</b> to verify completeness.",
-                            "The mapping template and its options (the field's "
-                            "columns button) adapt it to the sheet: step-ID style (Auto reads "
-                            "<code>A01.)</code> and <code>A01</code> / "
-                            "<code>IN_01</code> sheets alike), audio, and "
-                            "<b>Auto-fill Missing Assets</b> -- then <b>Export</b> "
-                            "hands them, with the rest, to the sheet's owner.",
-                        ],
-                    ),
-                    (
-                        "No Build Sheet",
-                        [
-                            "Leave the field empty (or clear it) \u2014 the table shows the "
-                            "scene's own shots with their descriptions; <b>Assess</b> checks "
-                            "them for missing objects and behaviors.",
-                            "A scene with no shots yet is generated from animation using "
-                            "the settings in Shot Settings; refine ranges, then <b>Build</b>.",
-                            "A scene built from a sheet re-opens checked against that sheet.",
-                        ],
-                    ),
-                    (
-                        "Table Columns",
-                        [
-                            "<b>Step</b> \u2014 Step ID (e.g. A01), or the name Local Edits gave it.",
-                            "<b>Section</b> \u2014 Read-only grouping label from the sheet.",
-                            "<b>Description</b> \u2014 Audio narration or step notes.",
-                            "<b>Behaviors</b> \u2014 A chip per behavior of an object, in its "
-                            "state's colour and glyph; click one for its menu, <b>+</b> to give "
-                            "the object another.",
-                            "<b>Start / End</b> \u2014 Frame range. Solid text = user-entered; dim italic = auto-filled "
-                            "-- once shots exist, an unbuilt step's are where Build inserts it.",
-                        ],
-                    ),
-                    (
-                        "Editing &amp; Actions",
-                        [
-                            "Double-click Start or End to type a frame. Downstream steps re-flow.",
-                            "Right-click a range cell: Set Start to Current Frame, Auto-fill from Gaps, Clear Range.",
-                            "<b>Assess</b> \u2014 Read-only comparison. A step row's icon is its state "
-                            "(a check: in order; a note: Build has work for it; a warning; an error; a "
-                            "pencil: edited by hand; a padlock: locked), the Status column says its worst "
-                            "issue in a few words, and its tooltip lists them all. "
-                            "While it shows it stays current: a shot edit "
-                            "made anywhere, a Local Edit, a hide or a sheet read again runs it again.",
-                            "<b>Build</b> \u2014 Create or update shots from loaded steps: the button counts the steps it "
-                            "changes, and its tooltip says the plan (to create, to update, kept, locked, waiting on you). "
-                            "Locked shots are never modified, "
-                            "and neither is a shot edited by hand since its last Build (renamed, resized, its members "
-                            "or description changed) unless <b>Edits</b> is set to <b>Rebuild Hand-Edited "
-                            "Shots</b> (header menu); Assess shows such a step as edited. Once shots exist, a step "
-                            "without one is inserted in sheet order, after its previous step's shot: the shots "
-                            "after it move later with their keys -- locked ones too: a lock keeps a shot's "
-                            "content, not its place -- after you confirm how many. "
-                            "Fades and highlights are keyed from the scene's effect recipe (Render Effects); "
-                            "Build re-keys those an older recipe made and removes the keys of behaviors the "
-                            "doc dropped, so it stays enabled while either is pending. A behavior type set "
-                            "to <b>Marker</b> is marked on the Shot Sequencer's timeline instead.",
-                            "<b>Export</b> \u2014 a live preview of the export: "
-                            "the rows the table shows, or the selected ones, as CSV, "
-                            "JSON or Markdown -- what the table says, Local Edits, "
-                            "frames and status included. Set the format, rows, object "
-                            "layout and columns beside the text and it updates as you "
-                            "go; then <b>Copy</b> it or <b>Save As</b> a file. It never "
-                            "writes the loaded sheet.",
-                            "Right-click a step row: Open in Shot Sequencer or Shots (once built). "
-                            "An object row adds Show in "
-                            "Outliner, Copy, Apply its behaviors, and Fade / Highlight '...' -- Render "
-                            "Effects on that object alone, where Key re-applies its behaviors; an audio "
-                            "row opens its clip in Audio Clips.",
-                        ],
-                    ),
-                    (
-                        "Above the Table",
-                        [
-                            "<b>Select</b> \u2014 rows (with issues, unbuilt, all, none), "
-                            "or the rows' objects in the scene.",
-                            "<b>Expand</b> / <b>Collapse</b> \u2014 every row, the rows "
-                            "with (or without) issues, those with objects not in the "
-                            "manifest, or the selected rows.",
-                            "<b>Hide</b> / <b>Show</b> \u2014 the selected steps or their "
-                            "sections (Local Edits; a built step stays), and the steps "
-                            "without a shot (a view: Assess and Build skip them).",
-                            "<b>Search</b> — only the steps whose words match every "
-                            "word typed show; a view alone.",
-                        ],
-                    ),
-                    (
-                        "When the Scene Moves On",
-                        [
-                            "Every shot lists its members: a step's shot shows those the "
-                            "step does not list (marked), with no Assess needed.",
-                            "A shot no step pairs with -- split off or added in the Shot "
-                            "Sequencer -- is a 'not in doc' row where the timeline has it. "
-                            "Right-click it: open it, reveal its members, <b>Add to the "
-                            "Manifest</b> (a step of its own, a Local Edit), <b>Pair with "
-                            "Step</b> (the shot of a step that has none), or Remove Shot "
-                            "-- its keys stay in the scene.",
-                            "<b>Lock</b> a step, a selection or a whole section "
-                            "(right-click): final -- Build never changes its shot and its "
-                            "row takes no Local Edits. Unlock to revise, then lock again.",
-                            "<b>Hide \u25b8 Steps Without a Shot</b> leaves out the steps "
-                            "with no shot once any step has one; Assess and Build skip them, "
-                            "so Build only keeps the shots there are up to date.",
-                        ],
-                    ),
-                    (
-                        "Behaviors (header menu)",
-                        [
-                            "A Key / Marker / Off choice per "
-                            "behavior type. <b>Key</b>: Build keys it. <b>Marker</b>: Build "
-                            "keys nothing -- it puts a marker on the Shot Sequencer's timeline "
-                            "where the keys would go, naming the objects, for keying by hand; "
-                            "Assess checks the marker is there, and its chips show "
-                            f"{ManifestData.MARKED_GLYPH}. <b>Off</b>: neither keyed nor "
-                            "marked, and not reported by Assess; its chips show it struck "
-                            "through. Marker and Off leave the keys a type already has. "
-                            "A behavior the sheet asks for by its word (a row in cells: "
-                            "<i>highlight</i>, <i>hide</i>) starts at Key, any other is Off "
-                            "until you choose; the choices are kept with the scene, for its "
-                            "sheet (your own seed a scene that keeps none).",
-                        ],
-                    ),
-                    (
-                        "Local Edits",
-                        [
-                            "Revise the manifest without touching the sheet: edits are "
-                            "kept with the scene, always applied, and Build follows them. "
-                            "A locked step takes none until it is unlocked.",
-                            "<b>Edits</b> (header menu, kept per user): <b>Keep All "
-                            "Edits</b> \u2014 Build keeps a shot edited by hand since its "
-                            "last Build as it is, its behaviors not re-keyed; <b>Rebuild "
-                            "Hand-Edited Shots</b> \u2014 Build rebuilds it from the "
-                            "manifest like any other; <b>Compare to Original Sheet</b> "
-                            "\u2014 the sheet as delivered, to compare: read-only, Build "
-                            "off. Pick another mode to return; nothing is lost.",
-                            "A step row leads its right-click menu with its own fix, in "
-                            "bold: <b>Build</b> where a Build would change its built shot, "
-                            "<b>Rebuild from Sheet</b> where a hand edited it. That shot "
-                            "takes the sheet's name, description, objects and behaviors and "
-                            "keeps its range; no other row is built.",
-                            "A step that plays no animation has <i>no shot</i> in its Start "
-                            "cell (the template's Shots option: steps with an animation clip): "
-                            "Build makes none. Right-click a step: <b>Mark as No Shot</b> / "
-                            "<b>Mark as a Shot</b>, a Local Edit.",
-                            "Double-click a step's name or description, or an object's "
-                            "name, to edit it.  An object's name says which scene object "
-                            "the step means -- the object itself is never renamed.",
-                            "Right-click: Add Step, Hide (a flyout: the step, the "
-                            "selected steps, its section, or every step without a shot) "
-                            "/ Show Hidden (a built step stays: Build never removes a "
-                            "shot), Move an object to another step, Rename All of one "
-                            "object, Revert.  A behavior turned off or given on its row "
-                            "(its chip, its +) is an edit too.",
-                            "Renaming a built step renames its shot on the next Build -- "
-                            "and the clip it exports as.  Edited cells are italic; their "
-                            "tooltip shows the sheet's value.  <b>Reset</b> (beside "
-                            "Edits) drops them all.",
-                        ],
-                    ),
-                ],
-            ),
-            url=self.HELP_URL,
+            self.HELP_SPEC, url=self.DOCS_URL, terms={"marked": ManifestData.MARKED_GLYPH}
         )
 
     @property

@@ -20,6 +20,37 @@ from tentacle import Slots
 
 
 class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
+    HELP_SPEC = {
+        "title": "Shader Templates",
+        "body": (
+            "Save and restore shader networks as reusable templates. Your templates live in your user settings "
+            "folder (Maya also ships a few, read-only)."
+        ),
+        "steps": [
+            "Select a material (Blender: an object carrying one) to capture its network.",
+            "Press <b>Save Template</b> and name it.",
+            "To restore, pick a template from the combo, optionally <b>Load Texture Maps</b> to rebind by map "
+            "type, and press <b>Create Network</b> (Blender assigns the new material to the selected meshes).",
+        ],
+        "sections": [
+            (
+                "Combo menu",
+                [
+                    "<b>Rename</b> / <b>Delete</b> a template of yours; a shipped one is read-only.",
+                    "<b>Open Template File</b> in the default editor.",
+                ],
+            ),
+            (
+                "Header menu",
+                [
+                    "<b>Open Templates Directory</b>: reveal your templates folder in the file manager.",
+                    "<b>Graph Material</b>: open the most recently restored material in the shader editor "
+                    "(Maya: the Hypershade; Blender: the Shader Editor).",
+                ],
+            ),
+        ],
+    }
+
     def __init__(self, switchboard):
         super().__init__(switchboard)
         self.ui = self.sb.loaded_ui.shader_templates
@@ -65,43 +96,7 @@ class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
             setText="Graph Material",
             setToolTip="Open the last restored material in the shader editor.",
         )
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Shader Templates",
-                body="Save and restore shader networks as reusable templates. "
-                "Your templates live in your user settings folder (Maya also "
-                "ships a few, read-only).",
-                steps=[
-                    "Select a material (Blender: an object carrying one) to "
-                    "capture its network.",
-                    "Press <b>Save Template</b> and name it.",
-                    "To restore, pick a template from the combo, optionally "
-                    "<b>Load Texture Maps</b> to rebind by map type, and press "
-                    "<b>Create Network</b> (Blender assigns the new material "
-                    "to the selected meshes).",
-                ],
-                sections=[
-                    (
-                        "Combo menu",
-                        [
-                            "<b>Rename</b> / <b>Delete</b> a template of yours; "
-                            "a shipped one is read-only.",
-                            "<b>Open Template File</b> in the default editor.",
-                        ],
-                    ),
-                    (
-                        "Header menu",
-                        [
-                            "<b>Open Templates Directory</b>: reveal your "
-                            "templates folder in the file manager.",
-                            "<b>Graph Material</b>: open the most recently "
-                            "restored material in the shader editor (Maya: the "
-                            "Hypershade; Blender: the Shader Editor).",
-                        ],
-                    ),
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def lbl_graph_material(self):
         """Graph the last restored material in the host's shader editor."""

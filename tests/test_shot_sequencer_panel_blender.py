@@ -346,7 +346,7 @@ class TestShotSequencerPanelLoads(unittest.TestCase):
         self.assertIn("refresh", header.buttons)
         dismiss = {"pin", "hide"} & set(header.buttons)
         self.assertEqual(len(dismiss), 1, f"one dismissal button: {dismiss}")
-        self.assertEqual(header.help_url(), self.ui.slots.HELP_URL, "the guide")
+        self.assertEqual(header.help_url(), self.ui.slots.DOCS_URL, "the guide")
         seq = self.ui.slots.controller._get_sequencer_widget()
         labels = [row["label"] for row in seq.editor("tracks").options()]
         self.assertIn("Show Internal Holds", labels)  # beside uitk's own rows

@@ -30,6 +30,36 @@ from tentacle import Slots
 
 
 class NamingSlots(Slots):
+    HELP_SPEC = {
+        "title": "Naming",
+        "body": (
+            "Batch find, rename, and suffix scene objects or files. Each operation button has an option box (▸) "
+            "for its parameters; the output panel at the bottom lists every change."
+        ),
+        "sections": [
+            (
+                "Operations",
+                [
+                    "<b>Find</b> selects by name pattern (wildcards or regex); <b>Rename</b> replaces the matched names.",
+                    "<b>Convert Case</b> and <b>Strip Chars</b> edit the names in place.",
+                    "<b>Suffix By Location</b> numbers objects along an axis or by distance; <b>Suffix By Type</b> "
+                    "appends <code>_GEO</code>, <code>_GRP</code>, … Scene only.",
+                ],
+            ),
+            (
+                "Header menu",
+                [
+                    "<b>Scope</b>: <i>Selection</i>, <i>Scene</i>, <i>Directory</i> or <i>Files</i>, for every "
+                    "operation. <b>Base Names</b> holds back a file's map suffix and UDIM tile.",
+                    "<b>Dry Run</b> previews any operation in the output panel; <b>Apply</b> in the footer commits it.",
+                ],
+            ),
+        ],
+        "notes": [
+            "A scene operation is one undo step; a file rename is not undoable. In Blender a locator is an Empty.",
+        ],
+    }
+
     SCOPES = ("Selection", "Scene", "Directory", "Files")
 
     # Suffix-by-type option box: display groups of (engine keyword, field
@@ -219,60 +249,7 @@ class NamingSlots(Slots):
                 ],
             ),
         )
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Naming",
-                body="Batch find, rename, and suffix scene objects or files. Each "
-                "operation button has an option box (▸) for its parameters; the "
-                "output panel at the bottom lists every change.",
-                sections=[
-                    (
-                        "Operations",
-                        [
-                            "<b>Find</b> — select objects by name pattern "
-                            "(wildcards or regex; case-sensitivity, locators-only "
-                            "and regex toggles in the option box). With a file "
-                            "scope it opens the browser and lists the matches.",
-                            "<b>Rename</b> — replace matched names with a new "
-                            "pattern. Option box: retain a defined type suffix.",
-                            "<b>Convert Case</b> — upper / lower / title / "
-                            "capitalize / swapcase the names (title and "
-                            "capitalize keep the rest of each name's case).",
-                            "<b>Strip Chars</b> — remove leading or trailing "
-                            "characters.",
-                            "<b>Suffix By Location</b> — auto-number objects by "
-                            "location (alphabetical or integer): along an axis "
-                            "(Auto picks the one they are most spread out on) or "
-                            "by distance from a reference point. Scene only.",
-                            "<b>Suffix By Type</b> — append type-based suffixes "
-                            "(<code>_GEO</code>, <code>_GRP</code>, "
-                            "<code>_JNT</code>, …). Suffix strings are "
-                            "editable in the option box. Scene only.",
-                        ],
-                    ),
-                    (
-                        "Header menu",
-                        [
-                            "<b>Scope</b> — <i>Selection</i>, <i>Scene</i>, "
-                            "<i>Directory</i> or <i>Files</i>. Applies to every "
-                            "operation.",
-                            "<b>Base Names</b> — act on the base name, holding "
-                            "back each file's texture-map suffix and UDIM tile. "
-                            "File scopes only.",
-                            "<b>Dry Run</b> — preview any operation in the output "
-                            "panel; nothing is renamed. <b>Apply</b> then appears "
-                            "in the footer to commit the preview.",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "A scene operation is one undo step; a file rename is not "
-                    "undoable.",
-                    "In Blender a locator is an Empty, and the Suffix By Type "
-                    "rows for Maya-only node types are greyed out.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     # ------------------------------------------------------------------
     # Scope helpers

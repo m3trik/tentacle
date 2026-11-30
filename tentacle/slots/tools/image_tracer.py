@@ -12,6 +12,23 @@ from tentacle import Slots
 
 
 class ImageTracerSlots(Slots):
+    HELP_SPEC = {
+        "title": "Image Tracer",
+        "body": "Trace the contours of a raster image into editable curves, then optionally fill them into a mesh.",
+        "steps": [
+            "Browse (▸) to an image file. In Maya you can instead check <b>Use Blue Pencil</b> in the header "
+            "menu to trace Blue Pencil strokes (<b>Open Blue Pencil</b> opens the tool).",
+            "Set <b>Scale</b> (scene units per pixel) and <b>Simplify</b> (contour tolerance in pixels; 0 "
+            "turns it off).",
+            "Press <b>Trace Curves</b> for curves, <b>Create Mesh</b> to fill the contours, <b>Create Negative "
+            "Space</b> to fill around them, or <b>Project on Plane</b> to drop them onto a backing plane.",
+        ],
+        "notes": [
+            "Curves are laid flat on the ground plane from the world origin and can be extruded, lofted or "
+            "beveled like any other curve.",
+        ],
+    }
+
     #: What a tracer raises for input the user can fix (no OpenCV, a missing or
     #: unreadable image, Blue Pencil on a host without it): said, not raised.
     INPUT_ERRORS = (ImportError, FileNotFoundError, ValueError, NotImplementedError)
@@ -55,27 +72,7 @@ class ImageTracerSlots(Slots):
             setEnabled=has_blue_pencil,
             setToolTip="Open Maya's Blue Pencil tool (Maya only).",
         )
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="Image Tracer",
-                body="Trace the contours of a raster image into editable curves, "
-                "then optionally fill them into a mesh.",
-                steps=[
-                    "Browse (▸) to an image file. In Maya you can instead check "
-                    "<b>Use Blue Pencil</b> in the header menu to trace Blue Pencil "
-                    "strokes (<b>Open Blue Pencil</b> opens the tool).",
-                    "Set <b>Scale</b> (scene units per pixel) and <b>Simplify</b> "
-                    "(contour tolerance in pixels; 0 turns it off).",
-                    "Press <b>Trace Curves</b> for curves, <b>Create Mesh</b> to fill "
-                    "the contours, <b>Create Negative Space</b> to fill around them, "
-                    "or <b>Project on Plane</b> to drop them onto a backing plane.",
-                ],
-                notes=[
-                    "Curves are laid flat on the ground plane from the world origin "
-                    "and can be extruded, lofted or beveled like any other curve.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def txt000_init(self, widget):
         """Configure the path field's option box (▸) as an image file browser."""

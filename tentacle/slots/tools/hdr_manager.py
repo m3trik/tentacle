@@ -23,6 +23,27 @@ from tentacle import Slots
 
 
 class HdrManagerSlots(Slots, ptk.LoggingMixin):
+    HELP_SPEC = {
+        "title": "HDR Manager",
+        "body": (
+            "Light the scene with an HDR environment map (Maya: an Arnold aiSkyDomeLight + file texture network; "
+            "Blender: the world shader's Environment Texture)."
+        ),
+        "steps": [
+            "Pick an HDR or EXR from the dropdown (the environment maps in the project's <i>sourceimages</i>), or "
+            "<b>None</b> to remove it.",
+            "Set <b>Intensity</b>, <b>Exposure</b> and <b>Resolution</b>, and drag the rotation slider to spin it "
+            "(its ▸: the exact angle and the HDR's viewport and render visibility).",
+        ],
+        "notes": [
+            "<b>Add HDR(s)…</b> (the dropdown's ▸) takes files or a folder, each copied in (the default), moved in "
+            "or linked; a file already in sourceimages is used in place. <b>List</b> there hides square "
+            "textures and lightmaps.",
+            "Maya: an HDR makes <b>Arnold</b> the renderer (an aiSkyDomeLight renders in no other). Blender: the "
+            "world renders in EEVEE and Cycles alike.",
+        ],
+    }
+
     # File-dialog filter for Add HDR(s)…
     HDR_FILTER: str = "HDR Images (*.exr *.hdr);;All Files (*.*)"
     # Glob patterns every texture-folder / folder scan lists.
@@ -240,98 +261,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
             setObjectName="clear_network",
             setToolTip="Remove the HDR environment from the scene.",
         )
-        widget.set_help_text(
-            self.sb.tooltip.fmt(
-                title="HDR Manager",
-                body="Light the scene with an HDR environment map (Maya: an "
-                "Arnold aiSkyDomeLight + file texture network; Blender: the "
-                "world shader's Environment Texture).",
-                steps=[
-                    "Pick an HDR / EXR from the dropdown to light the scene (it "
-                    "lists the environment maps in the project's "
-                    "<i>sourceimages</i> folder); pick <b>None</b> to remove "
-                    "the HDR environment.",
-                    "Open the dropdown's option menu (▸) → <b>Add HDR(s)…</b> to "
-                    "add images: one dialog picks loose files and/or a whole "
-                    "folder; the import mode is set just below it.",
-                    "Adjust <b>Intensity</b> (linear), <b>Exposure</b> (stops) "
-                    "and <b>Resolution</b> (the HDR's importance-sampling map).",
-                    "Drag the rotation slider to spin the environment around "
-                    "the up axis. Its option box (▸) holds the exact angle plus "
-                    "two view toggles: <b>viewport visibility</b> (the HDR as a "
-                    "viewport backdrop; Maya) and <b>render visibility</b> (the "
-                    "HDR as the render's backdrop; it lights the scene either "
-                    "way).",
-                ],
-                sections=[
-                    (
-                        "Advanced Options (collapsible)",
-                        [
-                            "<b>Samples</b>: light samples; raise to clean up "
-                            "soft-IBL noise (Maya; Cycles samples the world "
-                            "with the scene).",
-                            "<b>Diffuse</b> / <b>Specular</b>: the "
-                            "environment's contribution to diffuse vs specular "
-                            "light (Blender: on above 0, off at 0; Cycles only).",
-                        ],
-                    ),
-                    (
-                        "Add HDR(s)… (option-box menu ▸)",
-                        [
-                            "One dialog picks <b>loose files and/or a whole "
-                            "folder</b>; folders are expanded to the environment "
-                            "maps they hold (per the <b>List</b> toggles). "
-                            "Incomplete/corrupt files are skipped.",
-                            "Files already inside <i>sourceimages</i> (any "
-                            "subfolder) are used in place, never duplicated.",
-                            "<b>Copy</b>: duplicate an <i>external</i> file into "
-                            "sourceimages (default; keeps the project portable).",
-                            "<b>Move</b>: relocate an external file into "
-                            "sourceimages.",
-                            "<b>Link</b>: wire each in at its original path.",
-                        ],
-                    ),
-                    (
-                        "List (option-box menu ▸)",
-                        [
-                            "<b>Latlong Only (2:1)</b>: list only images shaped "
-                            "like a latlong environment, the projection the "
-                            "environment maps; hides square lightmaps and "
-                            "textures.",
-                            "<b>Hide Lightmaps</b>: hide files named with the "
-                            "Lightmap affix of the shared naming convention "
-                            "(<i>Naming ▸ Suffix By Type</i>).",
-                        ],
-                    ),
-                    (
-                        "Dropdown right-click",
-                        [
-                            "Select the skydome / its transform / its file "
-                            "node (Maya).",
-                            "Reveal the texture in the file manager.",
-                        ],
-                    ),
-                    (
-                        "Header menu",
-                        [
-                            "<b>Open Sourceimages Folder</b>: open it in the "
-                            "file manager.",
-                            "<b>Clear Network</b>: remove the HDR environment "
-                            "(Maya: the skydome and its file / place2d nodes; "
-                            "Blender: the world's environment nodes).",
-                        ],
-                    ),
-                ],
-                notes=[
-                    "Maya: applying an HDR makes <b>Arnold</b> the active "
-                    "renderer (an aiSkyDomeLight renders in no other); the "
-                    "footer says when mtoa is not loaded yet.",
-                    "Blender: the world renders in EEVEE and Cycles alike; "
-                    "Cycles sizes the importance map from the image until "
-                    "<b>Resolution</b> sets one.",
-                ],
-            )
-        )
+        widget.set_help_text(self.HELP_SPEC)
 
     def cmb000_init(self, widget) -> None:
         """Wire the HDR dropdown: option-box plugins, context menu, auto-refresh."""

@@ -205,16 +205,16 @@ class TestHarnessPersistsUnderRealKeys(unittest.TestCase, _ControllerHarness):
 
 class TestHelpLinksTheGuide(unittest.TestCase, _ControllerHarness):
     """The header's help is the short form; its link opens the full guide,
-    mayatk's ``docs/shot_manifest.md`` (one guide for both hosts)."""
+    tentacle's ``docs/tools/shot_manifest.md`` (one guide for both hosts)."""
 
     def test_the_help_links_the_guide(self):
         self.setup_controller()
 
         url = self.ui.header.set_help_text.call_args.kwargs.get("url")
-        self.assertEqual(url, ShotManifestController.HELP_URL)
-        self.assertTrue(url.endswith("/mayatk/blob/main/docs/shot_manifest.md"))
-        mono = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-        self.assertTrue(os.path.isfile(os.path.join(mono, "mayatk", "docs", "shot_manifest.md")))
+        self.assertEqual(url, ShotManifestController.DOCS_URL)
+        self.assertEqual(url, "https://github.com/m3trik/tentacle/blob/main/docs/tools/shot_manifest.md")
+        repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.assertTrue(os.path.isfile(os.path.join(repo, "docs", "tools", "shot_manifest.md")))
 
 
 class TestResolveRanges(unittest.TestCase, _ControllerHarness):
@@ -1032,6 +1032,8 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
     def test_a_chip_says_the_child_its_look_settings_make(self):
         self.assertEqual(self.ctrl._chip_name("show", {"fade": "0"}), "Show at once")
         self.assertEqual(self.ctrl._chip_name("show", {}), "Show")
+        self.assertEqual(self.ctrl._chip_name("ghost", {"opacity": "0.3", "edge": "0.8"}), "Ghost opacity, framed",
+                         "several children, each named, between commas")
         self.assertEqual(self.ctrl._chip_name("set_clip", {}), "Set Clip", "a behavior no block names")
 
     def test_the_behaviors_column_holds_its_chips(self):

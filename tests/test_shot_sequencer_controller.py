@@ -4353,9 +4353,9 @@ class TestPanelHeader(unittest.TestCase):
         slots.header_init(widget)
         widget.config_buttons.assert_called_with("refresh", "menu", "collapse", "hide")
         self.assertEqual(
-            widget.set_help_text.call_args.kwargs["url"], ShotSequencerSlots.HELP_URL
+            widget.set_help_text.call_args.kwargs["url"], ShotSequencerSlots.DOCS_URL
         )
-        self.assertTrue(ShotSequencerSlots.HELP_URL.endswith("docs/shot_sequencer.md"))
+        self.assertTrue(ShotSequencerSlots.DOCS_URL.endswith("docs/tools/shot_sequencer.md"))
         header = Header()  # and a header asked for both keeps one
         self.addCleanup(header.deleteLater)
         header.config_buttons("refresh", "menu", "collapse", "pin", "hide")
