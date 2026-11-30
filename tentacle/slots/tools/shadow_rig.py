@@ -525,12 +525,26 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
     def _set_source_names(self, names):
         self.ui.txt_source.setText(", ".join(names))
 
-    def _ensure_sources(self):
-        """Every named source exists (a missing one is created at the default
-        position: a locator in Maya, an Empty in Blender). Runs OUTSIDE the
-        preview's rollback -- see :meth:`prepare_operation`."""
+    def _casters(self, objects=None):
+        """What a source this panel creates stands above (the engine's
+        ``ensure_source`` *targets*): *objects*; while Preview is on, the
+        objects it was enabled on (the selection may be its source by now);
+        else the selection."""
+        if objects is not None:
+            return objects
+        previewed = getattr(self, "_previewed", None)
+        if previewed and self.preview.is_enabled:
+            return previewed
+        return self.tk.CoreUtils.selected_objects()
+
+    def _ensure_sources(self, objects=None):
+        """Every named source exists: a missing one (a locator in Maya, an
+        Empty in Blender) is created above the casters (:meth:`_casters`) at a
+        key light's angle, the engine placing it only when it creates it. Runs
+        OUTSIDE the preview's rollback -- see :meth:`prepare_operation`."""
+        engine, targets = self.tk.ShadowRig, self._casters(objects)
         for name in self._source_names():
-            self.tk.ShadowRig.ensure_source(name)
+            engine.ensure_source(name, targets=targets)
 
     def _on_sources_edited(self):
         """Source Name edited: create any new name first (outside the
@@ -555,9 +569,13 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
         Built inside :meth:`perform_operation` the source was a created node
         of every preview pass -- each refresh and the commit rolled it back
         and recreated it at the default position, discarding wherever the
-        user had placed it.
+        user had placed it. A source it creates stands above *objects*: at the
+        fixed default, 10 cm off the floor in a centimeter scene, the first
+        preview fanned a cart's shadow across the room. *objects* are kept
+        for the sources the panel makes while the preview stays on.
         """
-        self._ensure_sources()
+        self._previewed = list(objects or [])
+        self._ensure_sources(objects)
 
     def source_from_selection(self):
         """Source From Selection (Source Name's option box): the selected
@@ -846,7 +864,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
             planes = []
             try:
                 for name in self._source_names():
-                    source = engine.ensure_source(name)
+                    source = engine.ensure_source(name, targets=self._casters())
                     for plane in engine.set_source_softness(source, value):
                         if plane not in planes:
                             planes.append(plane)
@@ -1039,15 +1057,20 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
             return
         engine = self.tk.ShadowRig
         with self._one_step("Shadow Rig: Apply Source"):
+            # The rigs first: a source this makes stands above their targets, not above the
+            # planes the selection holds (a plane is a mesh, as wide as its shadow, and
+            # under a tall caster's top).
+            rigs = {plane: engine.from_plane(plane) for plane in planes}
+            casters = [t for rig in rigs.values() if rig for t in rig.targets]
             try:
-                source = engine.ensure_source(self._source_names()[0])
+                source = engine.ensure_source(self._source_names()[0], targets=casters or self._casters())
             except ValueError as e:  # Maya: the name is taken by a non-transform
                 self.sb.message_box(str(e))
                 return
             done, failed = [], []
             for plane in planes:
                 name = self._name(plane)
-                rig = engine.from_plane(plane)
+                rig = rigs[plane]
                 if rig is None:
                     failed.append(f"{name}: built before the stamps")
                     continue
