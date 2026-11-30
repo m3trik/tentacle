@@ -784,7 +784,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             return
         widget.option_box.add_action(
             callback=self._show_data_node,
-            icon="shell",
+            icon="eye",
             tooltip="Show what this ships: the scene's data_export node contents.",
         )
 

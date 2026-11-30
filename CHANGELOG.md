@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-11-29 -- The Scene Exporter's data-node viewer shows uitk's `eye` (`slots/tools/scene_exporter.py`).** It borrowed the Selection tool's `shell`, which moved to tentacle's own icons.
+  - Test(s): `tests/test_scene_exporter_panel.py` holds it to an icon uitk ships again; `tests/test_tcl_launcher.py` new `test_the_products_icons_keep_uitks_grammar` (tentacle's six on uitk's grid, color and second tone).
 - **2026-11-29 -- The apps extra is extapps 0.12 (`pyproject.toml` `apps`).** extapps 0.12.0 is the first whose panels hand the header a help spec; the release waits for it on PyPI.
   - Test(s): `tests/test_tcl_launcher.py`'s range shape test; the release's full suite.
 - **2026-11-29 -- Docs: the front page is the product, its design and how to start; the tools are one link away (`docs/README.md`).** Kept: the opening, the marking-menu GIF, the install steps, the chord table, the two diagrams and Customize. Highlights is a Design table of eight choices in plain statements (commands by direction, one toolset for two DCCs with the parity scorecard linked, native behavior, help on the panel, settings that survive updates, every panel scriptable, one-file install, test-driven). The hand-kept table of 49 panel names and the tour of tools are gone: the page links the eight categories of `docs/tools/README.md`, the generated list. Install keeps its two steps on screen, with updating, team deployment and pip folded below them; Development is a line of links.

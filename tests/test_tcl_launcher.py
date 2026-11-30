@@ -140,6 +140,19 @@ class TestSharedRoots(unittest.TestCase):
                 self.assertFalse((shared / f"{constraint}.svg").exists())
                 self.assertTrue(IconManager._load_svg_content(constraint))
 
+    def test_the_products_icons_keep_uitks_grammar(self):
+        """tentacle's own icons are drawn as uitk's are, so the colorize pipeline retints them alike: a 16x16
+        grid, the one placeholder color and the one second-tone opacity (uitk's ``test_icons`` holds its set)."""
+        import re
+
+        for svg in sorted((PKG / "icons").glob("*.svg")):
+            text = svg.read_text(encoding="utf-8")
+            with self.subTest(icon=svg.stem):
+                self.assertIn('viewBox="0 0 16 16"', text)
+                colors = {c.lower() for c in re.findall(r"#[0-9a-fA-F]{3,8}\b", text)}
+                self.assertLessEqual(colors, {"#888888"})
+                self.assertLessEqual(set(re.findall(r'opacity="([0-9.]+)"', text)), {"0.45"})
+
     def test_registers_the_flat_tool_pair_under_the_panel_tag(self):
         from uitk import UiHandler
 
