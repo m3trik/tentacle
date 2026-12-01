@@ -165,7 +165,7 @@ class DetailInspectorMixin:
         button.setToolTip("The sheet and template it reads, and each behavior's mode for every row (Key, Marker, Off) and "
                           "its eye in the table. Choosing a line shows that line again.")
         button.toggled.connect(self._open_settings)
-        row = getattr(self.ui, "file_layout", None)
+        row = self.ui.findChild(QtWidgets.QHBoxLayout, "file_layout")  # the sheet's row (.ui): a layout, so found by type
         if row is not None:
             row.addWidget(button)
         return button
@@ -173,6 +173,8 @@ class DetailInspectorMixin:
     def _open_settings(self, open_: bool = True) -> None:
         """Show the Settings panel in the detail (the table's selection let go), or the chosen lines again."""
         self._settings_open = bool(open_)
+        if not self._settings_open:
+            self._detail_only = ""  # a line again: its every component
         button = getattr(self, "_settings_button", None)
         if button is not None and button.isChecked() != self._settings_open:
             button.blockSignals(True)
@@ -202,6 +204,11 @@ class DetailInspectorMixin:
     def _focus_chip(self, item, raw: str) -> None:
         """A chip's click: select its line and show its component of *raw* alone (the Unity Manifest's ``Focus``)."""
         tree = self.ui.tbl_steps
+        self._settings_open = False  # first: the selection below is the chip's line, its one component kept
+        if getattr(self, "_settings_button", None) is not None:
+            self._settings_button.blockSignals(True)
+            self._settings_button.setChecked(False)
+            self._settings_button.blockSignals(False)
         self._detail_only = raw
         self._focusing = True
         try:
@@ -210,11 +217,6 @@ class DetailInspectorMixin:
             tree.scrollToItem(item)
         finally:
             self._focusing = False
-        self._settings_open = False
-        if getattr(self, "_settings_button", None) is not None:
-            self._settings_button.blockSignals(True)
-            self._settings_button.setChecked(False)
-            self._settings_button.blockSignals(False)
         self._show_detail()
 
     def _show_all_button(self, count: int) -> None:

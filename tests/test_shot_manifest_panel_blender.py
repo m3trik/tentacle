@@ -1621,7 +1621,8 @@ class TestShotManifestInspector(unittest.TestCase):
         before = self.ctrl._behavior_mode("show")
         self.addCleanup(self.ctrl._set_behavior_mode, "show", before)
         self.assertFalse(hasattr(self.ctrl, "_task_bar"), "no Task bar over the table")
-        button = self.ctrl.ui.findChild(QPushButton, "b_settings") or self.ctrl._settings_button
+        button = self.ctrl.ui.findChild(QPushButton, "b_settings")
+        self.assertIsNotNone(button, "Settings stands in the sheet's row (the review: it was never attached)")
         self.assertTrue(button.isCheckable())
         button.setChecked(True)
         said = self.ctrl._detail.toPlainText()
@@ -1633,9 +1634,11 @@ class TestShotManifestInspector(unittest.TestCase):
         combo.setCurrentIndex(combo.findData("off"))
         self._settle()
         self.assertEqual(self.ctrl._behavior_mode("show"), "off")
+        self.ctrl._detail_only = "show"  # as a chip's click left it
         self._choose(self._row("A01"))
         self.assertFalse(button.isChecked(), "a line chosen: that line, Settings closed")
         self.assertIn("A01", self.ctrl._detail.toPlainText())
+        self.assertEqual(self.ctrl._detail_only, "", "its every component (the review: one was left)")
 
     def test_an_objects_detail_is_its_header_and_a_component_each_behavior_set_here(self):
         from qtpy.QtWidgets import QCheckBox, QFrame
