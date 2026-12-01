@@ -58,12 +58,15 @@ class BehaviorChips(QtWidgets.QWidget):
     """A row of behavior chips and a ``+``.
 
     Signals:
-        chip_clicked(str, QPoint): a chip's behavior (its raw name) and where to
-            open its menu (global).
+        chip_clicked(str, QPoint): a chip's behavior (its raw name) and where
+            it is (global): a left click.
+        chip_menu_requested(str, QPoint): a chip's right-click: its behavior and
+            where to open its menu (global).
         plus_clicked(QPoint): where to open the add menu (global).
     """
 
     chip_clicked = QtCore.Signal(str, QtCore.QPoint)
+    chip_menu_requested = QtCore.Signal(str, QtCore.QPoint)
     plus_clicked = QtCore.Signal(QtCore.QPoint)
 
     #: The dynamic property a chip's look is keyed on (:meth:`style_sheet`).
@@ -112,6 +115,12 @@ class BehaviorChips(QtWidgets.QWidget):
                 button = self._button()
                 button.clicked.connect(
                     lambda _c=False, b=button: self._on_chip_clicked(b)
+                )
+                button.setContextMenuPolicy(QtCore.Qt.CustomContextMenu)
+                button.customContextMenuRequested.connect(
+                    lambda pos, b=button: self.chip_menu_requested.emit(
+                        b.property("behavior_raw") or "", b.mapToGlobal(pos)
+                    )
                 )
                 self._layout.insertWidget(index, button)
                 self.chips.append(button)

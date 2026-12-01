@@ -214,7 +214,64 @@ class ManifestTableMixin:
         self._show_detail()
 
     #: What a chip's click offers, below its state in its tooltip.
-    _CHIP_CLICK = "Click: turn it off or on here, its mode for every row, its editor."
+    _CHIP_CLICK = "Click: its component, below the table. Right-click: turn it off or on here, its mode for every row, its editor."
+
+    #: The states of a chip that says nothing to look at (built, marked, waiting on a build, locked): only these hide; every
+    #: other (off here, a warning or an error) shows though its behavior is hidden, as the Unity Manifest's ``InTable``.
+    _FINE = ("", "built", "marked", "to_build", "no_shot", "locked")
+    #: The states of a chip that holds an edit (a Local Edit): it shows where Show Edited Hidden Behaviors is on.
+    _EDITED = ("added", "taken")
+
+    #: Header menu > Chip Labels, as the Unity Manifest's: the behavior alone (-1), quoted labels cut to so many characters,
+    #: or whole (0); the default Medium.
+    CHIP_LABELS = (("Type Only", -1), ("Short", 10), ("Medium", 14), ("Long", 24), ("Full", 0))
+
+    def _chip_label(self) -> int:
+        """Header menu > Chip Labels' length (:attr:`CHIP_LABELS`)."""
+        try:
+            return int(self._settings.value("chip_label", 14))
+        except (TypeError, ValueError):
+            return 14
+
+    def _chip_words(self, text: str, head: str, count: int = 1) -> str:
+        """A chip's words as the table draws them (the Unity Manifest's ``ChipText`` and ``Shorthand``): *head* alone under
+        Type Only (``×count`` where several rows), else each quoted label cut to Chip Labels' length and arrows closed up."""
+        import re
+
+        length = self._chip_label()
+        if length < 0:
+            return head if count == 1 else f"{head} \u00d7{count}"
+        text = re.sub(r"(?:[A-Za-z]:)?[^\s']*[\\/][^\s']+\.[A-Za-z0-9]{1,5}\b", lambda m: re.split(r"[\\/]", m.group(0))[-1], text)  # a path: its name
+        if length > 0:
+            text = re.sub(r"'(.*?)'(?=\s|\u2192|,|$)", lambda m: m.group(0) if len(m.group(1)) <= length
+                          else "'" + m.group(1)[: max(1, length - 1)].rstrip() + "\u2026'", text)
+        return text.replace(" \u2192 ", "\u2192")
+
+    def _shows_in_table(self, raw: str) -> bool:
+        """Whether the table shows *raw*'s chips: this person's choice (the Task detail's eye), else its word's (pythontk's
+        word file ``hidden``: hidden until needed, as Advance); the Unity Manifest's ``ShowsInTable``."""
+        kept = self._settings.value(f"shown/{raw}", None)
+        if kept is not None:
+            return str(kept).lower() in ("true", "1")
+        return not bool((ptk.ManifestActions.built_in().get(raw) or {}).get("hidden"))
+
+    def _set_shown_in_table(self, raw: str, shown: bool) -> None:
+        """Show or hide *raw*'s chips in the table, for this person (a view alone: Build takes them all)."""
+        self._settings.setValue(f"shown/{raw}", bool(shown))
+        self._redraw()
+
+    def _edited_shows(self) -> bool:
+        """Options > Show Edited Hidden Behaviors (on by default): a hidden behavior's chip shows where it holds an edit."""
+        return str(self._settings.value("edited_shows", True)).lower() in ("true", "1")
+
+    def _chip_in_table(self, chip, own: bool = False) -> bool:
+        """Whether the table shows *chip*: its behavior shown, or one that needs a look, or (the option on) an edited one;
+        *own*: its object keeps look values of its own (an edit)."""
+        if self._shows_in_table(chip.behavior) or chip.state == "taken":  # taken away here: off, shown as Unity's
+            return True
+        if chip.state not in self._FINE and chip.state not in self._EDITED:
+            return True
+        return (chip.state in self._EDITED or own) and self._edited_shows()
 
     def _behavior_chips(self, obj, step_id: str = None) -> list:
         """*obj*'s Behaviors cell in *step_id*, a :class:`Chip` per behavior
@@ -246,7 +303,7 @@ class ManifestTableMixin:
             lead = [mark] if mark else []
             if raw in marked and not struck:
                 lead.append(ManifestData.MARKED_GLYPH)
-            text = " ".join(lead + [self._chip_name(raw, self._look_of(step_id, obj, raw))])
+            text = " ".join(lead + [self._chip_words(self._chip_name(raw, self._look_of(step_id, obj, raw)), self._chip_name(raw, {}))])
             line = f"{text}  ({words})" if words else text
             tip = self._chip_tip(raw, text, color, words)
             chips.append(Chip(raw, text, state, line, tip, struck))
@@ -315,7 +372,9 @@ class ManifestTableMixin:
         object's kind's behaviors) it lacks. Every chip works alike."""
         chips = BehaviorChips()
         chips.setProperty("choices", list(choices))
-        chips.chip_clicked.connect(
+        # Unity's select-and-context idiom: a click shows its component alone, a right-click is its menu.
+        chips.chip_clicked.connect(lambda raw, _pos, i=child_item: self._focus_chip(i, raw))
+        chips.chip_menu_requested.connect(
             lambda raw, pos, o=obj, s=step_id, w=chips: self._chip_menu(o, s, raw, pos, w)
         )
         chips.plus_clicked.connect(
@@ -328,8 +387,10 @@ class ManifestTableMixin:
         """Show *obj*'s chips by the latest assessment (:meth:`_behavior_chips`),
         in place; the ``+`` only while its kind has a behavior it lacks."""
         addable = [b for b in chips.property("choices") or () if b not in obj.behaviors]
+        step = next((s for s in self._steps or () if s.step_id == step_id), None) if step_id else None
+        own = set(self._own_looks(step, obj)) if step is not None else set()  # its own look values: an edit
         chips.set_chips(
-            self._behavior_chips(obj, step_id),
+            [c for c in self._behavior_chips(obj, step_id) if self._chip_in_table(c, c.behavior in own)],
             plus=bool(addable),
             plus_tip=ptk.TooltipFormat.fmt(
                 title="Add a Behavior",
@@ -390,8 +451,9 @@ class ManifestTableMixin:
         widest = 0
         for i in range(tree.topLevelItemCount()):
             parent = tree.topLevelItem(i)
-            for j in range(parent.childCount()):
-                cell = tree.itemWidget(parent.child(j), COL_BEHAVIORS)
+            # A step's own line too: its column rows (its page, voice and going on) are chips of its own.
+            for item in [parent] + [parent.child(j) for j in range(parent.childCount())]:
+                cell = tree.itemWidget(item, COL_BEHAVIORS)
                 if isinstance(cell, BehaviorChips):
                     widest = max(widest, cell.preferred_width())
         return min(max(widest, low), high)
@@ -593,6 +655,7 @@ class ManifestTableMixin:
             )
             if step.notes:
                 parent.setToolTip(COL_NOTES, step.notes)
+            self._make_step_chips(tree, parent, step)  # its column rows: its page, voice and going on (quiet)
             if pairing.how.get(step.step_id) == "order":
                 parent.setToolTip(
                     COL_STEP,
