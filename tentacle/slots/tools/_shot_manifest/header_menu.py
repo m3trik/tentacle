@@ -44,7 +44,7 @@ class HeaderMenuMixin:
             "Local Edits (double-click, right-click) revise the manifest, never the sheet: an edited cell is "
             "italic, its tooltip the sheet's value.",
             "A chip's click shows its component; its right-click, its menu.",
-            "<b>Behaviors</b> (the Task line): Key, Marker ({marked} on the timeline) or Off, per type.",
+            "<b>Behaviors</b> (Settings): Key, Marker ({marked} on the timeline) or Off, per type.",
             "<b>Export</b> previews the table as CSV, JSON or Markdown.",
         ],
     }
@@ -93,7 +93,7 @@ class HeaderMenuMixin:
             "QCheckBox",
             setText="Show Edited Hidden Behaviors",
             setChecked=self._edited_shows(),
-            setToolTip="A behavior hidden in the table (the Task detail's eye) still shows its chip where it holds an edit.",
+            setToolTip="A behavior hidden in the table (its eye in Settings) still shows its chip where it holds an edit.",
         )
         chk_edited.toggled.connect(self._on_edited_shows_toggled)
         lengths = [name for name, _length in self.CHIP_LABELS]

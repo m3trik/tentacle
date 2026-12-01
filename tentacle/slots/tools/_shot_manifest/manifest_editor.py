@@ -328,6 +328,10 @@ class ManifestEditor:
 
         QTimer.singleShot(0, _redraw)
 
+    def refuse(self, problem: str) -> None:
+        """Say why an edit was not taken (on the footer), and redraw the table as it was."""
+        self._refuse(problem)
+
     def _refuse(self, problem: str) -> None:
         """Say why an edit was not taken, and redraw the cell as it was."""
         from qtpy.QtCore import QTimer
@@ -538,6 +542,24 @@ class ManifestEditor:
             looks = obj.sheet.get("settings") or {b: dict(step.look_settings.get((obj.name, b)) or {}) for b in own}
             self.edits.set_object(home, sheet_name, "settings", own, sheet=looks)
         self._commit(f"Edited the behaviors of '{obj.name}' in '{step.shot_name}'.")
+        return True
+
+    def add_object(self, step_id: str, name: str, behaviors: List[str], settings=None) -> bool:
+        """Give step *step_id* the object *name*, which the sheet does not list there, with *behaviors* (and *settings*,
+        ``{behavior: {name: value}}``: a child the list added): Add Object, a Local Edit (``ManifestEdits.add_object``).
+        ``False`` (nothing recorded) while the original sheet is viewed, for a locked step, or a name it lists already."""
+        step = next((s for s in self.host._steps if s.step_id == step_id), None)
+        if step is None or not behaviors or self.refuse_viewing() or self.refuse_locked(step):
+            return False
+        leaf = self.host.manifest_host.leaf_name(name)
+        if any(o.name == name for o in step.objects):
+            self._refuse(f"'{leaf}' is in '{step.shot_name}' already: give it more with its +.")
+            return False
+        self.edits.add_object(step_id, name, behaviors)
+        own = {b: s for b, s in (settings or {}).items() if b in behaviors and s}
+        if own:
+            self.edits.set_object(step_id, name, "settings", own, sheet={})
+        self._commit(f"Added '{leaf}' to '{step.shot_name}'.")
         return True
 
     def _placing_row(self, step_id: str, index: int):

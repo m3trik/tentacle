@@ -1,11 +1,12 @@
 # !/usr/bin/python
 # coding=utf-8
-"""The Shot Manifest's detail as an inspector, the Unity manifest's shape (revision 7): the Task line pinned over the
-table, and under it the selected line shown as a header over a component per behavior.
+"""The Shot Manifest's detail as an inspector, the Unity manifest's shape (revision 7): the selected line shown as a
+header over a component per behavior, or the Settings panel. The table is the sheet alone.
 
-- **The Task line** heads the table: the sheet it reads, and a chip each behavior the steps use with what Build does with
-  it for every row (Key, Marker or Off: the header menu's choice). Clicked, the detail is the task's: its sheet, its
-  template, and each behavior as a component whose choice sets its mode.
+- **Settings** (the button beside the sheet's path, as the Unity Manifest's toolbar has it): the sheet it reads, its
+  template, and each behavior the steps use as a component whose choice is what Build does with it for every row (Key,
+  Marker or Off: the header menu's choice too) and whose eye shows or hides its chips in the table. Choosing a line shows
+  that line again.
 - **A step's line** carries its column rows (its page, its voice, its going on: ``BuilderStep.made``), quiet chips the
   tool that runs the steps builds; its detail is its header (ID, name, words, Notes), a component each column row and
   its sheet rows with who builds each.
@@ -109,7 +110,7 @@ def _plain(rich: str) -> str:
 
 
 class DetailInspectorMixin:
-    """The Task line and the detail inspector, mixed into ``ShotManifestController``.
+    """The detail inspector and the Settings panel, mixed into ``ShotManifestController``.
 
     Uses the controller's ``ui`` (``tbl_steps``), ``_steps``, ``_csv_path``, ``_editor``, ``_last_results``, the header
     menu's ``_behavior_mode`` / ``_set_behavior_mode`` / ``_marked_behaviors``, the chips' ``_behavior_chips`` /
@@ -124,15 +125,15 @@ class DetailInspectorMixin:
     # -- setup -------------------------------------------------------------------------------------
 
     def _setup_detail(self) -> None:
-        """The Task line pinned over the table and the inspector under it, the three in a splitter with the table, so
-        the detail folds away."""
+        """The inspector under the table, the two in a splitter, so the detail folds away; Settings beside the sheet's
+        path."""
         from qtpy import QtCore, QtWidgets
 
         tree = self.ui.tbl_steps
-        self._task_chosen = False
+        self._settings_open = False
         self._detail = InspectorPane.create()
-        self._detail.setToolTip("The selected line: its header and a component each behavior.")
-        self._task_bar = self._make_task_bar()
+        self._detail.setToolTip("The selected line: its header and a component each behavior; or Settings.")
+        self._settings_button = self._make_settings_button()
         parent = tree.parentWidget() if hasattr(tree, "parentWidget") else None
         layout = parent.layout() if parent is not None else None
         index = layout.indexOf(tree) if layout is not None else -1
@@ -141,13 +142,7 @@ class DetailInspectorMixin:
             splitter.setObjectName("split_detail")
             stretch = layout.stretch(index)
             layout.insertWidget(index, splitter, stretch)
-            top = QtWidgets.QWidget()
-            column = QtWidgets.QVBoxLayout(top)
-            column.setContentsMargins(0, 0, 0, 0)
-            column.setSpacing(0)
-            column.addWidget(self._task_bar)
-            column.addWidget(tree)  # out of the layout, into the splitter under the Task line
-            splitter.addWidget(top)
+            splitter.addWidget(tree)  # out of the layout, into the splitter over the detail
             splitter.addWidget(self._detail)
             splitter.setStretchFactor(0, 4)
             splitter.setStretchFactor(1, 2)
@@ -159,50 +154,41 @@ class DetailInspectorMixin:
         tree.itemClicked.connect(self._on_line_clicked)
         self._show_detail()
 
-    def _make_task_bar(self):
-        """The Task line: a row over the table, the task's own (its sheet, and a chip each behavior the steps use with
-        its mode for every row); a click shows the task in the detail."""
-        from qtpy import QtCore, QtWidgets
+    def _make_settings_button(self):
+        """Settings: a checkable button at the end of the sheet's row (the Unity Manifest's toolbar has it beside its
+        manifest), lit while the detail shows the panel."""
+        from qtpy import QtWidgets
 
-        choose = self._choose_task
+        button = QtWidgets.QPushButton("Settings")
+        button.setObjectName("b_settings")
+        button.setCheckable(True)
+        button.setToolTip("The sheet and template it reads, and each behavior's mode for every row (Key, Marker, Off) and "
+                          "its eye in the table. Choosing a line shows that line again.")
+        button.toggled.connect(self._open_settings)
+        row = getattr(self.ui, "file_layout", None)
+        if row is not None:
+            row.addWidget(button)
+        return button
 
-        class _TaskLine(QtWidgets.QFrame):
-            def mousePressEvent(self, event):  # noqa: N802 -- Qt's name: a click anywhere on the line shows the task
-                if event.button() == QtCore.Qt.LeftButton:
-                    choose()
-                super().mousePressEvent(event)
-
-        bar = _TaskLine()
-        bar.setObjectName("task_line")
-        bar.setCursor(QtCore.Qt.PointingHandCursor)
-        bar.setToolTip("The task: what Build does with each behavior for every row. Click: its detail.")
-        row = QtWidgets.QHBoxLayout(bar)
-        row.setContentsMargins(6, 2, 6, 2)
-        row.setSpacing(8)
-        title = QtWidgets.QLabel("Task")
-        font = title.font()
-        font.setBold(True)
-        title.setFont(font)
-        row.addWidget(title)
-        self._task_name = QtWidgets.QLabel("")
-        row.addWidget(self._task_name, 1)
-        self._task_chips = BehaviorChips()
-        self._task_chips.chip_clicked.connect(lambda raw, pos: self._choose_task())
-        row.addWidget(self._task_chips)
-        return bar
-
-    def _choose_task(self) -> None:
-        """Show the task in the detail: the table's selection let go."""
-        tree = self.ui.tbl_steps
-        self._task_chosen = True
-        tree.blockSignals(True)
-        tree.clearSelection()
-        tree.blockSignals(False)
+    def _open_settings(self, open_: bool = True) -> None:
+        """Show the Settings panel in the detail (the table's selection let go), or the chosen lines again."""
+        self._settings_open = bool(open_)
+        button = getattr(self, "_settings_button", None)
+        if button is not None and button.isChecked() != self._settings_open:
+            button.blockSignals(True)
+            button.setChecked(self._settings_open)
+            button.blockSignals(False)
+        if self._settings_open:
+            tree = self.ui.tbl_steps
+            tree.blockSignals(True)
+            tree.clearSelection()
+            tree.blockSignals(False)
         self._show_detail()
 
     def _on_rows_chosen(self) -> None:
-        if self.ui.tbl_steps.selectedItems():
-            self._task_chosen = False
+        if self.ui.tbl_steps.selectedItems() and getattr(self, "_settings_open", False):
+            self._open_settings(False)  # a line chosen: that line again
+            return
         if not getattr(self, "_focusing", False):
             self._detail_only = ""  # a line chosen: its every component
         self._show_detail()
@@ -224,7 +210,11 @@ class DetailInspectorMixin:
             tree.scrollToItem(item)
         finally:
             self._focusing = False
-        self._task_chosen = False
+        self._settings_open = False
+        if getattr(self, "_settings_button", None) is not None:
+            self._settings_button.blockSignals(True)
+            self._settings_button.setChecked(False)
+            self._settings_button.blockSignals(False)
         self._show_detail()
 
     def _show_all_button(self, count: int) -> None:
@@ -242,7 +232,7 @@ class DetailInspectorMixin:
         button.clicked.connect(every)
         self._detail.add(button, button.text())
 
-    # -- the Task line -----------------------------------------------------------------------------
+    # -- Settings ----------------------------------------------------------------------------------
 
     def _used_behaviors(self) -> List[str]:
         """Every behavior the shown steps give an object, once, in the order first used."""
@@ -263,7 +253,7 @@ class DetailInspectorMixin:
         return list(seen)
 
     def _eye(self, raw: str, parent) -> None:
-        """A behavior's eye on the Task detail: its chips shown in the table, or hidden until one needs a look."""
+        """A behavior's eye in Settings: its chips shown in the table, or hidden until one needs a look."""
         from qtpy import QtWidgets
 
         box = QtWidgets.QCheckBox("Shown in the table")
@@ -274,42 +264,13 @@ class DetailInspectorMixin:
         box.toggled.connect(lambda on, r=raw: self._set_shown_in_table(r, on))
         parent.addWidget(box)
 
-    def _task_chips_now(self) -> List[Chip]:
-        """A chip each behavior the steps use: Off struck, Marker with its glyph, Key plain (built as the rows say)."""
-        modes = {value: label for label, value in self.BEHAVIOR_MODES}
-        chips = []
-        for raw in self._used_behaviors():
-            mode = self._behavior_mode(raw)
-            state = "off" if mode == "off" else ""
-            text = ManifestData.fmt_behavior(raw) + (f" {ManifestData.MARKED_GLYPH}" if mode == "marker" else "")
-            words = modes.get(mode, mode)
-            tip = ptk.TooltipFormat.fmt(title=html.escape(ManifestData.fmt_behavior(raw)), rows=[("Every row", words)],
-                                        hint="Click: the task's detail, where its mode is set.")
-            chips.append(Chip(raw, text, state, f"{text}  ({words})", tip, mode == "off"))
-        return chips
-
-    def _refresh_task_bar(self) -> None:
-        bar = getattr(self, "_task_bar", None)
-        if bar is None:
-            return
-        import os
-
-        source = getattr(self, "_csv_path", "") or ""
-        self._task_name.setText(os.path.basename(source) if source else "the scene's own shots")
-        self._task_chips.set_chips(self._task_chips_now(), plus=False)
-        bar.setProperty("chosen", bool(getattr(self, "_task_chosen", False)))
-        bar.setStyleSheet(
-            "QFrame#task_line { border-bottom: 2px solid rgba(0,0,0,0.35); %s }"
-            % ("background: rgba(120,160,255,0.18);" if getattr(self, "_task_chosen", False) else "")
-        )
-
-    def _show_task(self) -> None:
-        """The task's detail: its sheet, mapping and scene, and each behavior the steps use as a component whose choice
-        is its mode for every row (Key, Marker, Off: kept with the scene, as the header menu's)."""
+    def _show_settings(self) -> None:
+        """The Settings panel: its sheet and template, and each behavior the steps use as a component whose choice is its
+        mode for every row (Key, Marker, Off: kept with the scene, as the header menu's) and whose eye shows its chips."""
         from qtpy import QtWidgets
 
         pane = self._detail
-        pane.label("<b>Task</b>", "Task", bold=True)
+        pane.label("<b>Settings</b>", "Settings", bold=True)
         source = getattr(self, "_csv_path", "") or ""
         pane.label(f"Sheet: {html.escape(source) if source else 'none: the scene’s own shots'}",
                    f"Sheet: {source or 'none'}")
@@ -384,22 +345,21 @@ class DetailInspectorMixin:
     # -- the detail --------------------------------------------------------------------------------
 
     def _show_detail(self) -> None:
-        """Fill the detail: the task (the Task line clicked), one line or several lines of one kind; then the Task line."""
+        """Fill the detail: Settings (its button on), one line or several lines of one kind."""
         from qtpy.QtCore import Qt
 
         detail = getattr(self, "_detail", None)
         if detail is None:
             return
-        self._refresh_task_bar()
         detail.clear()
-        if getattr(self, "_task_chosen", False):
-            self._show_task()
+        if getattr(self, "_settings_open", False):
+            self._show_settings()
             return
         tree = self.ui.tbl_steps
         chosen = tree.selectedItems()
         if not chosen:
             detail.setHtml("<span style='color:gray'>Select a row: its header and a component each behavior show here; "
-                           "the Task line above the table shows the task.</span>")
+                           "Settings, beside the sheet's path, shows each behavior's mode for every row.</span>")
             return
         item = chosen[0]
         data = item.data(0, Qt.UserRole)
@@ -426,10 +386,14 @@ class DetailInspectorMixin:
         """A step's header (its ID and name, its words, its status and issues, its Notes) and a component each column
         row it makes, then its sheet rows with who builds each."""
         pane = self._detail
-        name = getattr(step, "name", "") or ""
+        name = getattr(step, "name", "") or step.pass_through.get("step_name", "") or ""
         pane.label(f"<b>{html.escape(step.step_id)}</b>&nbsp; {html.escape(name)}", f"{step.step_id}  {name}")
-        if step.description:
-            pane.label(html.escape(step.description), step.description)
+        if step.description:  # the step's Description: the shot's, for people (an edit in the edit color)
+            edited = "description" in (step.sheet or {})
+            words = html.escape(step.description).replace("\n", "<br>")
+            pane.label(f"<i><span style='color:{EDIT_COLOR}'>{words}</span></i>" if edited else words, step.description)
+        if count == 1 and getattr(self, "_editor", None) is not None and self._editor.enabled:
+            self._add_object_button(step)
         self._show_status(item)
         if step.notes:
             pane.label(f"Notes: {html.escape(step.notes)}", f"Notes: {step.notes}")
@@ -468,6 +432,30 @@ class DetailInspectorMixin:
             pane.label(line, _plain(line))
         if count > 1:
             pane.label(f"<span style='color:gray'>(+{count - 1} more selected)</span>", f"(+{count - 1} more selected)")
+
+    def _add_object_button(self, step) -> None:
+        """Add Object, on a step's header: the object selected in the scene, then the list of what it can be given (its
+        first behavior); a Local Edit (an object the sheet does not list, added here)."""
+        from qtpy import QtWidgets
+
+        button = QtWidgets.QPushButton("Add Object")
+        button.setObjectName("add_object")
+        button.setToolTip("Give this step an object the sheet does not list: the one selected in the scene, then its "
+                          "first behavior. A Local Edit; the sheet is not changed.")
+        button.clicked.connect(lambda _checked=False, s=step, b=button: self._add_object_menu(s, b))
+        self._detail.add(button, button.text())
+
+    def _add_object_menu(self, step, button) -> None:
+        """The object selected in the scene, offered what it can be given (:meth:`_add_menu`); one ticked adds it."""
+        names = [n for n in self.manifest_host.selected_names() if n]
+        if not names:
+            self._editor.refuse("Select the object in the scene first: Add Object gives the step the selection.")
+            return
+        if any(o.name == names[0] for o in step.objects):
+            self._editor.refuse(f"'{self.manifest_host.leaf_name(names[0])}' is in '{step.shot_name}' already: give it more with its +.")
+            return
+        button.setProperty("choices", list(self.behaviors.list_behaviors(kind="scene")))
+        self._add_menu(BuilderObject(name=names[0]), step.step_id, None, button)
 
     def _show_objects(self, items) -> None:
         """One object line's header and components, or the components several share (set on each)."""
