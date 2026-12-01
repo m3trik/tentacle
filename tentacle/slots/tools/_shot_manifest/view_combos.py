@@ -18,7 +18,6 @@ from typing import Callable, List, Optional, Tuple
 import pythontk as ptk
 from pythontk import BuilderObject, BuilderStep
 
-from .manifest_data import COL_BEHAVIORS, COL_DESC, COL_STATUS, COL_STEP, ManifestData
 
 #: One row of a view combo: (label, action, enabled, tooltip).
 ViewAction = Tuple[str, Callable[[], None], bool, str]
@@ -75,100 +74,6 @@ class ViewCombosMixin:
         field.option_box.clear_option = True
         field.textChanged.connect(lambda _text: self._apply_issues_filter())
         self._search_field = field
-
-    def _setup_detail(self) -> None:
-        """The detail of the selection, under the table (as the Unity manifest's): the selected
-        row's step or object, its words, its behaviors with their states and every issue -- what
-        its tooltips say, kept in view. In a splitter with the table, so it folds away."""
-        from qtpy import QtCore, QtWidgets
-
-        tree = self.ui.tbl_steps
-        detail = QtWidgets.QTextBrowser()
-        detail.setObjectName("txt_detail")
-        detail.setOpenLinks(False)
-        detail.setMinimumHeight(0)
-        detail.setToolTip(
-            "The selected row: its words, its behaviors' states and every issue."
-        )
-        self._detail = detail
-        parent = tree.parentWidget() if hasattr(tree, "parentWidget") else None
-        layout = parent.layout() if parent is not None else None
-        index = layout.indexOf(tree) if layout is not None else -1
-        if index >= 0:
-            splitter = QtWidgets.QSplitter(QtCore.Qt.Vertical)
-            splitter.setObjectName("split_detail")
-            stretch = layout.stretch(index)
-            layout.insertWidget(index, splitter, stretch)
-            splitter.addWidget(tree)  # out of the layout, into the splitter
-            splitter.addWidget(detail)
-            splitter.setStretchFactor(0, 4)
-            splitter.setStretchFactor(1, 1)
-            splitter.setCollapsible(1, True)
-        tree.itemSelectionChanged.connect(self._show_detail)
-        self._show_detail()
-
-    def _show_detail(self) -> None:
-        """Fill the detail with the selected row (:meth:`_setup_detail`): a step's ID, name and
-        words, or an object's name, step and behaviors; then its status and its issues."""
-        import html
-
-        from qtpy.QtCore import Qt
-
-        detail = getattr(self, "_detail", None)
-        if detail is None:
-            return
-        tree = self.ui.tbl_steps
-        chosen = tree.selectedItems()
-        if not chosen:
-            detail.setHtml(
-                "<span style='color:gray'>Select a row: its words, its behaviors' states and "
-                "every issue show here.</span>"
-            )
-            return
-        item = chosen[0]
-        data = item.data(0, Qt.UserRole)
-        lines = []
-        if isinstance(data, BuilderStep):
-            name = getattr(data, "name", "") or ""
-            lines.append(
-                f"<b>{html.escape(data.step_id)}</b>&nbsp; {html.escape(name)}"
-            )
-            if data.description:
-                lines.append(html.escape(data.description))
-            lines.extend(self._row_lines(data))
-        elif isinstance(data, (BuilderObject, ptk.HelperRow)):
-            parent = item.parent()
-            step = parent.data(0, Qt.UserRole) if parent is not None else None
-            where = (
-                f" &nbsp;<span style='color:gray'>in {html.escape(step.step_id)}</span>"
-                if isinstance(step, BuilderStep)
-                else ""
-            )
-            lines.append(f"<b>{html.escape(data.name or '')}</b>{where}")
-            if isinstance(data, ptk.HelperRow):  # what it is, and for which row
-                lines.append(html.escape(self._helper_note(data)))
-            # Its behaviors as its chips say them: each one's state line, in its colour.
-            cell = tree.itemWidget(item, COL_BEHAVIORS)
-            for chip in getattr(cell, "shown", ()):
-                color = ManifestData.chip_look(chip.state)[0]
-                line = html.escape(chip.line)
-                lines.append(
-                    f"<span style='color:{color}'>{line}</span>" if color else line
-                )
-        else:
-            lines.append(html.escape(item.text(COL_DESC) or item.text(COL_STEP)))
-        status = item.text(COL_STATUS)
-        if status:
-            lines.append(f"<i>{html.escape(status)}</i>")
-        # The row's issues as its tooltip lists them (TreeWidget.set_row_tooltip).
-        issues = tree.row_tooltip(item)
-        if issues:
-            lines.append(str(issues))
-        if len(chosen) > 1:
-            lines.append(
-                f"<span style='color:gray'>(+{len(chosen) - 1} more selected)</span>"
-            )
-        detail.setHtml("<br>".join(lines))
 
     #: Header menu > Rows Built Elsewhere (kept per user): the detail lists a
     #: step's rows the tool that runs the steps builds, beside those built here.
@@ -228,6 +133,9 @@ class ViewCombosMixin:
                     "; ".join(f"{k}={v}" for k, v in settings.items())
                 )
             line = f"• {said} &mdash; <i>{html.escape(words)}</i>"
+            notes = str(row.get("text") or "").strip()
+            if notes:  # the row's own Notes, for people: beside the row they were written on
+                line += " <span style='opacity:0.7'>&mdash; Notes: %s</span>" % html.escape(notes)
             out.append(line if here else f"<span style='color:{ELSEWHERE_COLOR}'>{line}</span>")
         if out:
             out.insert(0, "<b>Rows</b>")

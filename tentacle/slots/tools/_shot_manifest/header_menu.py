@@ -43,8 +43,8 @@ class HeaderMenuMixin:
         "notes": [
             "Local Edits (double-click, right-click) revise the manifest, never the sheet: an edited cell is "
             "italic, its tooltip the sheet's value.",
-            "A step row's right-click leads with its fix; <b>Lock</b> makes a step final.",
-            "<b>Behaviors</b> (header menu): Key, Marker ({marked} on the timeline) or Off, per type.",
+            "A chip's click shows its component; its right-click, its menu.",
+            "<b>Behaviors</b> (the Task line): Key, Marker ({marked} on the timeline) or Off, per type.",
             "<b>Export</b> previews the table as CSV, JSON or Markdown.",
         ],
     }
@@ -89,6 +89,23 @@ class HeaderMenuMixin:
             ),
         )
         chk_rows.toggled.connect(self._on_rows_elsewhere_toggled)
+        chk_edited = menu.add(
+            "QCheckBox",
+            setText="Show Edited Hidden Behaviors",
+            setChecked=self._edited_shows(),
+            setToolTip="A behavior hidden in the table (the Task detail's eye) still shows its chip where it holds an edit.",
+        )
+        chk_edited.toggled.connect(self._on_edited_shows_toggled)
+        lengths = [name for name, _length in self.CHIP_LABELS]
+        now = next((i for i, (_n, length) in enumerate(self.CHIP_LABELS) if length == self._chip_label()), 2)
+        cmb_labels = menu.add(
+            "QComboBox",
+            setObjectName="cmb_chip_labels",
+            addItems=lengths,
+            setCurrentIndex=now,
+            setToolTip="Chip Labels: how much a chip says (its tooltip and component say it all). Type Only: the behavior alone.",
+        )
+        cmb_labels.currentIndexChanged.connect(self._on_chip_labels_changed)
         self._editor.add_header_options(menu)
         self._add_build_options(menu)
 
@@ -373,6 +390,16 @@ class HeaderMenuMixin:
             self._redraw()
         else:
             self._update_build_button()
+
+    def _on_chip_labels_changed(self, index: int) -> None:
+        """Persist Chip Labels and redraw the chips by it."""
+        self._settings.setValue("chip_label", self.CHIP_LABELS[max(0, min(index, len(self.CHIP_LABELS) - 1))][1])
+        self._redraw()
+
+    def _on_edited_shows_toggled(self, checked: bool) -> None:
+        """Persist Show Edited Hidden Behaviors and redraw the chips by it."""
+        self._settings.setValue("edited_shows", bool(checked))
+        self._redraw()
 
     def _on_long_names_toggled(self, checked: bool) -> None:
         """Persist and apply the long-names display preference."""

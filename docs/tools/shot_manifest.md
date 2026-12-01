@@ -13,9 +13,9 @@ Check the scene's shots against a build sheet, or review the shots the scene alr
 
 > Local Edits (double-click, right-click) revise the manifest, never the sheet: an edited cell is italic, its tooltip the sheet's value.
 
-> A step row's right-click leads with its fix; **Lock** makes a step final.
+> A chip's click shows its component; its right-click, its menu.
 
-> **Behaviors** (header menu): Key, Marker (◆ on the timeline) or Off, per type.
+> **Behaviors** (the Task line): Key, Marker (◆ on the timeline) or Off, per type.
 
 > **Export** previews the table as CSV, JSON or Markdown.
 <!-- /help:shot_manifest -->

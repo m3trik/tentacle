@@ -9,8 +9,9 @@ following the scene's store (:mod:`.store_follow`), where the steps come from
 (:mod:`.manifest_source`), the mapping template (:mod:`.mapping_picker`), the
 rows' context menus (:mod:`.row_menus`), the header menu
 (:mod:`.header_menu`), the view row above the table (:mod:`.view_combos`),
-the Export button's preview (:mod:`.export_preview`) and the placing rows'
-helpers (:mod:`.helper_rows`).  Local Edits are a collaborator
+the Export button's preview (:mod:`.export_preview`), the placing rows'
+helpers (:mod:`.helper_rows`) and the Task line and the detail's inspector
+(:mod:`.detail_inspector`).  Local Edits are a collaborator
 (:class:`~.manifest_editor.ManifestEditor`).
 
 One copy for both hosts: every host call goes through :attr:`manifest_host`,
@@ -24,6 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import pythontk as ptk
 from pythontk import BuilderStep, ColumnMap, ShotPairing, StepStatus
 
+from .detail_inspector import DetailInspectorMixin
 from .export_preview import ExportPreviewMixin
 from .header_menu import HeaderMenuMixin
 from .helper_rows import ManifestHelpersMixin
@@ -47,6 +49,7 @@ class ShotManifestController(
     RowMenusMixin,
     HeaderMenuMixin,
     ViewCombosMixin,
+    DetailInspectorMixin,
     ExportPreviewMixin,
     ManifestHelpersMixin,
     ptk.LoggingMixin,

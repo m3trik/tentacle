@@ -1523,6 +1523,241 @@ class TestShotManifestLocalEdits(unittest.TestCase):
 
 @_needs_blendertk
 @unittest.skipIf(QtWidgets is None, "Qt not available (Blender headless Python)")
+class TestShotManifestInspector(unittest.TestCase):
+    """Revision 7 (2026-11-30), both manifests: the Shot Manifest's Task line heads its table (each behavior the steps use,
+    with its mode for every row, set in the task's detail); a step's line carries its column rows (page, voice, going on)
+    as quiet chips; the detail is an inspector: a line's header, then a component each behavior, set here as a Local
+    Edit, several lines set together."""
+
+    SHEET = "inspector_sheet.csv"
+
+    @classmethod
+    def setUpClass(cls):
+        TestShotManifestPanelLoads.setUpClass.__func__(cls)
+
+    @classmethod
+    def tearDownClass(cls):
+        TestShotManifestPanelLoads.tearDownClass.__func__(cls)
+
+    @staticmethod
+    def _sheet():
+        from pythontk import BuilderObject, BuilderStep
+
+        first = BuilderStep("A01", "A", "Access", "Open the door", [BuilderObject("door", behaviors=["show"]),
+                                                                    BuilderObject("bolt01", behaviors=["show"])])
+        first.made = [{"word": word, "settings": {}, "assets": []} for word in ("placard", "voice", "advance")]
+        first.rows = [{"cells": True, "word": "show", "says": "The door appears", "text": "Check the hinge first",
+                       "shot": [("door", ["show"])], "settings": {}}]
+        return [first, BuilderStep("A02", "A", "Access", "Unhook", [BuilderObject("latch")])]
+
+    setUp = TestShotManifestLocalEdits.setUp
+    _mode = TestShotManifestLocalEdits._mode
+    _load = TestShotManifestLocalEdits._load
+    _settle = TestShotManifestLocalEdits._settle
+    _row = TestShotManifestLocalEdits._row
+    _child = TestShotManifestLocalEdits._child
+
+    def _keyed(self):
+        """Build keys Show on every row (this panel starts each behavior Off): an object's tick has something to keep."""
+        before = self.ctrl._behavior_mode("show")
+        self.addCleanup(self.ctrl._set_behavior_mode, "show", before)
+        self.ctrl._set_behavior_mode("show", "key")
+        self._settle()
+
+    def _choose(self, *items):
+        self.tree.clearSelection()
+        for item in items:
+            item.setSelected(True)
+        self._settle()
+
+    def _step(self, step_id):
+        return next(s for s in self.ctrl._steps if s.step_id == step_id)
+
+    def test_a_steps_column_rows_are_quiet_chips_on_its_line(self):
+        from tentacle.slots.tools._shot_manifest.manifest_data import COL_BEHAVIORS
+
+        self._load()
+        cell = self.tree.itemWidget(self._row("A01"), COL_BEHAVIORS)
+        # Its going on is hidden until it says something (its word's `hidden`, the user 2026-12-01): one going elsewhere shows.
+        self.assertEqual([c.behavior for c in cell.shown], ["placard", "voice"], "its page and voice")
+        self.assertEqual({c.state for c in cell.shown}, {""}, "quiet: no state's colour, the tool's that runs the steps")
+        self.assertIsNone(self.tree.itemWidget(self._row("A02"), COL_BEHAVIORS), "a step that makes none carries none")
+        self._choose(self._row("A01"))
+        said = self.ctrl._detail.toPlainText()
+        self.assertIn("A01", said)
+        self.assertIn("Voice: built by the tool that runs the steps", said, "a component each column row")
+
+    def test_the_task_line_heads_the_table_and_its_detail_sets_each_behaviors_mode(self):
+        from qtpy.QtWidgets import QComboBox
+
+        self._load()
+        before = self.ctrl._behavior_mode("show")
+        self.addCleanup(self.ctrl._set_behavior_mode, "show", before)
+        self.assertEqual([c.behavior for c in self.ctrl._task_chips.shown], ["show"], "each behavior the steps use")
+        self.ctrl._choose_task()
+        said = self.ctrl._detail.toPlainText()
+        self.assertIn("Task", said)
+        self.assertIn(self.SHEET, said, "its sheet")
+        self.assertFalse(self.tree.selectedItems(), "the table's selection let go")
+        combo = self.ctrl._detail.findChild(QComboBox, "mode_show")
+        self.assertIsNotNone(combo, "a component each behavior, its mode a choice")
+        combo.setCurrentIndex(combo.findData("off"))
+        self._settle()
+        self.assertEqual(self.ctrl._behavior_mode("show"), "off")
+        self.assertTrue(self.ctrl._task_chips.shown[0].struck, "its chip on the Task line says so")
+
+    def test_an_objects_detail_is_its_header_and_a_component_each_behavior_set_here(self):
+        from qtpy.QtWidgets import QCheckBox, QFrame
+
+        self._load()
+        self._keyed()
+        self._choose(self._child("A01", "door"))
+        said = self.ctrl._detail.toPlainText()
+        self.assertIn("door in A01", said, "its header: its name and its step")
+        frame = self.ctrl._detail.findChild(QFrame, "behavior_show")
+        self.assertIsNotNone(frame, "a component each behavior")
+        tick = frame.findChild(QCheckBox, "tick")
+        self.assertTrue(tick.isChecked())
+        tick.setChecked(False)
+        self._settle()
+        door = next(o for o in self._step("A01").objects if o.name == "door")
+        self.assertNotIn("show", door.behaviors, "taken away here: a Local Edit")
+
+    def test_a_chips_click_shows_its_one_component_and_choosing_the_line_shows_them_all(self):
+        # The user (2026-12-01), both manifests alike: a click on one behavior wants that one; a right-click is its menu.
+        from qtpy.QtWidgets import QFrame, QPushButton
+
+        self._load()
+        self.ctrl._focus_chip(self._row("A01"), "voice")
+        self.assertIsNotNone(self.ctrl._detail.findChild(QFrame, "made_voice"), "the chip's component")
+        self.assertIsNone(self.ctrl._detail.findChild(QFrame, "made_placard"), "alone")
+        show_all = self.ctrl._detail.findChild(QPushButton, "show_all")
+        self.assertEqual(show_all.text(), "Show All 3 Behaviors")
+        show_all.click()
+        self._settle()
+        self.assertIsNotNone(self.ctrl._detail.findChild(QFrame, "made_placard"), "Show All: every component")
+        self.ctrl._focus_chip(self._row("A01"), "voice")
+        self._choose(self._child("A01", "door"))
+        self._choose(self._row("A01"))
+        self.assertIsNotNone(self.ctrl._detail.findChild(QFrame, "made_placard"), "a line chosen: every component")
+
+    def test_a_chips_right_click_asks_for_its_menu_and_chip_labels_are_a_choice(self):
+        # The release review (2026-12-01): the right-click path and the Chip Labels combo were untested.
+        from qtpy.QtCore import QPoint
+        from qtpy.QtWidgets import QComboBox
+        from tentacle.slots.tools._shot_manifest.behavior_chips import BehaviorChips, Chip
+
+        chips = BehaviorChips()
+        self.addCleanup(chips.deleteLater)
+        chips.set_chips([Chip("show", "Show", "", "", "")])
+        asked = []
+        chips.chip_menu_requested.connect(lambda raw, pos: asked.append(raw))
+        chips.chips[0].customContextMenuRequested.emit(QPoint(2, 2))
+        self.assertEqual(asked, ["show"], "a right-click asks for its menu, by its behavior")
+
+        self._load()
+        settings = self.ctrl._settings
+        was = settings.value("chip_label", None)
+        self.addCleanup(lambda: settings.remove("chip_label") if was is None else settings.setValue("chip_label", was))
+        combo = self.ctrl.ui.header.menu.findChild(QComboBox, "cmb_chip_labels")
+        self.assertIsNotNone(combo, "Chip Labels in the header menu")
+        combo.setCurrentIndex(0)
+        self.assertEqual(self.ctrl._chip_label(), -1, "Type Only")
+
+    def test_a_hidden_advance_that_goes_to_a_step_it_names_still_shows(self):
+        # Its word hides Advance; one going to a step it names says something, and shows.
+        from tentacle.slots.tools._shot_manifest.manifest_data import COL_BEHAVIORS
+
+        self._load()
+        step = self._step("A01")
+        step.made = [{"word": "advance", "settings": {}, "assets": [], "to": "A02"}]
+        self.ctrl._make_step_chips(self.tree, self._row("A01"), step)
+        self.assertEqual([c.behavior for c in self.tree.itemWidget(self._row("A01"), COL_BEHAVIORS).shown], ["advance"])
+
+    def test_a_behaviors_rows_on_a_step_are_one_chip_and_one_component_an_entry_each(self):
+        # The user (2026-12-01): C10's answers were a chip each; both manifests show a behavior once, its rows its entries.
+        from qtpy.QtWidgets import QFrame
+        from tentacle.slots.tools._shot_manifest.manifest_data import COL_BEHAVIORS
+
+        self._load()
+        step = self._step("A02")
+        step.rows = [{"cells": True, "word": "button", "label": label, "to": to, "says": f"Selecting '{label}' goes to step {to}",
+                      "shot": [], "settings": {}, "text": ""} for label, to in (("Yes", "A01"), ("No", "A02"))]
+        settings = self.ctrl._settings
+        was = settings.value("chip_label", None)
+        self.addCleanup(lambda: settings.remove("chip_label") if was is None else settings.setValue("chip_label", was))
+
+        def drawn(length):
+            settings.setValue("chip_label", length)
+            self.ctrl._make_step_chips(self.tree, self._row("A02"), step)
+            return self.tree.itemWidget(self._row("A02"), COL_BEHAVIORS).shown
+
+        cell = drawn(14)
+        self.assertEqual([c.behavior for c in cell], ["button"], "one chip for the behavior")
+        self.assertTrue(cell[0].text.startswith("Button 'Yes'→") and cell[0].text.endswith("+1"),
+                        f"its first row, arrows closed up, and how many more: {cell[0].text}")
+        full = drawn(0)[0].text
+        self.assertIn("'Yes'", full)
+        self.assertIn("'No'", full, "Full: each row's")
+        self.assertEqual(drawn(-1)[0].text, "Button ×2", "Type Only: the behavior alone")
+        self.ctrl._focus_chip(self._row("A02"), "button")
+        frame = self.ctrl._detail.findChild(QFrame, "rows_button")
+        self.assertIsNotNone(frame, "one component")
+        said = self.ctrl._detail.toPlainText()
+        self.assertIn("Selecting 'Yes' goes to step A01", said)
+        self.assertIn("Selecting 'No' goes to step A02", said, "an entry each row")
+
+    def test_a_behavior_hidden_in_the_table_shows_its_chip_only_where_it_needs_a_look(self):
+        # The user (2026-12-01): an eye beside each behavior on the Task line; Advance hidden by default; edited shows (an option).
+        from qtpy.QtWidgets import QCheckBox
+        from tentacle.slots.tools._shot_manifest.behavior_chips import Chip
+
+        self._load()
+        settings = self.ctrl._settings
+        for key in ("shown/show", "edited_shows"):  # put back as found: a key it adds goes again
+            was = settings.value(key, None)
+            self.addCleanup(lambda k=key, w=was: settings.remove(k) if w is None else settings.setValue(k, w))
+        self.assertFalse(self.ctrl._shows_in_table("advance"), "its word hides it until needed")
+        self.ctrl._choose_task()
+        eye = self.ctrl._detail.findChild(QCheckBox, "shown_show")
+        self.assertTrue(eye.isChecked(), "shown unless its word hides it")
+        eye.setChecked(False)
+        self._settle()
+        self.assertFalse(self.ctrl._shows_in_table("show"), "hidden, for this person")
+        self.assertFalse(self.ctrl._chip_in_table(Chip("show", "Show", "built", "", "")), "a built chip: hidden")
+        self.assertTrue(self.ctrl._chip_in_table(Chip("show", "Show", "missing", "", "")), "one that needs a look: shown")
+        self.assertTrue(self.ctrl._chip_in_table(Chip("show", "Show", "added", "", "")), "edited: shown (the option on by default)")
+        settings.setValue("edited_shows", False)
+        self.assertFalse(self.ctrl._chip_in_table(Chip("show", "Show", "added", "", "")), "the option off: hidden though edited")
+
+    def test_a_rows_own_notes_show_on_its_card_and_in_its_steps_rows(self):
+        """Hindsight (2026-12-01): an object's line joins the Notes of every row that names it; a row's own show on its
+        behavior's card, and beside the row in its step's list, one to one with the sheet."""
+        self._load()
+        self._choose(self._child("A01", "door"))
+        self.assertIn("Notes: Check the hinge first", self.ctrl._detail.toPlainText(), "on its behavior's card")
+        self._choose(self._child("A01", "bolt01"))
+        self.assertNotIn("Check the hinge", self.ctrl._detail.toPlainText(), "the door's row's, never the bolt's")
+        self._choose(self._row("A01"))
+        self.assertIn("Notes: Check the hinge first", self.ctrl._detail.toPlainText(), "beside its row in the step's list")
+
+    def test_several_object_lines_show_the_components_they_share_set_on_each(self):
+        from qtpy.QtWidgets import QCheckBox, QFrame
+
+        self._load()
+        self._keyed()
+        self._choose(self._child("A01", "door"), self._child("A01", "bolt01"))
+        said = self.ctrl._detail.toPlainText()
+        self.assertIn("(+1 more, set together)", said)
+        frames = self.ctrl._detail.findChildren(QFrame, "behavior_show")
+        self.assertEqual(len(frames), 1, "one component the two share")
+        frames[0].findChild(QCheckBox, "tick").setChecked(False)
+        self._settle()
+        self.assertEqual([("show" in o.behaviors) for o in self._step("A01").objects], [False, False], "set on each")
+
+
+@_needs_blendertk
+@unittest.skipIf(QtWidgets is None, "Qt not available (Blender headless Python)")
 class TestShotManifestRowTags(unittest.TestCase):
     """Colour tags on the real panel: the ``.ui``'s tree carries the strip,
     a pick from a step row's context menu is kept on the scene's store under
