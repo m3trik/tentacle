@@ -86,7 +86,7 @@ class ManifestEditor:
         self._edits_row = None
         self._cmb_edits = None
         self._btn_reset = None
-        # The cell editor begin_edit opened: {"data", "column", "item", "shown"}.
+        # The cell editor begin_edit opened: {"data", "column", "item", "shown", "field"}.
         self._pending: Optional[dict] = None
         tree = host.ui.tbl_steps
         tree.itemDelegate().closeEditor.connect(self._on_editor_closed)
@@ -462,24 +462,28 @@ class ManifestEditor:
         the sheet's: a Local Edit, the one path the table's in-place editor and the detail's fields share (the Unity
         Manifest's ``SetCell``). The sheet's own value drops the edit. ``False`` (nothing recorded) while the original sheet
         is viewed, for a locked step, an empty name, or no change."""
+        if field not in (self.STEP_CELLS if obj is None else self.OBJECT_CELLS):
+            raise ValueError(f"'{field}' is no cell of {'a step' if obj is None else 'an object'}: one of "
+                             f"{', '.join(self.STEP_CELLS if obj is None else self.OBJECT_CELLS)}")
         if self.refuse_viewing() or self.refuse_locked(step):
             return False
         now = self.cell_value(step, obj, field)
         if field in ("step", "title", "name"):
             text = text.strip()
-            if not text:
-                self._refuse(f"A {'step' if obj is None else 'object'} needs a {'name' if field != 'step' else 'shot name'}: "
+            sheets = field == "title" and text == (step.sheet.get("title", now) or "")  # Sheet's on a name the sheet leaves empty
+            if not text and not sheets:
+                self._refuse(f"{'A step' if obj is None else 'An object'} needs a {'name' if field != 'step' else 'shot name'}: "
                              "write one, or Sheet's for the sheet's.")
                 return False
         if text == now:
             return False
         if obj is None and field == "step":
-            self._rename_step(step, text)
+            return self._rename_step(step, text)
         elif obj is None:
             self.edits.set_step(step.step_id, field, text, sheet=step.sheet.get(field, now))
             self._commit(f"Edited the {'name' if field == 'title' else field} of '{step.shot_name}'.")
         elif field == "name":
-            self._rename_object(step, obj, text)
+            return self._rename_object(step, obj, text)
         else:
             home, sheet_name = ptk.ManifestEdits.anchor(step, obj)
             self.edits.set_object(home, sheet_name, "notes", text, sheet=obj.sheet.get("notes", obj.notes))
@@ -506,11 +510,11 @@ class ManifestEditor:
                 return refused
         return None
 
-    def _rename_step(self, step, name: str) -> None:
+    def _rename_step(self, step, name: str) -> bool:
         problem = self._name_problem(step, name)
         if problem:
             self._refuse(f"Not renamed: {problem}")
-            return
+            return False
         old = step.shot_name
         self.edits.set_step(
             step.step_id, "name", name, sheet=step.sheet.get("name", step.shot_name)
@@ -520,17 +524,19 @@ class ManifestEditor:
             f"Renamed '{old}' to '{name}'"
             + (" -- Build renames its shot." if built else ".")
         )
+        return True
 
-    def _rename_object(self, step, obj, name: str) -> None:
+    def _rename_object(self, step, obj, name: str) -> bool:
         if any(o is not obj and o.name == name for o in step.objects):
             self._refuse(f"Not renamed: '{step.shot_name}' already lists '{name}'.")
-            return
+            return False
         home, sheet_name = ptk.ManifestEdits.anchor(step, obj)
         self.edits.set_object(home, sheet_name, "name", name)
         self._commit(
             f"'{step.shot_name}' now lists '{name}' (was '{obj.name}')"
             f"{self._scene_note(name)}."
         )
+        return True
 
     def _scene_note(self, name: str) -> str:
         """`` -- not in the scene`` (or ambiguous) for a name the store cannot
@@ -965,7 +971,12 @@ class ManifestEditor:
                 if not isinstance(step, ptk.BuilderStep):
                     continue
                 for col, note in self._step_notes(step):
-                    self._mark(parent, col, note)
+                    if col is None:  # an edit the Description cell does not show (it shows the step's name): its tooltip says it
+                        tip = parent.toolTip(COL_DESC)
+                        if note not in tip:
+                            parent.setToolTip(COL_DESC, f"{tip}\n{note}" if tip else note)
+                    else:
+                        self._mark(parent, col, note)
                 for j in range(parent.childCount()):
                     child = parent.child(j)
                     obj = child.data(0, Qt.UserRole)
@@ -999,9 +1010,9 @@ class ManifestEditor:
         shows_title = bool(step.pass_through.get("step_name"))  # the Description cell shows the step's name where it has one
         if "title" in step.sheet:
             notes.append((COL_DESC, f"Sheet: {step.sheet['title'] or '(empty)'}"))
-        if "description" in step.sheet and not shows_title:
+        if "description" in step.sheet:  # an edit always (the Issues view keeps the step); redlined where the cell shows it
             sheet = step.sheet["description"] or "(empty)"
-            notes.append((COL_DESC, f"Sheet: {sheet}"))
+            notes.append((None if shows_title else COL_DESC, f"Sheet's description: {sheet}" if shows_title else f"Sheet: {sheet}"))
         if "animated" in step.sheet:
             notes.append((COL_START, "Sheet: a shot" if step.sheet["animated"] else "Sheet: no shot"))
         if "notes" in step.sheet:

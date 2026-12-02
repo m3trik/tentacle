@@ -438,7 +438,7 @@ class DetailInspectorMixin:
         "Voice": "The sheet's narration: its sound is rendered from these words, so it is changed in the sheet.",
         "Placard": "The words a page shows: the tool that runs the steps builds the page, nothing here does.",
         "Sound": "The file the sheet names for the step's narration.",
-        "Step ": "The step its rows are in.",
+        "Step": "The step its rows are in.",
     }
 
     def _breadcrumb(self, where: str, raw: str) -> None:
@@ -455,7 +455,7 @@ class DetailInspectorMixin:
             ("Step", "step", step.shot_name, "name" in step.sheet, step.sheet.get("name"), None, False),
             ("Name", "title", through.get("step_name", ""), "title" in step.sheet, step.sheet.get("title"), None, False),
             ("Description", "description", step.description, "description" in step.sheet, step.sheet.get("description"), None, True),
-            ("Voice", None, step.audio, False, None, None, True),
+            ("Voice", None, "" if (step.audio or "").strip().upper() == "N/A" else step.audio, False, None, None, True),
             ("Placard", None, through.get("placard_text", ""), False, None, None, True),
             ("Sound", None, through.get("audio_file", ""), False, None, None, False),
             ("Notes", "notes", step.notes, "notes" in step.sheet, step.sheet.get("notes"), None, True),
@@ -466,7 +466,7 @@ class DetailInspectorMixin:
         title = step.pass_through.get("step_name", "") or step.shot_name
         self._cell_grid([
             ("Object", "name", obj.name, "name" in obj.sheet, obj.sheet.get("name"), None, False),
-            ("Step ", None, f"{step.step_id}  \u2022  {title}", False, None, None, False),
+            ("Step", None, f"{step.step_id}  \u2022  {title}", False, None, None, False),
             ("Notes", "notes", obj.notes, "notes" in obj.sheet, obj.sheet.get("notes"), None, True),
         ], step, obj)
 
@@ -478,7 +478,8 @@ class DetailInspectorMixin:
         from qtpy import QtCore, QtWidgets
 
         editor = getattr(self, "_editor", None)
-        editable = editor is not None and editor.enabled
+        locked = step.step_id in self._locked_step_ids()
+        editable = editor is not None and editor.enabled and not locked
         box = QtWidgets.QFrame()
         box.setObjectName("line_header")
         grid = QtWidgets.QGridLayout(box)
@@ -501,7 +502,8 @@ class DetailInspectorMixin:
                 said = QtWidgets.QLabel(html.escape(value).replace("\n", "<br>"))
                 said.setWordWrap(True)
                 said.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
-                said.setToolTip(self._READ_ONLY.get(label, "From the sheet." if field is None else "Local Edits are off."))
+                said.setToolTip(self._READ_ONLY.get(label, "From the sheet.") if field is None
+                                else "Its step is locked: unlock it to edit." if locked else "Local Edits are off.")
                 if edited:
                     said.setStyleSheet(f"color: {EDIT_COLOR}; font-style: italic;")
                 grid.addWidget(said, r, 1, 1, 2)
@@ -582,7 +584,8 @@ class DetailInspectorMixin:
         step = parent.data(0, Qt.UserRole) if parent is not None else None
         only = getattr(self, "_detail_only", "")
         leaf = self.manifest_host.leaf_name(data.name or "")
-        if only and len(items) == 1 and isinstance(data, BuilderObject) and only in data.behaviors and isinstance(step, BuilderStep):
+        has = isinstance(data, BuilderObject) and (only in data.behaviors or only in (data.sheet.get("behaviors") or ()))  # one taken away too
+        if only and len(items) == 1 and has and isinstance(step, BuilderStep):
             self._breadcrumb(f"{leaf}  \u2022  {step.step_id}", only)  # a chip's click: its behavior alone
         elif isinstance(data, BuilderObject) and isinstance(step, BuilderStep) and len(items) == 1:
             self._object_grid(step, data)

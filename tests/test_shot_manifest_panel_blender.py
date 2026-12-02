@@ -1616,6 +1616,8 @@ class TestShotManifestInspector(unittest.TestCase):
     def test_a_cell_edits_alike_in_the_table_and_the_header_and_an_edit_wears_the_edit_color(self):
         """The user (2026-12-01): the header a property grid that edits, the table's double-click editing what its cell
         shows, both through one path (``ManifestEditor.set_cell``), an edited value in the chips' edit color."""
+        from unittest import mock
+
         from qtpy.QtWidgets import QPlainTextEdit, QToolButton
 
         from tentacle.slots.tools._shot_manifest.manifest_data import COL_DESC, EDIT_COLOR
@@ -1641,6 +1643,21 @@ class TestShotManifestInspector(unittest.TestCase):
         back.click()
         self._settle()
         self.assertEqual(self._step("A01").description, "Open the door", "Sheet's: the sheet's again")
+        # The review: Sheet's on a name the sheet leaves empty drops the edit; a description edit behind a name is still an edit.
+        self.assertTrue(self.ctrl._editor.set_cell(self._step("A01"), None, "title", "Open it"))
+        self._settle()
+        self.assertTrue(self.ctrl._editor.set_cell(self._step("A01"), None, "title", ""), "Sheet's: none, the sheet's")
+        self._settle()
+        self.assertNotIn("title", self._step("A01").sheet)
+        self.ctrl._editor.set_cell(self._step("A02"), None, "description", "Unhook it now.")
+        self._settle()
+        self.assertTrue(self.ctrl._editor.is_edited(self._step("A02")), "an edit the cell does not show is still an edit")
+        self.assertIn("Sheet's description: Unhook", self._row("A02").toolTip(COL_DESC))
+        # A locked step's cells are text, saying why.
+        with mock.patch.object(type(self.ctrl), "_locked_step_ids", return_value={"A02"}):
+            self._choose(self._row("A01"))
+            self._choose(self._row("A02"))
+            self.assertIsNone(self.ctrl._detail.findChild(QPlainTextEdit, "cell_description"), "locked: no field")
 
     def test_settings_shows_each_behaviors_mode_and_the_table_is_the_sheet(self):
         """The user (2026-12-01): no Task line; the pinned Task bar becomes the Settings panel, as the Unity Manifest's."""
@@ -1685,6 +1702,14 @@ class TestShotManifestInspector(unittest.TestCase):
         said = self.ctrl._detail.toPlainText()
         self.assertTrue(said.startswith("door") and "> Show" in said.splitlines()[0], "a chip's click: a line naming it")
         self.assertNotIn("Object: door", said, "and no header (the user, 2026-12-01)")
+        door = next(o for o in self._step("A01").objects if o.name == "door")
+        self.ctrl._editor.set_behaviors("A01", door, [b for b in door.behaviors if b != "show"])
+        self._settle()
+        self.ctrl._focus_chip(self._child("A01", "door"), "show")
+        self.assertNotIn("Object: door", self.ctrl._detail.toPlainText(), "a struck chip too: its behavior alone (the review)")
+        door = next(o for o in self._step("A01").objects if o.name == "door")
+        self.ctrl._editor.set_behaviors("A01", door, list(door.behaviors) + ["show"])  # back, for the tick below
+        self._settle()
         self._choose(self._child("A01", "door"))
         frame = self.ctrl._detail.findChild(QFrame, "behavior_show")
         self.assertIsNotNone(frame, "a component each behavior")
