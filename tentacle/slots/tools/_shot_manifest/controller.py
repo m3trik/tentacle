@@ -10,7 +10,7 @@ following the scene's store (:mod:`.store_follow`), where the steps come from
 rows' context menus (:mod:`.row_menus`), the header menu
 (:mod:`.header_menu`), the view row above the table (:mod:`.view_combos`),
 the Export button's preview (:mod:`.export_preview`), the placing rows'
-helpers (:mod:`.helper_rows`) and the Task line and the detail's inspector
+helpers (:mod:`.helper_rows`) and the Settings panel and the detail's inspector
 (:mod:`.detail_inspector`).  Local Edits are a collaborator
 (:class:`~.manifest_editor.ManifestEditor`).
 

@@ -15,7 +15,7 @@ Check the scene's shots against a build sheet, or review the shots the scene alr
 
 > A chip's click shows its component; its right-click, its menu.
 
-> **Behaviors** (the Task line): Key, Marker (◆ on the timeline) or Off, per type.
+> **Behaviors** (Settings): Key, Marker (◆ on the timeline) or Off, per type.
 
 > **Export** previews the table as CSV, JSON or Markdown.
 <!-- /help:shot_manifest -->

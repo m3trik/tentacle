@@ -3,7 +3,7 @@
 from pythontk.core_utils.module_resolver import bootstrap_package
 
 __package__ = "tentacle"
-__version__ = "0.19.11"
+__version__ = "0.19.12"
 
 #: Base of every panel's guide link (its Slots class's ``DOCS_URL``, shown at the foot of its help card): the public
 #: repo at ``main``, so a panel appends only its guide's repo-relative path, one place to repoint at a fork or a tag.

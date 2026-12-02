@@ -1524,8 +1524,8 @@ class TestShotManifestLocalEdits(unittest.TestCase):
 @_needs_blendertk
 @unittest.skipIf(QtWidgets is None, "Qt not available (Blender headless Python)")
 class TestShotManifestInspector(unittest.TestCase):
-    """Revision 7 (2026-11-30), both manifests: the Shot Manifest's Task line heads its table (each behavior the steps use,
-    with its mode for every row, set in the task's detail); a step's line carries its column rows (page, voice, going on)
+    """Revision 7 (2026-11-30), both manifests: each behavior the steps use, with its mode for every row, set in Settings
+    (the Task line's until 2026-12-01); a step's line carries its column rows (page, voice, going on)
     as quiet chips; the detail is an inspector: a line's header, then a component each behavior, set here as a Local
     Edit, several lines set together."""
 
@@ -1587,16 +1587,46 @@ class TestShotManifestInspector(unittest.TestCase):
         self.assertIn("A01", said)
         self.assertIn("Voice: built by the tool that runs the steps", said, "a component each column row")
 
-    def test_the_task_line_heads_the_table_and_its_detail_sets_each_behaviors_mode(self):
-        from qtpy.QtWidgets import QComboBox
+    def test_add_object_gives_a_step_the_selection_and_the_description_cell_says_the_steps_name(self):
+        """The user (2026-12-01): Add Object on a step's line (the scene's selection, then its first behavior: a Local
+        Edit); the Description cell says the step's name, its whole description on a hover and in its header."""
+        from unittest import mock
+
+        from pythontk import BuilderObject
+        from qtpy.QtCore import Qt
+        from qtpy.QtWidgets import QPushButton
+
+        self._load()
+        self._choose(self._row("A02"))
+        self.assertIsNotNone(self.ctrl._detail.findChild(QPushButton, "add_object"), "Add Object on a step's header")
+        with mock.patch.object(self.ctrl.manifest_host, "selected_names", return_value=[]),                 mock.patch.object(self.ctrl._editor, "refuse") as refused:
+            self.ctrl._add_object_menu(self._step("A02"), QPushButton())
+        self.assertIn("Select the object in the scene first", refused.call_args[0][0], "nothing selected: it says so")
+        self.ctrl._add_chosen("A02", BuilderObject("lever"), [("show", {})])
+        self._settle()
+        lever = self._child("A02", "lever")
+        self.assertIsNotNone(lever, "its line, under its step")
+        obj = lever.data(0, Qt.UserRole)
+        self.assertEqual((obj.behaviors, obj.sheet.get("added")), (["show"], True), "added here: a Local Edit")
+        step = self._step("A01")
+        self.assertEqual(self.ctrl._step_text(step), "Open the door", "no Step Name: its description")
+        step._pass_through["step_name"] = "Open it"
+        self.assertEqual(self.ctrl._step_text(step), "Open it", "the cell says its name")
+
+    def test_settings_shows_each_behaviors_mode_and_the_table_is_the_sheet(self):
+        """The user (2026-12-01): no Task line; the pinned Task bar becomes the Settings panel, as the Unity Manifest's."""
+        from qtpy.QtWidgets import QComboBox, QPushButton
 
         self._load()
         before = self.ctrl._behavior_mode("show")
         self.addCleanup(self.ctrl._set_behavior_mode, "show", before)
-        self.assertEqual([c.behavior for c in self.ctrl._task_chips.shown], ["show"], "each behavior the steps use")
-        self.ctrl._choose_task()
+        self.assertFalse(hasattr(self.ctrl, "_task_bar"), "no Task bar over the table")
+        button = self.ctrl.ui.findChild(QPushButton, "b_settings")
+        self.assertIsNotNone(button, "Settings stands in the sheet's row (the review: it was never attached)")
+        self.assertTrue(button.isCheckable())
+        button.setChecked(True)
         said = self.ctrl._detail.toPlainText()
-        self.assertIn("Task", said)
+        self.assertIn("Settings", said)
         self.assertIn(self.SHEET, said, "its sheet")
         self.assertFalse(self.tree.selectedItems(), "the table's selection let go")
         combo = self.ctrl._detail.findChild(QComboBox, "mode_show")
@@ -1604,7 +1634,11 @@ class TestShotManifestInspector(unittest.TestCase):
         combo.setCurrentIndex(combo.findData("off"))
         self._settle()
         self.assertEqual(self.ctrl._behavior_mode("show"), "off")
-        self.assertTrue(self.ctrl._task_chips.shown[0].struck, "its chip on the Task line says so")
+        self.ctrl._detail_only = "show"  # as a chip's click left it
+        self._choose(self._row("A01"))
+        self.assertFalse(button.isChecked(), "a line chosen: that line, Settings closed")
+        self.assertIn("A01", self.ctrl._detail.toPlainText())
+        self.assertEqual(self.ctrl._detail_only, "", "its every component (the review: one was left)")
 
     def test_an_objects_detail_is_its_header_and_a_component_each_behavior_set_here(self):
         from qtpy.QtWidgets import QCheckBox, QFrame
@@ -1708,7 +1742,7 @@ class TestShotManifestInspector(unittest.TestCase):
         self.assertIn("Selecting 'No' goes to step A02", said, "an entry each row")
 
     def test_a_behavior_hidden_in_the_table_shows_its_chip_only_where_it_needs_a_look(self):
-        # The user (2026-12-01): an eye beside each behavior on the Task line; Advance hidden by default; edited shows (an option).
+        # The user (2026-12-01): an eye beside each behavior in Settings; Advance hidden by default; edited shows (an option).
         from qtpy.QtWidgets import QCheckBox
         from tentacle.slots.tools._shot_manifest.behavior_chips import Chip
 
@@ -1718,7 +1752,7 @@ class TestShotManifestInspector(unittest.TestCase):
             was = settings.value(key, None)
             self.addCleanup(lambda k=key, w=was: settings.remove(k) if w is None else settings.setValue(k, w))
         self.assertFalse(self.ctrl._shows_in_table("advance"), "its word hides it until needed")
-        self.ctrl._choose_task()
+        self.ctrl._open_settings(True)
         eye = self.ctrl._detail.findChild(QCheckBox, "shown_show")
         self.assertTrue(eye.isChecked(), "shown unless its word hides it")
         eye.setChecked(False)
