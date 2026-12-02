@@ -1548,7 +1548,9 @@ class TestShotManifestInspector(unittest.TestCase):
         first.made = [{"word": word, "settings": {}, "assets": []} for word in ("placard", "voice", "advance")]
         first.rows = [{"cells": True, "word": "show", "says": "The door appears", "text": "Check the hinge first",
                        "shot": [("door", ["show"])], "settings": {}}]
-        return [first, BuilderStep("A02", "A", "Access", "Unhook", [BuilderObject("latch")])]
+        second = BuilderStep("A02", "A", "Access", "Unhook", [BuilderObject("latch")])
+        second._pass_through = {"step_name": "Unhook it"}  # a sheet's Step Name: the step's title
+        return [first, second]
 
     setUp = TestShotManifestLocalEdits.setUp
     _mode = TestShotManifestLocalEdits._mode
@@ -1608,10 +1610,37 @@ class TestShotManifestInspector(unittest.TestCase):
         self.assertIsNotNone(lever, "its line, under its step")
         obj = lever.data(0, Qt.UserRole)
         self.assertEqual((obj.behaviors, obj.sheet.get("added")), (["show"], True), "added here: a Local Edit")
-        step = self._step("A01")
-        self.assertEqual(self.ctrl._step_text(step), "Open the door", "no Step Name: its description")
-        step._pass_through["step_name"] = "Open it"
-        self.assertEqual(self.ctrl._step_text(step), "Open it", "the cell says its name")
+        self.assertEqual(self.ctrl._step_text(self._step("A01")), "Open the door", "no Step Name: its description")
+        self.assertEqual(self.ctrl._step_text(self._step("A02")), "Unhook it", "the cell says its name")
+
+    def test_a_cell_edits_alike_in_the_table_and_the_header_and_an_edit_wears_the_edit_color(self):
+        """The user (2026-12-01): the header a property grid that edits, the table's double-click editing what its cell
+        shows, both through one path (``ManifestEditor.set_cell``), an edited value in the chips' edit color."""
+        from qtpy.QtWidgets import QPlainTextEdit, QToolButton
+
+        from tentacle.slots.tools._shot_manifest.manifest_data import COL_DESC, EDIT_COLOR
+
+        self._load()
+        row = self._row("A02")
+        self.assertEqual(row.text(COL_DESC), "Unhook it", "the Description cell says the step's name")
+        self.assertTrue(self.ctrl._editor.begin_edit(row, COL_DESC))
+        self.assertEqual(self.ctrl._editor._pending["field"], "title", "and its double-click edits that name")
+        self.ctrl._editor._on_editor_closed()
+        self.assertTrue(self.ctrl._editor.set_cell(self._step("A02"), None, "title", "Unhook the latch"))
+        self._settle()
+        step = self._step("A02")
+        self.assertEqual((step.pass_through["step_name"], step.sheet["title"]), ("Unhook the latch", "Unhook it"))
+        self.assertFalse(self.ctrl._editor.set_cell(step, None, "title", "  "), "a step needs a name")
+        self.ctrl._editor.set_cell(self._step("A01"), None, "description", "The user opens it.")
+        self._settle()
+        self._choose(self._row("A01"))
+        field = self.ctrl._detail.findChild(QPlainTextEdit, "cell_description")
+        self.assertEqual(field.toPlainText(), "The user opens it.")
+        self.assertIn(EDIT_COLOR, field.styleSheet(), "an edited value in the edit color")
+        back = self.ctrl._detail.findChild(QToolButton, "sheets_description")
+        back.click()
+        self._settle()
+        self.assertEqual(self._step("A01").description, "Open the door", "Sheet's: the sheet's again")
 
     def test_settings_shows_each_behaviors_mode_and_the_table_is_the_sheet(self):
         """The user (2026-12-01): no Task line; the pinned Task bar becomes the Settings panel, as the Unity Manifest's."""
@@ -1647,7 +1676,16 @@ class TestShotManifestInspector(unittest.TestCase):
         self._keyed()
         self._choose(self._child("A01", "door"))
         said = self.ctrl._detail.toPlainText()
-        self.assertIn("door in A01", said, "its header: its name and its step")
+        self.assertIn("Object: door", said, "its header, a property grid: its name")
+        self.assertIn("Step: A01", said, "and its step")
+        self.assertIsNotNone(self.ctrl._detail.findChild(QFrame, "line_header"))
+        self._choose(self._row("A01"))
+        self.assertIn("Description: Open the door", self.ctrl._detail.toPlainText(), "a step's: its cells")
+        self.ctrl._focus_chip(self._child("A01", "door"), "show")
+        said = self.ctrl._detail.toPlainText()
+        self.assertTrue(said.startswith("door") and "> Show" in said.splitlines()[0], "a chip's click: a line naming it")
+        self.assertNotIn("Object: door", said, "and no header (the user, 2026-12-01)")
+        self._choose(self._child("A01", "door"))
         frame = self.ctrl._detail.findChild(QFrame, "behavior_show")
         self.assertIsNotNone(frame, "a component each behavior")
         tick = frame.findChild(QCheckBox, "tick")

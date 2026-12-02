@@ -220,12 +220,12 @@ class DetailInspectorMixin:
         self._show_detail()
 
     def _show_all_button(self, count: int) -> None:
-        """Show All, under a chip's one component: the line's every component again."""
+        """Show All, under a chip's one component: the whole line again (its cells, every component)."""
         from qtpy import QtWidgets
 
-        button = QtWidgets.QPushButton(f"Show All {count} Behaviors")
+        button = QtWidgets.QPushButton(f"Show All {count} Behaviors" if count > 1 else "Show the Whole Line")
         button.setObjectName("show_all")
-        button.setToolTip("Every behavior of this line.")
+        button.setToolTip("The whole line: its cells and every behavior.")
 
         def every():
             self._detail_only = ""
@@ -388,21 +388,19 @@ class DetailInspectorMixin:
         """A step's header (its ID and name, its words, its status and issues, its Notes) and a component each column
         row it makes, then its sheet rows with who builds each."""
         pane = self._detail
-        name = getattr(step, "name", "") or step.pass_through.get("step_name", "") or ""
-        pane.label(f"<b>{html.escape(step.step_id)}</b>&nbsp; {html.escape(name)}", f"{step.step_id}  {name}")
-        if step.description:  # the step's Description: the shot's, for people (an edit in the edit color)
-            edited = "description" in (step.sheet or {})
-            words = html.escape(step.description).replace("\n", "<br>")
-            pane.label(f"<i><span style='color:{EDIT_COLOR}'>{words}</span></i>" if edited else words, step.description)
-        if count == 1 and getattr(self, "_editor", None) is not None and self._editor.enabled:
-            self._add_object_button(step)
-        self._show_status(item)
-        if step.notes:
-            pane.label(f"Notes: {html.escape(step.notes)}", f"Notes: {step.notes}")
+        name = step.pass_through.get("step_name", "") or ""
         made = list(getattr(step, "made", None) or ())
         groups = self._step_rows(step)
         every = len(made) + len(groups)
         only = getattr(self, "_detail_only", "")
+        alone = bool(only) and count == 1 and (only in groups or any(str(r.get("word") or "") == only for r in made))
+        if alone:  # a chip's click: its behavior alone, under a line naming it
+            self._breadcrumb(f"{step.step_id}  \u2022  {name or step.shot_name}", only)
+        else:
+            self._step_grid(step)
+            self._show_status(item)
+            if count == 1 and getattr(self, "_editor", None) is not None and self._editor.enabled:
+                self._add_object_button(step)
         if only and count == 1 and only in groups:
             rows = groups[only]
             frame, body = self._component_frame(self._group_chip(only, rows), "", f"{len(rows)} entries, built by the tool that runs the steps",
@@ -411,8 +409,7 @@ class DetailInspectorMixin:
                 said = str(row.get("says") or "")
                 pane.label(f"• {html.escape(said)}", said, parent=body)
             pane.add(frame, f"{only}: {len(rows)} entries")
-            if every > 1:
-                self._show_all_button(every)
+            self._show_all_button(every)
             return
         if only and count == 1 and any(str(r.get("word") or "") == only for r in made):
             made = [r for r in made if str(r.get("word") or "") == only]
@@ -427,13 +424,127 @@ class DetailInspectorMixin:
                 pane.label(f"<span style='opacity:0.7'>{html.escape(says)}</span>", says, parent=body)
             pane.add(frame, f"{chip}: built by the tool that runs the steps")
         if only:
-            if every > 1:
-                self._show_all_button(every)
+            self._show_all_button(every)
             return
         for line in self._row_lines(step):
             pane.label(line, _plain(line))
         if count > 1:
             pane.label(f"<span style='color:gray'>(+{count - 1} more selected)</span>", f"(+{count - 1} more selected)")
+
+    # -- a line's header: its cells as a property grid --------------------------------------------------
+
+    #: Why a cell this stage does not change is text, said on a hover.
+    _READ_ONLY = {
+        "Voice": "The sheet's narration: its sound is rendered from these words, so it is changed in the sheet.",
+        "Placard": "The words a page shows: the tool that runs the steps builds the page, nothing here does.",
+        "Sound": "The file the sheet names for the step's narration.",
+        "Step ": "The step its rows are in.",
+    }
+
+    def _breadcrumb(self, where: str, raw: str) -> None:
+        """The line a chip's one behavior shows under: its step (or object) and the behavior."""
+        name = ptk.ManifestActions.chip(raw) if ptk.ManifestActions.built_in().get(raw) else ManifestData.fmt_behavior(raw)
+        label = self._detail.label(f"<b>{html.escape(where)}</b> &nbsp;\u203a&nbsp; {html.escape(name)}", f"{where} > {name}")
+        label.setObjectName("breadcrumb")
+
+    def _step_grid(self, step) -> None:
+        """*step*'s cells as a property grid: Step, Name, Description, Voice, Placard, Sound, Notes; each Local Edits may
+        change a field (an edit in the edit color, Sheet's to go back), each it must not text saying why."""
+        through = step.pass_through
+        self._cell_grid([
+            ("Step", "step", step.shot_name, "name" in step.sheet, step.sheet.get("name"), None, False),
+            ("Name", "title", through.get("step_name", ""), "title" in step.sheet, step.sheet.get("title"), None, False),
+            ("Description", "description", step.description, "description" in step.sheet, step.sheet.get("description"), None, True),
+            ("Voice", None, step.audio, False, None, None, True),
+            ("Placard", None, through.get("placard_text", ""), False, None, None, True),
+            ("Sound", None, through.get("audio_file", ""), False, None, None, False),
+            ("Notes", "notes", step.notes, "notes" in step.sheet, step.sheet.get("notes"), None, True),
+        ], step, None)
+
+    def _object_grid(self, step, obj) -> None:
+        """*obj*'s cells as a property grid: Object, Step, Notes."""
+        title = step.pass_through.get("step_name", "") or step.shot_name
+        self._cell_grid([
+            ("Object", "name", obj.name, "name" in obj.sheet, obj.sheet.get("name"), None, False),
+            ("Step ", None, f"{step.step_id}  \u2022  {title}", False, None, None, False),
+            ("Notes", "notes", obj.notes, "notes" in obj.sheet, obj.sheet.get("notes"), None, True),
+        ], step, obj)
+
+    def _cell_grid(self, rows, step, obj) -> None:
+        """A property grid of *rows*, ``(label, field, value, edited, sheet, _, multiline)``: a muted label column of one
+        width and a value column; a row with a field (and Local Edits on) is editable through ``ManifestEditor.set_cell``,
+        edited in the edit color with Sheet's to go back; a row with none is text, its tooltip why. An empty text row is
+        left out."""
+        from qtpy import QtCore, QtWidgets
+
+        editor = getattr(self, "_editor", None)
+        editable = editor is not None and editor.enabled
+        box = QtWidgets.QFrame()
+        box.setObjectName("line_header")
+        grid = QtWidgets.QGridLayout(box)
+        grid.setContentsMargins(0, 0, 0, 4)
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(2)
+        grid.setColumnStretch(1, 1)
+        texts = []
+        r = 0
+        for label, field, value, edited, sheet, _unused, multiline in rows:
+            value = value or ""
+            if field is None and not value.strip():
+                continue
+            name = QtWidgets.QLabel(label.strip())
+            name.setFixedWidth(84)
+            name.setStyleSheet("color: gray;")
+            name.setAlignment(QtCore.Qt.AlignLeft | QtCore.Qt.AlignTop)
+            grid.addWidget(name, r, 0)
+            if field is None or not editable:
+                said = QtWidgets.QLabel(html.escape(value).replace("\n", "<br>"))
+                said.setWordWrap(True)
+                said.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
+                said.setToolTip(self._READ_ONLY.get(label, "From the sheet." if field is None else "Local Edits are off."))
+                if edited:
+                    said.setStyleSheet(f"color: {EDIT_COLOR}; font-style: italic;")
+                grid.addWidget(said, r, 1, 1, 2)
+            else:
+                cell = self._cell_editor(field, value, multiline, edited, step, obj)
+                grid.addWidget(cell, r, 1)
+                if edited:
+                    back = QtWidgets.QToolButton()
+                    back.setText("Sheet's")
+                    back.setObjectName(f"sheets_{field}")
+                    back.setToolTip(f"The sheet's {label.strip().lower()} again: {sheet or '(empty)'}")
+                    back.clicked.connect(lambda _c=False, f=field, s=sheet: editor.set_cell(step, obj, f, s or ""))
+                    grid.addWidget(back, r, 2, QtCore.Qt.AlignTop)
+            texts.append(f"{label.strip()}: {value}")
+            r += 1
+        self._detail.add(box, "\n".join(texts))
+
+    def _cell_editor(self, field: str, value: str, multiline: bool, edited: bool, step, obj):
+        """One cell's field: a line (or a few lines) kept as it is left or Enter is pressed, through ``set_cell``."""
+        from qtpy import QtCore, QtWidgets
+
+        editor = self._editor
+        look = f"color: {EDIT_COLOR}; font-style: italic;" if edited else ""
+        if not multiline:
+            line = QtWidgets.QLineEdit(value)
+            line.setObjectName(f"cell_{field}")
+            line.setStyleSheet(f"QLineEdit {{ {look} }}" if look else "")
+            line.editingFinished.connect(lambda: line.text() != value and editor.set_cell(step, obj, field, line.text()))
+            return line
+
+        class _Lines(QtWidgets.QPlainTextEdit):
+            def focusOutEvent(self, event):  # noqa: N802 -- Qt's name: left, its words are kept
+                super().focusOutEvent(event)
+                if self.toPlainText() != value:
+                    editor.set_cell(step, obj, field, self.toPlainText())
+
+        lines = _Lines(value)
+        lines.setObjectName(f"cell_{field}")
+        lines.setTabChangesFocus(True)
+        lines.setFixedHeight(max(22, min(4, value.count("\n") + 1 + len(value) // 60) * 18 + 6))
+        lines.setStyleSheet(f"QPlainTextEdit {{ {look} }}" if look else "")
+        lines.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarAsNeeded)
+        return lines
 
     def _add_object_button(self, step) -> None:
         """Add Object, on a step's header: the object selected in the scene, then the list of what it can be given (its
@@ -469,17 +580,23 @@ class DetailInspectorMixin:
         data = item.data(0, Qt.UserRole)
         parent = item.parent()
         step = parent.data(0, Qt.UserRole) if parent is not None else None
-        where = f" &nbsp;<span style='color:gray'>in {html.escape(step.step_id)}</span>" if isinstance(step, BuilderStep) else ""
-        more = f" &nbsp;<span style='color:gray'>(+{len(items) - 1} more, set together)</span>" if len(items) > 1 else ""
-        pane.label(f"<b>{html.escape(data.name or '')}</b>{where}{more}",
-                   f"{data.name or ''}" + (f" in {step.step_id}" if isinstance(step, BuilderStep) else "")
-                   + (f" (+{len(items) - 1} more, set together)" if len(items) > 1 else ""))
-        if isinstance(data, ptk.HelperRow):
-            pane.label(html.escape(self._helper_note(data)), self._helper_note(data))
-        elif len(items) == 1 and getattr(data, "notes", ""):
-            pane.label(f"Notes: {html.escape(data.notes)}", f"Notes: {data.notes}")
-        if len(items) == 1:
+        only = getattr(self, "_detail_only", "")
+        leaf = self.manifest_host.leaf_name(data.name or "")
+        if only and len(items) == 1 and isinstance(data, BuilderObject) and only in data.behaviors and isinstance(step, BuilderStep):
+            self._breadcrumb(f"{leaf}  \u2022  {step.step_id}", only)  # a chip's click: its behavior alone
+        elif isinstance(data, BuilderObject) and isinstance(step, BuilderStep) and len(items) == 1:
+            self._object_grid(step, data)
             self._show_status(item)
+        else:
+            where = f" &nbsp;<span style='color:gray'>in {html.escape(step.step_id)}</span>" if isinstance(step, BuilderStep) else ""
+            more = f" &nbsp;<span style='color:gray'>(+{len(items) - 1} more, set together)</span>" if len(items) > 1 else ""
+            pane.label(f"<b>{html.escape(data.name or '')}</b>{where}{more}",
+                       f"{data.name or ''}" + (f" in {step.step_id}" if isinstance(step, BuilderStep) else "")
+                       + (f" (+{len(items) - 1} more, set together)" if len(items) > 1 else ""))
+            if isinstance(data, ptk.HelperRow):
+                pane.label(html.escape(self._helper_note(data)), self._helper_note(data))
+            if len(items) == 1:
+                self._show_status(item)
         lines = [(i.parent().data(0, Qt.UserRole) if i.parent() is not None else None, i.data(0, Qt.UserRole)) for i in items]
         # Every behavior of each line, those hidden in the table too (the detail is the whole line).
         shown = [self._behavior_chips(o, s.step_id) if isinstance(s, BuilderStep) and isinstance(o, BuilderObject)
@@ -487,7 +604,6 @@ class DetailInspectorMixin:
                  for i, (s, o) in zip(items, lines)]
         if not shown or not shown[0]:
             return
-        only = getattr(self, "_detail_only", "")
         if only and len(items) == 1 and any(c.behavior == only for c in shown[0]):
             chip = next(c for c in shown[0] if c.behavior == only)
             self._object_component(chip, lines, [chip])
@@ -577,8 +693,8 @@ class DetailInspectorMixin:
             field.setText(str(looks.get(name, "")) if len(values) == 1 else "")
             field.setPlaceholderText("differs" if len(values) > 1 else self._BELOW)
             own = any(name in self._own_looks(s, o).get(raw, {}) for s, o in objects)
-            if own:
-                field.setStyleSheet(f"QLineEdit {{ border-left: 2px solid {EDIT_COLOR}; }}")
+            if own:  # its bar and its words in the one edit color
+                field.setStyleSheet(f"QLineEdit {{ border-left: 2px solid {EDIT_COLOR}; color: {EDIT_COLOR}; font-style: italic; }}")
             field.setToolTip(ptk.TooltipFormat.fmt(
                 title=html.escape(ManifestData.fmt_behavior(name)),
                 rows=[("Level", "this object's own (a Local Edit)" if own else self._BELOW)],
