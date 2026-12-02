@@ -1591,9 +1591,9 @@ class TestShotManifestInspector(unittest.TestCase):
         self.assertIn("A01", said)
         self.assertIn("Voice: built by the tool that runs the steps", said, "a component each column row")
 
-    def test_add_object_gives_a_step_the_selection_and_the_description_cell_says_the_steps_name(self):
+    def test_add_object_gives_a_step_the_selection_and_the_name_cell_says_the_steps_name(self):
         """The user (2026-12-01): Add Object on a step's line (the scene's selection, then its first behavior: a Local
-        Edit); the Description cell says the step's name, its whole description on a hover and in its header."""
+        Edit); the Name cell says the step's name, the Description cell its description."""
         from unittest import mock
 
         from pythontk import BuilderObject

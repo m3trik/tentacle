@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-01 -- Shot Manifest, from the review of the columns: a shot no step pairs with puts its description in the Description column; that column takes the table's spare width (Name 160); a step's header has its Locked, as the Unity Manifest's; the Voice row's component shows the narration's words and file.**
+  - Test(s): `tests/test_shot_manifest_panel.py` (the export's Shot Name), Maya 318 passed; the panel module, 83 passed.
 - **2026-12-01 -- Shot Manifest: a Name column beside a real Description column; a header of the line's own cells (`slots/tools/_shot_manifest/manifest_data.py` `HEADERS` gains Description, `COL_ABOUT`, the old Description column named Name; `controller.py` draws it beside Name; `table_presenter.py` new `_about_text`; `manifest_editor.py` a double-click on each edits its own; `detail_inspector.py` `_step_grid` drops Voice, Placard and Sound).** The user (2026-12-01): the Description column held the name with no Name column, and the header repeated what the rows' components say. As the Unity Manifest's.
   - Test(s): `tests/test_shot_manifest_panel_blender.py` (the columns, each cell's edit, the header); the module, 83 passed.
 - **2026-12-01 -- Shot Manifest, from the review of the property grid: Sheet's on a name the sheet leaves empty drops the edit; a description edit behind a step's name stays an edit (its cell's tooltip, the Issues view); a struck chip's click shows its behavior alone; a locked step's cells are text, saying why; `set_cell` says False where a rename was refused and checks its field; an N/A voice shows as none.**

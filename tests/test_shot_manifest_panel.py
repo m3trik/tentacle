@@ -4984,7 +4984,7 @@ class TestExportButton(unittest.TestCase, _ControllerHarness):
         self.assertEqual(
             text.splitlines(),
             [
-                "Step\tName\tShot\tStatus",
+                "Step\tShot Name\tShot\tStatus",  # its shot name; the table Name is its Step Name
                 "A01\tA01\tA01_1\tbuilt",
                 "\t\tA01_2\tnot in sheet",
                 "A02\tA02\tA02\tbuilt",

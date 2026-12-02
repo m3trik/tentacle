@@ -88,7 +88,7 @@ class ManifestTableMixin:
         return not settings.value("long_names", False)
 
     def _show_name(self, tree, item, name: str, note: str = "") -> None:
-        """Show object *name* in *item*'s Description cell: its leaf alone,
+        """Show object *name* in *item*'s Name cell: its leaf alone,
         plain, or (Long Names) its whole path, read by its end -- the parents
         faded and cut from the left when narrow, the leaf whole and semi-bold
         (``TreeWidget.set_cell_tail``). Its tooltip names it whole, with
@@ -731,7 +731,7 @@ class ManifestTableMixin:
         self._apply_formatting(tree)
         self._apply_row_tags(tree)
         self._update_next_check()  # its count, from the rows just read
-        tree.set_stretch_column(2)  # Stretch "Description" column
+        tree.set_stretch_column(COL_ABOUT)  # a step's description takes the room; its name is short
         tree.restore_column_state()  # Persist user header changes
         self._editor.decorate()
         # The header menu's Behaviors say the modes these rows are drawn by:
@@ -763,11 +763,13 @@ class ManifestTableMixin:
             [
                 shot.name,
                 section,
-                shot.description or "",
+                "",
                 "",
                 f"{shot.start:.0f}",
                 f"{shot.end:.0f}",
                 "",
+                "",
+                shot.description or "",  # its description: the Description column, as a step's
             ],
             data=shot,
         )
@@ -897,6 +899,7 @@ class ManifestTableMixin:
         header = tree.header()
         header.setMinimumSectionSize(60)
         header.resizeSection(COL_STEP, 140)
+        header.resizeSection(COL_DESC, 160)  # the Name column
         self._fit_behaviors(tree)
         header.resizeSection(COL_START, 55)
         header.resizeSection(COL_END, 55)
