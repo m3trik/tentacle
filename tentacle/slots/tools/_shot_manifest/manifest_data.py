@@ -18,12 +18,12 @@ from pythontk.core_utils.engines.shots.manifest.behaviors import (
 SETTINGS_NS = "ShotManifest"
 
 # Column headers for the manifest tree widget
-HEADERS = ["Step", "Section", "Description", "Behaviors", "Start", "End", "Status", "Notes"]
+HEADERS = ["Step", "Section", "Name", "Behaviors", "Start", "End", "Status", "Notes", "Description"]
 
 # Fixed column indices for the unified layout
 COL_STEP = 0
 COL_SECTION = 1
-COL_DESC = 2  # parent: description, child: object name
+COL_DESC = 2  # the Name column -- parent: the step's name (its sheet's Step Name), child: the object's name
 COL_BEHAVIORS = 3
 COL_START = 4
 COL_END = 5
@@ -33,6 +33,8 @@ COL_STATUS = 6
 #: The sheet's Notes: for people, never read; hidden until shown, editable as a
 #: Local Edit (a step's own, an object's rows').
 COL_NOTES = 7
+#: A step's description (its sheet's Description, for people): the last column by index, drawn beside the Name column.
+COL_ABOUT = 8
 
 #: A cell a Local Edit changed, drawn as a redline (italic, in every
 #: manifest's edit colour): the sheet's value is in its tooltip.

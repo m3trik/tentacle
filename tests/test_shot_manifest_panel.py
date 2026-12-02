@@ -113,6 +113,7 @@ from tentacle.slots.tools._shot_manifest.controller import ShotManifestControlle
 
 from tentacle.slots.tools._shot_manifest.manifest_data import (
     COL_STEP,
+    COL_ABOUT,
     COL_DESC,
     COL_START,
     COL_END,
@@ -801,7 +802,7 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
 
     def test_description_edit_is_a_local_edit(self):
         self._load()
-        self._commit(self.tree.topLevelItem(0), COL_DESC, "Updated description")
+        self._commit(self.tree.topLevelItem(0), COL_ABOUT, "Updated description")  # the Description column (2026-12-01)
         self.assertEqual(self.ctrl._steps[0].description, "Updated description")
         self.assertEqual(self.ctrl._sheet_steps[0].description, "Content for A01")
         record = self.store.manifest_edits[self.SHEET]["steps"]["A01"]
@@ -4683,7 +4684,7 @@ class TestSceneShotsSource(unittest.TestCase, _ControllerHarness):
             [("intro", "Arm reaches out"), ("lever", "Hand pulls lever")],
         )
         top = self.tree.topLevelItem(0)
-        self.assertEqual(top.text(COL_DESC), "Arm reaches out")
+        self.assertEqual(top.text(COL_ABOUT), "Arm reaches out", "a shot's description: the Description column")
         self.assertEqual(self.ctrl._user_ranges["lever"], (50, 90))
 
     @patch("mayatk.anim_utils.shots.shot_manifest.manifest_host.ShotManifest")
@@ -5705,13 +5706,13 @@ class TestControllerColumnLayout(unittest.TestCase):
 
     def test_headers_count(self):
         """Six data columns, the row's cause in words (Status, 2026-11-22), and the
-        sheet's Notes (revision 4.2, 2026-11-27; hidden until shown)."""
-        self.assertEqual(len(self.HEADERS), 8)
+        sheet's Notes (revision 4.2, 2026-11-27; hidden until shown), and a step's Description beside its Name (2026-12-01)."""
+        self.assertEqual(len(self.HEADERS), 9)
 
     def test_headers_names(self):
         self.assertEqual(
             self.HEADERS,
-            ["Step", "Section", "Description", "Behaviors", "Start", "End", "Status", "Notes"],
+            ["Step", "Section", "Name", "Behaviors", "Start", "End", "Status", "Notes", "Description"],
         )
 
     def test_no_objects_column(self):
@@ -5731,7 +5732,10 @@ class TestControllerColumnLayout(unittest.TestCase):
         """Each COL_* constant should match its header's index."""
         h = self.HEADERS
         self.assertEqual(h[self.COL_STEP], "Step")
-        self.assertEqual(h[self.COL_DESC], "Description")
+        self.assertEqual(h[self.COL_DESC], "Name")
+        from tentacle.slots.tools._shot_manifest.manifest_data import COL_ABOUT
+
+        self.assertEqual(h[COL_ABOUT], "Description")
         self.assertEqual(h[self.COL_BEHAVIORS], "Behaviors")
         self.assertEqual(h[self.COL_START], "Start")
         self.assertEqual(h[self.COL_END], "End")

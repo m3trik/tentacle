@@ -435,9 +435,6 @@ class DetailInspectorMixin:
 
     #: Why a cell this stage does not change is text, said on a hover.
     _READ_ONLY = {
-        "Voice": "The sheet's narration: its sound is rendered from these words, so it is changed in the sheet.",
-        "Placard": "The words a page shows: the tool that runs the steps builds the page, nothing here does.",
-        "Sound": "The file the sheet names for the step's narration.",
         "Step": "The step its rows are in.",
     }
 
@@ -448,16 +445,12 @@ class DetailInspectorMixin:
         label.setObjectName("breadcrumb")
 
     def _step_grid(self, step) -> None:
-        """*step*'s cells as a property grid: Step, Name, Description, Voice, Placard, Sound, Notes; each Local Edits may
-        change a field (an edit in the edit color, Sheet's to go back), each it must not text saying why."""
-        through = step.pass_through
+        """*step*'s own cells as a property grid: Step, Name, Description, Notes, each Local Edits may change a field (an
+        edit in the edit color, Sheet's to go back). What its rows say (its voice, its page) is their components'."""
         self._cell_grid([
             ("Step", "step", step.shot_name, "name" in step.sheet, step.sheet.get("name"), None, False),
-            ("Name", "title", through.get("step_name", ""), "title" in step.sheet, step.sheet.get("title"), None, False),
+            ("Name", "title", step.pass_through.get("step_name", ""), "title" in step.sheet, step.sheet.get("title"), None, False),
             ("Description", "description", step.description, "description" in step.sheet, step.sheet.get("description"), None, True),
-            ("Voice", None, "" if (step.audio or "").strip().upper() == "N/A" else step.audio, False, None, None, True),
-            ("Placard", None, through.get("placard_text", ""), False, None, None, True),
-            ("Sound", None, through.get("audio_file", ""), False, None, None, False),
             ("Notes", "notes", step.notes, "notes" in step.sheet, step.sheet.get("notes"), None, True),
         ], step, None)
 

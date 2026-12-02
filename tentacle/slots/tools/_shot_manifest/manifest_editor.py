@@ -39,7 +39,7 @@ from typing import Callable, List, Optional, Tuple
 
 import pythontk as ptk
 
-from .manifest_data import COL_DESC, COL_NOTES, COL_START, COL_STEP, EDIT_COLOR, ERROR_COLOR
+from .manifest_data import COL_ABOUT, COL_DESC, COL_NOTES, COL_START, COL_STEP, EDIT_COLOR, ERROR_COLOR
 
 
 class ManifestEditor:
@@ -375,7 +375,9 @@ class ManifestEditor:
         if isinstance(data, ptk.BuilderStep) and column == COL_STEP:
             field = "step"
         elif isinstance(data, ptk.BuilderStep) and column == COL_DESC:
-            field = "title" if data.pass_through.get("step_name") else "description"  # what the cell shows
+            field = "title"  # the Name column: its sheet's Step Name
+        elif isinstance(data, ptk.BuilderStep) and column == COL_ABOUT:
+            field = "description"
         elif self._editable(data) and column == COL_DESC:
             field = "name"  # the full name, whatever the display form
         elif column == COL_NOTES and (isinstance(data, ptk.BuilderStep) or self._editable(data)):
@@ -971,12 +973,7 @@ class ManifestEditor:
                 if not isinstance(step, ptk.BuilderStep):
                     continue
                 for col, note in self._step_notes(step):
-                    if col is None:  # an edit the Description cell does not show (it shows the step's name): its tooltip says it
-                        tip = parent.toolTip(COL_DESC)
-                        if note not in tip:
-                            parent.setToolTip(COL_DESC, f"{tip}\n{note}" if tip else note)
-                    else:
-                        self._mark(parent, col, note)
+                    self._mark(parent, col, note)
                 for j in range(parent.childCount()):
                     child = parent.child(j)
                     obj = child.data(0, Qt.UserRole)
@@ -1007,12 +1004,11 @@ class ManifestEditor:
             notes.append((COL_STEP, "Added in Local Edits -- not in the sheet."))
         if "name" in step.sheet:
             notes.append((COL_STEP, f"Sheet: {step.sheet['name']}"))
-        shows_title = bool(step.pass_through.get("step_name"))  # the Description cell shows the step's name where it has one
         if "title" in step.sheet:
             notes.append((COL_DESC, f"Sheet: {step.sheet['title'] or '(empty)'}"))
-        if "description" in step.sheet:  # an edit always (the Issues view keeps the step); redlined where the cell shows it
+        if "description" in step.sheet:
             sheet = step.sheet["description"] or "(empty)"
-            notes.append((None if shows_title else COL_DESC, f"Sheet's description: {sheet}" if shows_title else f"Sheet: {sheet}"))
+            notes.append((COL_ABOUT, f"Sheet: {sheet}"))
         if "animated" in step.sheet:
             notes.append((COL_START, "Sheet: a shot" if step.sheet["animated"] else "Sheet: no shot"))
         if "notes" in step.sheet:

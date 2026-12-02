@@ -20,6 +20,7 @@ from pythontk import BuilderObject, BuilderStep, StepStatus
 from .behavior_chips import BehaviorChips, Chip
 from .manifest_data import (
     COL_BEHAVIORS,
+    COL_ABOUT,
     COL_DESC,
     COL_END,
     COL_START,
@@ -103,14 +104,13 @@ class ManifestTableMixin:
             item.setToolTip(COL_DESC, self._name_tip(name, leaf, note))
 
     def _step_text(self, step) -> str:
-        """*step*'s Description cell as shown: its name where its sheet writes one (Step Name), the whole description in
-        the cell's tooltip and the step's header, as the Unity Manifest's; else its description, with short names (Long
-        Names off) each of its objects' paths in it reading as the object's leaf, as its rows do -- the longest first, so
-        no path is cut inside another."""
-        name = str(step.pass_through.get("step_name") or "").strip()
-        if name:
-            return name
-        text = step.display_text or ""
+        """*step*'s Name cell: its sheet's Step Name (none where the sheet gives it none: its ID is the Step column's)."""
+        return str(step.pass_through.get("step_name") or "").strip()
+
+    def _about_text(self, step) -> str:
+        """*step*'s Description cell, on one line: its description, with short names (Long Names off) each of its objects'
+        paths in it reading as the object's leaf, as its rows do -- the longest first, so no path is cut inside another."""
+        text = (step.display_text or "").replace("\n", " ")
         if not self._use_short_names:
             return text
         leaf_name = self.manifest_host.leaf_name
@@ -657,12 +657,12 @@ class ManifestTableMixin:
             section = self._section_text(step)
 
             parent = tree.create_item(
-                [step.shot_name, section, self._step_text(step), "", "", "", "", step.notes],
+                [step.shot_name, section, self._step_text(step), "", "", "", "", step.notes, self._about_text(step)],
                 data=step,
             )
             if step.description:  # the step's whole description, on a hover of its cell
-                parent.setToolTip(COL_DESC, ptk.TooltipFormat.fmt(title=html.escape(self._step_text(step)),
-                                                                  body=html.escape(step.description).replace("\n", "<br>")))
+                parent.setToolTip(COL_ABOUT, ptk.TooltipFormat.fmt(title=html.escape(self._step_text(step) or step.shot_name),
+                                                                   body=html.escape(step.description).replace("\n", "<br>")))
             if step.notes:
                 parent.setToolTip(COL_NOTES, step.notes)
             self._make_step_chips(tree, parent, step)  # its column rows: its page, voice and going on (quiet)
