@@ -29,7 +29,7 @@ from .detail_inspector import DetailInspectorMixin
 from .export_preview import ExportPreviewMixin
 from .header_menu import HeaderMenuMixin
 from .helper_rows import ManifestHelpersMixin
-from .manifest_data import COL_NOTES, COL_STATUS, COL_STEP, ERROR_COLOR, HEADERS, SETTINGS_NS
+from .manifest_data import COL_ABOUT, COL_DESC, COL_NOTES, COL_STATUS, COL_STEP, ERROR_COLOR, HEADERS, SETTINGS_NS
 from .manifest_editor import ManifestEditor
 from .manifest_source import ManifestSourceMixin
 from .mapping_picker import MappingPickerMixin
@@ -100,7 +100,8 @@ class ShotManifestController(
         tree = self.ui.tbl_steps
         # The cause sits beside the step it marks, whatever its index: the
         # layout's default order, which a user's own drag outranks.
-        rest = [c for c in range(len(HEADERS)) if c not in (COL_STEP, COL_STATUS)]
+        rest = [c for c in range(len(HEADERS)) if c not in (COL_STEP, COL_STATUS, COL_ABOUT)]
+        rest.insert(rest.index(COL_DESC) + 1, COL_ABOUT)  # a step's description beside its name
         tree.enable_column_config(default_order=[COL_STEP, COL_STATUS, *rest], hidden_by_default=(COL_NOTES,))
         # Colour tags: this panel's palette per user, the tags per sheet on the
         # scene's store (ManifestTags), a strip down each step row.

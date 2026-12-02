@@ -277,14 +277,14 @@ class TestShotManifestPanelLoads(unittest.TestCase):
         )
 
     def test_tbl_steps_headers(self):
-        """The tree carries the unified layout: six data columns, Status and Notes."""
+        """The tree carries the unified layout: six data columns, Status, Notes and Description (drawn beside Name)."""
         from tentacle.slots.tools._shot_manifest.manifest_data import HEADERS
 
         self.assertIsNotNone(self.ui.tbl_steps)
         # populate_table sets header labels; before first populate the column
         # count may be default — assert the constant is the layout's contract.
-        self.assertEqual(len(HEADERS), 8)
-        self.assertEqual((HEADERS[0], HEADERS[-1]), ("Step", "Notes"))
+        self.assertEqual(len(HEADERS), 9)
+        self.assertEqual((HEADERS[0], HEADERS[2], HEADERS[-1]), ("Step", "Name", "Description"))
 
     def test_template_options_render_and_apply(self):
         """The template declares its settings: the default's options appear as
@@ -546,7 +546,9 @@ class TestShotManifestPanelLoads(unittest.TestCase):
         self.assertEqual(ctrl._source, "scene")
         tree = self.ui.tbl_steps
         self.assertEqual(tree.topLevelItemCount(), 1)
-        self.assertEqual(tree.topLevelItem(0).text(COL_DESC), "Arm reaches out")
+        from tentacle.slots.tools._shot_manifest.manifest_data import COL_ABOUT
+
+        self.assertEqual(tree.topLevelItem(0).text(COL_ABOUT), "Arm reaches out", "a shot's description: the Description column")
         self.assertTrue(self.ui.txt_csv_path.isEnabled())
 
     def _populate_one_step(self, ctrl):
@@ -602,7 +604,7 @@ class TestShotManifestPanelLoads(unittest.TestCase):
         texts = [extra.text(c) for c in range(len(HEADERS))]
         # Its cause in words in the Status column (2026-11-22), nothing else.
         self.assertEqual(
-            texts, ["", "", "ExtraObj", "", "", "", StepStatus.LABELS["additional"], ""]
+            texts, ["", "", "ExtraObj", "", "", "", StepStatus.LABELS["additional"], "", ""]
         )
 
     def test_expand_missing_uses_logger_and_footer(self):
@@ -1254,7 +1256,7 @@ class TestShotManifestLocalEdits(unittest.TestCase):
     def test_a_long_description_shows_in_full_in_its_tooltip(self):
         self._load()
         self.assertTrue(self.tree.elided_tooltips)
-        from tentacle.slots.tools._shot_manifest.manifest_data import COL_DESC
+        from tentacle.slots.tools._shot_manifest.manifest_data import COL_ABOUT as COL_DESC  # a step's description: its own column
 
         index = self.tree.indexFromItem(self._row("A01"), COL_DESC)
         self.tree.header().resizeSection(COL_DESC, 80)
@@ -1589,9 +1591,9 @@ class TestShotManifestInspector(unittest.TestCase):
         self.assertIn("A01", said)
         self.assertIn("Voice: built by the tool that runs the steps", said, "a component each column row")
 
-    def test_add_object_gives_a_step_the_selection_and_the_description_cell_says_the_steps_name(self):
+    def test_add_object_gives_a_step_the_selection_and_the_name_cell_says_the_steps_name(self):
         """The user (2026-12-01): Add Object on a step's line (the scene's selection, then its first behavior: a Local
-        Edit); the Description cell says the step's name, its whole description on a hover and in its header."""
+        Edit); the Name cell says the step's name, the Description cell its description."""
         from unittest import mock
 
         from pythontk import BuilderObject
@@ -1610,8 +1612,10 @@ class TestShotManifestInspector(unittest.TestCase):
         self.assertIsNotNone(lever, "its line, under its step")
         obj = lever.data(0, Qt.UserRole)
         self.assertEqual((obj.behaviors, obj.sheet.get("added")), (["show"], True), "added here: a Local Edit")
-        self.assertEqual(self.ctrl._step_text(self._step("A01")), "Open the door", "no Step Name: its description")
-        self.assertEqual(self.ctrl._step_text(self._step("A02")), "Unhook it", "the cell says its name")
+        # The user (2026-12-01): a Name column and a Description column, each its own.
+        self.assertEqual((self.ctrl._step_text(self._step("A01")), self.ctrl._about_text(self._step("A01"))), ("", "Open the door"),
+                         "no Step Name: an empty Name, its description in Description")
+        self.assertEqual(self.ctrl._step_text(self._step("A02")), "Unhook it", "the Name cell says its name")
 
     def test_a_cell_edits_alike_in_the_table_and_the_header_and_an_edit_wears_the_edit_color(self):
         """The user (2026-12-01): the header a property grid that edits, the table's double-click editing what its cell
@@ -1620,7 +1624,7 @@ class TestShotManifestInspector(unittest.TestCase):
 
         from qtpy.QtWidgets import QPlainTextEdit, QToolButton
 
-        from tentacle.slots.tools._shot_manifest.manifest_data import COL_DESC, EDIT_COLOR
+        from tentacle.slots.tools._shot_manifest.manifest_data import COL_ABOUT, COL_DESC, EDIT_COLOR
 
         self._load()
         row = self._row("A02")
@@ -1652,7 +1656,7 @@ class TestShotManifestInspector(unittest.TestCase):
         self.ctrl._editor.set_cell(self._step("A02"), None, "description", "Unhook it now.")
         self._settle()
         self.assertTrue(self.ctrl._editor.is_edited(self._step("A02")), "an edit the cell does not show is still an edit")
-        self.assertIn("Sheet's description: Unhook", self._row("A02").toolTip(COL_DESC))
+        self.assertIn("Sheet: Unhook", self._row("A02").toolTip(COL_ABOUT), "its own column, redlined")
         # A locked step's cells are text, saying why.
         with mock.patch.object(type(self.ctrl), "_locked_step_ids", return_value={"A02"}):
             self._choose(self._row("A01"))

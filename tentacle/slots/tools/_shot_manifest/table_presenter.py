@@ -20,6 +20,7 @@ from pythontk import BuilderObject, BuilderStep, StepStatus
 from .behavior_chips import BehaviorChips, Chip
 from .manifest_data import (
     COL_BEHAVIORS,
+    COL_ABOUT,
     COL_DESC,
     COL_END,
     COL_START,
@@ -87,7 +88,7 @@ class ManifestTableMixin:
         return not settings.value("long_names", False)
 
     def _show_name(self, tree, item, name: str, note: str = "") -> None:
-        """Show object *name* in *item*'s Description cell: its leaf alone,
+        """Show object *name* in *item*'s Name cell: its leaf alone,
         plain, or (Long Names) its whole path, read by its end -- the parents
         faded and cut from the left when narrow, the leaf whole and semi-bold
         (``TreeWidget.set_cell_tail``). Its tooltip names it whole, with
@@ -103,14 +104,13 @@ class ManifestTableMixin:
             item.setToolTip(COL_DESC, self._name_tip(name, leaf, note))
 
     def _step_text(self, step) -> str:
-        """*step*'s Description cell as shown: its name where its sheet writes one (Step Name), the whole description in
-        the cell's tooltip and the step's header, as the Unity Manifest's; else its description, with short names (Long
-        Names off) each of its objects' paths in it reading as the object's leaf, as its rows do -- the longest first, so
-        no path is cut inside another."""
-        name = str(step.pass_through.get("step_name") or "").strip()
-        if name:
-            return name
-        text = step.display_text or ""
+        """*step*'s Name cell: its sheet's Step Name (none where the sheet gives it none: its ID is the Step column's)."""
+        return str(step.pass_through.get("step_name") or "").strip()
+
+    def _about_text(self, step) -> str:
+        """*step*'s Description cell, on one line: its description, with short names (Long Names off) each of its objects'
+        paths in it reading as the object's leaf, as its rows do -- the longest first, so no path is cut inside another."""
+        text = (step.display_text or "").replace("\n", " ")
         if not self._use_short_names:
             return text
         leaf_name = self.manifest_host.leaf_name
@@ -657,12 +657,12 @@ class ManifestTableMixin:
             section = self._section_text(step)
 
             parent = tree.create_item(
-                [step.shot_name, section, self._step_text(step), "", "", "", "", step.notes],
+                [step.shot_name, section, self._step_text(step), "", "", "", "", step.notes, self._about_text(step)],
                 data=step,
             )
             if step.description:  # the step's whole description, on a hover of its cell
-                parent.setToolTip(COL_DESC, ptk.TooltipFormat.fmt(title=html.escape(self._step_text(step)),
-                                                                  body=html.escape(step.description).replace("\n", "<br>")))
+                parent.setToolTip(COL_ABOUT, ptk.TooltipFormat.fmt(title=html.escape(self._step_text(step) or step.shot_name),
+                                                                   body=html.escape(step.description).replace("\n", "<br>")))
             if step.notes:
                 parent.setToolTip(COL_NOTES, step.notes)
             self._make_step_chips(tree, parent, step)  # its column rows: its page, voice and going on (quiet)
@@ -731,7 +731,7 @@ class ManifestTableMixin:
         self._apply_formatting(tree)
         self._apply_row_tags(tree)
         self._update_next_check()  # its count, from the rows just read
-        tree.set_stretch_column(2)  # Stretch "Description" column
+        tree.set_stretch_column(COL_ABOUT)  # a step's description takes the room; its name is short
         tree.restore_column_state()  # Persist user header changes
         self._editor.decorate()
         # The header menu's Behaviors say the modes these rows are drawn by:
@@ -763,11 +763,13 @@ class ManifestTableMixin:
             [
                 shot.name,
                 section,
-                shot.description or "",
+                "",
                 "",
                 f"{shot.start:.0f}",
                 f"{shot.end:.0f}",
                 "",
+                "",
+                shot.description or "",  # its description: the Description column, as a step's
             ],
             data=shot,
         )
@@ -897,6 +899,7 @@ class ManifestTableMixin:
         header = tree.header()
         header.setMinimumSectionSize(60)
         header.resizeSection(COL_STEP, 140)
+        header.resizeSection(COL_DESC, 160)  # the Name column
         self._fit_behaviors(tree)
         header.resizeSection(COL_START, 55)
         header.resizeSection(COL_END, 55)

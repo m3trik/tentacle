@@ -25,7 +25,7 @@ import pythontk as ptk
 from pythontk import BuilderObject, BuilderStep
 
 from .behavior_chips import BehaviorChips, Chip
-from .manifest_data import COL_BEHAVIORS, COL_DESC, COL_STATUS, COL_STEP, EDIT_COLOR, ManifestData
+from .manifest_data import COL_ABOUT, COL_BEHAVIORS, COL_DESC, COL_STATUS, COL_STEP, EDIT_COLOR, ManifestData
 
 __all__ = ["DetailInspectorMixin", "InspectorPane"]
 
@@ -372,7 +372,7 @@ class DetailInspectorMixin:
         elif isinstance(data, (BuilderObject, ptk.HelperRow)):
             self._show_objects([item])
         else:
-            detail.label(html.escape(item.text(COL_DESC) or item.text(COL_STEP)))
+            detail.label(html.escape(item.text(COL_ABOUT) or item.text(COL_DESC) or item.text(COL_STEP)))
             self._show_status(item)
 
     def _show_status(self, item) -> None:
@@ -422,6 +422,10 @@ class DetailInspectorMixin:
             frame, body = self._component_frame(chip, "", "built by the tool that runs the steps", name=f"made_{word}")
             if says:
                 pane.label(f"<span style='opacity:0.7'>{html.escape(says)}</span>", says, parent=body)
+            if word == "voice":  # the narration it plays: the step's words and file, the row's to show
+                for label, value in (("Voice", step.audio), ("Sound", step.pass_through.get("audio_file", ""))):
+                    if value and value.strip().upper() != "N/A":
+                        pane.label(f"<span style='color:gray'>{label}</span>&nbsp; {html.escape(value)}", f"{label}: {value}", parent=body)
             pane.add(frame, f"{chip}: built by the tool that runs the steps")
         if only:
             self._show_all_button(every)
@@ -435,9 +439,6 @@ class DetailInspectorMixin:
 
     #: Why a cell this stage does not change is text, said on a hover.
     _READ_ONLY = {
-        "Voice": "The sheet's narration: its sound is rendered from these words, so it is changed in the sheet.",
-        "Placard": "The words a page shows: the tool that runs the steps builds the page, nothing here does.",
-        "Sound": "The file the sheet names for the step's narration.",
         "Step": "The step its rows are in.",
     }
 
@@ -448,18 +449,25 @@ class DetailInspectorMixin:
         label.setObjectName("breadcrumb")
 
     def _step_grid(self, step) -> None:
-        """*step*'s cells as a property grid: Step, Name, Description, Voice, Placard, Sound, Notes; each Local Edits may
-        change a field (an edit in the edit color, Sheet's to go back), each it must not text saying why."""
-        through = step.pass_through
+        """*step*'s own cells as a property grid: Step, Name, Description, Notes, each Local Edits may change a field (an
+        edit in the edit color, Sheet's to go back). What its rows say (its voice, its page) is their components'."""
         self._cell_grid([
             ("Step", "step", step.shot_name, "name" in step.sheet, step.sheet.get("name"), None, False),
-            ("Name", "title", through.get("step_name", ""), "title" in step.sheet, step.sheet.get("title"), None, False),
+            ("Name", "title", step.pass_through.get("step_name", ""), "title" in step.sheet, step.sheet.get("title"), None, False),
             ("Description", "description", step.description, "description" in step.sheet, step.sheet.get("description"), None, True),
-            ("Voice", None, "" if (step.audio or "").strip().upper() == "N/A" else step.audio, False, None, None, True),
-            ("Placard", None, through.get("placard_text", ""), False, None, None, True),
-            ("Sound", None, through.get("audio_file", ""), False, None, None, False),
             ("Notes", "notes", step.notes, "notes" in step.sheet, step.sheet.get("notes"), None, True),
         ], step, None)
+        editor = getattr(self, "_editor", None)
+        if editor is not None and editor.enabled:  # its lock, as the Unity Manifest's header has it
+            from qtpy import QtWidgets
+
+            locked = QtWidgets.QCheckBox("Locked")
+            locked.setObjectName("locked")
+            locked.setChecked(step.step_id in self._locked_step_ids())
+            locked.setToolTip("Locked: Build leaves the step's shot as it is.")
+            locked.setStyleSheet("QCheckBox { margin-left: 92px; }")
+            locked.toggled.connect(lambda on, s=step.step_id: self._set_locked([s], on))
+            self._detail.add(locked, f"Locked: {locked.isChecked()}")
 
     def _object_grid(self, step, obj) -> None:
         """*obj*'s cells as a property grid: Object, Step, Notes."""
