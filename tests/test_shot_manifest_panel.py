@@ -3333,7 +3333,7 @@ class TestRowStatus(unittest.TestCase, _ControllerHarness):
         self.ctrl._show_detail()
         said = self.ctrl._detail.toPlainText()
         self.assertIn("obj_A01", said)
-        self.assertIn("in A01", said, "an object says its step")
+        self.assertIn("Step: A01", said, "an object says its step (its header, a property grid)")
 
     def test_the_detail_says_what_the_selected_row_says_now(self):
         """Bug: the detail was filled on a selection change alone, so a row
