@@ -1340,10 +1340,11 @@ class TestBoundHandleGrammar(unittest.TestCase):
         self.assertEqual(self._keys(loose), [20.0, 80.0])
 
     @unittest.skipUnless(HAS_MAYA, "requires Maya")
-    def test_set_shot_duration_ripples_before_it_scales(self):
-        """The other two retimes share resize_shot's order: a key scaled past
-        the old end into the neighbour's window must not ride the ripple."""
-        self.seq.set_shot_duration(0, 100)
+    def test_resize_shot_ripples_before_it_scales(self):
+        """A Shift retime ripples before it scales: a key scaled past the old
+        end into the neighbor's window must not ride the ripple (resize_object
+        shares the order, below)."""
+        self.seq.resize_shot(0, 0, 100)
         self.assertEqual(self._bounds(), [(0.0, 100.0), (110.0, 150.0)])
         self.assertEqual(self._keys(self.a), [20.0, 80.0])
         self.assertEqual(self._keys(self.b), [120.0, 140.0])
