@@ -273,7 +273,9 @@ class TestSmartBakePanelBake(_PanelCase):
         slots, sb, ui = _panel()
         declined = "Declined pCube1: the override layer refused some of its keys"
         self._bake(slots, sb, result=_result(success=False, lines=[declined]))
-        self.assertEqual(_footer(ui), ("Bake produced no output (see the log).", "warning"))
+        self.assertEqual(
+            _footer(ui), ("Bake produced no output (see the log).", "warning")
+        )
         self.assertIn(declined, [c.args[0] for c in self.logger.warning.call_args_list])
 
 

@@ -1341,9 +1341,11 @@ class TestBoundHandleGrammar(unittest.TestCase):
 
     @unittest.skipUnless(HAS_MAYA, "requires Maya")
     def test_resize_shot_ripples_before_it_scales(self):
-        """A Shift retime ripples before it scales: a key scaled past the old
-        end into the neighbor's window must not ride the ripple (resize_object
-        shares the order, below)."""
+        """The engine's resize, which a Shift retime runs, ripples before it
+        scales: a key scaled past the old end into the neighbor's window must
+        not ride the ripple (resize_object shares the order, below). The Shift
+        path through the controller is
+        ``test_a_retime_scales_content_the_list_never_named``."""
         self.seq.resize_shot(0, 0, 100)
         self.assertEqual(self._bounds(), [(0.0, 100.0), (110.0, 150.0)])
         self.assertEqual(self._keys(self.a), [20.0, 80.0])

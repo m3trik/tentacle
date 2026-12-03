@@ -215,9 +215,12 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
 
     def _report_bake_result(self, result) -> None:
         if not result.success:
-            # What it declined, and why: the reason is what the user acts on.
+            # The host's account (``BakeResult.describe``, both hosts'): what
+            # it declined and why, which is what the user acts on, and what it
+            # kept, muted or backed up. A warning each, so a DCC's log shows it.
             lines = list(result.describe())
-            self._warn("Bake produced no output" + (" (see the log)." if lines else "."))
+            ending = " (see the log)." if lines else "."
+            self._warn("Bake produced no output" + ending)
             for line in lines:
                 self.logger.warning(line)
             return
