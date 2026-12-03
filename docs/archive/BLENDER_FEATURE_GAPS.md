@@ -46,7 +46,7 @@ Maya's `duplicate b000/b006/b007/b008` and `edit b000` open separate marking-men
 grid.ui`) via `MayaUiHandler` discovery. Shipped via route **(a)**: tentacle-owned panels in
 `ui/blender_menus/` + `slots/blender/<name>.py` (zero new infra — the `ui_source` layering
 already loads `blender_menus/`), with live preview via the new **`btk.Preview`**
-(snapshot/restore analog of mayatk's hermetic preview, same slot-facing API). Route (b) —
+(snapshot/restore analogue of mayatk's hermetic preview, same slot-facing API). Route (b) —
 blendertk co-located panels + a `BlenderUiHandler` — remains deferred until blendertk ships
 several real tool UIs. Diverging combos took fresh objectNames (cross-DCC state rule).
 
@@ -102,7 +102,7 @@ ones with no Blender equivalent and no prior row here:
 
 | mayatk tool | Maya exposure | Blender status today | Diff. |
 |:---|:---|:---|:--:|
-| `channels` (node_utils/attributes) | edit `header_init` "Channels" button | ✅ 2026-06-13 — edit `b_channels` opens the native **Properties** editor (transform channels + custom properties) via `btk.open_editor("Properties")`, the don't-reinvent analog; mayatk's full attribute-**table** editor (lock/keyable/mute/break-conn/create-attr) is not mirrored | M |
+| `channels` (node_utils/attributes) | edit `header_init` "Channels" button | ✅ 2026-06-13 — edit `b_channels` opens the native **Properties** editor (transform channels + custom properties) via `btk.open_editor("Properties")`, the don't-reinvent analogue; mayatk's full attribute-**table** editor (lock/keyable/mute/break-conn/create-attr) is not mirrored | M |
 | `image_to_plane` (mat_utils) | materials `header_init` "Image to Plane" | ✅ 2026-06-13 — materials `b021` → native **Import Images as Planes** (`import_image.to_plane` via `invoke_op`) | S |
 | `texture_path_editor` (mat_utils) | materials `header_init` "Find Missing Textures" | ✅ 2026-06-13 — **full co-located blendertk panel** (`mat_utils/texture_path_editor`, `b010` → `show("texture_path_editor")`): list every file texture (missing flagged), repath, resolve-missing-by-folder, normalize (relative/absolute/copy-into-project) over new `MatUtils` engine fns. Supersedes the earlier native-`find_missing_files` stub | M |
 | `mat_updater` (mat_utils) | materials dynamic btn | ✅ 2026-06-13 — co-located blendertk panel (`mat_utils/mat_updater`, `b018`): batch-reprocess material textures via the SHARED `ptk.MapFactory` (convert/resize/optimize) + repath image nodes (fallback-aware). Pillow provisioned on demand by `btk.ensure_image_deps`. ORM/MSAO shader-rewire intentionally not mirrored (Blender's Principled uses separate channels) | M |
