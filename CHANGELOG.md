@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-03 -- Fixed: a Smart Bake that keys nothing says why in the log (`slots/tools/smart_bake.py`).** It warned "Bake produced no output" and stopped, so a bake whose every object was declined gave no reason. The warning now points to the log, which lists each object the bake declined with its reason (mayatk's `BakeResult.describe`).
+  - Test(s): `tests/test_smart_bake_panel.py` new `test_a_bake_with_no_output_logs_what_it_declined` (red first: the bare footer); the affected modules, 63 headless (59 passed, 4 skipped) and 608 in Maya (577 passed, 31 skipped), 0 failed.
 - **2026-12-01 -- Shot Manifest, from the review of the columns: a shot no step pairs with puts its description in the Description column; that column takes the table's spare width (Name 160); a step's header has its Locked, as the Unity Manifest's; the Voice row's component shows the narration's words and file.**
   - Test(s): `tests/test_shot_manifest_panel.py` (the export's Shot Name), Maya 318 passed; the panel module, 83 passed.
 - **2026-12-01 -- Shot Manifest: a Name column beside a real Description column; a header of the line's own cells (`slots/tools/_shot_manifest/manifest_data.py` `HEADERS` gains Description, `COL_ABOUT`, the old Description column named Name; `controller.py` draws it beside Name; `table_presenter.py` new `_about_text`; `manifest_editor.py` a double-click on each edits its own; `detail_inspector.py` `_step_grid` drops Voice, Placard and Sound).** The user (2026-12-01): the Description column held the name with no Name column, and the header repeated what the rows' components say. As the Unity Manifest's.

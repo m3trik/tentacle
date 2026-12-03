@@ -210,7 +210,11 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
 
     def _report_bake_result(self, result) -> None:
         if not result.success:
-            self._warn("Bake produced no output.")
+            # What it declined, and why: the reason is what the user acts on.
+            lines = list(result.describe())
+            self._warn("Bake produced no output" + (" (see the log)." if lines else "."))
+            for line in lines:
+                self.logger.warning(line)
             return
 
         summary = (
