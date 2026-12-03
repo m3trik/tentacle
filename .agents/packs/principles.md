@@ -26,4 +26,4 @@ Every repo in this ecosystem follows these, whatever its language. One line each
 - **Findings: fix now.** A mechanical or minor finding is fixed in the turn that found it; a genuine deferral is logged in the backlog, never left in chat. Fix every sibling copy of a repeated shape, or log each.
 - **Docs come from understanding** (DOCS_STANDARD, the `docs` pack): a README or guide describes a tool only after its concept is stated (and, for a pitch, confirmed by the maintainer) and its code, guide and tests are read; it sells the design choice by what it buys the user, spends no space on the unremarkable, and states nothing unchecked.
 - **Instructions stay small and stable**: actionable rules only; no work history, dates or counts (churn defeats prompt caching).
-- **English only**, test data included. **Public-repo hygiene** (§11): no client names or paths.
+- **English only**, American spelling, test data included. **Public-repo hygiene** (§11): no client names or paths.
