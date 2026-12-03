@@ -198,7 +198,8 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
                 update(None, "Baking…")
                 self.logger.info("Baking…")
                 # The footer's bar hears each step, and Esc held on it stops
-                # the bake, which the host rolls back.
+                # the bake: the host rolls a restorable bake back, and says
+                # what a Delete Inputs bake (nothing to reverse) leaves.
                 result = baker.bake(
                     analysis, progress_callback=self.sb.progress_adapter(update)
                 )
