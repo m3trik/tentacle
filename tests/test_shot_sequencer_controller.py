@@ -5815,5 +5815,28 @@ class TestGraphSync(_ControllerCase):
         self.assertFalse(self.sync._follow_queued)
 
 
+class TestDeleteTrack(unittest.TestCase):
+    """Bug: ``delete_track`` removed each name in its own batch, and a batch
+    writes on exit, so deleting several tracks wrote the whole shot store once
+    per name. One write for the lot now. Fixed: 2026-12-03"""
+
+    def test_deleting_several_tracks_writes_the_store_once(self):
+        from tentacle.slots.tools._shot_sequencer.scene_selection import (
+            SceneSelectionMixin,
+        )
+
+        store = ptk.ShotStore()
+        store.define_shot("A", 0, 10, objects=["a", "b", "c", "d"])
+        backend = mock.Mock()
+        panel = SceneSelectionMixin()
+        panel.sequencer = mock.Mock(store=store)
+        panel._resolve_full_name = lambda name: name
+        panel._sync_to_widget = lambda: None
+        with mock.patch.object(ptk.ShotStore, "_persistence", backend):
+            panel.delete_track(["a", "b", "c"])
+        self.assertEqual(backend.save.call_count, 1)
+        self.assertEqual(store.shots[0].objects, ["d"])
+
+
 if __name__ == "__main__":
     unittest.main()

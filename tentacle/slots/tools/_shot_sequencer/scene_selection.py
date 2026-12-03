@@ -45,8 +45,10 @@ class SceneSelectionMixin:
             return
         if isinstance(track_names, str):
             track_names = [track_names]
-        for name in track_names:
-            self.sequencer.store.remove_object_from_shots(self._resolve_full_name(name))
+        store = self.sequencer.store
+        with store.batch_update():  # one write for the lot: a batch writes on exit
+            for name in track_names:
+                store.remove_object_from_shots(self._resolve_full_name(name))
         self._sync_to_widget()
 
     def on_selection_changed(self, clip_ids: list) -> None:
