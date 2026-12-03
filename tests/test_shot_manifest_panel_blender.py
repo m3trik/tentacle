@@ -2173,9 +2173,7 @@ class TestShotManifestIncrementalPlacement(unittest.TestCase):
         import contextlib
 
         import pythontk as ptk
-        from blendertk.anim_utils.shots.shot_manifest._shot_manifest import (
-            BlenderShotManifest,
-        )
+        from blendertk import BlenderShotManifest
 
         for target, attr, kwargs in (
             (ManifestHost, "available", {"return_value": True}),  # no bpy here

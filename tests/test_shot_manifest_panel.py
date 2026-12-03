@@ -33,12 +33,8 @@ def setUpModule():
 # ---------------------------------------------------------------------------
 # Imports under test
 # ---------------------------------------------------------------------------
-from mayatk.anim_utils.shots._shots import ShotStore
-from mayatk.anim_utils.shots.shot_manifest._shot_manifest import (
-    BuilderStep,
-    BuilderObject,
-    StepStatus,
-)
+from mayatk import ShotStore
+from pythontk import BuilderObject, BuilderStep, StepStatus
 from pythontk.core_utils.engines.shots.manifest.mapping import Mapping
 from mayatk.anim_utils.shots.shot_manifest.behaviors import Behaviors
 
@@ -2381,9 +2377,7 @@ class TestIncrementalPlacement(unittest.TestCase, _ControllerHarness):
         Bug: the plan was kept against the store's records, so a key set past
         the last shot left B01 previewed over it.
         Fixed: 2026-10-13"""
-        from mayatk.anim_utils.shots.shot_sequencer._shot_sequencer import (
-            ShotSequencer as MayaShotSequencer,
-        )
+        from mayatk import ShotSequencer as MayaShotSequencer
 
         self._preview("A01", "A02", "A03", "B01")
         self.assertEqual(self.ctrl._step_items(["B01"])[0].text(COL_START), "300")
@@ -3777,13 +3771,13 @@ class TestTheTableFollowsEveryShotEdit(unittest.TestCase, _ControllerHarness):
         self.assertEqual(self._cells("A02"), ("60", "90"))
 
     def test_a_showing_assessment_is_run_again_once_edits_settle(self):
-        from pythontk import StepStatus
-        from mayatk.anim_utils.shots._shots import (
+        from pythontk import (
             ActiveShotChanged,
             BatchComplete,
             ShotRemoved,
             ShotsEdited,
             ShotUpdated,
+            StepStatus,
         )
 
         shot = self.store.shot_by_name("A01")
@@ -3805,7 +3799,7 @@ class TestTheTableFollowsEveryShotEdit(unittest.TestCase, _ControllerHarness):
         soon.assert_not_called()
 
     def test_with_no_assessment_showing_none_is_run(self):
-        from mayatk.anim_utils.shots._shots import ShotsEdited
+        from pythontk import ShotsEdited
 
         self.ctrl._last_results = []
         with patch.object(self.ctrl, "_reassess_soon") as soon:
@@ -4190,7 +4184,7 @@ class TestDetectRegionsHonoursMode(unittest.TestCase, _ControllerHarness):
         """SettingsChanged event must trigger detect() after first-show,
         even when _steps is empty, so that changing to skip_zero mode
         after a failed initial detect works."""
-        from mayatk.anim_utils.shots._shots import SettingsChanged
+        from pythontk import SettingsChanged
 
         self.store.detection_mode = "skip_zero"
         mock_sel.return_value = [
@@ -4220,7 +4214,7 @@ class TestDetectRegionsHonoursMode(unittest.TestCase, _ControllerHarness):
         without a visibility check let detection fire during construction.
         Fixed: 2026-04-07
         """
-        from mayatk.anim_utils.shots._shots import SettingsChanged
+        from pythontk import SettingsChanged
 
         self.store.detection_mode = "skip_zero"
         # _first_shown defaults to False on fresh controller
@@ -4245,7 +4239,7 @@ class TestDetectRegionsHonoursMode(unittest.TestCase, _ControllerHarness):
         so changing detection_mode had no effect for CSV users.
         Fixed: 2026-04-07
         """
-        from mayatk.anim_utils.shots._shots import SettingsChanged
+        from pythontk import SettingsChanged
 
         self.store.detection_mode = "skip_zero"
         mock_sel.return_value = [
@@ -4753,7 +4747,7 @@ class TestSceneShotsSource(unittest.TestCase, _ControllerHarness):
         self.assertEqual(self.ctrl._csv_path, "")
 
     def test_a_store_edit_refreshes_the_scene_source(self):
-        from mayatk.anim_utils.shots._shots import ShotUpdated
+        from pythontk import ShotUpdated
 
         self.ctrl._first_shown = True
         self.ctrl._load_scene_shots()
@@ -4763,7 +4757,7 @@ class TestSceneShotsSource(unittest.TestCase, _ControllerHarness):
         self.assertEqual(self.ctrl._steps[0].description, "Arm reaches for the lever")
 
     def test_detection_settings_leave_the_scene_source_alone(self):
-        from mayatk.anim_utils.shots._shots import SettingsChanged
+        from pythontk import SettingsChanged
 
         self.ctrl._first_shown = True
         self.ctrl._load_scene_shots()
@@ -4779,7 +4773,7 @@ class TestSceneShotsSource(unittest.TestCase, _ControllerHarness):
         "No keys selected" for an action taken elsewhere.
         Fixed: 2026-10-04
         """
-        from mayatk.anim_utils.shots._shots import ShotRemoved
+        from pythontk import ShotRemoved
 
         self.store.detection_mode = "skip_zero"  # a selected-keys mode
         self.ctrl._first_shown = True

@@ -60,7 +60,7 @@ def _run_panel_checks():
 
     import blendertk as btk
     from blendertk import BlenderShotsHost, ShotStore
-    from blendertk.anim_utils._anim_utils import AnimUtils
+    from blendertk import AnimUtils
     from blendertk.anim_utils.shots.shot_sequencer._shot_sequencer import (
         _ShotSequencerInternal as _SSI,
     )
@@ -1553,7 +1553,7 @@ def _run_panel_checks():
     import wave
 
     import pythontk as ptk
-    from blendertk.audio_utils._audio_utils import AudioUtils as _Audio
+    from blendertk import AudioUtils as _Audio
 
     with ptk.TempArtifacts(prefix="btk_seq_visaudio_") as vtmp:
         vwav = vtmp.path(".wav")
@@ -2664,7 +2664,7 @@ def _run_panel_checks():
 
     ks = _KeyHost(sq)
     ks._get_sequencer_widget = lambda: _KsWidget()
-    from blendertk.core_utils._core_utils import CoreUtils as _CU
+    from blendertk import CoreUtils as _CU
 
     with _CU.window_context_override():
         for o in list(bpy.context.selected_objects):
@@ -3015,9 +3015,7 @@ def _run_panel_checks():
     # so every later Build kept that shot, doc changes and all.  It tags what it
     # adds (ShotStore.SYSTEM_MEMBERS); a hand's add still counts.  (Filling an
     # empty shot is the engine's: blendertk's harness.)
-    from blendertk.anim_utils.shots.shot_manifest._shot_manifest import (
-        BlenderShotManifest,
-    )
+    from blendertk import BlenderShotManifest
     from pythontk import BuilderObject, BuilderStep
 
     sm_st, sm_sq, _sm_obs = fresh({"smMember": {5: 0, 20: 5}, "smKeyed": {5: 1, 20: 3}})

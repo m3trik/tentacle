@@ -55,7 +55,7 @@ def run():
 
     import blendertk as btk
     from blendertk import ShotStore
-    from blendertk.anim_utils._anim_utils import AnimUtils
+    from blendertk import AnimUtils
     from tentacle.slots.tools._shot_sequencer.controller import (
         ShotSequencerController,
     )

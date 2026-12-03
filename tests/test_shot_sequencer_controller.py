@@ -51,13 +51,11 @@ HAS_QT = qt_widgets_available()
 _SKIP_MSG = "needs a GUI Maya (--in-maya)"
 
 if HAS_MAYA:
-    from mayatk.anim_utils.shots.shot_manifest._shot_manifest import (
-        BuilderObject,
-        BuilderStep,
-        ShotManifest,
-    )
-    from mayatk.audio_utils._audio_utils import AudioUtils
+    from mayatk.anim_utils.shots.shot_manifest._shot_manifest import ShotManifest
 
+    AudioUtils = mtk.AudioUtils
+    BuilderObject = ptk.BuilderObject
+    BuilderStep = ptk.BuilderStep
     ShotBlock = mtk.ShotBlock
     ShotSequencer = mtk.ShotSequencer
     ShotStore = mtk.ShotStore
@@ -1470,7 +1468,7 @@ class TestACtrlEdgeDragMovesNoSample(unittest.TestCase):
 
     @unittest.skipUnless(HAS_MAYA, "requires Maya")
     def setUp(self):
-        from mayatk.anim_utils._anim_utils import AnimUtils
+        from mayatk import AnimUtils
 
         cmds.file(new=True, force=True)
         self.cube = cmds.polyCube(name="ctrl_pin_cube")[0]
@@ -1665,7 +1663,7 @@ class TestMarkerPersistence(unittest.TestCase):
         return MarkerManagerMixin._marker_to_dict(md)
 
     def test_marker_dict_has_all_fields(self):
-        from uitk.widgets.sequencer._data import MarkerData
+        from uitk.widgets.sequencer import MarkerData
 
         md = MarkerData(
             marker_id=0,
@@ -1693,7 +1691,7 @@ class TestMarkerPersistence(unittest.TestCase):
     def test_a_tools_payload_rides_along(self):
         """The Shot Manifest's owner tag survives the store rewrite every
         marker edit makes; a hand's marker gains no empty payload."""
-        from uitk.widgets.sequencer._data import MarkerData
+        from uitk.widgets.sequencer import MarkerData
 
         tag = {"owner": "shot_manifest", "shot_id": 2}
         out = self._to_dict(MarkerData(marker_id=0, time=1.0, data=tag))
@@ -3935,7 +3933,7 @@ class TestAnExportCreditsNoKeyToTheActiveShot(_ControllerCase):
 
     def _export(self):
         import pythontk as ptk
-        from mayatk.env_utils.scene_exporter._scene_exporter import SceneExporter
+        from mayatk import SceneExporter
 
         with ptk.TempArtifacts(prefix="mtk_transient_export_") as tmp:
             return SceneExporter(log_level="ERROR").perform_export(
@@ -4539,7 +4537,7 @@ class TestStashIsOneEntry(_ControllerCase):
 
     def setUp(self):
         super().setUp()
-        from mayatk.anim_utils.key_stash._key_stash import KeyStash
+        from mayatk import KeyStash
 
         self.stash = KeyStash.active()
         for clip in list(self.stash.clips):
