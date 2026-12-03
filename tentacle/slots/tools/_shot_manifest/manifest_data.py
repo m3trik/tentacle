@@ -37,17 +37,17 @@ COL_NOTES = 7
 COL_ABOUT = 8
 
 #: A cell a Local Edit changed, drawn as a redline (italic, in every
-#: manifest's edit colour): the sheet's value is in its tooltip.
+#: manifest's edit color): the sheet's value is in its tooltip.
 EDIT_COLOR = StepStatus.EDIT_COLOR
 
-STEP_ICON_COLOR = "#8E8E8E"  # neutral dark grey for parent step rows
+STEP_ICON_COLOR = "#8E8E8E"  # neutral dark gray for parent step rows
 
 #: A sheet row the tool that runs the steps builds, not this one, as the detail
 #: lists it: a dark state of its own -- never struck through, which is what a
 #: person turned off (and may turn on again) looks like.
 ELSEWHERE_COLOR = "#6E7F92"
 
-# Assessment status colours: the pythontk engine's palette, copied -- the
+# Assessment status colors: the pythontk engine's palette, copied -- the
 # Colors... editor recolours this panel, never the Shot Sequencer's.
 PASTEL_STATUS = SHOT_PALETTE.copy()
 
@@ -59,7 +59,7 @@ class ManifestData:
     """ManifestData — module namespace."""
 
     #: The glyph a status line leads with, by its severity
-    #: (``SHOT_STATUS_LEVELS``): its shape says what its colour does.
+    #: (``SHOT_STATUS_LEVELS``): its shape says what its color does.
     LEVEL_GLYPHS = {
         "error": "\u2716",
         "warn": "\u25b2",
@@ -92,7 +92,7 @@ class ManifestData:
 
     @staticmethod
     def status_color(status: str) -> Optional[str]:
-        """*status*'s colour in this panel's palette, or ``None`` for none."""
+        """*status*'s color in this panel's palette, or ``None`` for none."""
         fg = PASTEL_STATUS.get(status, (None, None))[0]
         return str(fg) if fg else None
 
@@ -110,7 +110,7 @@ class ManifestData:
 
     @staticmethod
     def glyph_html(status: str) -> str:
-        """*status*'s glyph in its colour, as rich text (``""``: no severity)."""
+        """*status*'s glyph in its color, as rich text (``""``: no severity)."""
         glyph = ManifestData.LEVEL_GLYPHS.get(ManifestData.level(status))
         if not glyph:
             return ""
@@ -120,7 +120,7 @@ class ManifestData:
     @staticmethod
     def issues_html(issues: Iterable[Tuple[str, str]]) -> str:
         """``(status, text)`` *issues* as rich text, a line each: its glyph,
-        in its colour, before the text (escaped; a newline stays one)."""
+        in its color, before the text (escaped; a newline stays one)."""
         lines = []
         for status, text in issues:
             body = _html.escape(text, quote=False).replace("\n", "<br>")
@@ -140,17 +140,17 @@ class ManifestData:
     MARKED_GLYPH = "\u25c6"
 
     #: The behavior states (``StepStatus.BEHAVIOR_STATES``) not in force on
-    #: the row: drawn struck through, in the locked grey.
+    #: the row: drawn struck through, in the locked gray.
     STRUCK_STATES = ("taken", "off")
 
     @staticmethod
     def chip_look(state: str) -> Tuple[Optional[str], str, bool]:
-        """A behavior chip's colour, glyph and strike for *state* (a
+        """A behavior chip's color, glyph and strike for *state* (a
         ``StepStatus.CHIP_STATES`` key: a behavior's, or a placing row's object's), in this panel's palette as it is
-        now (the Colors... editor's): its status's colour and its severity's
+        now (the Colors... editor's): its status's color and its severity's
         glyph (:attr:`LEVEL_GLYPHS`) -- in order (``valid``) the check's green
         and none; added by a Local Edit, the redline's :data:`EDIT_COLOR` and
-        the pencil; not in force (:attr:`STRUCK_STATES`), struck in its grey
+        the pencil; not in force (:attr:`STRUCK_STATES`), struck in its gray
         and none; not assessed, the theme's text (``None``) and none."""
         status = StepStatus.CHIP_STATES.get(state, (None, ""))[0]
         if state in ManifestData.STRUCK_STATES:
@@ -164,17 +164,17 @@ class ManifestData:
         glyph = ManifestData.LEVEL_GLYPHS.get(ManifestData.level(status), "")
         return ManifestData.status_color(status), glyph, False
 
-    #: How much of its colour a chip's border shows, by its severity (an added
+    #: How much of its color a chip's border shows, by its severity (an added
     #: one: ``"edit"``): the Unity manifest's lines (``EditorLook.uss``), the
     #: brightest hue the faintest.
     LINE_ALPHA = {"error": 0.65, "warn": 0.6, "info": 0.55, "valid": 0.45, "edit": 0.7}
 
     @staticmethod
     def chip_line(state: str) -> Optional[str]:
-        """A behavior chip's border for *state*: its colour
+        """A behavior chip's border for *state*: its color
         (:meth:`chip_look`) at its severity's :attr:`LINE_ALPHA`, as
         ``rgba()``; ``None`` -- the faint border every chip has -- where it
-        has no colour or no severity of its own (not in force, locked)."""
+        has no color or no severity of its own (not in force, locked)."""
         color, _mark, struck = ManifestData.chip_look(state)
         status = StepStatus.CHIP_STATES.get(state, (None, ""))[0]
         level = "edit" if state == "added" else ManifestData.level(status) if status else None

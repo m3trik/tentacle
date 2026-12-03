@@ -8,13 +8,13 @@ settings -- a **Create / Revise** selector over a **Settings** fold holding
 the fields the chosen mode writes -- and one row of actions under the pages
 serves whichever is shown: the Key button, the action that strips the channel
 again, and a **WebXR** preview that pushes the selection with the effect at
-the page's settings, writing nothing. There is no second surface -- no colour
+the page's settings, writing nothing. There is no second surface -- no color
 window, no separate Manage section -- because a look set in one place and
 revised in another is two editors that drift. The Key button is the only
 thing that keys.
 
 The fields that say HOW an effect is keyed -- the fade's length, the pulse's
-cadence and, in Create, its colours -- are the scene's effect recipe
+cadence and, in Create, its colors -- are the scene's effect recipe
 (``ptk.EffectRecipe``, the shot store's ``effect_recipe``), the one the Shot
 Manifest's build keys with. Editing one changes the recipe, never a key; a
 length typed for one keying and End at Playhead stay with the panel.
@@ -104,7 +104,7 @@ class RenderEffectsSlots(Slots):
     #: The page builder per channel: a channel that gains a page gains a row.
     BUILDERS = {"opacity": "_build_fade_page", "highlight": "_build_pulse_page"}
 
-    #: The colours a pulse seeds from when the targets agree on none: the
+    #: The colors a pulse seeds from when the targets agree on none: the
     #: recipe's defaults -- what the channel's attribute preset writes, the
     #: production blue over black. Declared ONCE, in ``ptk.EffectRecipe``.
     DEFAULT_BRIGHT = ptk.EffectRecipe().pulse_bright
@@ -113,7 +113,7 @@ class RenderEffectsSlots(Slots):
     #: Stand-in albedo for the fade preview. The real one is per object; what
     #: the preview is showing is the alpha riding over it. LINEAR, as a glTF
     #: baseColorFactor is (the preview encodes for display, where this is a
-    #: light grey).
+    #: light gray).
     PREVIEW_ALBEDO = (0.57, 0.60, 0.67)
 
     #: How each mode reads for each channel, in the footer's resting line.
@@ -126,7 +126,7 @@ class RenderEffectsSlots(Slots):
     }
 
     #: What Revise promises about the keys, per channel. Opacity's fade IS its
-    #: keys, so revising one rewrites them; the highlight's colours are values
+    #: keys, so revising one rewrites them; the highlight's colors are values
     #: of their own, so revising those leaves a signed-off cadence alone.
     #: Stated because the difference is invisible until it has cost something.
     REVISE_NOTE = {"opacity": "keys are rewritten", "highlight": "keys untouched"}
@@ -306,7 +306,7 @@ class RenderEffectsSlots(Slots):
         self._sync_fade_shape()
 
     def _show_recipe_colors(self, ramp) -> None:
-        """Seed the colour row with the recipe's pulse colours (Create)."""
+        """Seed the color row with the recipe's pulse colors (Create)."""
         blocked = ramp.blockSignals(True)
         try:
             ramp.set_colors(self._recipe_obj().colors)
@@ -317,9 +317,9 @@ class RenderEffectsSlots(Slots):
         ramp.set_reference(None)
 
     def _on_pulse_color_committed(self, index, _qcolor) -> None:
-        """Create: a colour the artist set is the recipe's -- what the next
-        pulse, and a channel a Build creates, is coloured with. Revise stages
-        it for Key instead (the targets' colours, not the recipe's)."""
+        """Create: a color the artist set is the recipe's -- what the next
+        pulse, and a channel a Build creates, is colored with. Revise stages
+        it for Key instead (the targets' colors, not the recipe's)."""
         if self._mode("highlight") != CREATE:
             return
         color = self._pulse_ramp.decided()[index]
@@ -376,7 +376,7 @@ class RenderEffectsSlots(Slots):
             apply: ``() -> str`` run by Key instead of keying at the playhead --
                 the manifest re-keys the object's behaviors where its build
                 places them -- returning the footer's report. In Revise the
-                highlight's Key still re-colours (that writes no key).
+                highlight's Key still re-colors (that writes no key).
             apply_text: The Key button's text while Key runs *apply* -- the
                 page's own text in the highlight's Revise.
 
@@ -451,7 +451,7 @@ class RenderEffectsSlots(Slots):
     def _focused_apply(self, channel: str):
         """The manifest's re-key while focused on *channel* in the mode it
         serves (any for opacity; Create for the highlight, whose Revise
-        re-colours), else ``None``."""
+        re-colors), else ``None``."""
         focus = self._focus
         if not focus or focus["channel"] != channel or focus["apply"] is None:
             return None
@@ -547,7 +547,7 @@ class RenderEffectsSlots(Slots):
             return
         channel, _label, _page, _keyer, key_text = page
         # The manifest's text only while Key runs the manifest's re-key: a
-        # focused highlight's Revise re-colours, as the page's own Key does.
+        # focused highlight's Revise re-colors, as the page's own Key does.
         if self._focused_apply(channel) is not None and self._focus["apply_text"]:
             key_text = self._focus["apply_text"]
         self.ui.b000.setText(key_text)
@@ -596,7 +596,7 @@ class RenderEffectsSlots(Slots):
         """``(keys, (bright, dim))``: the pulse as the page stands, from frame 0.
 
         An end the targets disagree on (Revise) is undecided, and a preview has
-        to show SOME colour for it, so the recipe's stands in -- what Create
+        to show SOME color for it, so the recipe's stands in -- what Create
         would key.
         """
         recipe = self._recipe_obj()
@@ -838,7 +838,7 @@ class RenderEffectsSlots(Slots):
     def _apply_readout(self, channel: str, snapshot=None) -> str:
         """The footer's resting line for *channel*: one short line, its counts
         in bold. The verb says what Revise does to the keys (re-keys or
-        re-colours), which the mode's tooltip spells out."""
+        re-colors), which the mode's tooltip spells out."""
         if self._focused_apply(channel) is not None:
             title = html.escape(self._focus["title"] or "the object")
             return f"Re-keys <b>{title}</b> where the Shot Manifest places it"
@@ -1030,7 +1030,7 @@ class RenderEffectsSlots(Slots):
                 ],
             ),
         )
-        # The fade has no colour to choose, so what its preview shows is the
+        # The fade has no color to choose, so what its preview shows is the
         # only thing there is to get wrong: how long it takes and which way it
         # goes. `values` is the exporter's own function -- alpha on the fourth
         # lane of baseColorFactor -- so the preview cannot drift from what
@@ -1185,7 +1185,7 @@ class RenderEffectsSlots(Slots):
             ),
         )
         # "Duty", not "Bright": it is a share of TIME, and the page also
-        # carries two colours, one of which is literally called Bright.
+        # carries two colors, one of which is literally called Bright.
         settings.add(
             "QSpinBox",
             setPrefix="Duty: ",
@@ -1294,7 +1294,7 @@ class RenderEffectsSlots(Slots):
             # The exporter's own function, so the preview and the deliverable
             # cannot disagree: additive over the material's emissive, clamped.
             values=GLTF["highlight"].values,
-            # The colours are LINEAR (the channel's and the factor's space);
+            # The colors are LINEAR (the channel's and the factor's space);
             # the swatches and previews show them encoded, as the page does --
             # shown raw, the page read much brighter than the box (2026-09-13).
             linear=True,
@@ -1303,7 +1303,7 @@ class RenderEffectsSlots(Slots):
             additive=True,
         )
         ramp.setObjectName("pulse_colors")
-        # Create: a committed colour is the recipe's (the next pulse, and a
+        # Create: a committed color is the recipe's (the next pulse, and a
         # channel a Build creates). Revise: staged for Key, written to the
         # targets only. Never written while dragged.
         ramp.stopCommitted.connect(self._on_pulse_color_committed)
@@ -1336,7 +1336,7 @@ class RenderEffectsSlots(Slots):
             getattr(rows, name).valueChanged.connect(
                 lambda *_: self._sync_pulse_shape()
             )
-        # Revise shows the colours alone: the cadence lives in keys, so a page
+        # Revise shows the colors alone: the cadence lives in keys, so a page
         # offering to re-time a signed-off pulse under the word "revise" would
         # be offering to re-key it. Re-timing IS re-keying, and that is Create.
         self._bind_mode(
@@ -1386,7 +1386,7 @@ class RenderEffectsSlots(Slots):
         readout.setText(f"≈ {cycles:.1f} cycles{tail}")
 
     def _apply_highlight_colors(self, objects, colors) -> list:
-        """One undo step for the whole re-colour, however many ends it spans.
+        """One undo step for the whole re-color, however many ends it spans.
 
         *colors* is ``(bright, dim)``; an entry of ``None`` leaves that end
         alone, which is what lets a revision touch one end without restating
@@ -1410,7 +1410,7 @@ class RenderEffectsSlots(Slots):
 
         Seeding from the authored value rather than the last pick is what makes
         this a revision rather than a guess. Where the objects DISAGREE the end
-        is reported mixed instead of silently taking the first one's colour.
+        is reported mixed instead of silently taking the first one's color.
         """
         authored = (
             self.tk.RenderEffects.channel_color_stops(objects, channel="highlight")
@@ -1427,7 +1427,7 @@ class RenderEffectsSlots(Slots):
             unique = set(found)
             mixed.append(len(unique) > 1)
             seeds.append(next(iter(unique)) if len(unique) == 1 else fallback)
-        # A colour channel may legitimately hold >1 (HDR emission); the
+        # A color channel may legitimately hold >1 (HDR emission); the
         # editor cannot, so the SEED is clamped while the authored value is
         # left alone.
         seeds = [tuple(min(1.0, max(0.0, c)) for c in rgb) for rgb in seeds]
@@ -1450,10 +1450,10 @@ class RenderEffectsSlots(Slots):
             return
 
     def _sync_highlight_mode(self, deep: bool = False, snapshot=None):
-        """Point the colour row at whatever Key is about to write.
+        """Point the color row at whatever Key is about to write.
 
-        Create shows the recipe's colours -- what the next pulse is keyed
-        with. Revise seeds from the targets' authored colours, which is what
+        Create shows the recipe's colors -- what the next pulse is keyed
+        with. Revise seeds from the targets' authored colors, which is what
         makes it a revision rather than a guess; an end the targets DISAGREE on
         reads mixed, so it is neither held up as the current look nor written
         by Key.
@@ -1471,7 +1471,7 @@ class RenderEffectsSlots(Slots):
         # With nothing selected the scope is the whole scene. That is too
         # expensive to read on every selection change, but reading it on the
         # switch INTO Revise costs one pass and closes a real hole: the row
-        # would otherwise show colours nobody read off these objects, and Key
+        # would otherwise show colors nobody read off these objects, and Key
         # would write them over every one of them.
         if selected:
             targets = (
@@ -1497,7 +1497,7 @@ class RenderEffectsSlots(Slots):
         ramp.set_reference(None if any(mixed) else (bright, dim))
 
     def _key_pulse_page(self):
-        """Key Highlight Pulse — Create keys the glow, Revise re-colours it;
+        """Key Highlight Pulse — Create keys the glow, Revise re-colors it;
         focused from the manifest, Create re-keys there.
 
         Each branch opens its OWN named undo step, so the host's undo history
@@ -1515,7 +1515,7 @@ class RenderEffectsSlots(Slots):
         self._key_highlight_pulse(objects)
 
     def _revise_highlight(self, objects):
-        """Restate the colours on *objects*, leaving their pulse keys alone."""
+        """Restate the colors on *objects*, leaving their pulse keys alone."""
         colors = self._pulse_ramp.decided()
         if not any(color is not None for color in colors):
             # Every end still reads mixed, so the artist has decided nothing.

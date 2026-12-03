@@ -10,7 +10,7 @@ mesh, finds the Painter the script runs in (by its instance record, or a launch)
 and queues it there over the ``substance_rpc`` plugin. Its parameter registry,
 script folders, ``(script, mode)`` list and script headers are the engine's. This
 module owns the help text, the preferred script, the Painter row's live entries,
-the Output Dir row's clear button, the Texture Affix row's greying, the ``b000``
+the Output Dir row's clear button, the Texture Affix row's graying, the ``b000``
 send and the wait on Painter's answer (off the host's main thread).
 """
 
@@ -164,19 +164,19 @@ class SubstanceBridgeSlots(HostBridge):
         edit.option_box.clear_option = True
 
     # ----------------------------------------------------------- texture affix
-    #: Why ``Texture Affix`` greys out: one string, not one per call site.
+    #: Why ``Texture Affix`` grays out: one string, not one per call site.
     _AFFIX_DISABLED_REASON = (
         "Only applies to textures the send stages — turn <b>Include Textures</b> on."
     )
 
     def _wire_texture_affix_dependency(self) -> None:
-        """Grey out ``Texture Affix`` while ``Include Textures`` is off.
+        """Gray out ``Texture Affix`` while ``Include Textures`` is off.
 
         The affix only renames files the staging step copies, so it means
         nothing with staging off. Routed through ``set_param_enabled`` rather
         than the widget's own ``setEnabled``: the affix row is a text field
         WRAPPED in an option box, so disabling the field alone leaves its two
-        icon buttons (the mode cycle, the clear) live beside a greyed-out
+        icon buttons (the mode cycle, the clear) live beside a grayed-out
         value -- and gives the row no reason for the state. The base walks the
         row instead, which covers the whole cell.
 
@@ -230,7 +230,7 @@ class SubstanceBridgeSlots(HostBridge):
 
         if not self.bridge.painter_path:
             # The spec's sentence, not a panel-local copy: the engine's ``APP``
-            # owns it, and the menu gate that greys this tool's entry shows
+            # owns it, and the menu gate that grays this tool's entry shows
             # the same one.
             self.bridge.logger.error(self.bridge.APP.not_found_message)
             return

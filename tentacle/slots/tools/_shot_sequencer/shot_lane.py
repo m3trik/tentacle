@@ -161,7 +161,7 @@ class ShotLaneMixin:
                         f"{pos}. {other.name}",
                         parent=move,
                         callback=lambda p=slot: self.move_shot_to_position(sid, p),
-                        # Its own row, and the neighbour it already sits in
+                        # Its own row, and the neighbor it already sits in
                         # front of, both mean "stay where you are".
                         setEnabled=other.shot_id != sid and slot != here,
                     )
@@ -228,7 +228,7 @@ class ShotLaneMixin:
         )
         frames = _parse(answer)
         if not frames:
-            return  # cancelled, or an amount that would move nothing
+            return  # canceled, or an amount that would move nothing
         self._context_space_frames = frames
         self._add_shot_space(shot.shot_id, frames, edge=edge)
 
@@ -287,7 +287,7 @@ class ShotLaneMixin:
                 # The shot an edit acted on is the one drawn -- and so the
                 # active one, or the timeline shows it while the dropdown and
                 # the playback range stay on another (a shot-lane edit on a
-                # neighbour's band).  Our own rebuild follows: no store-event
+                # neighbor's band).  Our own rebuild follows: no store-event
                 # rebuild on top of it.
                 was_syncing = self._syncing
                 self._syncing = True
@@ -397,7 +397,7 @@ class ShotLaneMixin:
             )
 
     def merge_shot_with(self, shot_id: int, other_id: int) -> None:
-        """Fuse two neighbouring shots into one spanning both."""
+        """Fuse two neighboring shots into one spanning both."""
         if self.sequencer is None:
             return
         with self.sequencer.store.scene_edit("Merge Shots"):
@@ -512,7 +512,7 @@ class ShotLaneMixin:
         The explicit form of the auto-extend a Move to Shot performs: the
         animator set keys just past a bound and wants the shot to cover
         them.  Reach is the global option's setting (:attr:`_extend_reach`,
-        -1 for any distance); keys beyond it, and keys inside a neighbouring
+        -1 for any distance); keys beyond it, and keys inside a neighboring
         shot, are left alone.  *edge* limits the growth to ``"leading"`` or
         ``"trailing"``.  With *quiet* a no-op reports nothing -- the
         automatic path runs on every keying burst, and "nothing to extend

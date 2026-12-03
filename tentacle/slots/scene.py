@@ -802,7 +802,7 @@ class SceneSlots(Slots):
         )
 
     def _confirm_dense_export(self, selection_only, include_tangents) -> bool:
-        """Warn before a dense export with tangents on; False if cancelled.
+        """Warn before a dense export with tangents on; False if canceled.
 
         True (proceed) for the common case: the dialog appears only when the export
         set is dense AND tangents are on, the combination that turns a quick export
@@ -1264,7 +1264,7 @@ class SceneSlots(Slots):
 
     # ------------------------------------------------------------------ Tools: recover (Maya)
     def b014_init(self, widget):
-        """Initialize Save to Original Scene: enabled, labelled and tooltipped from the
+        """Initialize Save to Original Scene: enabled, labeled and tooltipped from the
         original of the open autosave, re-read on every scene open."""
         if getattr(widget, "hidden_by_policy", None) == "requires":
             return  # not this host's (list003 tags it before it registers)

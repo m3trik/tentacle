@@ -311,7 +311,7 @@ def _drag_splitter(hwnd, cx, border_y, console_cy, leg, dwell=True):
 
 def _max_restore(hwnd, leg):
     """Input thread: maximize then restore the GHOST window with the console docked —
-    two instantaneous full-relayout size jumps (double-click-title / snap analogue)."""
+    two instantaneous full-relayout size jumps (double-click-title / snap analog)."""
     try:
         time.sleep(0.5)
         handle = ctypes.c_void_p(int(hwnd))

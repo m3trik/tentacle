@@ -1039,7 +1039,7 @@ class _LoadedPanelCases:
 
     def test_the_dropdown_follows_a_shot_picked_elsewhere(self):
         """2026-10-10: "the shots combobox doesn't update properly and is often
-        missing shots during editing". A pick in the Shot Sequencer relabelled
+        missing shots during editing". A pick in the Shot Sequencer relabeled
         the row the dropdown still showed with the active shot: C was listed
         twice and A was gone."""
         store = self._three_shots()
@@ -1226,7 +1226,7 @@ class TestShotsPanelLoadsOverBtk(_LoadedPanelCases, unittest.TestCase):
         """All Shots > Delete Shots on its default scope, Stale: enabled while
         the store holds a shot, and the click decides. Deleting an object
         raises no store event, so a state judged at the last one went stale --
-        the export's Open Shots link opened the panel with the button greyed
+        the export's Open Shots link opened the panel with the button grayed
         out. With none stale it says so and deletes nothing; with one it asks
         with the names and deletes records only. The store's two scene hooks
         stand in for the file."""

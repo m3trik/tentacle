@@ -189,14 +189,14 @@ class ClipMenuMixin:
     _RELATIVE_MOVES = (("Next Shot", "merge_next"), ("Previous Shot", "merge_prev"))
 
     def _populate_send_to_shot(self, move_menu, seqs: list, noun: str = "clip"):
-        """Fill a Move / Copy to Shot submenu: the neighbours first, then
+        """Fill a Move / Copy to Shot submenu: the neighbors first, then
         every shot.
 
         **Next Shot** and **Previous Shot** head the list so the common move --
         nudging a selection one shot along the sequence -- is always in the
         same place, whatever the shots are called.  They are relative to the
         shot the selection lives in (the active shot when it spans several),
-        and each is listed only when that neighbour exists.  Below a
+        and each is listed only when that neighbor exists.  Below a
         separator comes every shot by name and range, minus the one the whole
         selection already occupies.  A pick moves or copies by the submenu's
         toggle as it stands when clicked (:attr:`_copy_to_shot`).

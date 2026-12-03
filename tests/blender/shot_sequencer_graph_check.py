@@ -235,7 +235,7 @@ def run():
     c.close()
 
     # Every shot's cached segments go with a graph edit: the graph edits any
-    # shot's keys (Adjacent / All), and a neighbour keyed from the graph drew
+    # shot's keys (Adjacent / All), and a neighbor keyed from the graph drew
     # its old clips on the way back to the tracks (mayatk's twin, 2026-10-12).
     c = Case()
     s1 = c.shot("S1").shot_id

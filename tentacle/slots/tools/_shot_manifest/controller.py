@@ -103,7 +103,7 @@ class ShotManifestController(
         rest = [c for c in range(len(HEADERS)) if c not in (COL_STEP, COL_STATUS, COL_ABOUT)]
         rest.insert(rest.index(COL_DESC) + 1, COL_ABOUT)  # a step's description beside its name
         tree.enable_column_config(default_order=[COL_STEP, COL_STATUS, *rest], hidden_by_default=(COL_NOTES,))
-        # Colour tags: this panel's palette per user, the tags per sheet on the
+        # Color tags: this panel's palette per user, the tags per sheet on the
         # scene's store (ManifestTags), a strip down each step row.
         self._row_tags = tree.enable_row_tags(
             settings=self._settings, settings_key="row_tags"
@@ -150,7 +150,7 @@ class ShotManifestController(
         # made: put back when that Build is undone (_on_native_step_followed).
         self._build_undo: Optional[dict] = None
         # {step_id: [(status, text)]}: the steps whose range overlaps a
-        # neighbour's (_validate_range_collisions); their rows say so.
+        # neighbor's (_validate_range_collisions); their rows say so.
         self._range_issues: Dict[str, list] = {}
         self._detection_snapshot: tuple = ()  # _detection_inputs, last seen
         self._bind_store_listener()
@@ -640,7 +640,7 @@ class ShotManifestController(
         """``(go, range_map)`` for a Build: no map in incremental mode (the
         inserts place the new steps), the typed ranges when every step has
         one (detection mode provides full ranges), else the resolved ones;
-        ``go`` is ``False`` when the user cancelled."""
+        ``go`` is ``False`` when the user canceled."""
         if incremental:
             return True, None
         if self._all_ranges_complete():
@@ -861,7 +861,7 @@ class ShotManifestController(
                 widget.setEnabled(enabled)
 
     def assess(self, skip_key_check: bool = False, note: str = "") -> None:
-        """Compare the steps against the scene's shots and colour the tree.
+        """Compare the steps against the scene's shots and color the tree.
 
         Parameters:
             skip_key_check: When ``True``, bypass the selected-keys guard.

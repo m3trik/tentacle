@@ -9,7 +9,7 @@ the real ``mtk``. What's worth pinning at this layer:
 - the three launchers' panel names (drift would silently break the buttons);
 - Lights From Geometry's option box reaching ``LightUtils.lights_from_geometry``
   in mayatk's call: the selection, the host's intensity, Kelvin 0 as "off",
-  the offset converted from centimetres to the scene's units, the cluster
+  the offset converted from centimeters to the scene's units, the cluster
   mode (Maya's: the combo is hidden elsewhere).
 The operation itself is tested in mayatk and blendertk.
 """
@@ -41,7 +41,7 @@ class _SlotsCase(unittest.TestCase):
         self.sb = mock.MagicMock()
         self.slots = LightingSlots(self.sb)
         self.tk = self.sb.tk
-        # cm -> the scene's units: a stand-in for a metre-unit scene.
+        # cm -> the scene's units: a stand-in for a meter-unit scene.
         self.tk.Units.convert.side_effect = lambda value, source, target: value / 100.0
 
 

@@ -92,7 +92,7 @@ class TestSourcePins(unittest.TestCase):
     Both forks used to hand-wire this off ``widget.menu`` while the checkboxes
     live on ``widget.option_box.menu`` -- two different Menus by design -- so the
     wiring bound nothing. Both are ``sb.text_from`` rules on the option-box menu
-    now; the rule's own behaviour is uitk's (``test_switchboard_toggle``).
+    now; the rule's own behavior is uitk's (``test_switchboard_toggle``).
     """
 
     @staticmethod

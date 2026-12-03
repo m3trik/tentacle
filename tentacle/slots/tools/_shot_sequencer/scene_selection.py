@@ -370,7 +370,7 @@ class SceneSelectionMixin:
         ``♫ ``).  A name the shots already hold is its own answer (the
         graph outline names objects so, and so does a track whose leaf
         another held object shares -- ``_build_tracks``), before a leaf
-        match; a track is labelled by a bare leaf only where no other held
+        match; a track is labeled by a bare leaf only where no other held
         object shares it, so that match is unique.  Anything else is the
         scene's to answer (``SequencerHost.full_name``: Maya's unique long
         DAG path, an audio track's source node included).

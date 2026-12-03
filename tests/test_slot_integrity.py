@@ -68,7 +68,7 @@ class TestNoPymelImports(unittest.TestCase):
 
 # Edit's Delete History moved to mayatk (``NodeUtils.delete_history_in_scope``); its
 # AST guard against ``ls -dag -exactType`` lives in mayatk's test_node_utils.py
-# (TestDeleteHistoryInScope), the behaviour in tentacle's test_edit.py.
+# (TestDeleteHistoryInScope), the behavior in tentacle's test_edit.py.
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ The heads-up display composed afresh on every show: opted-in warnings first
 -- or, with nothing selected, the scene's status -- and the last command. The
 facts come from the host toolkit as plain values
 (``self.tk.EnvUtils.scene_status``, ``self.tk.NodeUtils.selection_summary``);
-the wording and colours are the panel's.
+the wording and colors are the panel's.
 """
 
 import pythontk as ptk
@@ -248,7 +248,7 @@ class HudSlots(Slots):
         return active
 
     def insert_warning_icons(self, hud, warnings) -> None:
-        """One row of coloured badges, one per active warning."""
+        """One row of colored badges, one per active warning."""
         if not warnings:
             return
         badges = "&nbsp;&nbsp;".join(

@@ -8,7 +8,7 @@ tb002/tb004/tb007/tb008 (key spacing / transfer / align / visibility keys), tran
 chk024/chk025 (constraints -> snap elements), selection b002-b007 (one-shot constraints),
 rigging cmb002 (Rigify quick rig), nurbs b056 (image tracer), the manager-panel routing,
 main list000 (workspace browser = the current .blend's sub-folders, as Maya's tree),
-editors buttons + list (every entry opens a real editor; no-analogue buttons relabel).
+editors buttons + list (every entry opens a real editor; no-analog buttons relabel).
 
 Requires a real Blender binary (it ``import bpy``), so it is **not** a CI/unittest target — the
 ``blender/`` subdir and the non-``test_`` name keep it out of auto-discovery. Run it against a
@@ -1268,7 +1268,7 @@ try:
     check("deformation tb001 opens the curtain panel", shown == ["curtain"], f"{shown}")
 
     # ---- main list000: workspace browser = the current .blend's dir CONTENTS ----------------
-    # (files + sub-folders, not just sub-folders) — Blender's analogue of Maya's project tree.
+    # (files + sub-folders, not just sub-folders) — Blender's analog of Maya's project tree.
     import os as _os
     import shutil as _shutil
     import tempfile as _tempfile

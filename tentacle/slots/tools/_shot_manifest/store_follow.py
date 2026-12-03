@@ -156,7 +156,7 @@ class StoreFollowMixin:
             inputs = self._detection_inputs()
             if inputs == self._detection_snapshot:
                 if self._last_results:
-                    # Dropped (Build waits for a fresh judgement) and run
+                    # Dropped (Build waits for a fresh judgment) and run
                     # again once the change settles.
                     self._last_results = []
                     self._reassess_soon()

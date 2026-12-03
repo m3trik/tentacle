@@ -17,7 +17,7 @@ It mirrors maya_menus on every axis:
 **Wrapped like Maya.** On release the bare target resolves through
 ``BlenderUiHandler.can_resolve`` (membership in :class:`BlenderNativeMenus`) to a native-menu
 *proxy*, whose ``show`` presents the harvested Qt clone of Blender's menu in a Switchboard
-window (pin header, hides with ``key_show``) — the Blender analogue of Maya harvesting its live
+window (pin header, hides with ``key_show``) — the Blender analog of Maya harvesting its live
 ``QAction`` rows. The resolution table lives in **blendertk** (``BlenderNativeMenus``), so these
 MenuButtons carry no tentacle slots — like maya_menus.
 

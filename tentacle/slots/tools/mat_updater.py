@@ -121,7 +121,7 @@ class MatUpdaterSlots(Slots):
 
         Through the logger, not txt001.append: the handler is already pointed
         at txt001, so this lands in the same place *and* picks up ERROR
-        colouring plus any file/ring sink the session attached. Message and
+        coloring plus any file/ring sink the session attached. Message and
         traceback go out as ONE record -- a formatted traceback is already a
         single multi-line string, and the widget handler renders it with
         ``white-space:pre-wrap``, so it needs no ``log_group`` to avoid

@@ -33,7 +33,7 @@ class DisplaySlots(Slots):
             ("Template Selected", "_template_selected", None),
             ("Shaded Selected", "_shaded_selected", None),
             # Maya's object color palette; Blender has none (Color ID, beside
-            # the list, colour-codes objects in both hosts).
+            # the list, color-codes objects in both hosts).
             ("Set Wireframe Color", "_set_wireframe_color", "maya"),
         ],
         "XRay": [

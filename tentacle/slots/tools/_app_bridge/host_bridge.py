@@ -163,7 +163,7 @@ class HostBridge(Slots.ParamPanelSlots):
         """
         bake_set = self.tk.BakeSourceSet
         members = bake_set.define()
-        # Rows that key off the set (Marmoset's suffix fallback) re-grey now.
+        # Rows that key off the set (Marmoset's suffix fallback) re-gray now.
         self._refresh_param_enablement()
         if not members:
             self.bridge.logger.warning(

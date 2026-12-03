@@ -268,11 +268,11 @@ def _run_panel_checks():
         f"{_times(batch_objs[0])} / {_times(batch_objs[1])}",
     )
 
-    # ---- a drag onto a KEYED neighbour boundary moves the neighbour whole ----
+    # ---- a drag onto a KEYED neighbor boundary moves the neighbor whole ----
     # Mirror of mayatk's TestADragOntoAKeyedNeighbourLeavesItWhole (2026-09-22):
     # the key handlers ripple BEFORE the keys land, but the carried window
     # treated the sample on the new bound as the dragged shot's, stranding the
-    # neighbour's own pose in the gap; the clip paths landed first instead and
+    # neighbor's own pose in the gap; the clip paths landed first instead and
     # stacked the landed key on that pose.
     _seam_objects: list = []
 
@@ -398,7 +398,7 @@ def _run_panel_checks():
         f"{got}",
     )
     # A run that outlasts its shot: made room for before it moved, its part in
-    # the neighbour's envelope rode the ripple (+22) instead of the drag (+2).
+    # the neighbor's envelope rode the ripple (+22) instead of the drag (+2).
     bounds, got = _seam_case(
         "SeamSpan",
         ab,
@@ -463,7 +463,7 @@ def _run_panel_checks():
     # ---- a landing on a CONTIGUOUS seam grows its shot a frame past it -------
     # Mirror of mayatk's TestALandingOnAContiguousSeamGrowsItsShotAFrame
     # (BACKLOG 2026-09-22, decided 2026-09-23): touching shots share ONE
-    # sample, so a key landing on that frame took the neighbour's opening pose.
+    # sample, so a key landing on that frame took the neighbor's opening pose.
     touching = [("A", 0, 50), ("B", 50, 100)]
     seam_keys = ((10, 0), (40, 5), (50, 3), (70, 9), (90, 2))
     bounds, got = _seam_case(
@@ -1299,7 +1299,7 @@ def _run_panel_checks():
         f"Q start {_q.start} P off {_p_off:.5f} Q off {_q_off:.5f}",
     )
 
-    # ---- a Shift retime keeps its flush neighbour (mirror of mayatk's) --------
+    # ---- a Shift retime keeps its flush neighbor (mirror of mayatk's) --------
     # BACKLOG 2026-10-11: the ripple's copy and the retimed sample stacked on
     # the seam; keyless, the next shot opened off; shrinking, its slope scaled.
     _abc3 = [("A", 0, 50), ("B", 50, 100), ("C", 100, 150)]
@@ -1352,7 +1352,7 @@ def _run_panel_checks():
     # (mirror of mayatk's TestAPlainEdgeShrinkKeepsItsFlushNeighbour; BACKLOG
     # 2026-10-11: a ramp crossing the seam keyless was compressed between the
     # two shots' keys, SOL "C02_2" 0.096 off).  Each shot plays on from
-    # wherever it starts; the neighbour lands a frame short where it differs.
+    # wherever it starts; the neighbor lands a frame short where it differs.
     _ramp = ((10, 0), (30, 2), (80, 6), (120, 1))
     _tail = {"A": (0, 46), "B": (50, 100), "C": (100, 150)}
     for _label, _keys, _shot, _span, _layout_want, _spans, _handles in (
@@ -1799,7 +1799,7 @@ def _run_panel_checks():
     from pythontk.core_utils.engines.shots.shot_ledger import ShotEditLedger
 
     # The store's own ``scene_edit`` pushes the point before the edit (and a
-    # cancelled edit drops it): no host stand-in for it any more.
+    # canceled edit drops it): no host stand-in for it any more.
     _SnapHost = _KeysHost
 
     bpy.ops.mesh.primitive_cube_add()
@@ -1936,10 +1936,10 @@ def _run_panel_checks():
             f"changed={sum(a != b for a, b in zip(before, after))}",
         )
 
-    # -- Ctrl past the neighbour (mirror of mayatk's
+    # -- Ctrl past the neighbor (mirror of mayatk's
     # test_a_ctrl_edge_drag_pushes_into_the_next_shot, 2026-10-06): the
-    # neighbour's start gives way, no key moves, and the object moving in the
-    # frames taken joins this shot while still moving in the neighbour.
+    # neighbor's start gives way, no key moves, and the object moving in the
+    # frames taken joins this shot while still moving in the neighbor.
     st, sq, obs = fresh({"cpA": {10: 0, 40: 5}, "cpB": {70: 0, 90: 5}})
     ca = sq.define_shot("A", 0, 50, objects=["cpA"])
     cb = sq.define_shot("B", 60, 100, objects=["cpB"])

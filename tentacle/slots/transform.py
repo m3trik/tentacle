@@ -483,7 +483,7 @@ class TransformSlots(Slots):
                 setText=text,
                 setChecked=state[self._CONSTRAINTS[name]],
             )
-        # Self-labelling, from the three boxes it means; applied at wire time, so
+        # Self-labeling, from the three boxes it means; applied at wire time, so
         # the label matches a scene that already has a constraint.
         self.sb.text_from(
             menu,

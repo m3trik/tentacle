@@ -16,7 +16,7 @@ the real ``mtk``. What's worth pinning at this layer:
 - tb000 (Decimate) / b005 (Reduce): pass the selection through AS-IS, so a
   component selection scopes the reduce / dissolve to that region, and pass
   only the options the host's chosen algorithm honors
-  (``EditUtils.DECIMATE_OPTIONS``), greying out the rest.
+  (``EditUtils.DECIMATE_OPTIONS``), graying out the rest.
 """
 import types
 import unittest
@@ -254,7 +254,7 @@ def _lods_widget(levels=3, ratio=0.5):
 
 
 class TestCreateLods(_SlotsCase):
-    """tb001 Create LODs: ``LodUtils.generate`` with what the host honours
+    """tb001 Create LODs: ``LodUtils.generate`` with what the host honors
     (2026-11-10)."""
 
     MAYA = ("levels", "ratio", "preserve_borders", "preserve_hard_edges", "preserve_uv_borders")

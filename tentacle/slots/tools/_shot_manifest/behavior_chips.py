@@ -1,7 +1,7 @@
 # !/usr/bin/python
 # coding=utf-8
 """The Behaviors cell as chips, the same design as the Unity manifest's: one
-small pill per behavior, coloured by its state, with its own tooltip and its own
+small pill per behavior, colored by its state, with its own tooltip and its own
 menu on a click, and a ``+`` that adds one.
 
 Pure Qt over plain values: the presenter hands each chip (:class:`Chip`: its
@@ -155,12 +155,12 @@ class BehaviorChips(QtWidgets.QWidget):
     ) -> str:
         """The chips' look as one style sheet, for a parent of every cell:
         the Unity manifest's. Every chip has :attr:`CHROME`'s faint border and
-        ground (none while struck), a state its colour on its text and its
+        ground (none while struck), a state its color on its text and its
         line on its border; the ``+`` is quiet, its border fainter still,
         until hovered.
 
         Parameters:
-            colors: Each state's text colour; a state with none keeps the
+            colors: Each state's text color; a state with none keeps the
                 theme's text.
             lines: Each state's border; a state with none keeps the faint one.
             quiet: The ``+``'s text until hovered (empty: the theme's text).

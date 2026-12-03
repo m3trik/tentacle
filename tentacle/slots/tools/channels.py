@@ -89,13 +89,13 @@ class ChannelsSlots(Slots):
 
     _ROW_SELECTION_COLUMNS = {"name": 0, "value": 3, "type": 4}
 
-    #: Every icon / state colour. Desaturated channel-box scheme: pink for a
+    #: Every icon / state color. Desaturated channel-box scheme: pink for a
     #: plain incoming connection, reds for animation (lighter: keyed, deeper: a
     #: key on this frame, lightest: a keyed value moved off its curve).
     ACTION_COLOR_MAP = {
-        "off": "#555555",  # dim grey -- inactive / default
+        "off": "#555555",  # dim gray -- inactive / default
         "active": "#6898b8",  # desat blue -- toggle on (not red: keys are red)
-        "locked": "#8a9bb0",  # bluish grey -- lock icon
+        "locked": "#8a9bb0",  # bluish gray -- lock icon
         "connected": "#c89c9c",  # desat pink -- generic connection
         "keyframe": "#c86464",  # desat red -- keyed (no key at current time)
         "keyframe_active": "#a83838",  # deeper red -- key at current time
@@ -1880,7 +1880,7 @@ class ChannelsSlots(Slots):
         self.cleanup_scene_callbacks()
         # cleanup raised the guard so in-flight deferreds stop; re-arm it.
         self._destroyed = False
-        # Build the marshaller's relay here, on the GUI thread: its first post
+        # Build the marshaler's relay here, on the GUI thread: its first post
         # could otherwise come from a host worker thread.
         self._gui_thread.post(lambda: None)
         try:

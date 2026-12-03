@@ -6,7 +6,7 @@
 (``slots/tools/_app_bridge/``) and reaches its host only through ``self.tk``: the
 engine with its registry, template folder and ``(template, mode)`` list
 (``MarmosetBridge``), the Scope (``BridgeHost``), and the scene's Bake Source set
-(``BakeSourceSet``), which also greys the suffix-fallback rows. A fake toolkit
+(``BakeSourceSet``), which also grays the suffix-fallback rows. A fake toolkit
 stands in for ``mtk`` / ``btk`` and records what the panel asks of it. The shared
 base's own cases (Scope, closure, the Bake Source row's three actions) are
 ``test_host_bridge.py``'s; these pin what this bridge adds.
@@ -107,7 +107,7 @@ def _toolkit(name="mayatk", has_set=False):
 
 def _stub(tk=None, params=None, output_dir="", pair=BAKE_ROUNDTRIP):
     """A panel never built, over the attributes its methods read; the rows it
-    greys land in ``slots.enabled`` as ``{key: (enabled, reason)}``."""
+    grays land in ``slots.enabled`` as ``{key: (enabled, reason)}``."""
     slots = MarmosetBridgeSlots.__new__(MarmosetBridgeSlots)
     slots.sb = mock.MagicMock(name="switchboard")
     slots.sb.tk = tk or _toolkit()
@@ -219,7 +219,7 @@ class TestMarmosetBridgeAsksItsHost(unittest.TestCase):
 
 class TestMarmosetBridgeBakeSource(unittest.TestCase):
     """While the scene has a Bake Source set the name-suffix fallback is moot,
-    so its rows grey (with the reason) -- re-evaluated on every refresh and at
+    so its rows gray (with the reason) -- re-evaluated on every refresh and at
     once after the row's own actions."""
 
     def test_a_defined_set_greys_the_suffix_rows(self):
@@ -408,7 +408,7 @@ def _qt_toolkit(template_dir, has_set=False):
 
 class TestMarmosetBridgePanelLoads(unittest.TestCase):
     """The panel built through a real (offscreen) Switchboard over the fake
-    toolkit: its rows, its Bake Source buttons, the suffix greying on real
+    toolkit: its rows, its Bake Source buttons, the suffix graying on real
     widgets, and the window following the active template's rows."""
 
     @classmethod

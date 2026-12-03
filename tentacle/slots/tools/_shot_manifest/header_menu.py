@@ -467,7 +467,7 @@ class HeaderMenuMixin:
         ColorMappingDialog = self.sb.ColorMappingDialog
         SettingsManager = self.sb.SettingsManager
 
-        # Keys with actual (fg, bg) colours — skip 'valid'/'csv_object' (None, None)
+        # Keys with actual (fg, bg) colors — skip 'valid'/'csv_object' (None, None)
         editable_keys = [
             k for k, v in SHOT_PALETTE.items() if v[0] is not None or v[1] is not None
         ]
@@ -492,18 +492,18 @@ class HeaderMenuMixin:
         )
 
         def _apply(cmap):
-            # Write changed colours back into the live PASTEL_STATUS palette
+            # Write changed colors back into the live PASTEL_STATUS palette
             for key, val in cmap.items():
                 if key in PASTEL_STATUS:
                     PASTEL_STATUS[key] = val
-            self._redraw()  # in the new colours
+            self._redraw()  # in the new colors
 
         dlg.colors_changed.connect(_apply)
         dlg.exec_()
 
-    #: Status colours that had their own key split off another's (2026-11-22:
+    #: Status colors that had their own key split off another's (2026-11-22:
     #: the step's dropped-behavior keys and its shot updates borrowed the
-    #: ``missing_behavior`` and ``missing_shot`` colours): ``{new: old}``.
+    #: ``missing_behavior`` and ``missing_shot`` colors): ``{new: old}``.
     COLOR_KEYS_SPLIT = {
         "dropped_behavior": "missing_behavior",
         "shot_update": "missing_shot",
@@ -512,7 +512,7 @@ class HeaderMenuMixin:
     _COLOR_SPLIT_SETTING = "color_keys_split"
 
     def _carry_split_colors(self, settings) -> None:
-        """Once per key: a user's colour for the old key a split key was
+        """Once per key: a user's color for the old key a split key was
         drawn in (:attr:`COLOR_KEYS_SPLIT`) becomes the new key's, saved, so
         what they recoloured stays so -- and the Colors... editor shows it --
         until they change either one."""

@@ -28,7 +28,7 @@ from qtpy import QtCore, QtGui, QtWidgets
 
 
 class GapOverlay:
-    """Diagonal-hatch overlay for a gap between shots (behaviour).
+    """Diagonal-hatch overlay for a gap between shots (behavior).
 
     Displays the gap duration as centered text and a tooltip on hover.
     Supports three drag modes:
@@ -47,7 +47,7 @@ class GapOverlay:
     pixels inside the bound, and the controller treats a drag on either as a
     bound move, never a slide.
 
-    Behaviour only: the scene item is :meth:`item_class` -- this class on
+    Behavior only: the scene item is :meth:`item_class` -- this class on
     uitk's draggable-item bases, which a slots module reaches through the
     Switchboard alone, never by import.
     """
@@ -57,7 +57,7 @@ class GapOverlay:
 
     @classmethod
     def item_class(cls, sb):
-        """The gap's scene-item class: this behaviour first, then uitk's
+        """The gap's scene-item class: this behavior first, then uitk's
         ``HeldGeometryMixin`` (layout-derived bounds held until announced),
         ``DraggableItemMixin`` (Escape and lost-grab cancel, snapping, the
         drag threshold) and ``QGraphicsItem``.
@@ -160,7 +160,7 @@ class GapOverlay:
         w = x1 - x0
         if self._tail:
             # The strip sits just PAST the bound, where a real gap's edge
-            # handle sits: centred on it, it covered the pixels inside the
+            # handle sits: centered on it, it covered the pixels inside the
             # bound that the active shot's own handle owns, and a press on
             # the last shot's end went to the wrong handle.
             x0, w = x1, self._MIN_PX
@@ -509,7 +509,7 @@ class ShotLayer(QtCore.QObject):
 
     #: The shot grammar the legend shows before the widget's groups: a shot's
     #: own bound (its edges, the lane band's edges) never moves the shot's
-    #: keys -- a plain drag moves the bound and the neighbouring shots ripple
+    #: keys -- a plain drag moves the bound and the neighboring shots ripple
     #: with their keys to keep the gaps; Ctrl moves the bound and nothing else
     #: (the shot grows into the gap over the keys there, or shrinks and leaves
     #: keys for the next shot); Shift retimes the keys into the new span.  The
@@ -632,7 +632,7 @@ class ShotLayer(QtCore.QObject):
         shot to form a gap with -- still gets a drag handle; ``head=True``
         is the right-edge-only twin at the first shot's start.  Both report
         through ``gap_left_resized`` / ``gap_resized`` like a gap edge; the
-        controller tells them apart by the shot having no neighbour there.
+        controller tells them apart by the shot having no neighbor there.
         """
         item = self._gap_cls(
             self, start, end, color, alpha, locked=locked, tail=tail, head=head
@@ -815,7 +815,7 @@ class ShotLayer(QtCore.QObject):
         return True
 
     def mouse_move(self, event) -> bool:
-        """A lane drag's move (Alt: about the centre); otherwise the lane's
+        """A lane drag's move (Alt: about the center); otherwise the lane's
         cursor, on a hover."""
         if self._edge_drag is not None:
             if event.buttons():
@@ -864,7 +864,7 @@ class ShotLayer(QtCore.QObject):
         handles answers a plain edge drag -- the highlight's ripples the
         timeline, the gap's does not -- was decided by z-order and ~4px of
         cursor.  A gap of ZERO width is the exception: its strip is drawn
-        centred on the seam only so it stays visible, it has no width of its
+        centered on the seam only so it stays visible, it has no width of its
         own to resize, and on the shot's bound it IS the bound -- yielding to
         it turned a drag of a flush shot's end into a slide of the next shot
         (measured on a production assembly, 2026-10-06).

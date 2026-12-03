@@ -403,12 +403,12 @@ class TestSceneExporterPanelSetup(_PanelCase):
 class TestSceneExporterPanelRules(_PanelCase):
     def _rules(self, exporter_class=_FakeExporter):
         slots, sb, ui = _panel(exporter_class)
-        sb.enable_when.assert_not_called()  # hidden, never greyed (2026-09-14)
+        sb.enable_when.assert_not_called()  # hidden, never grayed (2026-09-14)
         return {c.args[1]: c.args[2:] for c in sb.show_when.call_args_list}
 
     def test_irrelevant_settings_hide_on_one_rule_each(self):
         """Every "irrelevant unless" relationship is ONE ``sb.show_when`` rule
-        -- hidden rather than greyed, no per-trigger slot. Pins the dependants,
+        -- hidden rather than grayed, no per-trigger slot. Pins the dependants,
         their triggers and the conditions; the rule engine is uitk's."""
         rules = self._rules()
         # No size-dial rule: the ceiling rides the Optimize Textures combo.

@@ -364,7 +364,7 @@ class TestOneHostOnlyControls(_NoMigration):
         sb.handlers.marking_menu.show.assert_called_once_with(ui)
 
     def test_color_swap_gets_the_hosts_folder_selections_and_repoint(self):
-        """The host hands Color Swap its texture folder, the selections a colour map comes from, and how the scene
+        """The host hands Color Swap its texture folder, the selections a color map comes from, and how the scene
         takes the result (``TexturePathEditor.repoint``)."""
         slots, sb = _mock_slots()
         ui = mock.MagicMock()
@@ -441,7 +441,7 @@ class _FakeMatUtils:
         return [n for n in rows if n != "Old"] if exclude_defaults else rows
 
     def get_mat_swatch_color(self, name):
-        return {"Crate": (1.0, 0.0, 0.0)}.get(name)  # the rest: no colour to read
+        return {"Crate": (1.0, 0.0, 0.0)}.get(name)  # the rest: no color to read
 
     def get_mat_facts(self, names):
         return {
@@ -632,8 +632,8 @@ class TestMaterialTable(_TableCase):
         )
 
     def test_the_swatch_is_the_hosts_colour_painted_by_the_panel(self):
-        """The library answers a colour (``MatUtils.get_mat_swatch_color``); the
-        icon is the panel's, blank where the host has no colour to read."""
+        """The library answers a color (``MatUtils.get_mat_swatch_color``); the
+        icon is the panel's, blank where the host has no color to read."""
 
         def pixel(name):
             icon = self.table.item(self._row(name), self.host.COL_NAME).icon()

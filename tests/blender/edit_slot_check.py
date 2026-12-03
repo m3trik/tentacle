@@ -333,7 +333,7 @@ try:
     check("tb002 object-mode delete removes object", len(bpy.data.objects) == 0,
           f"objects={len(bpy.data.objects)}")
 
-    # tb004 Lock / Unlock — Blender's analogue of Maya's node lock: hide_select (make objects
+    # tb004 Lock / Unlock — Blender's analog of Maya's node lock: hide_select (make objects
     # unselectable). Lock acts on the selection; Unlock clears every object.
     def lock_widget(text):
         return NS(option_box=NS(menu=NS(cmb_lock=NS(currentText=lambda t=text: t))))

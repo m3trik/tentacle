@@ -3,7 +3,7 @@
 """The Shot Manifest's Behaviors cell, ``_shot_manifest/behavior_chips.py``:
 a chip per behavior and a ``+``, pure Qt (offscreen, plain Python).
 
-Pinned here: the chips are updated in place (an Assess re-colours a table of
+Pinned here: the chips are updated in place (an Assess re-colors a table of
 them, and making each anew with a style sheet of its own cost about a second
 at 212 rows); their look is one style sheet keyed on each chip's state; a chip
 too wide for its cell is elided, never clipped; the ``+`` shows only where it
@@ -89,7 +89,7 @@ class TestBehaviorChips(unittest.TestCase):
         self.assertEqual(self.cell.shown, chips)
 
     def test_one_style_sheet_colours_every_state(self):
-        """The Unity manifest's look: a state's colour on its text, its line on
+        """The Unity manifest's look: a state's color on its text, its line on
         its border; a state with neither keeps the faint chrome; the + is quiet
         until hovered."""
         sheet = BehaviorChips.style_sheet(

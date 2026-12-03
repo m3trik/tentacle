@@ -393,7 +393,7 @@ class TestKeysBatchMoved(unittest.TestCase):
             seq.shot_by_id(0).end, 60.0, "the shot must follow the key out"
         )
         # The restore point lives on the store's ledger (scene_edit pushes it
-        # before any mutation); assert it through behaviour, not internals.
+        # before any mutation); assert it through behavior, not internals.
         self.assertTrue(seq.store.has_boundary_snapshot())
         self.assertEqual(
             seq.store.peek_boundary_tag()[0],
@@ -515,14 +515,14 @@ class TestKeysBatchMoved(unittest.TestCase):
 @unittest.skipUnless(HAS_MAYA and HAS_QT, _SKIP_MSG)
 class TestAKeyDraggedOntoTheSeamSplitsNothing(unittest.TestCase):
     """Dragging a key onto the next shot's start grows the shot to it and
-    ripples the neighbour away.  Writing the grown bound BEFORE that ripple
+    ripples the neighbor away.  Writing the grown bound BEFORE that ripple
     made the store read the two shots as contiguous for a moment, and the
     planner then "split" a shared sample that never was one -- re-keying the
-    neighbour's opening pose at its new start.  Measured 2026-09-05: every
+    neighbor's opening pose at its new start.  Measured 2026-09-05: every
     FAILED_CMPT_LOC curve gained one key (31 -> 32).
 
     The handlers expand BEFORE the dragged keys land, so the key on B's start
-    is B's own opening pose.  (Until 2026-09-22 this fixture modelled the
+    is B's own opening pose.  (Until 2026-09-22 this fixture modeled the
     dragged key as already landed there, which pinned that pose staying
     behind while B moved away -- see the class below.)"""
 
@@ -576,15 +576,15 @@ class TestAKeyDraggedOntoTheSeamSplitsNothing(unittest.TestCase):
 
 @unittest.skipUnless(HAS_MAYA and HAS_QT, _SKIP_MSG)
 class TestADragOntoAKeyedNeighbourLeavesItWhole(unittest.TestCase):
-    """A drag that grows a shot ONTO a keyed neighbour's boundary, or into
-    the neighbour, ripples that neighbour away WHOLE: its boundary pose goes
+    """A drag that grows a shot ONTO a keyed neighbor's boundary, or into
+    the neighbor, ripples that neighbor away WHOLE: its boundary pose goes
     with it.
 
     Measured 2026-09-22 (BACKLOG 2026-09-05): the handlers ripple before the
     dragged keys land, but the planner's carried window treated the sample on
-    the new bound as the dragged shot's, so the neighbour's own pose stayed
+    the new bound as the dragged shot's, so the neighbor's own pose stayed
     behind -- nudged a frame into the gap by the landing key -- and the
-    neighbour opened on nothing.  On the production chain it read as
+    neighbor opened on nothing.  On the production chain it read as
     ``FAILED_CMPT_LOC_opacity`` 16 -> 15 keys.  The clip paths landed FIRST
     and expanded after, which stacked the landed key and the pose on one
     frame instead."""
@@ -866,8 +866,8 @@ class TestADragOntoAKeyedNeighbourLeavesItWhole(unittest.TestCase):
 
     def test_a_sub_row_clip_reaching_into_the_neighbour_moves_as_one(self):
         """Review 2026-09-22: a sub-row run can outlast its shot.  Made room
-        for before it moved, the part inside the neighbour's envelope rode the
-        neighbour's ripple (+17) instead of the drag (+2); the clip is now
+        for before it moved, the part inside the neighbor's envelope rode the
+        neighbor's ripple (+17) instead of the drag (+2); the clip is now
         lifted out of every ripple window first."""
         node, seq = self._scene(
             [("A", 0, 50), ("B", 60, 100)],
@@ -995,7 +995,7 @@ class TestADragOntoAKeyedNeighbourLeavesItWhole(unittest.TestCase):
 @unittest.skipUnless(HAS_MAYA and HAS_QT, _SKIP_MSG)
 class TestALandingOnAContiguousSeamGrowsItsShotAFrame(unittest.TestCase):
     """Two shots that touch share ONE sample, the preceding shot's, so a key
-    landing on that frame takes the neighbour's opening pose.
+    landing on that frame takes the neighbor's opening pose.
 
     Measured 2026-09-23 through this handler (BACKLOG 2026-09-22): A [0,50]
     and B [50,100], A's key dragged 40 -> 60 grew A to 60 and rippled B to
@@ -1003,8 +1003,8 @@ class TestALandingOnAContiguousSeamGrowsItsShotAFrame(unittest.TestCase):
     own slipped to 61; equal poses still left a duplicate. Decided by the
     maintainer: the shot grows ONE frame past the seam
     (``ShotStore.enclosing_bounds``), so the shots still touch and the
-    neighbour keeps its pose. A landing on the existing seam also needed the
-    push to MERGE the old seam pose into the neighbour's identical opening
+    neighbor keeps its pose. A landing on the existing seam also needed the
+    push to MERGE the old seam pose into the neighbor's identical opening
     pose rather than shove both a frame on (``_clear_destination``)."""
 
     _Clip = TestKeysBatchAuditRegressions._Clip
@@ -1038,7 +1038,7 @@ class TestALandingOnAContiguousSeamGrowsItsShotAFrame(unittest.TestCase):
         self.assertEqual(got, [(10, 0), (50, 5), (60, 5), (61, 5), (81, 9), (101, 2)])
 
     def test_a_key_onto_the_existing_seam_leaves_the_neighbour_whole(self):
-        """The old seam pose merges into the neighbour's identical opening
+        """The old seam pose merges into the neighbor's identical opening
         pose; pushed instead, it shoved that pose a frame into B's motion."""
         seq, got = self._drag_keys(self.SHOTS, self.KEYS, 0, [(40.0, 50.0)])
         self.assertEqual(self._bounds(seq), [(0.0, 51.0), (51.0, 101.0)])
@@ -1152,7 +1152,7 @@ class TestMoveToShotTakesEveryVisibleClip(unittest.TestCase):
 class TestBoundHandleGrammar(unittest.TestCase):
     """The modifier grammar as the controller applies it.  The shot's own
     edge never moves the shot's keys: a plain drag moves the bound and the
-    neighbours ripple with their keys (gaps kept); Ctrl moves the bound and
+    neighbors ripple with their keys (gaps kept); Ctrl moves the bound and
     nothing else (the shot grows into the gap over the keys there, or leaves
     keys behind); Shift retimes.  A gap's edge belongs to the shot beyond
     it: a plain drag slides that shot alone, Ctrl moves that bound only,
@@ -1242,10 +1242,10 @@ class TestBoundHandleGrammar(unittest.TestCase):
 
     @unittest.skipUnless(HAS_MAYA, "requires Maya")
     def test_a_ctrl_edge_drag_pushes_into_the_next_shot(self):
-        """Dragged past the neighbour's start, the bound takes the gap AND the
-        neighbour's head: the neighbour's start gives way, every key stays,
+        """Dragged past the neighbor's start, the bound takes the gap AND the
+        neighbor's head: the neighbor's start gives way, every key stays,
         and the object moving in the frames taken becomes this shot's member.
-        It used to hold at the neighbour, which at a gap of zero meant Ctrl
+        It used to hold at the neighbor, which at a gap of zero meant Ctrl
         could not grow the shot at all (2026-10-06: "neither holding shift or
         ctrl ... allows for me to drag to encompass keys in the adjacent
         shot so they become members of the current shot")."""
@@ -1260,7 +1260,7 @@ class TestBoundHandleGrammar(unittest.TestCase):
     @unittest.skipUnless(HAS_MAYA, "requires Maya")
     def test_a_ctrl_edge_drag_at_a_zero_gap_moves_the_seam(self):
         """Flush shots share their bound, so Ctrl moves the seam: growing takes
-        the neighbour's head, shrinking hands this shot's tail to it."""
+        the neighbor's head, shrinking hands this shot's tail to it."""
         self.seq.shot_by_id(1).start = 50.0
         self._hold(ctrl=True)
         self.ctl.on_range_highlight_changed(0, 75)
@@ -2745,7 +2745,7 @@ class TestARefusedGapDragInMaya(unittest.TestCase):
 class TestARefusedDragReportsInsteadOfRaising(unittest.TestCase):
     """A clip dragged past the bound must never answer with a traceback.
 
-    Overrunning expands the shot and ripples the neighbour, and the planner
+    Overrunning expands the shot and ripples the neighbor, and the planner
     REFUSES that ripple when it would force two shots' disagreeing poses
     onto one frame.  Measured on a production assembly: the refusal came
     straight out of ``on_clip_moved`` as an unhandled
@@ -2813,7 +2813,7 @@ class TestARefusedDragReportsInsteadOfRaising(unittest.TestCase):
 
             def _expand_shot_range(self, *_a, **_kw):
                 # The refusal's real origin: expanding past the bound ripples
-                # the neighbour, and the planner declines the ripple.
+                # the neighbor, and the planner declines the ripple.
                 exc = ShotBoundaryConflict(["p"])
                 raised.append(exc)
                 raise exc
@@ -2930,7 +2930,7 @@ class TestContextMenuPadding(unittest.TestCase):
                 pass
 
             # Nothing stands in for the store: a no-op pad cancels its own
-            # ``scene_edit`` (no dead restore point), which is behaviour under
+            # ``scene_edit`` (no dead restore point), which is behavior under
             # test here.
 
         ctl = _Ctl()
@@ -3414,7 +3414,7 @@ class TestResolveFullName(unittest.TestCase):
 
     def test_every_track_label_resolves_back_to_its_object(self):
         # The track header's Hide / Delete Track hand a track's label back
-        # through ``_resolve_full_name``.  Labelled by leaf name alone, two
+        # through ``_resolve_full_name``.  Labeled by leaf name alone, two
         # held objects of one leaf name (path-held, or one held bare) sent
         # each other's actions to the same object.
         cmds.file(new=True, force=True)
@@ -4438,7 +4438,7 @@ class TestMoveToFlyout(unittest.TestCase):
         self.assertEqual(self._order(), ["A", "B", "C", "D"], "and back again")
 
     def test_the_rows_that_would_do_nothing_are_inert(self):
-        """Its own row, and the neighbour it already sits in front of."""
+        """Its own row, and the neighbor it already sits in front of."""
         shot = self.store.shot_by_name("B")
         menu = self.ctrl._build_shot_lane_context_menu((shot.start + shot.end) / 2.0)
         try:
@@ -5545,7 +5545,7 @@ class TestGraphSync(_ControllerCase):
 
     def test_a_graph_edit_drops_every_shots_cached_segments(self):
         """Bug: a graph edit dropped the cached segments only when a key
-        moved inside a shot, so a neighbour keyed or cleared from the graph
+        moved inside a shot, so a neighbor keyed or cleared from the graph
         drew its old clips on the way back to the tracks (Adjacent / All).
         Fixed: 2026-10-12"""
         s1 = self._shot("S1").shot_id

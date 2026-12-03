@@ -150,7 +150,7 @@ class TestCurtainPanelSetup(_PanelCase):
 
     def test_the_rail_hooks_bracket_the_preview(self):
         """The auto-rail is built before the Preview reads the selection, and a
-        cancelled preview's rail goes after the Preview's rollback (Blender's
+        canceled preview's rail goes after the Preview's rollback (Blender's
         restores the rail it captured); the reset buttons wrap first."""
         order = []
         _panel(order=order)

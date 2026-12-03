@@ -47,11 +47,11 @@ class GapManagerMixin:
         the shot's keys.  Set 2026-09-06 after a plain drag slid the whole
         shot:
 
-        * **Drag** -- the bound moves and the neighbouring shots ripple with
+        * **Drag** -- the bound moves and the neighboring shots ripple with
           their keys so the gaps survive (``resize_shot_bounds``).
         * **Ctrl+drag** -- the bound moves and no key does: the shot grows
-          over the keys in the gap and on into the neighbour, whose facing
-          bound gives way, or shrinks and leaves its keys -- to the neighbour
+          over the keys in the gap and on into the neighbor, whose facing
+          bound gives way, or shrinks and leaves its keys -- to the neighbor
           when the two are flush (``ShotSequencer.set_shot_edge``, *push*).
           Membership follows the keys that changed hands.
         * **Shift+drag** -- retime: the shot's keys scale into the new span,
@@ -147,7 +147,7 @@ class GapManagerMixin:
         A lock is a statement about the gap's WIDTH, so it stops the two
         gestures that would change it — either edge handle — and nothing
         else.  The body drag slides the gap at constant width, a shot
-        resize ripples its neighbour so the width survives, and a respace
+        resize ripples its neighbor so the width survives, and a respace
         already skips locked gaps: none of those is a resize, so none is
         refused here.
         """
@@ -193,7 +193,7 @@ class GapManagerMixin:
 
         * **Drag** -- slide that shot intact, alone: keys ride, nothing else
           moves, so the gap changes width by the drag and the shot stops at
-          its other neighbour.  (A SHOT handle is the one that keeps the gaps
+          its other neighbor.  (A SHOT handle is the one that keeps the gaps
           and ripples the rest.)
         * **Ctrl+drag** -- its start moves, its end stays, keys stay; nothing
           else moves (the gap changes width), and past the gap the shot

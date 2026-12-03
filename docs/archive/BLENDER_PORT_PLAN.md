@@ -102,7 +102,7 @@ Checked against the source so the plan doesn't over-build:
   → **`BlenderUiHandler` is deferred, not MVP** (see Phase 2).
 - **`MayaUiHandler` is mostly Maya-only.** Beyond a thin base-`UiHandler` config (discovery rooted
   at the *mayatk package dir* for co-located tool panels), its substance is wrapping **live Maya
-  native menus** into Qt (`_load_maya_ui` / `MayaNativeMenus`) — no required Blender analogue. Do
+  native menus** into Qt (`_load_maya_ui` / `MayaNativeMenus`) — no required Blender analog. Do
   **not** replicate that for Blender at MVP.
 - **The shared `.ui` files are structurally DCC-neutral.** Maya-specific content (menu items,
   option-box spinboxes/checkboxes) is built in the slot's `*_init` methods, **not** in the `.ui`.
@@ -127,7 +127,7 @@ Prove tentacle's Qt UI can live over a running Blender *before* investing in sca
 - [x] uitk widget + real `.ui` over live Blender — **done**: `selection.ui` (custom widgets
       promoted + styled) and `main#startmenu.ui` (12 `MenuButton`s with `target` routing).
 - [x] **Global activation** — ✅ **SHIPPED (2026-06-12), Maya-parity install:** the activation key is
-      wired **automatically by `TclBlender.__init__`** — the Blender analogue of MarkingMenu's
+      wired **automatically by `TclBlender.__init__`** — the Blender analog of MarkingMenu's
       `QShortcut` (which fires app-wide in a Qt host like Maya but can't, since GHOST owns the keyboard).
       [tcl_blender.py](../tentacle/tcl_blender.py) `_install_keymap` registers operator
       `tentacle.show_marking_menu` (→ `tcl.show(ui_name)`) + a 3D-View keymap item from `key_show`
@@ -283,7 +283,7 @@ tier/order notes follow for reference.
       [slots/blender/transform.py](../tentacle/slots/blender/transform.py) = `TransformSlots`:
       tb000 Drop-To-Grid, tb002 Freeze, tb005 Move-To, b001 Match-Scale → backed by new
       **`blendertk.xform_utils`** (`freeze_transforms`/`drop_to_grid`/`match_scale`/`move_to`/
-      `get_world_bbox`, mirroring mtk). Deferred (no Blender analogue): tb001 scale-connected-edges,
+      `get_world_bbox`, mirroring mtk). Deferred (no Blender analog): tb001 scale-connected-edges,
       b002 un-freeze, cmb002 align, tb003 constraints, tb004 snap, chk023-025.
       **Two findings:** (1) the EASY tier is **not** uniformly native-bpy — `transform` genuinely
       **grows blendertk** (object-transform logic), unlike `selection` (grew it by zero). (2) those
@@ -352,7 +352,7 @@ tier/order notes follow for reference.
       object-property toggles that map cleanly: visibility (`hide_set`), wireframe (`display_type`),
       see-through (`show_in_front`). Headless-tested 10/10. **No blendertk helper** (trivial slot-level
       property toggles, no `undoable` — non-destructive view state). Omitted (Maya modelEditor/
-      textureWindow editor state, no per-object Blender analogue): component-ID, material-override,
+      textureWindow editor state, no per-object Blender analog): component-ID, material-override,
       wireframe-on-inactive, UV-editor displays, normal overlays, template, wireframe-color palette.
       Deferred: b013 Explode-View, b014 Color-Manager (unported sub-windows).
 - [x] **`symmetry`** (EASY) — ✅ DONE & TESTED (2026-06-12).
@@ -367,7 +367,7 @@ tier/order notes follow for reference.
       b006 set-to-face = smooth vs flat shading; tb001 set-by-angle marks sharp edges (Blender split
       normals follow them automatically in 4.1+); tb004 average = smooth shading; tb010 Flip/Recalc
       Outside/Inside. Headless-tested: edit_utils +8 cases + slot 9/9. Deferred: b002 Transfer-Normals
-      (Data-Transfer custom-normal setup), b004 lock/unlock vertex normals (no Blender analogue),
+      (Data-Transfer custom-normal setup), b004 lock/unlock vertex normals (no Blender analog),
       tb004 by-UV-shell option.
 - [x] **`crease`** (EASY) — ✅ DONE & TESTED (2026-06-12).
       [slots/blender/crease.py](../tentacle/slots/blender/crease.py) = `Crease` → `btk.crease_edges`
@@ -375,7 +375,7 @@ tier/order notes follow for reference.
       layer moved — `bm.edges.layers.crease` is GONE; it's now `bm.edges.layers.float["crease_edge"]`
       (the `crease_edge` mesh attribute). `crease_edges` is **mode-aware (NOT `@_object_mode`)**: edit
       mode creases selected edges, object mode all edges; Maya 0–10 → Blender 0–1. Headless-tested both
-      paths + slot 4/4. Deferred: b002 transfer-crease, Maya smoothing-angle option (no Blender analogue).
+      paths + slot 4/4. Deferred: b002 transfer-crease, Maya smoothing-angle option (no Blender analog).
 - [x] **`uv`** (EASY, partial) — ✅ DONE & TESTED (2026-06-12).
       [slots/blender/uv.py](../tentacle/slots/blender/uv.py) = `Uv`. **Finding:** `bpy.ops.uv.*`
       (smart_project/unwrap/pack/cylinder_project) + `mesh.mark_seam` all run **headless from edit
@@ -398,7 +398,7 @@ tier/order notes follow for reference.
       shared-`.ui` widgets — and `clean_geometry` gained `merge=` (degenerate dissolve no longer
       silently disabled when merging is off). Headless-tested: edit_utils suite + durable harness
       [tests/blender/edit_slot_check.py](../tests/blender/edit_slot_check.py) 6/6. Deferred (no Blender
-      analogue / Data-Transfer): tb001 delete-history (no construction history), tb004 node-lock,
+      analog / Data-Transfer): tb001 delete-history (no construction history), tb004 node-lock,
       b000 axis-cut, b021/b022/b023 transfers, b027 shading-sets.
 - [x] **NAV-APP `main`/`preferences`/`settings`** — ✅ DONE & TESTED (2026-06-12).
       `main` = workspace dir-browser (DCC-agnostic tree logic; added `workspace`/`workspace_dir` keys
@@ -436,7 +436,7 @@ All three landed as uitk features, applied centrally at `MainWindow.register_wid
 - [x] **(3) Missing-slot policy hook:** `connect_slot`'s no-slot branch calls
       `notify_missing_slot` → the switchboard's `on_missing_slot` hook (default **None** = the
       old silent behavior, zero prod cost). `UITK_MARK_MISSING_SLOTS` env installs the built-in
-      `mark_missing_slot` grey-out marker (live "not-yet-built" map). Only fires for
+      `mark_missing_slot` gray-out marker (live "not-yet-built" map). Only fires for
       signal-bearing widget types, never nav `MenuButton`s.
 - [x] **(M5) Coverage report:** [generate_dcc_coverage.py](../../m3trik/scripts/generate_dcc_coverage.py)
       → [DCC_COVERAGE.md](DCC_COVERAGE.md) — per-domain handled-% per DCC + the exact
@@ -460,8 +460,8 @@ All three landed as uitk features, applied centrally at `MainWindow.register_wid
 
 | Tier | Domains | Approach |
 |:---|:---|:---|
-| **NAV-APP** (port early — entry points) | hud, main, editors\*, preferences, settings, utilities, modify | Menu shells + app wiring; `hud`/`main`/`preferences`/`settings` are light (≈`get_env_info`). \* `editors` is a `mel.eval` Maya-editor dispatcher — **many entries HIDE** (no Blender analogue), rest map to Blender areas (rewrite). Startmenus hud/cameras/editors/main are **shared**; `maya#startmenu` (both-button) is Maya-only — Blender's equivalent both-button chord is the native-popup `blender#startmenu` (shipped 2026-06-12, `btk.call_native_menu`). |
-| **EASY** | selection, transform, pivot, duplicate, **cameras**, display, polygons (+5 component submenus), subdivision, normals, uv, symmetry, crease, edit | Direct port; `bmesh` / `bpy.ops` analogues of mtk helpers. Mechanical once the slice is proven. (`cameras` is native camera/viewport props — moved here from MEDIUM.) |
+| **NAV-APP** (port early — entry points) | hud, main, editors\*, preferences, settings, utilities, modify | Menu shells + app wiring; `hud`/`main`/`preferences`/`settings` are light (≈`get_env_info`). \* `editors` is a `mel.eval` Maya-editor dispatcher — **many entries HIDE** (no Blender analog), rest map to Blender areas (rewrite). Startmenus hud/cameras/editors/main are **shared**; `maya#startmenu` (both-button) is Maya-only — Blender's equivalent both-button chord is the native-popup `blender#startmenu` (shipped 2026-06-12, `btk.call_native_menu`). |
+| **EASY** | selection, transform, pivot, duplicate, **cameras**, display, polygons (+5 component submenus), subdivision, normals, uv, symmetry, crease, edit | Direct port; `bmesh` / `bpy.ops` analogs of mtk helpers. Mechanical once the slice is proven. (`cameras` is native camera/viewport props — moved here from MEDIUM.) |
 | **MEDIUM** | materials, texturing, lighting, rendering, animation, deformation, **rigging**\*, **scene**†, **nurbs**‡ | Different data model (nodes, modifiers, armatures, Cycles/EEVEE) — see §5. \* `rigging` is the most divergent (skinCluster→Armature+vertex groups); relax the name mirror. † `scene` is **MIXED** — DCC-agnostic recent-files logic + Maya-only widgets to **hide** (command ports, OCIO). ‡ `nurbs` is **largely HIDE** — Blender lacks a Maya-grade NURBS/loft toolkit. |
 | **HARD / HIDE — do not port** | (whole `maya_menus/`) arnold, mash, ncloth, nhair, nparticles, fields_solvers, fluids, stereo, toon, … | Maya-only; hidden **for free** by UI layering (Blender never loads `maya_menus/`). |
 
@@ -553,7 +553,7 @@ Maya-specific** — it ports almost directly onto `fcurve.keyframe_points`. Volu
 - **NAV-APP coupling is uneven — and "no `mtk.*`" ≠ DCC-agnostic.** `editors.py` and
   `utilities.py` make zero `mtk.*` calls but reach **straight into `mel.eval` / `cmds`**:
   `editors.py` is a Maya-editor dispatcher (`HypershadeWindow`, `GraphEditor`, `Trax`, `HumanIK`,
-  `XGen`, light-linking, …) — many entries have **no Blender analogue → HIDE**, the rest map to
+  `XGen`, light-linking, …) — many entries have **no Blender analog → HIDE**, the rest map to
   Blender editors/areas via different calls (rewrite, not free); `utilities.py` (measure /
   annotate / grease pencil) maps to **Blender-native** tools but via different calls. By contrast
   `hud` / `main` / `preferences` / `settings` are light — essentially one `btk.get_env_info()`
@@ -636,7 +636,7 @@ test/registry plumbing. Execution order diverges from this on purpose — see th
   always launch a **fresh** instance (`blender --background` for headless btk tests). No
   attaching to a live session.
 - **Shared-`.ui` widget-name contract:** Blender slot methods must match the shared UI's widget
-  object names exactly. When a Maya menu has widgets with no Blender analogue, hide them
+  object names exactly. When a Maya menu has widgets with no Blender analog, hide them
   (Phase 5) rather than renaming the shared UI.
 - **Cross-DCC objectName semantics (hard rule, guarded):** widget state persists per loaded UI
   (`MainWindow` → `SettingsManager(app=<ui name>)`, keys `<objectName>/<signal>`), and both DCCs

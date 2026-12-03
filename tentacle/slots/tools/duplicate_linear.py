@@ -81,7 +81,7 @@ class DuplicateLinearSlots(Slots):
         self.ui.cmb_inst.setAsCurrent("instance")
 
         # Per-field reset buttons (uitk option-box): click resets a field to its
-        # default; Alt/Ctrl+click bypasses it to default (greyed, restorable).
+        # default; Alt/Ctrl+click bypasses it to default (grayed, restorable).
         # Must precede connect_multi/Preview — wrapping reparents the widgets and
         # invalidates any already-deferred wrapper (see add_reset_buttons docstring).
         self.sb.add_reset_buttons(self.ui)

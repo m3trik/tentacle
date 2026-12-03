@@ -305,7 +305,7 @@ class DetailInspectorMixin:
 
     def _component_frame(self, title: str, state: str, words: str = "", tick: Optional[bool] = None, on_tick=None,
                          menu=None, name: str = ""):
-        """A component: a frame edged in its state's colour, its tick (where it has one), its name and state, its menu
+        """A component: a frame edged in its state's color, its tick (where it has one), its name and state, its menu
         button; returns the frame and its body's layout."""
         from qtpy import QtWidgets
 
@@ -686,7 +686,7 @@ class DetailInspectorMixin:
 
     def _look_values(self, body, raw: str, objects) -> None:
         """The look values *raw*'s recipe takes from a row, each a field at the object's level: the value it builds by
-        (its own, else its row's), barred in the edit colour where its own, its menu's Revert taking the sheet's again;
+        (its own, else its row's), barred in the edit color where its own, its menu's Revert taking the sheet's again;
         a value set is set on each object line."""
         from qtpy import QtCore, QtWidgets
 

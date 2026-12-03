@@ -11,7 +11,7 @@ Blender edits the mesh with bmesh and drives a Subdivision Surface modifier.
 
 Decimate's two algorithms honor different options in each host -- Maya's
 quadric-error reduce holds borders, hard edges and UV borders, Blender's
-planar dissolve does -- so the option box greys out what the host's
+planar dissolve does -- so the option box grays out what the host's
 ``EditUtils.DECIMATE_OPTIONS`` says the chosen algorithm ignores.
 """
 
@@ -213,7 +213,7 @@ class SubdivisionSlots(Slots):
             "near 0 is lossless on hard-surface meshes.",
         )
 
-        # Grey out what the host's chosen algorithm ignores.
+        # Gray out what the host's chosen algorithm ignores.
         def _sync(*_):
             honored = self.tk.EditUtils.DECIMATE_OPTIONS[self._algorithm(menu)]
             for name, (option, _reader) in self._DECIMATE_WIDGETS.items():

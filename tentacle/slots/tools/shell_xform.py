@@ -133,8 +133,8 @@ class ShellXformSlots(Slots):
         """Option-box cycle states for the snap button, in `_SNAP_*` order.
 
         Icon *and* tint change per state: two enabled modes are easy to confuse
-        by colour alone, and the off state has to read as inert at a glance.
-        Colours come from the shared status palette so they track the theme.
+        by color alone, and the off state has to read as inert at a glance.
+        Colors come from the shared status palette so they track the theme.
         """
         status = ptk.Palette.status()
         return [
@@ -189,8 +189,8 @@ class ShellXformSlots(Slots):
 
         The snap mode picks the rule: ``_SNAP_OFF`` offsets by the scope,
         ``_SNAP_GRID`` lands on the scope's padded grid, and ``_SNAP_SHELL``
-        parks against the next neighbouring shell. Shell snap ignores the scope
-        entirely — the neighbour sets the distance — and degrades to the grid
+        parks against the next neighboring shell. Shell snap ignores the scope
+        entirely — the neighbor sets the distance — and degrades to the grid
         rule whenever nothing lies ahead, so the arrow never reads as dead.
         """
         objects = self._selection(
@@ -212,7 +212,7 @@ class ShellXformSlots(Slots):
         offset_u = offset_v = None
         if mode == self._SNAP_SHELL:
             blockers = uv.get_neighbor_shell_bounds(objects)
-            # Only the travelled axis can resolve — the other's direction is 0,
+            # Only the traveled axis can resolve — the other's direction is 0,
             # which `next_clear_offset` reports as None.
             offset_u = ptk.MathUtils.next_clear_offset(
                 bounds, blockers, 0, du, margin=margin

@@ -665,7 +665,7 @@ class TestNamingPanelFiles(_PanelCase):
                 if stale == "scope change":
                     _set_scope(ui, "Selection")
                     slots._on_scope_changed()
-                else:  # the working set is gone and the browser is cancelled
+                else:  # the working set is gone and the browser is canceled
                     self._write()
                     sb.dir_dialog.side_effect = lambda *a, **k: ""
                     self._rename(slots, ui, "**_v2")

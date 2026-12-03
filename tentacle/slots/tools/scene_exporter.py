@@ -234,7 +234,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         re-applied by the trigger's own change signal, so there is no per-
         trigger slot and no ``_sync_*`` helper to keep in step. A preset load
         applies with signals unblocked (``cmb007_init``), so these follow it
-        too. Hidden rather than greyed (2026-09-14): a row that cannot apply
+        too. Hidden rather than grayed (2026-09-14): a row that cannot apply
         to what was chosen is not a setting of this export, and the option
         menus read shorter and truer without it. A hidden row keeps its value
         (it still saves and restores); every one gated here is a mode the run
@@ -752,7 +752,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             # ToggleOption tints its off state the project error red, which suits
             # a toggle whose off state STOPS something; here "off" is the
             # ordinary, default match mode, so it takes the neutral "locked"
-            # token. The on state keeps the auto theme colour, so the button
+            # token. The on state keeps the auto theme color, so the button
             # reads like every sibling in the option box.
             disabled_color=ptk.Palette.status()["locked"][0],
             # Explicit namespace, and the toggle's ONLY persistence: its button

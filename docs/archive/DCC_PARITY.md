@@ -39,12 +39,12 @@ _None._
 ### animation
 - `b000` — Slot Sequencer · **divergent**: Maya's Shot Sequencer is a standalone shot-node / scene-per-shot ripple editor. Blender's sequencing model (the Video Sequencer, linked scenes, and timeline-marker cameras) is structurally different, so a faithful port is a separate Blender-native tool, not a parity control; the b000 slot points the user at the VSE + camera markers.
 - `b004` — Shot Manifest · **divergent**: Maya's Shot Manifest is a CSV-driven scene-assembly window built on Maya shot nodes. Blender assembles shots via linked Scenes/Collections (a different paradigm), so there is no faithful mirror; the b004 slot points the user at that native workflow.
-- `chk001` — Update · **divergent**: Blender's Go To Frame is a direct frame_set (tb000/s000) that always refreshes; Maya's auto-update playback toggle has no frame-nav analogue.
+- `chk001` — Update · **divergent**: Blender's Go To Frame is a direct frame_set (tb000/s000) that always refreshes; Maya's auto-update playback toggle has no frame-nav analog.
 - `chk002` — Relative · **divergent**: Tied to Maya's inverted-copy time placement — N/A to Blender's in-place key mirror.
 - `chk003` — Preserve Keys · **divergent**: Maya's Adjust Spacing can insert/preserve a key exactly at the shift frame via its keyframe-insert API; Blender's gap-insert is a pure shift of keyframe_points at/after the frame — nothing to insert-and-preserve.
 - `chk004` — Relative · **divergent**: Blender's Adjust Spacing always shifts keys at/after the frame by a relative amount; there is no absolute-frame repositioning variant of a gap insert.
 - `chk005` — Delete Original · **divergent**: Maya inverts to a copy then optionally deletes the original; Blender inverts the keys in place (no copy).
-- `chk006` — Relative · **divergent**: Blender Transfer assigns each target an independent copy of the source action (action.copy()); Maya's relative value-offset transfer (add the source delta to the target's current value) has no analogue in the action-copy model.
+- `chk006` — Relative · **divergent**: Blender Transfer assigns each target an independent copy of the source action (action.copy()); Maya's relative value-offset transfer (add the source delta to the target's current value) has no analog in the action-copy model.
 - `chk007` — Tangents · **divergent**: Blender Transfer copies the whole action, so handles/tangents always come with it — there is no separate tangent-only toggle to expose.
 - `chk010` — Toggle Single frame · **divergent**: Maya Go-To-Frame single-frame playback toggle — not part of Blender's direct frame_set nav idiom.
 - `chk011` — Invert · **divergent**: A Maya UI convenience that negates the frame spinbox; redundant in Blender where Go To Frame offers an explicit Absolute/Relative mode (cmb000) for negative/relative navigation.
@@ -67,7 +67,7 @@ _None._
 - `cmb001` — Snap the resulting frame number. · **divergent**: Maya snaps the resulting frame to 'clean' numbers (preferred/aggressive) via set_current_frame; Blender frames are integers and Go To Frame is a direct frame_set, so there's no fractional result to snap.
 - `cmb003` — Rounding method:
 • Nearest: Round to nearest whole number
-• … · **divergent**: Blender Snap Keys rounds to the nearest whole frame; Maya's floor/ceil/preferred/aggressive 'clean-number' rounding is its snap-mode machinery with no native Blender analogue.
+• … · **divergent**: Blender Snap Keys rounds to the nearest whole frame; Maya's floor/ceil/preferred/aggressive 'clean-number' rounding is its snap-mode machinery with no native Blender analog.
 - `cmb004` — Time range for keyframe deletion:
 • All Keyframes: Delete al… · **divergent**: Blender Delete Keys clears all animation via animation_data_clear; windowed deletion (before/after/current) is done by selecting keys (tb013) and deleting them in the editor, not a delete-keys mode.
 - `cmb014` — Scaling mode:
@@ -93,28 +93,28 @@ _None._
 - `chk019` — Delete Unused Nodes · **done-elsewhere**: Purging unused/orphan datablocks is the scene module's Cleanup (btk.cleanup_scene / scene b_cleanup); Blender has no construction-history node graph on this Delete-History op.
 - `chk020` — Delete Deformers · **divergent**: Blender has no construction/deformation history to delete; deformers are non-destructive modifiers removed individually, not via a Delete-History op.
 - `chk026` — Delete History · **na**: Blender has no construction history (already messaged on edit's Delete History button).
-- `chk027` — Toggle Lock/UnLock · **na**: Node locking has no Blender analogue — datablocks aren't lockable the Maya way (already messaged on edit's Node Locking button).
+- `chk027` — Toggle Lock/UnLock · **na**: Node locking has no Blender analog — datablocks aren't lockable the Maya way (already messaged on edit's Node Locking button).
 - `chk030` — Optimize Scene · **done-elsewhere**: Removing unused scene data is the scene module's Cleanup (orphan purge); there is no separate Optimize-Scene step in Blender.
-- `chk031` — For All Objects · **divergent**: Scope toggle for Maya's Delete-History op, which has no Blender analogue (no construction history to delete on all vs selected).
+- `chk031` — For All Objects · **divergent**: Scope toggle for Maya's Delete-History op, which has no Blender analog (no construction history to delete on all vs selected).
 
 ### materials
-- `b007` — Hypershade Editor · **done-elsewhere**: Blender's node-based Shader Editor is the Hypershade analogue; the header exposes it as b_shader_editor 'Shader Editor' (btk.open_editor). The Maya objectName isn't reused because a stateless button carries no shared QSettings state and the label differs (Hypershade vs Shader Editor).
+- `b007` — Hypershade Editor · **done-elsewhere**: Blender's node-based Shader Editor is the Hypershade analog; the header exposes it as b_shader_editor 'Shader Editor' (btk.open_editor). The Maya objectName isn't reused because a stateless button carries no shared QSettings state and the label differs (Hypershade vs Shader Editor).
 - `chk_exclude_defaults` — Exclude Default Materials · **na**: Blender has no auto-created built-in default materials (no lambert1/standardSurface1 equivalent — a new object starts with no material), so there is nothing to exclude from the report.
 - `chk_hide_defaults` — Hide Default Materials · **na**: Blender has no auto-created built-in default materials to hide from the cmb002 material list (see materials:chk_exclude_defaults).
 
 ### nurbs
 - `chk000` — Uniform · **divergent**: Uniform vs chord-length NURBS parameterization in the loft direction. btk.loft builds a polygon mesh by arc-length resampling (always uniform spacing), so there is no parameterization mode to pick.
 - `chk002` — Auto Reverse · **divergent**: Maya auto-computes per-curve direction for the NURBS loft. btk.loft bridges the profiles in selection order using each profile's own point order; there is no NURBS direction-reversal solve to automate.
-- `chk003` — Range · **divergent**: NURBS-curve range flag for the loft input (see nurbs:chk006); no analogue for the mesh loft.
+- `chk003` — Range · **divergent**: NURBS-curve range flag for the loft input (see nurbs:chk006); no analog for the mesh loft.
 - `chk004` — Polygon · **na**: Maya can output the loft as a NURBS surface or polygon; btk.loft always builds a polygon mesh, so 'Polygon' is implicitly always on.
 - `chk006` — Range · **divergent**: Maya's 'force a curve range on the input curve' is a NURBS-curve parameterization flag; the Screw-mesh revolve has no curve-range concept.
 - `chk007` — Polygon · **na**: Maya can output the revolve as a NURBS surface or a polygon; Blender's Screw modifier always produces a polygon mesh, so 'Polygon' is implicitly always on — there is nothing to toggle.
 - `chk009` — Use Tolerance · **divergent**: NURBS build-to-tolerance vs section-count switch. The Screw mesh is driven purely by step count (Sections), so there is no tolerance build mode.
-- `chk010` — Angle Loft Between Two Curves · **divergent**: Maya's specialized two-curve angle-loft (extracts polygon edges as curves and lofts an angled surface between them) is a NURBS-surfacing feature with no Blender mesh-loft analogue.
+- `chk010` — Angle Loft Between Two Curves · **divergent**: Maya's specialized two-curve angle-loft (extracts polygon edges as curves and lofts an angled surface between them) is a NURBS-surfacing feature with no Blender mesh-loft analog.
 - `s000` — Degree: · **divergent**: Loft NURBS surface degree. btk.loft produces a polygon mesh (linear bridge between profiles), not a parametric surface, so there is no degree.
 - `s002` — Degree: · **divergent**: NURBS surface degree. Blender's Revolve is a Screw MODIFIER producing a polygon mesh, not a parametric NURBS surface, so there is no surface degree to set.
-- `s006` — Tolerance: · **divergent**: NURBS surface build tolerance (used only when Use Tolerance is on). No analogue for the step-count-driven Screw mesh (see nurbs:chk009).
-- `s007` — Angle Loft: Spans: · **divergent**: Span count for Maya's two-curve angle loft (see nurbs:chk010) — no analogue in Blender.
+- `s006` — Tolerance: · **divergent**: NURBS surface build tolerance (used only when Use Tolerance is on). No analog for the step-count-driven Screw mesh (see nurbs:chk009).
+- `s007` — Angle Loft: Spans: · **divergent**: Span count for Maya's two-curve angle loft (see nurbs:chk010) — no analog in Blender.
 
 ### pivot
 - `chk001` — Reset Pivot Orientation · **na**: Blender origins have no orientation independent of the object's rotation — there is no separate pivot orientation to reset.
@@ -137,13 +137,13 @@ _None._
 
 ### rigging
 - `chk001` — IK · **divergent**: Maya's tb000 radios pick whether the display-scale applies to joints / IK handles / IK-FK. Blender has no IK-handle display object (IK is a bone constraint, not a separate displayable handle with its own size), so there is no IK axis-display to scale. Bone local axes are toggled via tb000 chk000 (Joints -> armature.show_axes).
-- `chk002` — IK\FK · **divergent**: No Blender analogue for a separate IK/FK display-scale (see rigging:chk001) — IK/FK is a constraint/driver setup, not a displayable handle.
+- `chk002` — IK\FK · **divergent**: No Blender analog for a separate IK/FK display-scale (see rigging:chk001) — IK/FK is a constraint/driver setup, not a displayable handle.
 - `s000` — Tolerance:  · **divergent**: Maya's global joint/IK display-scale (jointDisplayScale). Blender has no global bone-axis display scale — bone display is per-armature display_type (octahedral/stick/...) and per-bone length, not a single scalar — so there is no equivalent value to set.
 
 ### scene
-- `b006` — Cleanup Unknown · **done-elsewhere**: Maya removes 'unknown nodes' (a Maya plugin-loss artifact with no Blender analogue). The Blender cleanup equivalent - purging orphan datablocks - is the header's Scene Cleanup (b_cleanup / btk.cleanup_scene).
+- `b006` — Cleanup Unknown · **done-elsewhere**: Maya removes 'unknown nodes' (a Maya plugin-loss artifact with no Blender analog). The Blender cleanup equivalent - purging orphan datablocks - is the header's Scene Cleanup (b_cleanup / btk.cleanup_scene).
 - `b009` — Fix OCIO · **na**: Maya 'Fix OCIO' repairs a broken/missing OCIO config on scene load; Blender bundles its OCIO config (Filmic/AgX) natively and has no missing/broken-config failure mode to repair.
-- `b012` — Toggle Command Ports · **na**: Maya opens commandPort servers for remote control; Blender has no commandPort-server analogue (the same reason ScriptJobManager has no add_om_callback).
+- `b012` — Toggle Command Ports · **na**: Maya opens commandPort servers for remote control; Blender has no commandPort-server analog (the same reason ScriptJobManager has no add_om_callback).
 - `b013` — Mesh Converter · **done-elsewhere**: Maya's standalone FBX->GLB Mesh Converter window; the Scene Exporter's 'Also Export GLB' (chk_glb, native glTF 2.0) covers GLB output for the live scene. Standalone batch-directory conversion is not part of the menu.
 - `b014` — Save to Original Scene · **na**: Maya saves an open autosave back to its resolved original file; Blender autosave recovery (File > Recover Auto Save) tracks no 'original scene' relationship - an autosave opens as a normal file you then Save As.
 
@@ -180,13 +180,13 @@ _None._
 - `cmb012` — Maya polyAutoProjection -scaleMode (Standard only).
 None: ke… · **divergent**: Maya polyAutoProjection -scaleMode (None/Uniform/Stretch); Blender smart_project exposes a scale_to_bounds boolean + correct_aspect, not the three-mode scale.
 - `cmb013` — What to do when non-manifold geometry blocks Unfold:
-Warn + … · **na**: Blender's bpy.ops.uv.unwrap doesn't reject non-manifold geometry, so Maya u3dUnfold's Warn+Select / Repair+Retry strategy has no analogue.
+Warn + … · **na**: Blender's bpy.ops.uv.unwrap doesn't reject non-manifold geometry, so Maya u3dUnfold's Warn+Select / Repair+Retry strategy has no analog.
 - `s000` — Tolerance:  · **divergent**: Only drives Stack Similar (chk022) — Blender's shell stacking has no tolerance/similarity grouping to tune.
 - `s004` — UDIM:  · **divergent**: Target UDIM tile 1001-1200; Blender pack_islands packs into the [0,1]/active tile, not a numbered UDIM - UDIM targeting is a post-pack tile offset, not a pack_islands parameter.
 - `s011` — Rotate Step:  · **divergent**: pack_islands rotates by rotate_method (axis-aligned/cardinal/any), exposed as tb000 chk_pack_rotate — there is no min/max/step rotation search range (RizomUV-specific).
 - `s012` — Rotate Min:  · **divergent**: pack_islands has no rotation search range; rotation is the rotate/rotate_method toggle on tb000 (chk_pack_rotate).
 - `s013` — Rotate Max:  · **divergent**: pack_islands has no rotation search range; rotation is the rotate/rotate_method toggle on tb000 (chk_pack_rotate).
-- `s014` — Mutations:  · **na**: bpy.ops.uv.pack_islands has no optimization-passes/mutations parameter — that is a RizomUV/u3dLayout-specific search knob with no Blender pack analogue.
+- `s014` — Mutations:  · **na**: bpy.ops.uv.pack_islands has no optimization-passes/mutations parameter — that is a RizomUV/u3dLayout-specific search knob with no Blender pack analog.
 - `uv_editor` — Open UV Editor · **done-elsewhere**: Blender wires Open UV Editor on b031 (btk.open_editor('UV Editor')); the Maya header button name isn't reused.
 
 ## Override hygiene

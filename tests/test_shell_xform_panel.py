@@ -33,7 +33,7 @@ SELECTION = ["plane"]
 
 def _panel(selection=SELECTION, bounds=(0.0, 0.0, 1.0, 1.0), neighbors=()):
     """A Slots instance over a mock ui and a mock toolkit whose selection, UV
-    bounds and neighbouring shells are *selection*, *bounds* and *neighbors*."""
+    bounds and neighboring shells are *selection*, *bounds* and *neighbors*."""
     sb = mock.MagicMock()
     sb.tk.CoreUtils.selected_objects.return_value = list(selection)
     sb.tk.UvUtils.get_uv_bounds.return_value = bounds
@@ -149,11 +149,11 @@ class TestShellXformMovePad(_PanelCase):
         _scope(slots, "Tile", snap=ShellXformSlots._SNAP_SHELL)
         slots.b025()
         sb.tk.UvUtils.get_neighbor_shell_bounds.assert_called_once_with(SELECTION)
-        # Its top edge lands one margin under the neighbour's bottom.
+        # Its top edge lands one margin under the neighbor's bottom.
         self.assertAlmostEqual(1.0 + _offset(sb)[1], 3.0 - MARGIN, places=9)
 
     def test_shell_snap_ignores_the_scope(self):
-        """The neighbour sets the distance, so every scope lands identically."""
+        """The neighbor sets the distance, so every scope lands identically."""
         landings = set()
         for scope in ShellXformSlots._MOVE_SCOPES:
             slots, sb = _panel(neighbors=[(0.0, 3.0, 1.0, 4.0)])
@@ -178,7 +178,7 @@ class TestShellXformMovePad(_PanelCase):
         self.assertAlmostEqual(0.6 + _offset(sb)[1], 1.0 + MARGIN, places=9)
 
     def test_shell_snap_walks_past_a_parked_neighbor(self):
-        parked = 3.0 - MARGIN  # the top edge, one margin under the neighbour
+        parked = 3.0 - MARGIN  # the top edge, one margin under the neighbor
         slots, sb = _panel(
             bounds=(0.0, parked - 1.0, 1.0, parked), neighbors=[(0.0, 3.0, 1.0, 4.0)]
         )
@@ -330,7 +330,7 @@ class TestShellXformOps(_PanelCase):
         self.assertIn("Nothing straightened", sb.message_box.call_args.args[0])
 
     def test_distribute_leaves_the_panels_tile_spacing_between_shells(self):
-        """A hardcoded 0 butts every shell against its neighbour: the row bleeds
+        """A hardcoded 0 butts every shell against its neighbor: the row bleeds
         across its own seams. The gap is the same margin Snap and Gather use."""
         for u, axis in ((True, "u"), (False, "v")):
             with self.subTest(axis=axis):

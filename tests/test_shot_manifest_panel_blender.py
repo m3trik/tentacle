@@ -14,7 +14,7 @@ menus, store binding, footer action-button relocation), and the mapping combo
 is populated -- plus the controller's own rules (store events, re-apply
 reporting, template migration, the playhead).
 
-The functional engine behaviour (CSV -> shots + native fades + VSE audio +
+The functional engine behavior (CSV -> shots + native fades + VSE audio +
 assess, which needs a real scene) is blendertk's ``test_shot_manifest.py``
 under the Blender harness.
 """
@@ -635,7 +635,7 @@ class TestShotManifestPanelLoads(unittest.TestCase):
             f"expected the mayatk-style footer feedback, got {footers}",
         )
 
-    # -- controller behaviour (mirrors mayatk's test_shot_manifest) ---------
+    # -- controller behavior (mirrors mayatk's test_shot_manifest) ---------
 
     def _fresh_store(self, ctrl, listen: bool = False):
         """A fresh active store for *ctrl* (``listen``: bound to it, as the
@@ -1860,7 +1860,7 @@ class TestShotManifestInspector(unittest.TestCase):
 @_needs_blendertk
 @unittest.skipIf(QtWidgets is None, "Qt not available (Blender headless Python)")
 class TestShotManifestRowTags(unittest.TestCase):
-    """Colour tags on the real panel: the ``.ui``'s tree carries the strip,
+    """Color tags on the real panel: the ``.ui``'s tree carries the strip,
     a pick from a step row's context menu is kept on the scene's store under
     the sheet, and the template's ``color_by`` shows under the picks."""
 
@@ -1951,7 +1951,7 @@ class TestShotManifestRowTags(unittest.TestCase):
         )
 
     def test_color_by_section_colours_each_section(self):
-        """The next section takes a far hue, never the neighbouring one
+        """The next section takes a far hue, never the neighboring one
         (``Palette.contrast_order``: tag4 after tag1)."""
         self.ctrl._active_mapping = {"color_by": "section"}
         rows = self._load()

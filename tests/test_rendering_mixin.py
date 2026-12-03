@@ -11,7 +11,7 @@ And the structural rule the WebXR move was worth doing for: the panel launches
 extapps' ``webxr_preview`` app (by name) and never grows its own copy of the
 preview again. That rule is checked against the source rather than by running
 it, because a re-grown push flow is exactly the drift that is invisible until
-the two hosts disagree. The preview's own behaviour is tested with it, in
+the two hosts disagree. The preview's own behavior is tested with it, in
 extapps' ``test_webxr_preview_panel.py``.
 """
 

@@ -426,7 +426,7 @@ class TestValidateCollisions(unittest.TestCase, _ControllerHarness):
     @patch("mayatk.anim_utils.shots.shot_manifest.behaviors.Behaviors.compute_duration")
     def test_a_collision_is_a_row_status_not_a_tint(self, mock_dur, mock_regions):
         """Both rows of an overlap say so in their row tooltip; the range
-        cells stay untinted (2026-10-12: the colour coding "overlaps and is
+        cells stay untinted (2026-10-12: the color coding "overlaps and is
         confusing")."""
         from qtpy.QtCore import Qt
 
@@ -859,7 +859,7 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
 
     def test_each_behavior_is_a_chip_coloured_by_its_state_with_its_own_menu(self):
         """The Behaviors cell, the Unity manifest's design: a chip a behavior,
-        coloured by its state, its own tooltip; a click opens its own menu
+        colored by its state, its own tooltip; a click opens its own menu
         (on or off here, its mode for every row); + adds one.
         Added: 2026-11-23"""
         from tentacle.slots.tools._shot_manifest.manifest_data import COL_BEHAVIORS
@@ -1076,7 +1076,7 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
 
 
 class TestTheSheetFieldSaysASheetChangedSinceItWasRead(unittest.TestCase, _ControllerHarness):
-    """The maintainer (2026-11-27): the sheet field coloured for a broken link or an outdated sheet, a re-read
+    """The maintainer (2026-11-27): the sheet field colored for a broken link or an outdated sheet, a re-read
     button left of it only while it helps -- as the Unity Manifest's source row."""
 
     def setUp(self):
@@ -1268,7 +1268,7 @@ class TestTheSheetsOptionsLiveOnTheScene(unittest.TestCase, _ControllerHarness):
 
 
 class TestRowTags(unittest.TestCase, _ControllerHarness):
-    """Colour tags on the step rows, picked from the real context menu: the
+    """Color tags on the step rows, picked from the real context menu: the
     user's kept on the scene's store under the sheet (never a Local Edit),
     the template's ``color_by`` shown under them."""
 
@@ -1347,8 +1347,8 @@ class TestRowTags(unittest.TestCase, _ControllerHarness):
         self.assertEqual(self.tags.shown_tag(a01.child(0)), "tag4")
 
     def test_color_by_section_shows_under_the_users_pick(self):
-        """The template's ``color_by``: each section its own colour -- the
-        next section a far hue, never the neighbouring one (tag4 after tag1:
+        """The template's ``color_by``: each section its own color -- the
+        next section a far hue, never the neighboring one (tag4 after tag1:
         ``Palette.contrast_order``); a pick shows over it, and clearing the
         pick shows the section's again."""
         steps = _make_steps("A01", "A02", "B01")
@@ -2982,7 +2982,7 @@ class TestLongNamesToggle(unittest.TestCase, _ControllerHarness):
 
 
 class TestColorOverrideRestore(unittest.TestCase, _ControllerHarness):
-    """Verify _restore_color_overrides applies persisted colours."""
+    """Verify _restore_color_overrides applies persisted colors."""
 
     def setUp(self):
         self.setup_controller()
@@ -3008,7 +3008,7 @@ class TestColorOverrideRestore(unittest.TestCase, _ControllerHarness):
 
     def test_a_colour_for_a_key_since_split_carries_over_once(self):
         """Bug: the dropped behaviors' keys and a shot's updates got their own
-        status keys (``dropped_behavior``, ``shot_update``), so a colour a
+        status keys (``dropped_behavior``, ``shot_update``), so a color a
         user had set for the ones they were drawn in (``missing_behavior``,
         ``missing_shot``) stopped applying to them. Fixed: 2026-11-23 -- it
         is carried over once, saved, so the Colors editor shows it too; a
@@ -3039,8 +3039,8 @@ class TestColorOverrideRestore(unittest.TestCase, _ControllerHarness):
 
 class TestRowStatus(unittest.TestCase, _ControllerHarness):
     """Each row carries one status signal: its icon in the Step column, in
-    its worst issue's colour, and a row tooltip listing the issues, a
-    coloured glyph before each -- nothing tinted (2026-10-12: "the error
+    its worst issue's color, and a row tooltip listing the issues, a
+    colored glyph before each -- nothing tinted (2026-10-12: "the error
     color coding overlaps and is confusing ... format and color code (can
     just be newline text with a prefixed color coded icon)")."""
 
@@ -3168,7 +3168,7 @@ class TestRowStatus(unittest.TestCase, _ControllerHarness):
         self.assertEqual(header.visualIndex(COL_STATUS), 4)
 
     def test_a_hand_edited_step_is_not_drawn_as_a_locked_one(self):
-        """Edited-by-hand and locked shared the lock's glyph and grey.
+        """Edited-by-hand and locked shared the lock's glyph and gray.
         Fixed: 2026-11-22"""
         from pythontk import StepStatus
         from tentacle.slots.tools._shot_manifest.manifest_data import (
@@ -3188,7 +3188,7 @@ class TestRowStatus(unittest.TestCase, _ControllerHarness):
         self.assertNotEqual(ManifestData.status_color("edited"), ManifestData.status_color("locked"))
 
     def test_a_step_rows_icon_is_its_state(self):
-        """Every step row wore the same staircase, its colour the one sign of
+        """Every step row wore the same staircase, its color the one sign of
         its state: a shape that said "step" sixty times (and stepped keys, to
         an animator) while the tooltips and Build's plan had a shape per
         state.  The icon is the row's state now: none before an Assess, then
@@ -3936,7 +3936,7 @@ class TestBuildOptions(unittest.TestCase, _ControllerHarness):
         self.assertEqual(ptk.ManifestEdits.behavior_modes(self.store, sheet), {"key": ["set_clip"], "marker": ["highlight"]})
 
     def test_a_behaviors_mode_is_read_once_per_scene_and_sheet(self):
-        """Review (2026-11-26): every chip's tooltip and colour asked its behavior's
+        """Review (2026-11-26): every chip's tooltip and color asked its behavior's
         mode, each a ``Behaviors.families`` over every type (a template read per
         type): 0.58 ms a chip, ~1.75 s for 3000. Read once with the lists, and
         at once again after a choice."""
@@ -5207,7 +5207,7 @@ class TestReconcilePanel(unittest.TestCase, _ControllerHarness):
 
     def test_removing_an_orphan_keeps_the_tables_expansion(self):
         """Bug: Remove Shot redrew the table with a bare ``_populate_table``
-        -- every expanded row collapsed and a showing assessment's colours
+        -- every expanded row collapsed and a showing assessment's colors
         went -- where every other store edit made from a row's menu redraws
         through ``_redraw``.
         Fixed: 2026-10-10"""
@@ -5790,7 +5790,7 @@ class TestRenderedRowColors(unittest.TestCase):
     - Assessment pastels with status backgrounds:
       missing_shot (gold+amber), missing_object (rose+rose),
       missing_behavior (sky+blue), user_animated (lavender+purple),
-      locked (grey, no bg)
+      locked (gray, no bg)
     - Behavior text colors: show (teal), hide (amber)
     - Valid rows retain default appearance
     """
@@ -5923,7 +5923,7 @@ class TestRenderedRowColors(unittest.TestCase):
         # out — how many cycles it takes depends on what else is on the event
         # queue, so it varies with which tests ran first.  Until it has,
         # visualItemRect returns an EMPTY rect for every row, every sample
-        # lands on the same y (the header), and the colour assertions compare
+        # lands on the same y (the header), and the color assertions compare
         # a pixel to itself.  Wait for real geometry instead of hoping.
         for _ in range(50):
             if tree.visualItemRect(c_valid).height() > 0:
@@ -6117,7 +6117,7 @@ class TestRenderedRowColors(unittest.TestCase):
         self.assertGreater(c.blue(), c.green(), f"Blue: B > G: {fg}")
 
     def test_locked_fg_grey(self):
-        """locked parent should have low-saturation grey fg (#888888)."""
+        """locked parent should have low-saturation gray fg (#888888)."""
         fg = self._item_fg_hex("locked_parent")
         c = self.QColor(fg)
         self.assertLess(

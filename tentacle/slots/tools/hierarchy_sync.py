@@ -667,7 +667,7 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
 
     # ------------------------------------------------------------------ Diff / Pull / Fix
     def tb001(self, state=None):
-        """Diff: analyze, colour the trees, log the differences, and select and
+        """Diff: analyze, color the trees, log the differences, and select and
         expand them as the Diff options ask."""
         self.ui.txt003.clear()
         reference_path = self.controller.reference_path
@@ -697,7 +697,7 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
         self.controller.tree.populate_current_scene_tree(self.ui.tree001)
         self.controller.populate_reference_tree(self.ui.tree000, reference_path)
 
-        # The quarantine group is ignored before the log and the colours, so
+        # The quarantine group is ignored before the log and the colors, so
         # the counts leave it out.
         if self.ui.chk_ignore_quarantine.isChecked():
             self._auto_ignore_quarantine_group()

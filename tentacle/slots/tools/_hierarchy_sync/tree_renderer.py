@@ -1,6 +1,6 @@
 # !/usr/bin/python
 # coding=utf-8
-"""The Hierarchy Sync trees: filling them, the diff's colours, the ignored
+"""The Hierarchy Sync trees: filling them, the diff's colors, the ignored
 items' styling, the selection the diff picks and the selection a refresh keeps.
 
 What a tree shows comes from the host (``HierarchySyncSession``: the scene's
@@ -29,14 +29,14 @@ ORIG_TOOLTIP_ROLE = QtCore.Qt.UserRole + 500
 BROWSE_PLACEHOLDER = "browse_placeholder"
 OPEN_SCENE_PLACEHOLDER = "open_scene_placeholder"
 
-#: The prompt rows' link colour.
+#: The prompt rows' link color.
 _LINK_COLOR = "#6699CC"
 
 
 class HierarchyTreeRenderer(ptk.LoggingMixin):
     """Owns the two trees' content and look; reads the controller's state."""
 
-    #: Desaturated diff colours (``Palette.diff()``), by diff category.
+    #: Desaturated diff colors (``Palette.diff()``), by diff category.
     DIFF_COLORS = ptk.Palette.diff().alias(
         {
             "missing": "removed",
@@ -191,9 +191,9 @@ class HierarchyTreeRenderer(ptk.LoggingMixin):
         except Exception:
             return None
 
-    # ------------------------------------------------------------------ diff colours
+    # ------------------------------------------------------------------ diff colors
     def apply_difference_formatting(self, tree001, tree000) -> None:
-        """Colour the diff into both trees (tint selection while it shows)."""
+        """Color the diff into both trees (tint selection while it shows)."""
         if not self._ctrl.diff_result:
             return
         try:
@@ -211,7 +211,7 @@ class HierarchyTreeRenderer(ptk.LoggingMixin):
             self.logger.error(f"Error applying difference formatting: {e}")
 
     def clear_tree_colors(self, tree_widget) -> None:
-        """Drop the diff's colours and tooltips from every item; selection
+        """Drop the diff's colors and tooltips from every item; selection
         back to its border style."""
         try:
             default_brush = QtGui.QBrush()
@@ -241,7 +241,7 @@ class HierarchyTreeRenderer(ptk.LoggingMixin):
     def format_tree_differences(
         self, tree_widget, tree_type, matcher, by_full, by_clean, by_last
     ) -> None:
-        """Colour one tree: extras and the current side of a reparent in the
+        """Color one tree: extras and the current side of a reparent in the
         current tree, missing nodes and the reference side in the reference
         tree, fuzzy matches in both."""
         diff = self._ctrl.diff_result
@@ -301,7 +301,7 @@ class HierarchyTreeRenderer(ptk.LoggingMixin):
             self.logger.error(f"Error formatting tree differences: {e}")
 
     def _apply_diff_color(self, item, diff_type: str, tooltip: str = "") -> None:
-        """Colour *item* for *diff_type* and add *tooltip* under its own."""
+        """Color *item* for *diff_type* and add *tooltip* under its own."""
         pair = self.DIFF_COLORS.get(diff_type)
         if pair is None:
             return

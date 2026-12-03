@@ -384,7 +384,7 @@ class TestWorkspaceMap(_PanelCase):
     def test_an_empty_root_scans_nothing_and_reads_as_unset(self):
         """Blender with nothing saved or pinned has no session workspace: the
         root stays empty -- no retarget at the launch folder ('' normalizes to
-        '.'), no scan, the tree cleared, and the field not coloured invalid."""
+        '.'), no scan, the tree cleared, and the field not colored invalid."""
         slots, sb = _panel()
         ui = sb.loaded_ui.workspaces
         slots.map.engine.current_working_dir = ""
