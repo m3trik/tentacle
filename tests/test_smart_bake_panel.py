@@ -199,7 +199,13 @@ class TestSmartBakePanelBake(_PanelCase):
             mute_drivers=True,
             backup_file=False,
         )
-        baker.bake.assert_called_once_with(baker.analyze.return_value)
+        # The footer's bar hears each step, and Esc held on it stops the bake.
+        update = ui.footer.progress.return_value.__enter__.return_value
+        sb.progress_adapter.assert_called_once_with(update)
+        baker.bake.assert_called_once_with(
+            baker.analyze.return_value,
+            progress_callback=sb.progress_adapter.return_value,
+        )
 
     def test_base_layer_and_delete_inputs_reach_the_engine(self):
         slots, sb, ui = _panel(
