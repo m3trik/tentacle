@@ -1,6 +1,9 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-04 -- Docs: "recolor" and "colorway" in American spelling (`slots/tools/_shot_manifest/header_menu.py`, `slots/tools/_shot_manifest/manifest_data.py`, `tests/test_shot_manifest_panel.py`).** The workspace's spelling check now knows the British forms of both words, so the ones prose still held are swapped.
+  - Tests: `check_english_only.py` passes.
+
 - **2026-12-04 -- Docs: the front page is shorter, and its counts are current (`docs/README.md`).** 49 tool panels, every one shared by Maya and Blender (it said 50, 48 shared). The hand-kept panel table is a link to the generated tool list; the screenshot, a second tour of the tools, the app list (one app short) and the CI line are cut. 1,600 words to 1,290.
 
 - **2026-12-03 -- Fixed: deleting several tracks writes the shot store once (`slots/tools/_shot_sequencer/scene_selection.py` `SceneSelectionMixin.delete_track`).** pythontk's `remove_object_from_shots` became a member edit in a batch of its own (2026-12-02), and a batch writes the store when it ends, so each name removed wrote the whole store at once, where Maya had coalesced the writes on idle. The names go in one batch now.

@@ -473,7 +473,7 @@ class HeaderMenuMixin:
         ]
 
         # Build defaults dict: {key: (fg_hex, bg_hex)} -- the shipped palette,
-        # whatever this panel's has been recoloured to.
+        # whatever this panel's has been recolored to.
         defaults = {}
         for k in editable_keys:
             fg, bg = SHOT_PALETTE[k]
@@ -514,7 +514,7 @@ class HeaderMenuMixin:
     def _carry_split_colors(self, settings) -> None:
         """Once per key: a user's color for the old key a split key was
         drawn in (:attr:`COLOR_KEYS_SPLIT`) becomes the new key's, saved, so
-        what they recoloured stays so -- and the Colors... editor shows it --
+        what they recolored stays so -- and the Colors... editor shows it --
         until they change either one."""
         done = self._settings.value(self._COLOR_SPLIT_SETTING, [])
         done = list(done) if isinstance(done, list) else []

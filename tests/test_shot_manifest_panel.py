@@ -3414,7 +3414,7 @@ class TestRowStatus(unittest.TestCase, _ControllerHarness):
 
 class TestPanelPalette(unittest.TestCase):
     """Bug: the panel's palette WAS the engine's (``PASTEL_STATUS =
-    SHOT_PALETTE``), so the Colors... editor recoloured the Shot Sequencer too.
+    SHOT_PALETTE``), so the Colors... editor recolored the Shot Sequencer too.
     Fixed: 2026-10-12"""
 
     def test_recolouring_the_panel_leaves_the_engines_palette(self):

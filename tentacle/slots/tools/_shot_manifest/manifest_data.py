@@ -48,7 +48,7 @@ STEP_ICON_COLOR = "#8E8E8E"  # neutral dark gray for parent step rows
 ELSEWHERE_COLOR = "#6E7F92"
 
 # Assessment status colors: the pythontk engine's palette, copied -- the
-# Colors... editor recolours this panel, never the Shot Sequencer's.
+# Colors... editor recolors this panel, never the Shot Sequencer's.
 PASTEL_STATUS = SHOT_PALETTE.copy()
 
 # Derived from the palette — used for footer error labels
