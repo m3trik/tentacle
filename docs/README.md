@@ -7,14 +7,14 @@
 
 # Tentacle
 
-**Marking menus and tool panels for Maya and Blender.** Hold a key over the viewport, press a mouse button and flick toward a command. Tentacle puts your everyday commands and 50 tool panels one gesture away, and they work the same way in both apps.
+**Marking menus and tool panels for Maya and Blender.** Hold a key over the viewport, press a mouse button and flick toward a command. Tentacle puts your everyday commands and 49 tool panels one gesture away, and they work the same way in both apps.
 
 ![Tentacle's marking menu in use](https://raw.githubusercontent.com/m3trik/tentacle/main/docs/demo.gif)
 
 ## Highlights
 
 - **Fast by gesture.** Hold `Z` for a heads-up display of the scene; add a mouse button and a radial menu opens at the cursor, ready for a flick toward a command. Commands become muscle memory instead of trips through menus.
-- **One toolset, two DCCs.** The menus and 48 of the 50 tool panels are shared by Maya and Blender, built on one API that both host libraries implement. A control one host can't support is hidden there, never left as a dead button.
+- **One toolset, two DCCs.** The menus and every tool panel are shared by Maya and Blender, built on one API that both host libraries implement. A control one host can't support is hidden there, never left as a dead button.
 - **Pipeline tools, not just shortcuts.** Batch scene export with checks, shot sequencing, reversible baking, lightmap baking, rigs for hoses, wheels and jointed props, and bridges into Marmoset Toolbag, Substance 3D Painter, RizomUV, Unity and the other DCC.
 - **Feels native.** In Maya a tool takes the selection, keeps its settings in an option box and undoes in one step; in Blender it is one step in Blender's own undo history too. Long jobs show progress and can be canceled.
 - **Settings that survive updates.** Panel values, presets and shortcuts carry forward from release to release, even when panels merge or are renamed.
@@ -30,7 +30,7 @@ Download [`tentacle_installer.py`](https://github.com/m3trik/tentacle/releases/l
 | Maya 2025+ | Drag the file into the viewport. |
 | Blender 4.1+ | *Edit ▸ Preferences ▸ Add-ons ▸ Install from Disk…* (under the ⌄ menu; *Install…* on 4.1), pick the file, and tick **Tentacle Marking Menu** if it is not already on. |
 
-The first start downloads Tentacle, the library for your DCC and, in Blender, PySide6 from PyPI. That takes about a minute: Maya shows a progress window, and Blender shows pip's progress in its system console. Then hover the viewport and hold **Z**. Everything lands in a per-user folder the DCC already reads from (`<Maya prefs>/<version>/tentacle/`, or Blender's `scripts/addons/modules/`), and the DCC's own install is never touched. The DCC's Python needs to reach PyPI, so a proxy or firewall may need to allow it.
+The first start downloads Tentacle, the library for your DCC and, in Blender, PySide6 from PyPI. That takes about a minute: Maya shows a progress window, and Blender shows pip's progress in its system console. Then hover the viewport and hold **Z**. Everything lands in a per-user folder the DCC already reads from (`<Maya prefs>/<version>/tentacle/`, or Blender's `scripts/addons/modules/`). The DCC's Python needs to reach PyPI, so a proxy or firewall may need to allow it.
 
 **Update or uninstall:** drop the file in again (Maya) or open the add-on's preferences (Blender); while the menu is running, the change applies at the next start. In Blender, use the add-on's own **Uninstall**: Blender's *Remove* button deletes only the add-on file and leaves the packages behind.
 
@@ -54,40 +54,19 @@ Change the key under **Settings ▸ Global Shortcuts** (the *Show Marking Menu* 
 
 ## The tools
 
-Forty-nine panels, each a window over an API a script can call too:
-
-| Area | Panels |
-| --- | --- |
-| Modeling | Bevel · Bridge · Mirror · Cut On Axis · Snap · Duplicate Linear · Duplicate Radial · Duplicate Grid · Curve to Tube · Dynamic Pipe · Curtain · Image Tracer · Image to Plane · Exploded View |
-| UVs and textures | Texture Combine · Shell Xform · RizomUV Bridge · Texture Path Editor |
-| Materials | Game Shader · Shader Templates · Material Updater · Color ID · Emissive Groups · Substance Bridge · Marmoset Bridge |
-| Rigging | Tube Rig · Wheel Rig · Telescope Rig · Articulated Rig |
-| Animation and shots | Shots · Shot Sequencer · Shot Manifest · Smart Bake · Key Stash · Blendshape Animator · Audio Clips |
-| Lighting and rendering | Lightmap Baker · HDR Manager · Light Rigs · Shadow Rig · Render Effects |
-| Scene and workflow | Scene Exporter · Hierarchy Sync · Reference Manager · Workspaces · Channels · Naming · DCC Bridge · Calculator |
+[The tool list](https://github.com/m3trik/tentacle/blob/main/docs/tools/README.md) has every panel, by category.
 
 ### From build sheet to game engine
 
 Three panels carry a procedure from the sheet it is written on to the engine that plays it.
 
-![The Shot Sequencer under a scene built from a service sheet](https://raw.githubusercontent.com/m3trik/mayatk/main/docs/images/shot_sequencer.png)
-
 - **[Shot Manifest](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md)** reads the build sheet, a CSV file or a Google Sheets link, and builds one shot per step: named after the step, holding its objects, with the fades and highlights its text asks for already keyed. When the sheet or the scene changes, **Assess** shows what drifted and **Build** brings the scene back in line, never keying over an animator's work.
 - **[Shot Sequencer](https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md)** lays the shots out on one timeline. Drag a clip to retime its keys; drag a shot's edge and the shots after it move with their keys; switch to the Graph view to shape the curves.
 - **Scene Exporter** runs the scene's checks and fixes, then writes FBX, GLB or USD. In an FBX, [each shot rides out as its own named take](https://github.com/m3trik/mayatk/blob/main/docs/shot_export_unity.md), which Unity imports as an animation clip.
 
-### More standouts
-
-- **Smart Bake** bakes whatever drives the animation down to keys, reversibly.
-- **Lightmap Baker** bakes the scene's lighting into lightmaps a game engine reads.
-- **Texture Combine** merges several materials into one texture atlas and one material, in place.
-- **Hierarchy Sync** compares the scene's hierarchy with a reference file, then pulls in what is missing or fixes what drifted.
-- **The rigs** handle hoses and cables (Tube Rig), wheels that roll as their control moves (Wheel Rig), extending segments (Telescope Rig) and parts on hinges, swivels and slides (Articulated Rig).
-- **The bridges** send the selection to Marmoset Toolbag or a fresh copy of the other DCC, run Substance 3D Painter scripts on it, or unwrap it in RizomUV and bring the UVs back.
-
 ## Standalone apps
 
-With [extapps](https://github.com/m3trik/extapps) installed, the menus also open nine of its standalone apps by name: the Map Packer, Map Converter and Map Compositor for textures; the Metashape, RealityScan and Brush Splat workflows for photogrammetry and Gaussian splats; the Mesh Converter; Unity Scripts; and the WebXR Preview. Opened from Maya or Blender, Unity Scripts and the WebXR Preview send the current scene, exported by the DCC, to Unity or to a browser or headset. If extapps is missing, the first app you open installs it, within the version range `tentacletk[apps]` declares. Outside a DCC, the `extapps` command opens any of them.
+With [extapps](https://github.com/m3trik/extapps) installed, the menus also open its standalone apps by name. Opened from Maya or Blender, Unity Scripts and the WebXR Preview send the current scene, exported by the DCC, to Unity or to a browser or headset. If extapps is missing, the first app you open installs it, within the version range `tentacletk[apps]` declares. Outside a DCC, the `extapps` command opens any of them.
 
 ## How it works
 
@@ -153,7 +132,7 @@ pip install -e ./tentacle
 cd tentacle && python -m pytest tests/
 ```
 
-CI runs the structural suites (`test_package.py`, `test_slot_integrity.py`, `test_ui_integrity.py`) and the module suites ([workflow](https://github.com/m3trik/tentacle/blob/main/.github/workflows/tests.yml)); the full run, `python tests/run_tests.py --in-maya`, launches a fresh Maya of its own. Search every public class and method with `python -m pythontk ops run api.search "query=<words>"`. Contributor conventions: [AGENTS.md](https://github.com/m3trik/tentacle/blob/main/AGENTS.md); history: [CHANGELOG.md](https://github.com/m3trik/tentacle/blob/main/CHANGELOG.md).
+Search every public class and method with `python -m pythontk ops run api.search "query=<words>"`. Contributor conventions: [AGENTS.md](https://github.com/m3trik/tentacle/blob/main/AGENTS.md); history: [CHANGELOG.md](https://github.com/m3trik/tentacle/blob/main/CHANGELOG.md).
 
 ## License
 

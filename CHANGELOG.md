@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-04 -- Docs: the front page is shorter, and its counts are current (`docs/README.md`).** 49 tool panels, every one shared by Maya and Blender (it said 50, 48 shared). The hand-kept panel table is a link to the generated tool list; the screenshot, a second tour of the tools, the app list (one app short) and the CI line are cut. 1,600 words to 1,290.
+
 - **2026-12-03 -- Fixed: deleting several tracks writes the shot store once (`slots/tools/_shot_sequencer/scene_selection.py` `SceneSelectionMixin.delete_track`).** pythontk's `remove_object_from_shots` became a member edit in a batch of its own (2026-12-02), and a batch writes the store when it ends, so each name removed wrote the whole store at once, where Maya had coalesced the writes on idle. The names go in one batch now.
   - Test(s): `tests/test_shot_sequencer_controller.py` new `TestDeleteTrack.test_deleting_several_tracks_writes_the_store_once` (red first: 3 writes for 3 names).
 - **2026-12-03 -- Fixed: the Smart Bake panel's progress bar follows the bake (`slots/tools/smart_bake.py`).** The bar pulsed on "Baking…" with nothing behind it. The panel now hands the host's bake its bar (`self.sb.progress_adapter(update)`), so each step moves it. Esc held on the bar stops the bake through the cancel scope the slot arms, which mayatk's bake now checks at each step (its own entry): a restorable bake is rolled back, and a Delete Inputs one, with nothing recorded to reverse, says what it leaves.
