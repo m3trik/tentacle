@@ -1,6 +1,9 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-04 -- Docs: the front page links the Scene Exporter's guide and extapps' app list (`docs/README.md`).** The standalone-apps sentence names the two apps that send the current scene onward (Unity Scripts to Unity, the WebXR Preview to a browser or headset) and links the full list.
+  - Tests: `check_docs.py --workspace .` passes.
+
 - **2026-12-04 -- Docs: "recolor" and "colorway" in American spelling (`slots/tools/_shot_manifest/header_menu.py`, `slots/tools/_shot_manifest/manifest_data.py`, `tests/test_shot_manifest_panel.py`).** The workspace's spelling check now knows the British forms of both words, so the ones prose still held are swapped.
   - Tests: `check_english_only.py` passes.
 

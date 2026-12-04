@@ -62,11 +62,11 @@ Three panels carry a procedure from the sheet it is written on to the engine tha
 
 - **[Shot Manifest](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md)** reads the build sheet, a CSV file or a Google Sheets link, and builds one shot per step: named after the step, holding its objects, with the fades and highlights its text asks for already keyed. When the sheet or the scene changes, **Assess** shows what drifted and **Build** brings the scene back in line, never keying over an animator's work.
 - **[Shot Sequencer](https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md)** lays the shots out on one timeline. Drag a clip to retime its keys; drag a shot's edge and the shots after it move with their keys; switch to the Graph view to shape the curves.
-- **Scene Exporter** runs the scene's checks and fixes, then writes FBX, GLB or USD. In an FBX, [each shot rides out as its own named take](https://github.com/m3trik/mayatk/blob/main/docs/shot_export_unity.md), which Unity imports as an animation clip.
+- **[Scene Exporter](https://github.com/m3trik/mayatk/blob/main/docs/scene_exporter.md)** runs the scene's checks and fixes, then writes FBX, GLB or USD. In an FBX, [each shot rides out as its own named take](https://github.com/m3trik/mayatk/blob/main/docs/shot_export_unity.md), which Unity imports as an animation clip.
 
 ## Standalone apps
 
-With [extapps](https://github.com/m3trik/extapps) installed, the menus also open its standalone apps by name. Opened from Maya or Blender, Unity Scripts and the WebXR Preview send the current scene, exported by the DCC, to Unity or to a browser or headset. If extapps is missing, the first app you open installs it, within the version range `tentacletk[apps]` declares. Outside a DCC, the `extapps` command opens any of them.
+With [extapps](https://github.com/m3trik/extapps) installed, the menus also open its standalone apps by name ([the list](https://github.com/m3trik/extapps#the-apps)). Opened from Maya or Blender, two of them send the current scene, exported by the DCC, onward: Unity Scripts to Unity, and the WebXR Preview to a browser or headset. If extapps is missing, the first app you open installs it, within the version range `tentacletk[apps]` declares. Outside a DCC, the `extapps` command opens any of them.
 
 ## How it works
 
