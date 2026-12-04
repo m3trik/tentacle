@@ -50,7 +50,7 @@ class CreaseSlots(Slots):
             "Only active when 'Set Smoothing Angle' is checked.",
         )
         menu.chk000.toggled.connect(menu.s004.setEnabled)
-        # Self-labelling: the amount lives in the option box, so the button says it.
+        # Self-labeling: the amount lives in the option box, so the button says it.
         self.sb.text_from(menu, widget, "s003", "Crease {}".format)
 
     def tb000(self, widget):

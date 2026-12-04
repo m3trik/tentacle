@@ -1100,7 +1100,7 @@ class TestTheShotBoundOwnsItsEdge(_LayerCase):
         return self.tl.time_to_x(120)
 
     def test_a_zero_width_gap_on_the_bound_yields_to_it(self):
-        """At a gap of zero the gap overlay is a strip centred on the seam;
+        """At a gap of zero the gap overlay is a strip centered on the seam;
         it has no width of its own to resize, so the bound is what a press
         there grabs (measured on the production assembly: the press went to
         the gap and slid the next shot)."""

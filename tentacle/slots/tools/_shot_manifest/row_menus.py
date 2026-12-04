@@ -1,6 +1,6 @@
 # !/usr/bin/python
 # coding=utf-8
-"""The Shot Manifest rows' context menus and what they do: a step row's (colour
+"""The Shot Manifest rows' context menus and what they do: a step row's (color
 tags, open its shot, Lock / Unlock it or its section, Pair with Shot), an
 object row's (reveal, copy, re-apply its behaviors, its Render Effects pages,
 its audio clip), a helper row's (its verbs, :mod:`.helper_rows`'), and a "not
@@ -44,7 +44,7 @@ class RowMenusMixin:
         self._set_footer(f"Removed shot '{shot.name}'; its keys stay in the scene.")
 
     def _on_rows_tagged(self, rows, slot) -> None:
-        """The user picked a colour (or none) for step rows: keep it on the
+        """The user picked a color (or none) for step rows: keep it on the
         scene's store, under the loaded sheet (``ManifestTags``)."""
         from qtpy.QtCore import Qt
 
@@ -112,7 +112,7 @@ class RowMenusMixin:
         self._menu_section(menu, f"Step {step_data.shot_name}")
         if not is_child:
             self._add_fix_actions(menu, step_data, selected_step_ids)
-            # Colour swatches: every selected step when the clicked one is
+            # Color swatches: every selected step when the clicked one is
             # among them, else the clicked one.
             tag_ids = (
                 selected_step_ids

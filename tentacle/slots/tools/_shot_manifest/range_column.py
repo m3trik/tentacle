@@ -578,7 +578,7 @@ class RangeColumnMixin:
             tree.blockSignals(blocked)
 
     def _validate_range_collisions(self, resolved=None, mark: bool = True) -> int:
-        """Find the shown steps whose ranges overlap a neighbour's and mark them.
+        """Find the shown steps whose ranges overlap a neighbor's and mark them.
 
         Each range is read where a Build leaves it: a built step's shot moved
         by the inserts before it (``ShotManifest.ride_inserts``), a projected

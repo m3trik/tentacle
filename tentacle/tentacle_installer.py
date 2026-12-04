@@ -48,7 +48,7 @@ of ours is imported, so a request recorded in the manifest (``tentacle_installer
 packages: spec, pins applied, pending verb) completes there with nothing locked. Uninstall removes
 exactly what the manifest records (Blender's ``addons/modules`` is shared with every other add-on's
 dependencies) -- for Maya the whole module folder and its ``.mod``. A lock beside the manifest
-(``tentacle_installer.lock``, kept alive by the holder's heartbeat) serialises provisioning across
+(``tentacle_installer.lock``, kept alive by the holder's heartbeat) serializes provisioning across
 processes -- two sessions starting on one pending update wait for each other instead of running two
 pips into one directory -- and update / uninstall are refused while it is held.
 
@@ -1065,9 +1065,9 @@ class TentacleInstaller:
         still holds are removed (``pip uninstall`` finds them through ``PYTHONPATH``), then
         the add-on removes itself.
 
-        *target* is honoured on BOTH hosts. It used to be read for the manifest and then
+        *target* is honored on BOTH hosts. It used to be read for the manifest and then
         discarded on the Maya branch, which recomputed the tree from :meth:`maya_paths` --
-        so a caller honouring the published signature deleted the real prefs-dir module
+        so a caller honoring the published signature deleted the real prefs-dir module
         instead of the directory it named. Since ``target_dir('maya')`` is
         ``<root>/site``, deriving root and ``.mod`` back from *target* reproduces
         :meth:`maya_paths` exactly in the default case.
@@ -2219,7 +2219,7 @@ class TentacleInstaller:
     def main(cls, argv=None):
         """``[install|update|uninstall]`` from a plain ``mayapy`` / ``blender --background`` run.
 
-        Under mayapy this initialises Maya standalone itself, skipping ``userSetup.py`` so
+        Under mayapy this initializes Maya standalone itself, skipping ``userSetup.py`` so
         nothing of ours is imported first and the verb applies immediately.
 
         Returns the exit code: 0 done (or recorded for the next start), 1 failed -- an
@@ -2241,7 +2241,7 @@ class TentacleInstaller:
 
             try:
                 cmds.about(batch=True)
-            except Exception:  # bare mayapy: not initialised yet
+            except Exception:  # bare mayapy: not initialized yet
                 os.environ["MAYA_SKIP_USERSETUP_PY"] = "1"
                 import maya.standalone
 

@@ -9,7 +9,7 @@ the Bake Source row). The engine is the host toolkit's ``MarmosetBridge``
 and a bake-pairs sidecar, renders the chosen Toolbag template and launches or
 round-trips Toolbag. Its parameter registry, template folder and
 ``(template, mode)`` list are the engine's. This module owns the help text, the
-preferred template, the suffix rows' live greying and the ``b000`` send.
+preferred template, the suffix rows' live graying and the ``b000`` send.
 """
 
 import traceback
@@ -99,7 +99,7 @@ class MarmosetBridgeSlots(HostBridge):
 
     #: Rows that apply only while the scene has NO Bake Source set -- the
     #: name-suffix pairing fallback. An explicit set classifies both sides
-    #: outright, so these grey while one exists rather than sitting there
+    #: outright, so these gray while one exists rather than sitting there
     #: implying they still steer the bake.
     SUFFIX_FALLBACK_KEYS = ("HIGH_SUFFIX", "LOW_SUFFIX", "SUFFIX_INCLUDE_CHILDREN")
 
@@ -110,7 +110,7 @@ class MarmosetBridgeSlots(HostBridge):
     )
 
     def _refresh_param_enablement(self) -> None:
-        """Grey the suffix-fallback rows while a Bake Source set exists.
+        """Gray the suffix-fallback rows while a Bake Source set exists.
 
         The registry's own supersessions (Auto Maps / Auto cage) are applied by
         the base; this adds the one that keys off LIVE scene state.
@@ -158,7 +158,7 @@ class MarmosetBridgeSlots(HostBridge):
 
         if not self.bridge.toolbag_path:
             # The spec's sentence, not a panel-local copy: the engine's ``APP``
-            # owns it, and the menu gate that greys this tool's entry shows
+            # owns it, and the menu gate that grays this tool's entry shows
             # the same one.
             self.bridge.logger.error(self.bridge.APP.not_found_message)
             return

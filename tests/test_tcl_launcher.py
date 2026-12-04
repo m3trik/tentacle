@@ -1314,7 +1314,7 @@ class TestEngineExtras(unittest.TestCase):
         self.assertIn("tentacletk[maya]", hint)
 
         # (c) ...but a plain `python*` interpreter IS safe to name, and should be — the
-        # fallback is an allowlist, not "anything that isn't a DCC I recognise".
+        # fallback is an allowlist, not "anything that isn't a DCC I recognize".
         venv_exe = self._fake_exe("python.exe", "venv", "Scripts")
         with (
             mock.patch.dict(
@@ -1326,7 +1326,7 @@ class TestEngineExtras(unittest.TestCase):
         self.assertIn(venv_exe, hint)
 
     def test_the_hint_fallback_is_an_allowlist_not_a_denylist(self):
-        """An unrecognised interpreter name must NOT be named. A denylist ("not one of
+        """An unrecognized interpreter name must NOT be named. A denylist ("not one of
         the DCC binaries I know") would print the host binary of any DCC whose probe
         module failed to import — the exact command that hangs the session."""
         with (

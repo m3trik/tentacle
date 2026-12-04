@@ -235,7 +235,7 @@ class ShotsController(ptk.LoggingMixin):
         footer = getattr(self.ui, "footer", None)
         if footer is None:
             return
-        footer.setText(text)  # no level, no colour: the theme's own
+        footer.setText(text)  # no level, no color: the theme's own
 
     def _sync_footer(self, store=None) -> None:
         """Update footer with aggregate shot statistics."""
@@ -287,7 +287,7 @@ class ShotsController(ptk.LoggingMixin):
         # Delete Shots too, and the click decides whether its scope holds one
         # (on_delete_shots says "No stale shots"): deleting an object raises no
         # store event, so a state judged at the last one goes stale -- the
-        # export log's Open Shots link opened the panel with the button greyed
+        # export log's Open Shots link opened the panel with the button grayed
         # out -- and judging it here looked every member and frame up in the
         # scene on every store event.
         for name in (
@@ -912,7 +912,7 @@ class ShotsController(ptk.LoggingMixin):
 
         Both default ON, because "delete this shot" almost always means the
         shot AND its animation, with the timeline closing up behind it.  They
-        are options rather than a hard-coded behaviour so removing just the
+        are options rather than a hard-coded behavior so removing just the
         record stays reachable.
         """
         btn = getattr(self.ui, "b000", None)
@@ -945,7 +945,7 @@ class ShotsController(ptk.LoggingMixin):
 
         One button for every multi-shot delete (2026-10-07: "consolidate to
         one global delete shots button ... delete stale, delete all, delete
-        empty"), labelled with the scope it takes so a click never surprises.
+        empty"), labeled with the scope it takes so a click never surprises.
         Stale leads: the narrowest, and the one an export's stale-shot note
         sends the user here for.
         """

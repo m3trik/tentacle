@@ -5,7 +5,7 @@
 Provides :class:`WidgetSyncMixin` -- mixed into
 :class:`~.controller.ShotSequencerController`. The full rebuild (content,
 decoration, viewport), the shotless scene-wide view, tracks, clips, audio
-tracks and per-attribute sub-rows, the header settings and attribute colours,
+tracks and per-attribute sub-rows, the header settings and attribute colors,
 and the display-mode toggles that trigger a rebuild.
 
 Every scene read goes through the host library: its ``SegmentCollector``
@@ -83,7 +83,7 @@ class WidgetSyncMixin:
         """Full rebuild: content + decoration + viewport.
 
         When the display mode is ``"adjacent"`` or ``"all"``, clips from
-        non-active shots are also rendered (greyed-out, locked) and their
+        non-active shots are also rendered (grayed-out, locked) and their
         ranges are shown as non-interactive overlays.
 
         Parameters:
@@ -522,7 +522,7 @@ class WidgetSyncMixin:
         # answers, so ``ctlA`` is not missing beside ``|ctlA``.
         existing = host.existing(ordered)
 
-        # A track is labelled by its leaf name unless another object the
+        # A track is labeled by its leaf name unless another object the
         # shots hold shares it -- then by its stored name, which
         # ``_resolve_full_name`` matches first -- so every label the header
         # hands back (Hide, Delete Track, ...) resolves to its own object.

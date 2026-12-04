@@ -949,7 +949,7 @@ class TestMayaModule(unittest.TestCase):
         self.assertEqual(installer._long_path(pre), pre)
 
     def test_short_path_round_trips_both_prefixes(self):
-        """A failure message must name the path the user recognises."""
+        """A failure message must name the path the user recognizes."""
         installer = self.installer
         if os.name != "nt":
             return
@@ -1138,7 +1138,7 @@ class TestMayaModule(unittest.TestCase):
     def test_uninstall_honours_the_target_it_was_given(self):
         """The Maya branch used to discard *target* and recompute the tree.
 
-        A caller honouring the published signature deleted the real
+        A caller honoring the published signature deleted the real
         ``~/Documents/maya/<ver>/tentacle`` instead of the directory it named. The
         existing uninstall test only avoided that by patching ``maya_paths`` --
         under mayapy, dropping that patch would have removed the developer's own
@@ -1955,7 +1955,7 @@ class TestFlow(unittest.TestCase):
     def test_a_second_process_on_one_pending_update_runs_no_pip(self):
         """Two sessions starting on one pending update both run an upgrade provision.
 
-        The lock serialised them, but ``pending`` was cleared only once ``provision``
+        The lock serialized them, but ``pending`` was cleared only once ``provision``
         had returned -- outside the lock -- and the one early return under it covered
         a fresh install that appeared while waiting. So the second process re-ran the
         whole upgrade the moment the first let go. The first now clears ``pending``

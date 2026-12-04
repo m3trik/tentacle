@@ -411,7 +411,7 @@ class ManifestEditor:
         return True
 
     def _on_editor_closed(self, *_args) -> None:
-        """A cancelled editor: put the cell's display form back."""
+        """A canceled editor: put the cell's display form back."""
         pending, self._pending = self._pending, None
         if pending is None:
             return

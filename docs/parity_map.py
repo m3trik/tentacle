@@ -42,12 +42,12 @@ HANDLERS = {
     # mayatk auto_instancer/instancer_ground_truth suites green.
     # display.py list000 (ExpandableList) — PARITY_SURFACE.md "combo item deltas (review)" for
     # this file. Audited 2026-07-04: Component ID / Mat Override / Soft Edge Display / UV
-    # Distortion were genuine gaps (real Blender per-viewport analogues exist — verified live in
+    # Distortion were genuine gaps (real Blender per-viewport analogs exist — verified live in
     # Blender 5.1) and are now ported (_component_id/_mat_override/_soft_edge_display/
     # _uv_distortion in _LIST000_ITEMS's View/Normals/UV categories) — no longer divergences, so
     # not ledgered below (matches this file's own convention: fixed drift is closed via a comment,
     # not a status entry). The prior class
-    # docstring's "viewport/editor state has no per-object Blender analogue" rationale for these
+    # docstring's "viewport/editor state has no per-object Blender analog" rationale for these
     # four was incorrect: Maya's own controls are themselves viewport/editor state (not
     # per-object) too. Remaining entries below are permanent divergences (a different control
     # model, or a verified-live absence of any Blender surface). Keys mirror the sweep's own
@@ -86,7 +86,7 @@ PANELS = {
     # blendertk/anim_utils/shots/ until it moves. The DCC-agnostic core — shot model,
     # planner, detection math, and the whole manifest (CSV/mapping/behaviors[JSON]/range) — extracted to
     # pythontk.core_utils.engines.shots so mayatk + blendertk share ONE implementation. The divergence is
-    # in the ENGINE, not the UX: Blender realises shots on native primitives (fcurve key-motion,
+    # in the ENGINE, not the UX: Blender realizes shots on native primitives (fcurve key-motion,
     # RenderOpacity fades, VSE audio). 2026-08-22 BEHAVIOR-PARITY PASS closed every deferred item:
     # sequencer audio tracks (AudioSegment over VSE strips), Move-to-Shot sequence grouping, motion/hold
     # segmentation (btk.SegmentKeys), Show Internal Holds, gap-hold stepping (CONSTANT), extend/fit,

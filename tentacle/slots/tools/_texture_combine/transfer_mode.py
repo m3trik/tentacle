@@ -328,7 +328,7 @@ class TransferMode:
 
     # ------------------------------------------------------------ enablement
     def sync(self) -> None:
-        """Grey every row the current Source / Transfer pair makes meaningless."""
+        """Gray every row the current Source / Transfer pair makes meaningless."""
         ui = self.ui
         source, transfer = (
             getattr(ui, "cmb_tt_source", None),

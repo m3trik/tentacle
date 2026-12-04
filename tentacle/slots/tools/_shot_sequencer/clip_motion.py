@@ -383,8 +383,8 @@ class ClipMotionMixin:
         Making room ripples every envelope beyond the grown bound, and a clip's
         own content can sit inside one: an audio segment is track-wide (its
         clip draws only the part inside the shot) and a sub-row run can outlast
-        its shot.  Rippled first it was swept along with the neighbour; landed
-        first it stacked on the neighbour's pose.  So it is LIFTED below every
+        its shot.  Rippled first it was swept along with the neighbor; landed
+        first it stacked on the neighbor's pose.  So it is LIFTED below every
         shot's start -- no ripple window reaches there, since every envelope
         opens at its own shot's start -- and below *lowest*, the earliest key
         it could meet; then the room is made, then it lands.  A refused
@@ -440,7 +440,7 @@ class ClipMotionMixin:
 
         Call it BEFORE the moved content lands.  The ripple moves every
         envelope beyond the grown bound, so content that has already landed
-        there is swept a second time, and a landing on the neighbour's keyed
+        there is swept a second time, and a landing on the neighbor's keyed
         boundary stacks on the pose the ripple was about to carry away.
 
         Skipped when shift is held -- shift means "move freely across shot
@@ -467,7 +467,7 @@ class ClipMotionMixin:
         # Outward to whole frames, so the shot ENCLOSES what moved (rounded to
         # the nearest frame, a key dragged to 50.4 past an end at 50 left the
         # key outside it), and one frame past a contiguous seam the landing
-        # would sit on, so the touching neighbour keeps its opening pose.
+        # would sit on, so the touching neighbor keeps its opening pose.
         seam_keyed = None
         if curves:
             riding = list(curves)
@@ -494,12 +494,12 @@ class ClipMotionMixin:
                 # Ripple FIRST, from the bound the shot is about to have.
                 # Writing the grown bound first made the store read the two
                 # shots as contiguous for a moment when the key landed on the
-                # neighbour's start, and the planner then "split" a shared
-                # sample that never was one -- re-keying the neighbour's
+                # neighbor's start, and the planner then "split" a shared
+                # sample that never was one -- re-keying the neighbor's
                 # opening pose at its new start (measured 2026-09-05: every
                 # FAILED_CMPT_LOC curve gained a key).  From the NEW bound the
                 # gap's content beyond it rides and what the shot grew over
-                # stays; the planner never cuts into the neighbour, so a bound
+                # stays; the planner never cuts into the neighbor, so a bound
                 # on its keyed start (or inside it) moves it whole, boundary
                 # pose included, and the dragged key lands on a free frame.
                 # The room is the landing's: declared, the ripple's moment of
@@ -552,7 +552,7 @@ class ClipMotionMixin:
 
         # Guarded commit (see _commit_clip_resizes); the rebuild runs after
         # the guard is released.  Overrunning a bound expands the shot and
-        # ripples its neighbour, which the planner can refuse; the refusal's
+        # ripples its neighbor, which the planner can refuse; the refusal's
         # answer redraws what a ripple that ran first left
         # (:meth:`_expand_shot_range` ripples the head before the tail).
         was_syncing = self._syncing
@@ -801,7 +801,7 @@ class ClipMotionMixin:
             return
 
         # The drag it started in stays the shot on screen -- expansion can
-        # ripple neighbours, and picking the target from the touched set
+        # ripple neighbors, and picking the target from the touched set
         # would retarget the panel to whichever shot came first.
         origin = widget.get_clip(groups[0][0])
         origin_shot_id = origin.data.get("shot_id") if origin else None
@@ -829,7 +829,7 @@ class ClipMotionMixin:
         finally:
             self._syncing = was_syncing
 
-        # A shot whose bounds moved rippled its neighbours; adjacent shots'
+        # A shot whose bounds moved rippled its neighbors; adjacent shots'
         # cached segments are stale either way once keys crossed an edge.
         if shot_extents:
             self._segment_cache.clear()

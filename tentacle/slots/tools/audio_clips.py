@@ -506,7 +506,7 @@ class AudioClipsSlots(Slots):
         self._footer(f"Removed {count} {noun}(s)." if count else "Nothing to remove.")
 
     def _pick_files(self, title: str, multiple: bool) -> list:
-        """Audio files from a dialog, ``[]`` when cancelled."""
+        """Audio files from a dialog, ``[]`` when canceled."""
         picked = self.sb.file_dialog(
             file_types=self._file_types(),
             title=title,

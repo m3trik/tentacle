@@ -367,7 +367,7 @@ class ReferenceManagerController(ptk.LoggingMixin):
         self.update_table(rows.labels, rows.paths)
 
     def update_table(self, file_names, file_list):
-        """(Re)fill the table with *file_list* labelled *file_names*: items reused
+        """(Re)fill the table with *file_list* labeled *file_names*: items reused
         across refreshes, the action icons and notes set per row, then the text
         filter applied to the rows (it reads the notes, so it runs last)."""
         Qt = self.sb.QtCore.Qt

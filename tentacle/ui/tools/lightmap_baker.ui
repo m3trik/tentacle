@@ -421,7 +421,7 @@ The filter button beside the field denoises every map (Maya: at the size it ship
 Maya: Arnold camera (AA) samples, squared. On the CPU each one traces GI Samples diffuse rays. Arnold's GPU ignores GI samples, so a GPU bake gives every texel these samples and, with Adaptive Sampling on, adds more — up to Samples × GI Samples — only where the noise needs them (the shadows).
 Blender: Cycles samples (paths). One count covers direct and bounced light alike — Cycles has no separate GI samples.
 
-The button beside the field is Adaptive Sampling: the budget goes where the noise is. It greys out where the processor spends samples the other way (an Arnold CPU bake).</string>
+The button beside the field is Adaptive Sampling: the budget goes where the noise is. It grays out where the processor spends samples the other way (an Arnold CPU bake).</string>
            </property>
            <property name="prefix">
             <string>Samples:	</string>

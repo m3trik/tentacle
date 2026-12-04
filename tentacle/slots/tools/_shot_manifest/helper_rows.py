@@ -71,7 +71,7 @@ class ManifestHelpersMixin:
 
     def _add_helper_rows(self, tree, parent, step: BuilderStep) -> None:
         """A child row under *parent* per placing row of *step*: its object's
-        name (or what it lacks), one chip -- its word, coloured by its state,
+        name (or what it lacks), one chip -- its word, colored by its state,
         its menu on a click -- and its state in the Status column."""
         for helper in (getattr(self, "_helpers", None) or {}).get(step.step_id, ()):
             child = tree.create_item(["", "", "", "", "", "", ""], data=helper, parent=parent)
@@ -98,7 +98,7 @@ class ManifestHelpersMixin:
 
     def _helper_chip(self, helper: HelperRow) -> Chip:
         """*helper*'s chip: its word, led by its state's glyph (a pencil when a
-        Local Edit swapped its object), its colour its state's, its tooltip
+        Local Edit swapped its object), its color its state's, its tooltip
         what it is, its state and what a click offers."""
         state = helper.state or ""
         color, mark, struck = ManifestData.chip_look(state)

@@ -675,7 +675,7 @@ class _RecordedProgress:
     def _tick(self, value=None, text=None):
         if text:
             self._log.append(text)
-        return True  # never cancelled
+        return True  # never canceled
 
     def __exit__(self, *exc):
         return False

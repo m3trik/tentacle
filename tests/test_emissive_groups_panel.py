@@ -298,7 +298,7 @@ class TestPanelWorkflow(_PanelCase):
         self.assertEqual(self.weight("led"), 0.0, "off: its weight 0")
 
     def test_a_group_over_a_mapped_colour_picks_its_weights_states(self):
-        """Review (2026-11-24): the dropdown offered the coloured indicator
+        """Review (2026-11-24): the dropdown offered the colored indicator
         states to a group that cannot be tinted, and every pick was refused,
         off included. It offers off and on, and a pick rests it."""
         glow = cmds.shadingNode("file", asTexture=True, name="glowMap")

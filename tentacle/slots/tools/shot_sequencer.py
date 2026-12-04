@@ -612,7 +612,7 @@ class ShotSequencerSlots(Slots, ptk.LoggingMixin):
         # Extend to Keys: one global switch, not a per-shot action.  Keys set
         # (or pasted) outside the current shot pull its bound out to cover
         # them, capped by the reach below -- which is the whole question the
-        # option asks, so it sits right under it and greys out with it.
+        # option asks, so it sits right under it and grays out with it.
         chk_extend = widget.menu.add(
             "QCheckBox",
             setText="Extend to Keys",

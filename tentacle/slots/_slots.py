@@ -111,7 +111,7 @@ class Slots(QtCore.QObject):
         Parameters:
             widget (QWidget): The widget to mark. Never persisted or restored afterwards.
             seed (callable, optional): Zero-arg callable applying the live DCC value.
-                Omit for state with no readable analogue — the .ui default stays put.
+                Omit for state with no readable analog — the .ui default stays put.
         """
         if seed is not None:
             was_blocked = widget.blockSignals(True)

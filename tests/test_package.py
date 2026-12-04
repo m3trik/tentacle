@@ -116,7 +116,7 @@ class TestExternalAppRegistration(unittest.TestCase):
 
     The old per-app ``(name, module, entry)`` loop in the per-host launchers
     drifted from the entry points (and from each other) every time an app was
-    added or moved. The refactor deleted it in favour of
+    added or moved. The refactor deleted it in favor of
     ``ExternalAppHandler.discover()`` reading the entry points directly. These
     tests guard that contract: (1) no host reintroduces a manual table, (2)
     tentacle declares no app and no extapps dependency, and (3) every name a

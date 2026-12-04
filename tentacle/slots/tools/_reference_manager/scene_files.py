@@ -431,7 +431,7 @@ class SceneFiles:
     def resolve_rig_mode(self, path):
         """How a foreign scene's rig logic travels: asked only when it has some. The
         ``rig_mode`` for the engine -- one of its ``RIG_MODES``, ``"auto"`` (nothing
-        to ask) -- or None when the user cancelled. ``message_box`` takes standard Qt
+        to ask) -- or None when the user canceled. ``message_box`` takes standard Qt
         button names only, so the outcomes ride Yes / No / Ignore."""
         if not self.c.engine.scene_has_complex_animation(path):
             return "auto"
@@ -451,7 +451,7 @@ class SceneFiles:
 
     def resolve_conversion(self, path):
         """The route + rig mode ``bake_scene`` / ``import_scene`` take for *path*, or
-        None when the user cancelled."""
+        None when the user canceled."""
         rig_mode = self.resolve_rig_mode(path)
         if rig_mode is None:
             return None
@@ -500,7 +500,7 @@ class SceneFiles:
     def import_paths(self, paths):
         """Import each row in *paths* as local data with no reference behind it.
 
-        Every question comes up front (a cancelled scene drops out of the batch) so
+        Every question comes up front (a canceled scene drops out of the batch) so
         none waits between minutes-long conversions; a row that converts nothing (an
         FBX / USD row) asks nothing. A missing converter stops the batch; a missing
         file skips its row only.

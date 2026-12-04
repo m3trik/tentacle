@@ -12,7 +12,7 @@ the Bake Source row (``BakeSourceSet``). A fake toolkit stands in for ``mtk`` /
 ``test_host_bridge.py``'s; these pin what this bridge adds: a script on a
 project needs no selection, the Painter row lists the running Painters, the
 job is followed off the main thread, the Output Dir row starts blank and
-clears, and Texture Affix greys while Include Textures is off.
+clears, and Texture Affix grays while Include Textures is off.
 
 The unit cases run the panel's methods on an instance never built (``__new__``:
 the bridge base is a plain class, not a ``QObject``). Then the panel loads for
@@ -192,7 +192,7 @@ def _toolkit(name="mayatk"):
 
 def _stub(tk=None, params=None, output_dir="", pair=IMPORT, widgets=None):
     """A panel never built, over the attributes its methods read; the rows it
-    greys land in ``slots.enabled`` as ``{key: (enabled, reason)}``."""
+    grays land in ``slots.enabled`` as ``{key: (enabled, reason)}``."""
     slots = SubstanceBridgeSlots.__new__(SubstanceBridgeSlots)
     slots.sb = mock.MagicMock(name="switchboard")
     slots.sb.tk = tk or _toolkit()

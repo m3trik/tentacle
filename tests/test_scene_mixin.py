@@ -1108,7 +1108,7 @@ class TestUsdListEntries(unittest.TestCase):
         host._export_one_shot("glb")
         self.assertEqual(host.tk.EnvUtils.tri_calls, [False])
         self.assertEqual(host.tk.EnvUtils.writes, [])
-        self.assertIsNone(host.sb.save_kwargs)  # cancelled before the prompt
+        self.assertIsNone(host.sb.save_kwargs)  # canceled before the prompt
 
     def test_export_scene_s_usd_prompt_takes_the_same_spellings(self):
         host = _slot(picked="X:/out/hero.usdz")

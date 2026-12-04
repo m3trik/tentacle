@@ -264,7 +264,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         # (``LightmapBaker.ADAPTIVE_DEVICES``): Arnold samples adaptively on the
         # GPU only, so a forced CPU bake in Maya ignores it; Cycles does on
         # both. The switch rides the Samples field's option box, so the rule
-        # greys the TOGGLE rather than a row: the spinbox stays live, and a
+        # grays the TOGGLE rather than a row: the spinbox stays live, and a
         # toggle button sits out the container's enabled cascade, so this rule
         # is the only thing that moves it.
         #
@@ -733,7 +733,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         scene light, or only the Scope's own -- **Include Environment** -- the
         HDRI environment, by its own switch whatever the first says -- and
         **Include Hidden Lights** -- the hidden ones of that set switched on
-        for the run. Each answers alone, so none greys another out.
+        for the run. Each answers alone, so none grays another out.
         """
         widget.clear()
         widget.addItems(self._SCOPE_LABELS)
@@ -997,7 +997,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         Adaptive sampling does not change how MANY samples the bake may spend
         -- it decides where the Samples this field sets are spent -- so it
         qualifies this dial. A processor that spends them the other way
-        ignores it, which is what greys the button out (:meth:`_initialize_ui`).
+        ignores it, which is what grays the button out (:meth:`_initialize_ui`).
         """
         low, high = self.tk.LightmapBaker.SAMPLES_RANGE
         widget.setRange(int(low), int(high))
@@ -2128,7 +2128,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         Textures sends maps away from the Output Directory, which then showed
         nothing new -- else the Output Directory field's resolved target when
         it points somewhere that exists, else the project's texture folder it
-        resolves against: an action labelled "where the bakes go" that opened
+        resolves against: an action labeled "where the bakes go" that opened
         the *base* of a custom relative path would be one click short of the
         truth.
         """

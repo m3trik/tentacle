@@ -146,7 +146,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
         combine = mode == self.MODE_COMBINE
         self.ui.b000.setText(self._run_label() if combine else "Transfer")
         if combine:
-            # Transfer mode greys the shared rows with its texture pass
+            # Transfer mode grays the shared rows with its texture pass
             # (sync_shared); Combine always writes and assigns.
             for name in ("t_output", "cmb_quality", "s_padding", "t_affix"):
                 getattr(self.ui, name).setEnabled(True)
@@ -925,7 +925,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
         """``(assign_prefix, assign_suffix)`` from the affix row (blank: Auto).
 
         Blank too while the Material row overwrites the target: the target's
-        own material keeps its name, and the row is greyed (:meth:`sync_shared`).
+        own material keeps its name, and the row is grayed (:meth:`sync_shared`).
         """
         widget = self.ui.t_affix
         text = (widget.text() or "").strip()

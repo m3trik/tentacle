@@ -66,7 +66,7 @@ class CurtainSlots(Slots):
         self.ui.chk000.toggled.connect(self._ensure_rail)
 
         # Per-field reset buttons (uitk option-box): click resets a field to its
-        # default; Alt/Ctrl+click bypasses it to default (greyed, restorable).
+        # default; Alt/Ctrl+click bypasses it to default (grayed, restorable).
         # Must precede connect_multi/Preview — wrapping reparents the widgets and
         # invalidates any already-deferred wrapper (see add_reset_buttons docstring).
         self.sb.add_reset_buttons(
@@ -85,7 +85,7 @@ class CurtainSlots(Slots):
             select_result_checkbox=self.ui.chk005,
             result_provider=lambda: self.last_curtain,
         )
-        # After the Preview connects, so a cancelled preview's auto-rail goes
+        # After the Preview connects, so a canceled preview's auto-rail goes
         # once the Preview has rolled back: Blender's Preview restores every
         # object it captured on that rollback, the rail included.
         self.ui.chk000.toggled.connect(self._drop_rail_on_cancel)
@@ -147,7 +147,7 @@ class CurtainSlots(Slots):
         Here we measure the widest prefix per section (with the widget's own
         font metrics) and right-pad the rest with spaces to match (font-correct
         to within a space width), bypassing the ``\\t``. Aligning per group —
-        keyed on each spinbox's titled group — keeps short-labelled sections
+        keyed on each spinbox's titled group — keeps short-labeled sections
         tight instead of indenting them to clear a long label elsewhere.
         """
         QtWidgets, QtGui = self.sb.QtWidgets, self.sb.QtGui
@@ -245,7 +245,7 @@ class CurtainSlots(Slots):
         )
 
     def _drop_rail_on_cancel(self, state: bool) -> None:
-        """Preview off (cancelled, failed or committed): drop the auto-rail.
+        """Preview off (canceled, failed or committed): drop the auto-rail.
 
         Connected after the Preview, so it runs once the Preview has rolled
         back. The next preview reads the rail mode from the live selection again.

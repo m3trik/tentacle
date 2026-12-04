@@ -280,7 +280,7 @@ class WorkspaceEditorPart(ptk.LoggingMixin):
 
     def _set_current(self, root):
         """Make *root* the session's current workspace: done when a project root is
-        selected or first built here (Maya's Set Project analogue), so the panel
+        selected or first built here (Maya's Set Project analog), so the panel
         needs no explicit button."""
         if root and os.path.isdir(root):
             self.tk.EnvUtils.set_current_workspace(root)

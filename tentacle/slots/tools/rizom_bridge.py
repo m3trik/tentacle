@@ -157,7 +157,7 @@ class RizomBridgeSlots(HostBridge):
 
         if not self.bridge.rizom_path:
             # The engine's sentence: its ``APP`` owns it, and the launcher gate
-            # that greys this tool's entry shows the same one.
+            # that grays this tool's entry shows the same one.
             self.bridge.logger.error(self.bridge.APP.not_found_message)
             return
 

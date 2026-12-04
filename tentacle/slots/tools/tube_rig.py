@@ -500,7 +500,7 @@ class TubeRigSlots(Slots):
 
     @staticmethod
     def _cancel_note(remaining: int) -> str:
-        """Say so when the user cancelled a batch — and that undo is still one step.
+        """Say so when the user canceled a batch — and that undo is still one step.
 
         The whole run is one undo step, so a half-finished batch is not a mess
         to clean up by hand; saying that is the difference between a cancel the
@@ -644,7 +644,7 @@ class TubeRigSlots(Slots):
                 self._batch_summary("Joints created", counts, failed)
                 + self._cancel_note(skipped)
             )
-        elif skipped:  # cancelled before the first tube: silence reads as broken
+        elif skipped:  # canceled before the first tube: silence reads as broken
             self.sb.message_box(f"No joints created.{self._cancel_note(skipped)}")
 
     def b002(self):

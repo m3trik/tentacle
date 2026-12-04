@@ -184,7 +184,7 @@ class HierarchySyncController(ptk.LoggingMixin):
         self.tree.apply_ignore_styling(tree001)
 
     def refresh_styling(self) -> None:
-        """Diff colours (or none), then the ignored styling, on both trees."""
+        """Diff colors (or none), then the ignored styling, on both trees."""
         tree000, tree001 = self.ui.tree000, self.ui.tree001
         if self.diff_result:
             self.tree.apply_difference_formatting(tree001, tree000)

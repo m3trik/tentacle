@@ -18,7 +18,7 @@ so ``menu_harvest`` executes their ``draw`` against a recorder layout and rebuil
   * ``_wrap_native_menu`` returns a ``MainWindow`` hosting a populated ``QMenu`` (header attached,
     tagged, window identity cached; content re-harvested per call so it tracks the live mode),
   * mode-dependent draws that deref ``context.edit_object`` (``VIEW3D_MT_edit_armature``,
-    ``VIEW3D_MT_edit_curve_ctrlpoints``) wrap OUT of mode too, poll-greyed, via the harvest's
+    ``VIEW3D_MT_edit_curve_ctrlpoints``) wrap OUT of mode too, poll-grayed, via the harvest's
     active-object-as-``edit_object`` injection; only with no active object at all does the wrap
     degrade to the overlay fallback (None on this bare switchboard),
   * macro-operator draws (edit-mesh Vertices/Edges: ``props.MESH_OT_rip.use_fill = ...``) harvest
@@ -139,7 +139,7 @@ def main():
 
         # 3b. Mode-dependent draws out of mode: the harvest injects the ACTIVE object as
         #     edit_object (VIEW3D_MT_edit_armature / _edit_curve_ctrlpoints hard-deref it),
-        #     so these open poll-greyed in Object mode — Maya's menus are likewise always
+        #     so these open poll-grayed in Object mode — Maya's menus are likewise always
         #     openable. This was the live "dead buttons" report.
         w_arm_obj = handler._wrap_native_menu("armature")
         arm_rows = _rows(w_arm_obj) if w_arm_obj else []
@@ -164,7 +164,7 @@ def main():
 
         # 3b2. The Animation -> Rigging chain (mirror of Maya's Key -> Skeleton): the startmenu
         #      Animation node wraps the Object > Animation menu; Rig is mode-adaptive
-        #      (Pose menu in Pose mode, Edit Armature otherwise — greyed out of mode).
+        #      (Pose menu in Pose mode, Edit Armature otherwise — grayed out of mode).
         w_anim = handler._wrap_native_menu("object_animation")
         check("'object_animation' wraps (startmenu Animation node)",
               w_anim is not None and len(_rows(w_anim)) >= 4,

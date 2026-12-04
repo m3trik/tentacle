@@ -1,8 +1,8 @@
 # !/usr/bin/python
 # coding=utf-8
 """The Shot Manifest tree's rows: populating them (``ShotPairing.rows``: steps,
-the members of their shots, the shots no step pairs with), formatting, colour
-tags, assessment colouring and the behavior-label widgets.  The Start / End
+the members of their shots, the shots no step pairs with), formatting, color
+tags, assessment coloring and the behavior-label widgets.  The Start / End
 cells are :mod:`.range_column`'s.
 
 Mixed into :class:`~.shot_manifest_controller.ShotManifestController`.
@@ -67,7 +67,7 @@ class ManifestTableMixin:
     - ``self._set_footer(text, *, color)``  – footer label helper.
     - ``self._settings``  – :class:`SettingsManager` instance.
     - ``self._editor``  – the :class:`ManifestEditor` (Local Edits).
-    - ``self._row_tags``  – the tree's ``RowTags`` (colour strip).
+    - ``self._row_tags``  – the tree's ``RowTags`` (color strip).
     - ``self._active_store()`` / ``self._active_mapping``  – the scene's
       store and the effective mapping template.
     - ``self._rows()``  – the table's ``(step, shot)`` rows (``ShotPairing.rows``).
@@ -146,7 +146,7 @@ class ManifestTableMixin:
         whose shot is locked (final: Build leaves it, Local Edits refuse it).
         ``None`` for every other row: its icon is its state's
         (:meth:`_set_row_status`), a shape per state, never one shape for
-        every step with its colour the only sign."""
+        every step with its color the only sign."""
         from qtpy.QtCore import Qt
 
         data = item.data(0, Qt.UserRole)
@@ -157,7 +157,7 @@ class ManifestTableMixin:
 
     def _blank_icon(self):
         """A transparent icon of a row icon's size: a top-level row with no
-        state to show keeps its text in line with its neighbours'."""
+        state to show keeps its text in line with its neighbors'."""
         from qtpy import QtCore, QtGui
 
         blank = getattr(self, "_blank_row_icon", None)
@@ -279,7 +279,7 @@ class ManifestTableMixin:
 
     def _behavior_chips(self, obj, step_id: str = None) -> list:
         """*obj*'s Behaviors cell in *step_id*, a :class:`Chip` per behavior
-        (the Unity manifest's design: coloured by its state, its own tooltip):
+        (the Unity manifest's design: colored by its state, its own tooltip):
         each behavior's state as pythontk judges it from the shown assessment
         (``StepStatus.behavior_states``), led by its state's glyph and, set to
         Marker, the marker's (``ManifestData.MARKED_GLYPH``); one not in force
@@ -359,7 +359,7 @@ class ManifestTableMixin:
 
     def _chip_tip(self, raw: str, text: str, color: Optional[str], words: str) -> str:
         """A chip's tooltip: the behavior as its chip says it, its state here
-        in its colour, what Build does with it on every row, and what a click
+        in its color, what Build does with it on every row, and what a click
         offers."""
         state = html.escape(words) if words else "not assessed yet (Assess shows it)"
         if color:
@@ -409,9 +409,9 @@ class ManifestTableMixin:
 
     def _style_chips(self, tree) -> None:
         """The Behaviors cells' look (``BehaviorChips.style_sheet``), the
-        Unity manifest's: each state's colour and border in this panel's
+        Unity manifest's: each state's color and border in this panel's
         palette as it is now (the Colors... editor's), the ``+`` in the
-        locked grey until hovered, then the theme's text -- one style sheet
+        locked gray until hovered, then the theme's text -- one style sheet
         on the cells' parent, the tree's viewport, set again only when it
         changed."""
         states = StepStatus.CHIP_STATES  # a behavior's, and a placing row's object's
@@ -429,7 +429,7 @@ class ManifestTableMixin:
     def _style_rows(tree) -> None:
         """The rows' grounds, the Unity manifest's: the step rows alternate,
         so a run of closed steps reads as bands; an object's row is darker,
-        one flat band under its step (a row colour does not alternate); the
+        one flat band under its step (a row color does not alternate); the
         Step and Behaviors columns stand a little darker still, the eye's two
         anchors across a row."""
         from qtpy.QtGui import QColor
@@ -829,10 +829,10 @@ class ManifestTableMixin:
         return items
 
     def _apply_row_tags(self, tree) -> None:
-        """Colour the step rows: the user's tags (the scene's, for the loaded
+        """Color the step rows: the user's tags (the scene's, for the loaded
         sheet) over the template's automatic ``color_by``; an object row
         shows its step's (``RowTags`` inheritance).  A "not in doc" row takes
-        the automatic colour of the step row above it: it sits inside that
+        the automatic color of the step row above it: it sits inside that
         span of the timeline, and a gap in the strip there read as a section
         boundary."""
         from qtpy.QtCore import Qt
@@ -889,7 +889,7 @@ class ManifestTableMixin:
                 if icon is not None:
                     child.setIcon(content_col, icon)
                 else:
-                    # Neutral grey before assessment; assessment will repaint
+                    # Neutral gray before assessment; assessment will repaint
                     # with the actual status color if there's a problem.
                     tree.set_item_type_icon(
                         child, "close", column=content_col, color=STEP_ICON_COLOR
@@ -913,12 +913,12 @@ class ManifestTableMixin:
     ) -> None:
         """Mark *item*'s row with its *issues* -- ``(status, text)`` pairs --
         the one status signal a row carries: its icon in the Step column, the
-        worst issue's shape in its colour (``ManifestData.LEVEL_ICONS``;
+        worst issue's shape in its color (``ManifestData.LEVEL_ICONS``;
         *icon*: a shape the row has whatever it says, a lock), that issue in
         a few words in the Status column (*label*, else
         ``StepStatus.LABELS``'; plain text: the icon alone carries the
-        colour, nothing is tinted), and a row tooltip on every cell listing
-        them all, a coloured glyph before each
+        color, nothing is tinted), and a row tooltip on every cell listing
+        them all, a colored glyph before each
         (``TreeWidget.set_row_tooltip``).  No issues: *quiet*'s icon, neutral
         (a row judged and found in order), else none -- a *top*-level row
         keeps an icon's place, so the steps' text stays in line -- no words
@@ -933,7 +933,7 @@ class ManifestTableMixin:
                 if worst is not None
                 else quiet
             )
-        if icon:  # uitk's icon of that name (IconManager), in the state's colour
+        if icon:  # uitk's icon of that name (IconManager), in the state's color
             color = ManifestData.status_color(worst) if worst else None
             if color is None:  # judged and in order: the check's green
                 color = ManifestData.status_color("success") if icon == "check" else STEP_ICON_COLOR

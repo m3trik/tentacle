@@ -98,10 +98,10 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         "fuzzy": "chk_fuzzy",
     }
 
-    # Colour markers leading the Find & Copy source / destination rows and the
+    # Color markers leading the Find & Copy source / destination rows and the
     # destination pickers' captions. A native picker draws its caption as plain
-    # text but renders emoji in colour, so the marker carries colour without
-    # giving up the shell browser. Blue/amber survives the common colour-vision
+    # text but renders emoji in color, so the marker carries color without
+    # giving up the shell browser. Blue/amber survives the common color-vision
     # deficiencies, and the words carry the meaning anyway.
     _DIALOG_MARK_SOURCE = "🔵"
     _DIALOG_MARK_DEST = "🟠"
@@ -2332,7 +2332,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
 
     def _footer_status_text(self) -> str:
         """Footer line: the texture folder every path command resolves against,
-        labelled by the folder's own name (the project may call it anything: a
+        labeled by the folder's own name (the project may call it anything: a
         footer reading SOURCEIMAGES over ``/textures`` would contradict itself)."""
         path = self.engine.texture_dir()
         if not path:

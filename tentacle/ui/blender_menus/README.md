@@ -75,7 +75,7 @@ hides on `key_show` release**, exactly like every other marking-menu window. The
 - `BlenderNativeMenus` (`blendertk/ui_utils/blender_native_menus.py`) — the bare-name → `*_MT_*`
   menu-id table (Select is mode-adaptive) + `get_menu` (the harvest → `EmbeddedMenuWidget` build,
   the mirror of `MayaNativeMenus.get_menu`).
-- `BlenderUiHandler` (`blendertk/ui_utils/blender_ui_handler.py`) — `can_resolve` recognises those
+- `BlenderUiHandler` (`blendertk/ui_utils/blender_ui_handler.py`) — `can_resolve` recognizes those
   names; a per-name proxy is pre-registered so the release path (`get_ui`) resolves to it, and
   `show` swaps in the wrapped menu window (`_wrap_native_menu`).
 
@@ -88,7 +88,7 @@ So — like `maya_menus` — **these pages carry no Slots class at all** (the st
   native draws hard-deref `context.edit_object` (`VIEW3D_MT_edit_armature`,
   `VIEW3D_MT_edit_curve_ctrlpoints`), so the harvest injects the **active object** as
   `edit_object` when nothing is being edited — any object satisfies the deref and the rows come
-  out greyed. Only when there is no active object at all does the release fall back to the
+  out grayed. Only when there is no active object at all does the release fall back to the
   hand-authored `<name>#submenu` overlay (Maya's exact fallback for an unbuildable menu).
 - **Snapshot rows, minor fidelity gaps.** The clone is rebuilt per show (not live-updating while
   open, unlike Maya's real actions); asset-catalog entries (`layout.template_*`), icons, and

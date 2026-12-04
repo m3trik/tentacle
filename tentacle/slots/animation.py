@@ -466,7 +466,7 @@ class AnimationSlots(Slots):
         menu.s000.valueChanged.connect(update_invert_checkbox)
 
         # Snapping re-rounds the CURRENT frame, so the frame-entry controls
-        # have nothing to feed and grey out for every mode but None.
+        # have nothing to feed and gray out for every mode but None.
         self.sb.enable_when(menu, "s000,cmb000,lbl020,chk010", "cmb001", "none")
         # Invert needs a direction to reverse: the Frame field's sign, or a
         # directional snap. The clean-number modes have neither.
@@ -2784,7 +2784,7 @@ class AnimationSlots(Slots):
             ),
         )
         # Reduce To Extremes replaces the simplify/tolerance pass outright (tb019
-        # sends a negative tolerance as its sentinel), so both controls grey out.
+        # sends a negative tolerance as its sentinel), so both controls gray out.
         self.sb.enable_when(menu, "chk032,d017", "chk040", invert=True)
 
     @Slots.Cancelable(120)

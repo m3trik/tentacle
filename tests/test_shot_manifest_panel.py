@@ -33,12 +33,8 @@ def setUpModule():
 # ---------------------------------------------------------------------------
 # Imports under test
 # ---------------------------------------------------------------------------
-from mayatk.anim_utils.shots._shots import ShotStore
-from mayatk.anim_utils.shots.shot_manifest._shot_manifest import (
-    BuilderStep,
-    BuilderObject,
-    StepStatus,
-)
+from mayatk import ShotStore
+from pythontk import BuilderObject, BuilderStep, StepStatus
 from pythontk.core_utils.engines.shots.manifest.mapping import Mapping
 from mayatk.anim_utils.shots.shot_manifest.behaviors import Behaviors
 
@@ -430,7 +426,7 @@ class TestValidateCollisions(unittest.TestCase, _ControllerHarness):
     @patch("mayatk.anim_utils.shots.shot_manifest.behaviors.Behaviors.compute_duration")
     def test_a_collision_is_a_row_status_not_a_tint(self, mock_dur, mock_regions):
         """Both rows of an overlap say so in their row tooltip; the range
-        cells stay untinted (2026-10-12: the colour coding "overlaps and is
+        cells stay untinted (2026-10-12: the color coding "overlaps and is
         confusing")."""
         from qtpy.QtCore import Qt
 
@@ -863,7 +859,7 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
 
     def test_each_behavior_is_a_chip_coloured_by_its_state_with_its_own_menu(self):
         """The Behaviors cell, the Unity manifest's design: a chip a behavior,
-        coloured by its state, its own tooltip; a click opens its own menu
+        colored by its state, its own tooltip; a click opens its own menu
         (on or off here, its mode for every row); + adds one.
         Added: 2026-11-23"""
         from tentacle.slots.tools._shot_manifest.manifest_data import COL_BEHAVIORS
@@ -1080,7 +1076,7 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
 
 
 class TestTheSheetFieldSaysASheetChangedSinceItWasRead(unittest.TestCase, _ControllerHarness):
-    """The maintainer (2026-11-27): the sheet field coloured for a broken link or an outdated sheet, a re-read
+    """The maintainer (2026-11-27): the sheet field colored for a broken link or an outdated sheet, a re-read
     button left of it only while it helps -- as the Unity Manifest's source row."""
 
     def setUp(self):
@@ -1272,7 +1268,7 @@ class TestTheSheetsOptionsLiveOnTheScene(unittest.TestCase, _ControllerHarness):
 
 
 class TestRowTags(unittest.TestCase, _ControllerHarness):
-    """Colour tags on the step rows, picked from the real context menu: the
+    """Color tags on the step rows, picked from the real context menu: the
     user's kept on the scene's store under the sheet (never a Local Edit),
     the template's ``color_by`` shown under them."""
 
@@ -1351,8 +1347,8 @@ class TestRowTags(unittest.TestCase, _ControllerHarness):
         self.assertEqual(self.tags.shown_tag(a01.child(0)), "tag4")
 
     def test_color_by_section_shows_under_the_users_pick(self):
-        """The template's ``color_by``: each section its own colour -- the
-        next section a far hue, never the neighbouring one (tag4 after tag1:
+        """The template's ``color_by``: each section its own color -- the
+        next section a far hue, never the neighboring one (tag4 after tag1:
         ``Palette.contrast_order``); a pick shows over it, and clearing the
         pick shows the section's again."""
         steps = _make_steps("A01", "A02", "B01")
@@ -2381,9 +2377,7 @@ class TestIncrementalPlacement(unittest.TestCase, _ControllerHarness):
         Bug: the plan was kept against the store's records, so a key set past
         the last shot left B01 previewed over it.
         Fixed: 2026-10-13"""
-        from mayatk.anim_utils.shots.shot_sequencer._shot_sequencer import (
-            ShotSequencer as MayaShotSequencer,
-        )
+        from mayatk import ShotSequencer as MayaShotSequencer
 
         self._preview("A01", "A02", "A03", "B01")
         self.assertEqual(self.ctrl._step_items(["B01"])[0].text(COL_START), "300")
@@ -2988,7 +2982,7 @@ class TestLongNamesToggle(unittest.TestCase, _ControllerHarness):
 
 
 class TestColorOverrideRestore(unittest.TestCase, _ControllerHarness):
-    """Verify _restore_color_overrides applies persisted colours."""
+    """Verify _restore_color_overrides applies persisted colors."""
 
     def setUp(self):
         self.setup_controller()
@@ -3014,7 +3008,7 @@ class TestColorOverrideRestore(unittest.TestCase, _ControllerHarness):
 
     def test_a_colour_for_a_key_since_split_carries_over_once(self):
         """Bug: the dropped behaviors' keys and a shot's updates got their own
-        status keys (``dropped_behavior``, ``shot_update``), so a colour a
+        status keys (``dropped_behavior``, ``shot_update``), so a color a
         user had set for the ones they were drawn in (``missing_behavior``,
         ``missing_shot``) stopped applying to them. Fixed: 2026-11-23 -- it
         is carried over once, saved, so the Colors editor shows it too; a
@@ -3045,8 +3039,8 @@ class TestColorOverrideRestore(unittest.TestCase, _ControllerHarness):
 
 class TestRowStatus(unittest.TestCase, _ControllerHarness):
     """Each row carries one status signal: its icon in the Step column, in
-    its worst issue's colour, and a row tooltip listing the issues, a
-    coloured glyph before each -- nothing tinted (2026-10-12: "the error
+    its worst issue's color, and a row tooltip listing the issues, a
+    colored glyph before each -- nothing tinted (2026-10-12: "the error
     color coding overlaps and is confusing ... format and color code (can
     just be newline text with a prefixed color coded icon)")."""
 
@@ -3174,7 +3168,7 @@ class TestRowStatus(unittest.TestCase, _ControllerHarness):
         self.assertEqual(header.visualIndex(COL_STATUS), 4)
 
     def test_a_hand_edited_step_is_not_drawn_as_a_locked_one(self):
-        """Edited-by-hand and locked shared the lock's glyph and grey.
+        """Edited-by-hand and locked shared the lock's glyph and gray.
         Fixed: 2026-11-22"""
         from pythontk import StepStatus
         from tentacle.slots.tools._shot_manifest.manifest_data import (
@@ -3194,7 +3188,7 @@ class TestRowStatus(unittest.TestCase, _ControllerHarness):
         self.assertNotEqual(ManifestData.status_color("edited"), ManifestData.status_color("locked"))
 
     def test_a_step_rows_icon_is_its_state(self):
-        """Every step row wore the same staircase, its colour the one sign of
+        """Every step row wore the same staircase, its color the one sign of
         its state: a shape that said "step" sixty times (and stepped keys, to
         an animator) while the tooltips and Build's plan had a shape per
         state.  The icon is the row's state now: none before an Assess, then
@@ -3420,7 +3414,7 @@ class TestRowStatus(unittest.TestCase, _ControllerHarness):
 
 class TestPanelPalette(unittest.TestCase):
     """Bug: the panel's palette WAS the engine's (``PASTEL_STATUS =
-    SHOT_PALETTE``), so the Colors... editor recoloured the Shot Sequencer too.
+    SHOT_PALETTE``), so the Colors... editor recolored the Shot Sequencer too.
     Fixed: 2026-10-12"""
 
     def test_recolouring_the_panel_leaves_the_engines_palette(self):
@@ -3777,13 +3771,13 @@ class TestTheTableFollowsEveryShotEdit(unittest.TestCase, _ControllerHarness):
         self.assertEqual(self._cells("A02"), ("60", "90"))
 
     def test_a_showing_assessment_is_run_again_once_edits_settle(self):
-        from pythontk import StepStatus
-        from mayatk.anim_utils.shots._shots import (
+        from pythontk import (
             ActiveShotChanged,
             BatchComplete,
             ShotRemoved,
             ShotsEdited,
             ShotUpdated,
+            StepStatus,
         )
 
         shot = self.store.shot_by_name("A01")
@@ -3805,7 +3799,7 @@ class TestTheTableFollowsEveryShotEdit(unittest.TestCase, _ControllerHarness):
         soon.assert_not_called()
 
     def test_with_no_assessment_showing_none_is_run(self):
-        from mayatk.anim_utils.shots._shots import ShotsEdited
+        from pythontk import ShotsEdited
 
         self.ctrl._last_results = []
         with patch.object(self.ctrl, "_reassess_soon") as soon:
@@ -3942,7 +3936,7 @@ class TestBuildOptions(unittest.TestCase, _ControllerHarness):
         self.assertEqual(ptk.ManifestEdits.behavior_modes(self.store, sheet), {"key": ["set_clip"], "marker": ["highlight"]})
 
     def test_a_behaviors_mode_is_read_once_per_scene_and_sheet(self):
-        """Review (2026-11-26): every chip's tooltip and colour asked its behavior's
+        """Review (2026-11-26): every chip's tooltip and color asked its behavior's
         mode, each a ``Behaviors.families`` over every type (a template read per
         type): 0.58 ms a chip, ~1.75 s for 3000. Read once with the lists, and
         at once again after a choice."""
@@ -4190,7 +4184,7 @@ class TestDetectRegionsHonoursMode(unittest.TestCase, _ControllerHarness):
         """SettingsChanged event must trigger detect() after first-show,
         even when _steps is empty, so that changing to skip_zero mode
         after a failed initial detect works."""
-        from mayatk.anim_utils.shots._shots import SettingsChanged
+        from pythontk import SettingsChanged
 
         self.store.detection_mode = "skip_zero"
         mock_sel.return_value = [
@@ -4220,7 +4214,7 @@ class TestDetectRegionsHonoursMode(unittest.TestCase, _ControllerHarness):
         without a visibility check let detection fire during construction.
         Fixed: 2026-04-07
         """
-        from mayatk.anim_utils.shots._shots import SettingsChanged
+        from pythontk import SettingsChanged
 
         self.store.detection_mode = "skip_zero"
         # _first_shown defaults to False on fresh controller
@@ -4245,7 +4239,7 @@ class TestDetectRegionsHonoursMode(unittest.TestCase, _ControllerHarness):
         so changing detection_mode had no effect for CSV users.
         Fixed: 2026-04-07
         """
-        from mayatk.anim_utils.shots._shots import SettingsChanged
+        from pythontk import SettingsChanged
 
         self.store.detection_mode = "skip_zero"
         mock_sel.return_value = [
@@ -4753,7 +4747,7 @@ class TestSceneShotsSource(unittest.TestCase, _ControllerHarness):
         self.assertEqual(self.ctrl._csv_path, "")
 
     def test_a_store_edit_refreshes_the_scene_source(self):
-        from mayatk.anim_utils.shots._shots import ShotUpdated
+        from pythontk import ShotUpdated
 
         self.ctrl._first_shown = True
         self.ctrl._load_scene_shots()
@@ -4763,7 +4757,7 @@ class TestSceneShotsSource(unittest.TestCase, _ControllerHarness):
         self.assertEqual(self.ctrl._steps[0].description, "Arm reaches for the lever")
 
     def test_detection_settings_leave_the_scene_source_alone(self):
-        from mayatk.anim_utils.shots._shots import SettingsChanged
+        from pythontk import SettingsChanged
 
         self.ctrl._first_shown = True
         self.ctrl._load_scene_shots()
@@ -4779,7 +4773,7 @@ class TestSceneShotsSource(unittest.TestCase, _ControllerHarness):
         "No keys selected" for an action taken elsewhere.
         Fixed: 2026-10-04
         """
-        from mayatk.anim_utils.shots._shots import ShotRemoved
+        from pythontk import ShotRemoved
 
         self.store.detection_mode = "skip_zero"  # a selected-keys mode
         self.ctrl._first_shown = True
@@ -5213,7 +5207,7 @@ class TestReconcilePanel(unittest.TestCase, _ControllerHarness):
 
     def test_removing_an_orphan_keeps_the_tables_expansion(self):
         """Bug: Remove Shot redrew the table with a bare ``_populate_table``
-        -- every expanded row collapsed and a showing assessment's colours
+        -- every expanded row collapsed and a showing assessment's colors
         went -- where every other store edit made from a row's menu redraws
         through ``_redraw``.
         Fixed: 2026-10-10"""
@@ -5796,7 +5790,7 @@ class TestRenderedRowColors(unittest.TestCase):
     - Assessment pastels with status backgrounds:
       missing_shot (gold+amber), missing_object (rose+rose),
       missing_behavior (sky+blue), user_animated (lavender+purple),
-      locked (grey, no bg)
+      locked (gray, no bg)
     - Behavior text colors: show (teal), hide (amber)
     - Valid rows retain default appearance
     """
@@ -5929,7 +5923,7 @@ class TestRenderedRowColors(unittest.TestCase):
         # out — how many cycles it takes depends on what else is on the event
         # queue, so it varies with which tests ran first.  Until it has,
         # visualItemRect returns an EMPTY rect for every row, every sample
-        # lands on the same y (the header), and the colour assertions compare
+        # lands on the same y (the header), and the color assertions compare
         # a pixel to itself.  Wait for real geometry instead of hoping.
         for _ in range(50):
             if tree.visualItemRect(c_valid).height() > 0:
@@ -6123,7 +6117,7 @@ class TestRenderedRowColors(unittest.TestCase):
         self.assertGreater(c.blue(), c.green(), f"Blue: B > G: {fg}")
 
     def test_locked_fg_grey(self):
-        """locked parent should have low-saturation grey fg (#888888)."""
+        """locked parent should have low-saturation gray fg (#888888)."""
         fg = self._item_fg_hex("locked_parent")
         c = self.QColor(fg)
         self.assertLess(

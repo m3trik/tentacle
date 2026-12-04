@@ -16,7 +16,7 @@ concept mixins beside it:
 - ``shot_layer`` -- the shots ON the widget: the lane, the gaps (a layer).
 - ``clip_menu`` -- clip context menus, Move / Copy to Shot, clip-key delete / stash.
 - ``key_menu`` -- key context menus, tangent edits and drags, key edits.
-- ``widget_sync`` -- rebuilding the widget: tracks, clips, sub-rows, colours.
+- ``widget_sync`` -- rebuilding the widget: tracks, clips, sub-rows, colors.
 - ``scene_selection`` -- tracks and the scene selection / Graph Editor sync.
 - ``transport`` -- playhead, audio scrub and the transport row.
 - ``gap_manager`` / ``clip_motion`` / ``shot_nav`` / ``marker_manager`` --
@@ -76,7 +76,7 @@ class ShotSequencerController(
 
     #: How far past a bound the "Extend to Keys" option reaches, in frames.
     #: ``ANY_REACH`` (-1) means any distance -- a key set anywhere outside
-    #: the shot is claimed, as long as it is not inside a neighbouring one.
+    #: the shot is claimed, as long as it is not inside a neighboring one.
     EXTEND_REACH_FRAMES = 24.0
 
     ANY_REACH = -1.0

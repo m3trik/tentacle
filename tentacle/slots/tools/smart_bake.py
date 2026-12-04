@@ -197,7 +197,12 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
             if any(a.requires_bake for a in analysis.values()):
                 update(None, "Baking…")
                 self.logger.info("Baking…")
-                result = baker.bake(analysis)
+                # The footer's bar hears each step, and Esc held on it stops
+                # the bake: the host rolls a restorable bake back, and says
+                # what a Delete Inputs bake (nothing to reverse) leaves.
+                result = baker.bake(
+                    analysis, progress_callback=self.sb.progress_adapter(update)
+                )
 
         if result is None:
             self._warn(
@@ -210,7 +215,14 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
 
     def _report_bake_result(self, result) -> None:
         if not result.success:
-            self._warn("Bake produced no output.")
+            # The host's account (``BakeResult.describe``, both hosts'): what
+            # it declined and why, which is what the user acts on, and what it
+            # kept, muted or backed up. A warning each, so a DCC's log shows it.
+            lines = list(result.describe())
+            ending = " (see the log)." if lines else "."
+            self._warn("Bake produced no output" + ending)
+            for line in lines:
+                self.logger.warning(line)
             return
 
         summary = (

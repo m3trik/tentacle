@@ -44,7 +44,7 @@ class ShotEditDialog:
 
         Returns:
             ``(name, start, end, description)`` -- the name as typed, the
-            description stripped -- or ``None`` when cancelled.
+            description stripped -- or ``None`` when canceled.
         """
         if validate is None:
             validate = ptk.ShotStore().name_error

@@ -12,7 +12,7 @@ from tentacle import Slots
 
 
 class LightingSlots(Slots):
-    #: Real-world sources at each colour temperature, for the Kelvin field's
+    #: Real-world sources at each color temperature, for the Kelvin field's
     #: tooltip: a bare number is unguessable, so the tooltip names things the
     #: artist has seen at each level.
     #:

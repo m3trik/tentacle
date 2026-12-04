@@ -52,7 +52,7 @@ class BridgeSlots(Slots):
         self._disable_unsupported_options()
 
         # Per-field reset buttons (uitk option-box): click resets a field to its
-        # default; Alt/Ctrl+click bypasses it to default (greyed, restorable).
+        # default; Alt/Ctrl+click bypasses it to default (grayed, restorable).
         # Must precede connect_multi/Preview — wrapping reparents the widgets and
         # invalidates any already-deferred wrapper (see add_reset_buttons docstring).
         self.sb.add_reset_buttons(self.ui)
@@ -75,7 +75,7 @@ class BridgeSlots(Slots):
         self.sb.connect_multi(self.ui, "chk001", "toggled", self.preview.refresh)
 
     def _disable_unsupported_options(self):
-        """Grey out each control whose ``Bridge.bridge`` option (or Type item)
+        """Gray out each control whose ``Bridge.bridge`` option (or Type item)
         the host cannot honor, with the host's reason as its tooltip.
 
         ``Bridge.UNSUPPORTED_OPTIONS`` maps an option or curve-type name to the

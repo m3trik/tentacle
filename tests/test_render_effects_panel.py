@@ -35,7 +35,7 @@ UI_PATH = os.path.join(
     os.path.dirname(tentacle.__file__), "ui", "tools", "render_effects.ui"
 )
 
-#: The colour row's stand-in: what a decided pair reads back (bright, dim).
+#: The color row's stand-in: what a decided pair reads back (bright, dim).
 DECIDED = ((0.2, 0.5, 1.0), (0.0, 0.0, 0.0))
 
 
@@ -68,7 +68,7 @@ def _panel(tk=None, shown=1):
     )
     ui.footer.statusText.return_value = ""
     slots = RenderEffectsSlots(sb)
-    # The colour row is the tool's only colour editor; stubbed rather than
+    # The color row is the tool's only color editor; stubbed rather than
     # built: what belongs here is the panel's READING of it.
     slots._pulse_ramp = mock.MagicMock()
     slots._pulse_ramp.decided.return_value = DECIDED
@@ -192,7 +192,7 @@ class TestRenderEffectsPanelSetup(_PanelCase):
         )
 
     def test_the_header_holds_last_selected_only_and_no_colour_window(self):
-        """The header button opened a colour window that no longer exists."""
+        """The header button opened a color window that no longer exists."""
         slots, sb, ui = _panel()
         header = mock.MagicMock()
         slots.header_init(header)
@@ -211,8 +211,8 @@ class TestRenderEffectsPanelSetup(_PanelCase):
     def test_the_seed_colours_survive_the_editors_own_round_trip(self):
         """The editor is 8-bit sRGB and the channel linear light, so a seed the
         picker cannot represent comes BACK changed: opening the pulse page in
-        Revise and keying would rewrite an authored colour nobody touched. Each
-        default is the linear value of its own 8-bit display colour, to the 6
+        Revise and keying would rewrite an authored color nobody touched. Each
+        default is the linear value of its own 8-bit display color, to the 6
         decimals this tool compares colours to (moved from mayatk's
         ``TestDefaultHighlightColour``)."""
         for name in ("DEFAULT_BRIGHT", "DEFAULT_DIM"):
@@ -401,7 +401,7 @@ class TestRenderEffectsPanelActionRow(_PanelCase):
 
     def test_a_focused_highlights_key_says_what_each_mode_does(self):
         """In Revise a focused highlight's Key re-colours -- the manifest's
-        re-key serves Create only -- yet a mode switch never re-labelled it."""
+        re-key serves Create only -- yet a mode switch never re-labeled it."""
         slots, sb, ui = _panel()
         slots._focus = {
             "channel": "highlight",
@@ -819,7 +819,7 @@ class TestRenderEffectsPanelWebXr(_PanelCase):
 
 class TestRenderEffectsPanelColours(_PanelCase):
     def test_disagreeing_ends_read_mixed_and_seed_the_default(self):
-        """The old reader took the first object's colour, so a multi-object
+        """The old reader took the first object's color, so a multi-object
         edit showed ONE look and the first drag wrote it to all of them."""
         slots, sb, ui = _panel()
         sb.tk.RenderEffects.channel_color_stops.return_value = {
@@ -1095,7 +1095,7 @@ class TestRenderEffectsPanelLoaded(unittest.TestCase):
         self.assertTrue(option.isHidden())
 
     def test_the_pulse_page_carries_one_colour_editor(self):
-        """Regression: the tool had TWO colour sections that disagreed about
+        """Regression: the tool had TWO color sections that disagreed about
         what they could show. The page's row is the only one."""
         from uitk import ColorRampEditor
 
@@ -1379,7 +1379,7 @@ class TestRenderEffectsPanelLoaded(unittest.TestCase):
 
     def test_the_colours_open_their_advanced_rows_inside_the_fold(self):
         """One Advanced across both ends, folded inside Settings -- not a fold
-        per colour column."""
+        per color column."""
         from uitk.widgets.separator import Separator
 
         ramp = self.slots._pulse_ramp
@@ -1452,7 +1452,7 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
     """The panel over the real ``mtk`` and a scene: its two pages key their
     channel on demand, each with its Key / remove / WebXR row; the fields that
     say HOW an effect is keyed are the scene's effect recipe. The pages' own
-    fields are stubs (``_fade_page`` / ``_pulse_page``) and the colour row a
+    fields are stubs (``_fade_page`` / ``_pulse_page``) and the color row a
     mock -- the real widgets are ``TestRenderEffectsPanelLoaded``'s. Moved from
     mayatk's ``test_render_opacity.TestRenderEffectsSlots``.
 
@@ -1564,7 +1564,7 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
         """Run the preview action with the bridge stubbed; return its ``push``.
 
         *applied* is what the stubbed result says landed: the overlay's channel
-        (a bridge that honoured the knob) or nothing (one that predates it).
+        (a bridge that honored the knob) or nothing (one that predates it).
         """
         from unittest.mock import patch
 
@@ -1910,7 +1910,7 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
             sorted(self.slot._targets("highlight")), sorted([self.cube, plain])
         )
 
-    # ---- the colour row ------------------------------------------------------
+    # ---- the color row ------------------------------------------------------
 
     def test_revise_seeds_the_row_from_what_is_authored(self):
         """Seeding from the authored value is what makes this a revision
@@ -1983,8 +1983,8 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
         self.assertIsNone(self.slot._pulse_ramp.set_reference.call_args.args[0])
 
     def test_a_create_colour_is_the_recipes_and_no_objects(self):
-        """In Create a committed colour is what the next pulse -- and a
-        channel the manifest's Build creates -- is coloured with. It writes
+        """In Create a committed color is what the next pulse -- and a
+        channel the manifest's Build creates -- is colored with. It writes
         the scene's recipe, never the selection."""
         mtk.RenderEffects.create([self.cube], mode="attribute", channel="highlight")
         mtk.RenderEffects.set_channel_color([self.cube], color=(0.9, 0.1, 0.1))
@@ -2065,7 +2065,7 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
 
     def test_a_selection_that_disagrees_reports_mixed(self):
         """The old reader took ``next(iter(...))``, so a multi-object edit
-        showed ONE object's colour and the first drag wrote it to all of them."""
+        showed ONE object's color and the first drag wrote it to all of them."""
         other = cmds.polyCube(name="slot_other")[0]
         for node in (self.cube, other):
             mtk.RenderEffects.create([node], mode="attribute", channel="highlight")

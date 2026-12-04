@@ -221,7 +221,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
         dialog: bool = False,
         dialog_text: Optional[str] = None,
     ) -> None:
-        """Surface feedback in the footer (short, coloured by *level*), the
+        """Surface feedback in the footer (short, colored by *level*), the
         console (*detail*, else *message*) and -- with *dialog* -- a modal
         message box showing *dialog_text* (else *message*), never the long
         console detail."""
@@ -236,7 +236,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
                 "warning": "Warning:",
                 "success": "Result:",
             }.get(level, "Note:")
-            # The message box colours these prefixes; "Ok" makes it modal.
+            # The message box colors these prefixes; "Ok" makes it modal.
             self.sb.message_box(f"{prefix} {dialog_text or message}", "Ok")
 
     # ------------------------------------------------------------------
@@ -411,7 +411,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
                 self._prepend_none_item()
             finally:
                 combo.blockSignals(False)
-            # Fires on every dropdown open: colour the footer, but skip
+            # Fires on every dropdown open: color the footer, but skip
             # _notify so the console isn't spammed.
             self.ui.footer.setText(
                 "No sourceimages folder: set a project first.", level="warning"

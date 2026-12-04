@@ -146,7 +146,7 @@ class ExportPreviewMixin:
             return None
 
     def _sync_export_widgets(self) -> None:
-        """JSON lays no objects out: its Objects row greys out."""
+        """JSON lays no objects out: its Objects row grays out."""
         preview = self._shown_export_preview()
         if preview is None:
             return
@@ -338,7 +338,7 @@ class ExportPreviewMixin:
         QApplication.clipboard().setMimeData(mime)
 
     def _export_path(self, fmt: str) -> str:
-        """Ask where to save a *fmt* export ("" if cancelled): beside the last
+        """Ask where to save a *fmt* export ("" if canceled): beside the last
         export, else the sheet, named after the sheet.  The loaded sheet
         itself is refused -- the manifest never writes it."""
         ext = ManifestExport.FORMATS[fmt]

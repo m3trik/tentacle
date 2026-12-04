@@ -20,7 +20,7 @@ cropped-cameras regression is unit-tested in uitk:
 This file stays as the integration smoke test: it confirms the upstream
 fix actually wires up correctly when bound to tentacle's Maya's marking menu.
 
-## Skip behaviour
+## Skip behavior
 
 Requires both an interactive-Qt context and a Maya runtime, since
 Maya's menu (``Tcl.build("maya")``) is built over mayatk and the marking
@@ -163,8 +163,8 @@ class MarkingMenuGuiTest(unittest.TestCase):
         # parking and using it is a window for the pointer to move — a stray
         # nudge on a shared desktop, or the machine's own pointer settling —
         # and a menu opened near a monitor edge then legitimately clips.
-        # Measured: a run that parked in setUp opened cameras#startmenu centred
-        # at (924,-191) instead of the parked centre, and failed by 109px.
+        # Measured: a run that parked in setUp opened cameras#startmenu centered
+        # at (924,-191) instead of the parked center, and failed by 109px.
         from qtpy import QtGui
 
         sx, sy, sw, sh = self.screen_geom
@@ -275,7 +275,7 @@ class MarkingMenuGuiTest(unittest.TestCase):
         # Built on failure only — assertTrue's message argument is evaluated
         # eagerly, and this one walks the switchboard on every passing call.
         # Report the transition state too: a loaded-and-positioned but hidden
-        # submenu means the reveal was scheduled and then cancelled (a stray
+        # submenu means the reveal was scheduled and then canceled (a stray
         # leaveEvent debounce), which reads nothing like "not visible" on its
         # own — that ambiguity is what made this class of failure expensive to
         # diagnose.
@@ -295,8 +295,8 @@ class MarkingMenuGuiTest(unittest.TestCase):
         """Assert the menu is fully within its screen.
 
         This holds *because the test controls the anchor* — ``_activate`` parks
-        the pointer at the screen centre immediately before the menu opens, and
-        a 640x600 menu centred there fits any of our displays. It is NOT a
+        the pointer at the screen center immediately before the menu opens, and
+        a 640x600 menu centered there fits any of our displays. It is NOT a
         guarantee the product makes in general: nav windows deliberately opt out
         of the on-screen clamp (``ensure_on_screen=False``) so the directional
         flick stays pinned to the gesture origin, which means a menu invoked

@@ -62,8 +62,8 @@ try:
     from qtpy import QtWidgets, QtCore
 
     from blendertk import ShotStore
-    from blendertk.anim_utils._anim_utils import AnimUtils
-    from blendertk.audio_utils._audio_utils import AudioUtils
+    from blendertk import AnimUtils
+    from blendertk import AudioUtils
     from blendertk.ui_utils.blender_ui_handler import BlenderUiHandler
     from tentacle.tcl import Tcl
     from uitk import Switchboard

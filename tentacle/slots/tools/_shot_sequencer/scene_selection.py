@@ -45,8 +45,10 @@ class SceneSelectionMixin:
             return
         if isinstance(track_names, str):
             track_names = [track_names]
-        for name in track_names:
-            self.sequencer.store.remove_object_from_shots(self._resolve_full_name(name))
+        store = self.sequencer.store
+        with store.batch_update():  # one write for the lot: a batch writes on exit
+            for name in track_names:
+                store.remove_object_from_shots(self._resolve_full_name(name))
         self._sync_to_widget()
 
     def on_selection_changed(self, clip_ids: list) -> None:
@@ -370,7 +372,7 @@ class SceneSelectionMixin:
         ``♫ ``).  A name the shots already hold is its own answer (the
         graph outline names objects so, and so does a track whose leaf
         another held object shares -- ``_build_tracks``), before a leaf
-        match; a track is labelled by a bare leaf only where no other held
+        match; a track is labeled by a bare leaf only where no other held
         object shares it, so that match is unique.  Anything else is the
         scene's to answer (``SequencerHost.full_name``: Maya's unique long
         DAG path, an audio track's source node included).

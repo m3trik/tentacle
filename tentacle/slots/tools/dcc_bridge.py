@@ -310,7 +310,7 @@ class DccBridgeSlots(HostBridge):
             extensions.insert(0, final)
         else:
             # resolve_save_path APPENDS save_extensions[0] to anything it does not
-            # recognise, so offering it anyway would turn "room.usd" into
+            # recognize, so offering it anyway would turn "room.usd" into
             # "room.usd.blend". A declaration the engine cannot accept is a bug in
             # the template: say so and fall back.
             self.bridge.logger.warning(

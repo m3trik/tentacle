@@ -34,7 +34,7 @@ class RiggingSlots(Slots):
         "Telescope Rig": "telescope_rig",
     }
 
-    #: Lock / Unlock's scopes, labelled. The host lists the scopes it serves
+    #: Lock / Unlock's scopes, labeled. The host lists the scopes it serves
     #: (``RigUtils.LOCK_SCOPES``: Blender has no channel box).
     LOCK_SCOPE_LABELS = {
         "auto": "Attrs: Auto",
