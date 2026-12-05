@@ -185,19 +185,23 @@ class LightRigSlots(Slots, ptk.LoggingMixin):
             self._notify(f"Could not apply {name}: {e}", "error")
             return
         self.refresh()
-        notes = report["disconnected"] + report["skipped"]
-        if notes:
-            self._notify(
-                f"Applied {name}; {len(report['disconnected'])} driven plug(s) taken over "
-                f"(Swap Back reconnects), {len(report['skipped'])} override(s) left alone.",
-                "warning",
-                detail="\n".join(notes),
+        counted = ptk.StrUtils.counted
+        said = [f"{counted(len(report['lights']), 'light')} in {report['group']}"]
+        notices = report.get("notices") or []
+        if report["disconnected"]:
+            said.append(
+                f"{counted(len(report['disconnected']), 'driven plug')} taken over (Swap Back reconnects)"
             )
-        else:
-            self._notify(
-                f"Applied {name}: {ptk.StrUtils.counted(len(report['lights']), 'light')} in {report['group']}.",
-                "success",
-            )
+        if report["skipped"]:
+            said.append(f"{len(report['skipped'])} left out")
+        if notices:
+            said.append(f"{counted(len(notices), 'note')} in the log")
+        notes = notices + report["disconnected"] + report["skipped"]
+        self._notify(
+            f"Applied {name}: {'; '.join(said)}.",
+            "warning" if notes else "success",
+            detail="\n".join([f"Applied {name}:"] + notes) if notes else None,
+        )
 
     def b001(self) -> None:
         """Swap Back: return to the rig the last Apply replaced."""

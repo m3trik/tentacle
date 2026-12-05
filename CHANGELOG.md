@@ -1,6 +1,11 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-05 -- Changed: Light Rigs' Apply says a rig's notes (`slots/tools/light_rig.py` `LightRigSlots.b000`).** A version 2 rig's report carries `notices` (a version 1 rig's upgrade, a setting this host has no twin for): the footer counts them and the log holds each. It counts as English does ("1 driven plug", never "plug(s)"), and a light or override left out is "left out". The guide describes the rig as version 2.
+  - Tests: `tests/test_light_rig_panel.py` (`test_apply_says_what_the_rig_notes` and the reworded footer failed first): 33 passed in a fresh Maya (`--in-maya`).
+
+- **2026-12-05 -- Docs: the light tools' Intensity tooltip says how the Blender bridge converts a light (`slots/lighting.py`).** A bake converts a Maya light by measured factors, so it matches Maya's render; the tooltip said 1.0 was about 1000 W, the anchor the bridge no longer uses.
+
 - **2026-12-04 -- Docs: the front page links the Scene Exporter's guide and extapps' app list (`docs/README.md`).** The standalone-apps sentence names the two apps that send the current scene onward (Unity Scripts to Unity, the WebXR Preview to a browser or headset) and links the full list.
   - Tests: `check_docs.py --workspace .` passes.
 

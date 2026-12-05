@@ -189,7 +189,11 @@ try:
     #    2026-08-16): one-shot ops -- nothing to persist, nothing to seed, and the shared .ui's
     #    ``checkable`` (for the Maya fork's toggles) must be cleared so a press can't read "on" --
     from uitk.managers.icon_manager import IconManager
+    import tentacle
 
+    # The constraint glyphs are tentacle's own (uitk 1.13.0 moved them out of its set),
+    # found through the folder the launcher registers (Tcl's build); this check builds no launcher.
+    IconManager.register_icon_dir(os.path.join(os.path.dirname(tentacle.__file__), "icons"))
     row = {n: QtWidgets.QPushButton() for n in SelectionSlots._CONSTRAINT_BUTTONS}
     for b in row.values():
         b.setCheckable(True)  # as the shared selection.ui declares
