@@ -10,8 +10,8 @@
 |:--|:--|:--|
 | **1. Menu buttons** | category `.ui` widgets with a handler in the one Slots class | 243 across 27 categories; hidden by `requires` on Maya 6, on Blender 9 *(presence)*; 0 hollow handlers |
 | **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 381 chains at 473 sites; 21 one-host operations (hidden or guarded); **0 gap sites** |
-| **3. Tool panels** | the shared tools, per host | 49 tools: 49 both; 762 chains at 1110 sites; 42 one-host operations; **0 gap sites** |
-| **4. Helper surface** | public names, Blender covers of mayatk | **65%** (1608/2487 names); 0 modules absent |
+| **3. Tool panels** | the shared tools, per host | 49 tools: 49 both; 763 chains at 1111 sites; 42 one-host operations; **0 gap sites** |
+| **4. Helper surface** | public names, Blender covers of mayatk | **65%** (1611/2496 names); 0 modules absent |
 
 **Bottom line:** the gate PASSES — 0 gap(s): a call one host cannot resolve, or a signature that does not take it. Helper library at 65% with 0 module(s) absent; a name blendertk lacks is a gap only where a shared panel calls it.
 
@@ -27,12 +27,12 @@ Idiom-neutral: all public functions + class methods flattened to bare names (so 
 | anim_utils | 337 | 301 | 251 | 74% |
 | audio_utils | 81 | 36 | 21 | 26% |
 | cam_utils | 22 | 22 | 17 | 77% |
-| core_utils | 201 | 109 | 84 | 42% |
+| core_utils | 203 | 109 | 84 | 41% |
 | display_utils | 61 | 63 | 40 | 66% |
 | edit_utils | 178 | 210 | 143 | 80% |
-| env_utils | 429 | 308 | 245 | 57% |
-| light_utils | 129 | 123 | 102 | 79% |
-| mat_utils | 444 | 364 | 335 | 75% |
+| env_utils | 435 | 312 | 248 | 57% |
+| light_utils | 131 | 125 | 103 | 79% |
+| mat_utils | 445 | 364 | 335 | 75% |
 | node_utils | 170 | 87 | 78 | 46% |
 | nurbs_utils | 20 | 31 | 9 | 45% |
 | operations.py | 0 | 0 | 0 | — |
@@ -40,8 +40,8 @@ Idiom-neutral: all public functions + class methods flattened to bare names (so 
 | rig_utils | 254 | 232 | 173 | 68% |
 | ui_utils | 82 | 130 | 39 | 48% |
 | uv_utils | 131 | 116 | 105 | 80% |
-| xform_utils | 94 | 48 | 43 | 46% |
-| **TOTAL (unique)** | **2487** | **2035** | **1608** | **65%** |
+| xform_utils | 94 | 49 | 43 | 46% |
+| **TOTAL (unique)** | **2496** | **2040** | **1611** | **65%** |
 
 > Caveat: a Maya name with no Blender twin is often Maya machinery the Blender side does natively (`bpy.ops`) or does not need; it matters only where a shared panel calls it, which Layers 2-3 measure.
 
@@ -78,7 +78,7 @@ Each tool's one Slots class (`slots/tools/<tool>.py`, its helpers in `_<tool>/`)
 | image_to_plane | both | 4 | 4 | 0 | 0 |
 | image_tracer | both | 2 | 3 | 1 | 0 |
 | key_stash | both | 6 | 6 | 0 | 0 |
-| light_rig | both | 26 | 37 | 0 | 0 |
+| light_rig | both | 27 | 38 | 0 | 0 |
 | lightmap_baker | both | 37 | 50 | 0 | 0 |
 | marmoset_bridge | both | 2 | 2 | 0 | 0 |
 | mat_updater | both | 13 | 17 | 0 | 0 |
