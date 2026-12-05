@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-05 -- Docs: the light tools' Intensity tooltip says how the Blender bridge converts a light (`slots/lighting.py`).** A bake converts a Maya light by measured factors, so it matches Maya's render; the tooltip said 1.0 was about 1000 W, the anchor the bridge no longer uses.
+
 - **2026-12-04 -- Docs: the front page links the Scene Exporter's guide and extapps' app list (`docs/README.md`).** The standalone-apps sentence names the two apps that send the current scene onward (Unity Scripts to Unity, the WebXR Preview to a browser or headset) and links the full list.
   - Tests: `check_docs.py --workspace .` passes.
 

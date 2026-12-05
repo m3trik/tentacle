@@ -83,9 +83,9 @@ class LightingSlots(Slots):
                 "Maya's lights emit PER-AREA (Arnold Normalize off): a "
                 "fixture-sized plate at the same intensity otherwise bakes "
                 "~100x dimmer than the number suggests. The Blender bridge "
-                "converts it for a bake (1.0 = about 1000 W) and reports each "
-                "light's final wattage: adjust the light from that number "
-                "rather than re-creating the lights."
+                "converts it for a bake by measured factors, so the bake "
+                "matches Maya's render, and reports each light's final "
+                "wattage."
             ),
         )
         menu.add(
