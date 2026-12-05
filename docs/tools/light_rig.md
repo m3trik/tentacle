@@ -18,8 +18,8 @@ Opened from the Lighting menu (**Light Rigs**), in Maya and Blender.
 
 ## What sets it apart
 
-- **A rig lands where it was, in any scene.** It keeps each light's placement and only what differs from a fresh
-  light of its type, in centimeters and degrees whatever the scene works in, so a rig saved in a meter scene, or in
+- **A rig lands where it was, in any scene.** It keeps each light in UsdLux's terms, in meters and +Y up whatever
+  the scene works in, its intensity through each host's measured factors, so a rig saved in a meter scene, or in
   the other host, lights a centimeter one exactly as it did.
 - **It reaches what it does not own.** Office lights switched off, a material's emission dimmed: a rig's overrides
   win wherever it is applied, and Swap Back and undo put back what they took over.
@@ -42,6 +42,6 @@ rig.swap_back()
 
 - The engine: `mtk.LightRig` and `btk.LightRig`, each a binding of pythontk's `ptk.LightRig` (`api.describe`, or
   `help()`, for every call).
-- The payload a rig is saved as: `ptk.LightRigPayload`, its fields declared in code and checked by
-  `LightRigPayload.validate`.
+- The payload a rig is saved as: `ptk.LightRigPayload` (version 2), its fields declared in code and checked by
+  `LightRigPayload.validate`; a version 1 rig upgrades as it is read.
 - [Look Match](https://github.com/m3trik/pythontk/blob/main/docs/look_match.md), which writes rigs.

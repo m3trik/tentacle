@@ -209,8 +209,22 @@ class TestLightRigPanelVerbs(_PanelCase):
         slots.b000()
         text, level = _footer(sb)
         self.assertEqual(level, "warning")
-        self.assertIn("1 driven plug(s) taken over", text)
-        self.assertIn("1 override(s) left alone", text)
+        self.assertIn("1 driven plug taken over (Swap Back reconnects)", text)
+        self.assertIn("1 left out", text)
+
+    def test_apply_says_what_the_rig_notes(self):
+        """A version 2 rig's notes (a version 1 rig's upgrade, a setting this
+        host has no twin for) reach the log, counted in the footer."""
+        slots, sb = self._picked("B")
+        upgraded = "Light rig 'B' upgraded from version 1 to 2 as Maya saved it."
+        slots.engine.apply.return_value = {
+            "name": "B", "group": "RIG", "lights": ["L1"], "skipped": [], "disconnected": [],
+            "notices": [upgraded],
+        }
+        with self.assertLogs(slots.logger, "WARNING") as said:
+            slots.b000()
+        self.assertEqual(_footer(sb), ("Applied B: 1 light in RIG; 1 note in the log.", "warning"))
+        self.assertTrue(any(upgraded in line for line in said.output), said.output)
 
     def test_apply_without_a_pick_asks_for_one(self):
         slots, sb = self._picked(None)
