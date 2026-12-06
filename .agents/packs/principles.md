@@ -6,6 +6,7 @@ Every repo in this ecosystem follows these, whatever its language. One line each
 - **One shape at every scale** (§0): a unit has one charter, a surface others touch, a host-free model under host adapters, parts in a declared order, seams, contracts and proof.
 - **Libraries hold the logic, products the UI** (§14): a panel calls a library's API, never a host.
 - **Contracts are declared once, as data**, in the lowest unit every reader reaches; other languages get generated types, and every restatement is checked.
+- **A scene's data lives in its scene** (§14): what one scene is made with (the source it reads, the choices and edits made for it) is kept in that scene's own store (a DCC scene's data node, the engine asset that builds it), never in a file beside its source; a preset holds only what serves many scenes, chosen by name.
 - **Depend only downward, in knowledge too** (§0): a unit imports, names, reads, branches on and tests against only what sits below it and the contracts declared there; data beyond the contract is a declared, optional extension it may handle or ignore, and it works fully without it.
 - **Public APIs are contracts** (§5): a removed or renamed public name gets a moved-names row naming its new home (a deprecation alias with a real `remove_in` only where callers need a window), a CHANGELOG line and a minor bump. Saved data (scenes, presets, manifests, serialized fields) is always published.
 
