@@ -962,8 +962,10 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         """Browse for Output File -- name the export after an existing file.
 
         Opens at the currently specified output directory (falling back to the
-        workspace when it is unset or gone) and filters to the extensions the
-        selected output format (``cmb004``) writes. The pick sets the output
+        workspace when it is unset or gone) and filters to the files a version
+        series of the selected output format (``cmb004``) holds
+        (``ptk.ExportProfile.series_extensions``: what it ships, then the forms
+        its delivery had before). The pick sets the output
         name to the file's basename and, when the file was chosen from another
         directory, retargets the output directory to match -- so the file the
         user pointed at is the file the next export overwrites.
@@ -972,12 +974,10 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         if not start_dir or not os.path.isdir(start_dir):
             start_dir = self.workspace or ""
 
-        file_types = {
-            "fbx": ["*.fbx"],
-            "glb": ["*.glb"],
-            "fbx_glb": ["*.fbx", "*.glb"],
-            "usd": ["*.usdz", "*.usd", "*.usda", "*.usdc"],
-        }.get(self.ui.cmb004.currentData(), ["*.fbx", "*.glb", "*.usdz"])
+        file_types = [
+            f"*{ext}"
+            for ext in ptk.ExportProfile.series_extensions(self.ui.cmb004.currentData())
+        ]
 
         file_path = self.sb.file_dialog(
             file_types=file_types,

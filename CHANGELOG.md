@@ -1,6 +1,9 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-06 -- Changed: the Scene Exporter's file picker lists what pythontk declares a format's series holds (`slots/tools/scene_exporter.py` `SceneExporterSlots.b012`).** The picker's extensions were a list kept here by hand; they are now `ptk.ExportProfile.series_extensions` (the files a format ships, then the forms its delivery had before), which the version counter reads too. With no format chosen it lists every format's, `.usd`, `.usda` and `.usdc` included, where it listed `.fbx`, `.glb` and `.usdz`.
+  - Tests: `tests/test_scene_exporter_panel.py` `test_the_file_picker_lists_the_files_a_series_of_the_format_holds` failed first (no `series_extensions`).
+
 - **2026-12-05 -- Changed: the Scene Exporter's file picker lists `.usdz` first for a USD export (`slots/tools/scene_exporter.py`).** A USD delivery is one package now; the picker still opens `.usd`, `.usda` and `.usdc`.
   - Tests: `tests/test_scene_exporter_panel.py` passes.
 
