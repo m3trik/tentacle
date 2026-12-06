@@ -31,7 +31,7 @@ Idiom-neutral: all public functions + class methods flattened to bare names (so 
 | display_utils | 61 | 63 | 40 | 66% |
 | edit_utils | 178 | 210 | 143 | 80% |
 | env_utils | 435 | 312 | 248 | 57% |
-| light_utils | 131 | 125 | 103 | 79% |
+| light_utils | 131 | 126 | 103 | 79% |
 | mat_utils | 445 | 364 | 335 | 75% |
 | node_utils | 170 | 87 | 78 | 46% |
 | nurbs_utils | 20 | 31 | 9 | 45% |
@@ -41,7 +41,7 @@ Idiom-neutral: all public functions + class methods flattened to bare names (so 
 | ui_utils | 82 | 130 | 39 | 48% |
 | uv_utils | 131 | 116 | 105 | 80% |
 | xform_utils | 94 | 49 | 43 | 46% |
-| **TOTAL (unique)** | **2496** | **2040** | **1611** | **65%** |
+| **TOTAL (unique)** | **2496** | **2041** | **1611** | **65%** |
 
 > Caveat: a Maya name with no Blender twin is often Maya machinery the Blender side does natively (`bpy.ops`) or does not need; it matters only where a shared panel calls it, which Layers 2-3 measure.
 
