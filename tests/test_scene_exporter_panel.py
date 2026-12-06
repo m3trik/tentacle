@@ -507,6 +507,23 @@ class TestSceneExporterPanelDialogs(_PanelCase):
         slots._on_log_link_clicked(other)
         sb.tk.UiUtils.dispatch_log_link.assert_called_once_with(other, self.logger)
 
+    def test_the_file_picker_lists_the_files_a_series_of_the_format_holds(self):
+        """Browse (``b012``) filters to the files a version series of the chosen
+        format holds, as pythontk declares them: a USD series' package, then the
+        layers it was before; with no format, every format's."""
+        slots, sb, ui = _panel()
+        sb.file_dialog.return_value = None
+        listed = {}
+        for token in ("fbx", "glb", "fbx_glb", "usd", None):
+            ui.txt000 = _Widget("")
+            ui.cmb004 = _Widget(token)
+            slots.b012()
+            listed[token] = sb.file_dialog.call_args.kwargs["file_types"]
+        self.assertEqual(listed["fbx_glb"], ["*.fbx", "*.glb"])
+        self.assertEqual(listed["usd"], ["*.usdz", "*.usd", "*.usda", "*.usdc"])
+        for token in ("fbx", "glb", "fbx_glb", "usd"):
+            self.assertTrue(set(listed[token]) <= set(listed[None]), token)
+
     def test_the_workspace_is_the_hosts_and_its_absence_is_said(self):
         slots, sb, ui = _panel()
         sb.tk.EnvUtils.workspace_root.return_value = "/proj"

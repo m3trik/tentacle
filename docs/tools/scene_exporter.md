@@ -37,7 +37,7 @@ a five-step filter service, from the shots the Shot Manifest built to the FBX a 
   as a named animation clip.
 - **The scene's records ride along.** Its shots, audio cues, materials and render effects (and lightmaps, shadow
   planes, LOD groups or an articulated rig where it has them) travel as JSON records, in the FBX's user properties
-  and a GLB's root `extras`, with the sounds and maps they name embedded under the names the records give them.
+  and on a GLB's `data_export` node, with the sounds and maps they name embedded under the names the records give them.
 
 ## Reference
 

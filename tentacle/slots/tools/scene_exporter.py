@@ -817,8 +817,9 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         ``.glb``; FBX + GLB keeps both side by side. The container its embedded
         textures are written in is the general ``texture_file_type`` row (a
         GLB carries what glTF accepts — see ``ptk.ExportRun.glb_texture_params``).
-        USD writes a ``.usd`` layer through the host's USD exporter
-        (UsdPreviewSurface materials; the FBX preset / takes / GLB rows do not
+        USD writes one ``.usdz`` package: the layer the host's USD exporter
+        writes (UsdPreviewSurface materials), the scene's records and every
+        file either names inside (the FBX preset / takes / GLB rows do not
         apply and say so). Items are APPEND-ONLY: the combo persists by index.
         """
         if not widget.is_initialized:
@@ -961,8 +962,10 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         """Browse for Output File -- name the export after an existing file.
 
         Opens at the currently specified output directory (falling back to the
-        workspace when it is unset or gone) and filters to the extensions the
-        selected output format (``cmb004``) writes. The pick sets the output
+        workspace when it is unset or gone) and filters to the files a version
+        series of the selected output format (``cmb004``) holds
+        (``ptk.ExportProfile.series_extensions``: what it ships, then the forms
+        its delivery had before). The pick sets the output
         name to the file's basename and, when the file was chosen from another
         directory, retargets the output directory to match -- so the file the
         user pointed at is the file the next export overwrites.
@@ -971,12 +974,10 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         if not start_dir or not os.path.isdir(start_dir):
             start_dir = self.workspace or ""
 
-        file_types = {
-            "fbx": ["*.fbx"],
-            "glb": ["*.glb"],
-            "fbx_glb": ["*.fbx", "*.glb"],
-            "usd": ["*.usd", "*.usda", "*.usdc"],
-        }.get(self.ui.cmb004.currentData(), ["*.fbx", "*.glb", "*.usd"])
+        file_types = [
+            f"*{ext}"
+            for ext in ptk.ExportProfile.series_extensions(self.ui.cmb004.currentData())
+        ]
 
         file_path = self.sb.file_dialog(
             file_types=file_types,
