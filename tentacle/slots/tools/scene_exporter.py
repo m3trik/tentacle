@@ -817,8 +817,9 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         ``.glb``; FBX + GLB keeps both side by side. The container its embedded
         textures are written in is the general ``texture_file_type`` row (a
         GLB carries what glTF accepts — see ``ptk.ExportRun.glb_texture_params``).
-        USD writes a ``.usd`` layer through the host's USD exporter
-        (UsdPreviewSurface materials; the FBX preset / takes / GLB rows do not
+        USD writes one ``.usdz`` package: the layer the host's USD exporter
+        writes (UsdPreviewSurface materials), the scene's records and every
+        file either names inside (the FBX preset / takes / GLB rows do not
         apply and say so). Items are APPEND-ONLY: the combo persists by index.
         """
         if not widget.is_initialized:
@@ -975,8 +976,8 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             "fbx": ["*.fbx"],
             "glb": ["*.glb"],
             "fbx_glb": ["*.fbx", "*.glb"],
-            "usd": ["*.usd", "*.usda", "*.usdc"],
-        }.get(self.ui.cmb004.currentData(), ["*.fbx", "*.glb", "*.usd"])
+            "usd": ["*.usdz", "*.usd", "*.usda", "*.usdc"],
+        }.get(self.ui.cmb004.currentData(), ["*.fbx", "*.glb", "*.usdz"])
 
         file_path = self.sb.file_dialog(
             file_types=file_types,

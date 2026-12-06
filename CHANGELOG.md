@@ -1,6 +1,9 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-05 -- Changed: the Scene Exporter's file picker lists `.usdz` first for a USD export (`slots/tools/scene_exporter.py`).** A USD delivery is one package now; the picker still opens `.usd`, `.usda` and `.usdc`.
+  - Tests: `tests/test_scene_exporter_panel.py` passes.
+
 - **2026-12-05 -- Changed: Light Rigs' Apply says a rig's notes (`slots/tools/light_rig.py` `LightRigSlots.b000`).** A version 2 rig's report carries `notices` (a version 1 rig's upgrade, a setting this host has no twin for): the footer counts them and the log holds each. It counts as English does ("1 driven plug", never "plug(s)"), and a light or override left out is "left out". The guide describes the rig as version 2.
   - Tests: `tests/test_light_rig_panel.py` (`test_apply_says_what_the_rig_notes` and the reworded footer failed first): 33 passed in a fresh Maya (`--in-maya`).
 
