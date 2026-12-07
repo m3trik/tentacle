@@ -270,12 +270,11 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         # LOD Output only matters when Generate Missing makes groups.
         sb.show_when(ui, "lod_write_back", "lods", lambda mode: mode == "generate")
         # A USD deliverable: the FBX preset and the bake range set FBX flags
-        # only (the engine reports them inert), the verifier has no
-        # FBX/GLB to open, and the rig-helper pass edits a written FBX (or sets
-        # the deform-only write). A row a host lacks is simply never matched.
+        # only (the engine reports them inert), and the verifier has no
+        # FBX/GLB to open. A row a host lacks is simply never matched.
         sb.show_when(
             ui,
-            "cmb000,bake_range,verify_deliverables,drop_rig_apparatus",
+            "cmb000,bake_range,verify_deliverables",
             "cmb004",
             lambda fmt: fmt != "usd",
         )
