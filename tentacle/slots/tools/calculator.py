@@ -166,10 +166,9 @@ class CalculatorSlots(Slots):
         self.ui.cmb_unit_to.setCurrentText("m")
         self.ui.cmb_unit_from.setToolTip("Convert from this unit.")
         self.ui.cmb_unit_to.setToolTip("Convert to this unit.")
-        self.ui.btn_swap_units.setIcon(
-            self.sb.IconManager.get("arrow_right", size=(14, 14))
+        self.sb.IconManager.set_icon(
+            self.ui.btn_swap_units, "arrow_right", size=(14, 14)
         )
-        self.ui.btn_swap_units.clicked.connect(self.on_swap_units)
         self.ui.btn_convert.clicked.connect(self.on_convert_units)
 
     # ------------------------------------------------------------------ display state
@@ -243,7 +242,8 @@ class CalculatorSlots(Slots):
             self._fail(f"Can't evaluate: {expression}")
             return None
 
-    def on_swap_units(self):
+    def btn_swap_units(self):
+        """Swap the From and To units."""
         source = self.ui.cmb_unit_from.currentText()
         self.ui.cmb_unit_from.setCurrentText(self.ui.cmb_unit_to.currentText())
         self.ui.cmb_unit_to.setCurrentText(source)

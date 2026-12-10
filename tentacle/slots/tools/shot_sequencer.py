@@ -20,6 +20,7 @@ from tentacle import DOCS_BASE_URL, Slots
 from ._shot_sequencer.controller import ShotSequencerController
 from ._shot_sequencer.shot_edit_dialog import ShotEditDialog
 from ._shot_sequencer.shot_layer import ShotLayer
+from ._shots.report import ShotReport
 
 #: Where the window keeps its live controller, so a slots re-init over the same
 #: loaded window tears the previous one down first.
@@ -568,7 +569,7 @@ class ShotSequencerSlots(Slots, ptk.LoggingMixin):
         seq = self.controller.sequencer
         store = seq.store if seq is not None else None
         scoped = menu.add("Delete Shots", setEnabled=bool(store and store.shots))
-        for label, scope in ptk.ShotReport.SCOPE_LABELS:
+        for label, scope in ShotReport.SCOPE_LABELS:
             doomed = store.shots_in_scope(scope) if store is not None else []
             menu.add(
                 f"{label}…",
@@ -576,7 +577,7 @@ class ShotSequencerSlots(Slots, ptk.LoggingMixin):
                 callback=lambda s=scope: self.controller.delete_shots(s),
                 setEnabled=bool(doomed),
                 setToolTip=(
-                    f"Delete {ptk.ShotReport.scope_count(doomed, scope)}.\n"
+                    f"Delete {ShotReport.scope_count(doomed, scope)}.\n"
                     "Their records only: no keyframe is touched, no shot moves."
                     if doomed
                     else f"No {'' if scope == 'all' else label.lower() + ' '}shots."

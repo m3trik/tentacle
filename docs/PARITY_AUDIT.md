@@ -10,7 +10,7 @@
 |:--|:--|:--|
 | **1. Menu buttons** | category `.ui` widgets with a handler in the one Slots class | 243 across 27 categories; hidden by `requires` on Maya 6, on Blender 9 *(presence)*; 0 hollow handlers |
 | **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 381 chains at 473 sites; 21 one-host operations (hidden or guarded); **0 gap sites** |
-| **3. Tool panels** | the shared tools, per host | 49 tools: 49 both; 763 chains at 1111 sites; 42 one-host operations; **0 gap sites** |
+| **3. Tool panels** | the shared tools, per host | 49 tools: 49 both; 764 chains at 1112 sites; 42 one-host operations; **0 gap sites** |
 | **4. Helper surface** | public names, Blender covers of mayatk | **65%** (1611/2496 names); 0 modules absent |
 
 **Bottom line:** the gate PASSES — 0 gap(s): a call one host cannot resolve, or a signature that does not take it. Helper library at 65% with 0 module(s) absent; a name blendertk lacks is a gap only where a shared panel calls it.
@@ -87,7 +87,7 @@ Each tool's one Slots class (`slots/tools/<tool>.py`, its helpers in `_<tool>/`)
 | reference_manager | both | 30 | 38 | 1 | 0 |
 | render_effects | both | 22 | 28 | 0 | 0 |
 | rizom_bridge | both | 3 | 3 | 0 | 0 |
-| scene_exporter | both | 39 | 44 | 0 | 0 |
+| scene_exporter | both | 40 | 45 | 0 | 0 |
 | shader_templates | both | 19 | 24 | 0 | 0 |
 | shadow_rig | both | 47 | 80 | 0 | 0 |
 | shell_xform | both | 17 | 20 | 0 | 0 |

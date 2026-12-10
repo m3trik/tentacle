@@ -6,8 +6,8 @@ restore any one.
 A thin driver over the host toolkit's ``LightRig`` (``self.tk``). The dropdown
 is the library: picking a rig only shows it; **Apply** puts it in the scene and
 **Swap Back** returns to the rig it replaced. The verbs on a rig live on the
-dropdown (＋ saves the scene's rig; ☰ renames, duplicates, locks, compares with
-the scene and deletes; a double-click renames).
+dropdown (＋ saves the scene's rig; its menu renames, duplicates, locks, compares
+with the scene and deletes; a double-click renames).
 
 Both hosts serve it: ``mtk.LightRig`` and ``btk.LightRig`` bind one engine
 (``ptk.LightRig``), and the panel calls only that engine.
@@ -291,7 +291,7 @@ class LightRigSlots(Slots, ptk.LoggingMixin):
                 force=False,
             )
         except PermissionError:
-            self._notify(f"{name} is locked: unlock it (☰) or save under another name.", "error")
+            self._notify(f"{name} is locked: unlock it (the menu button) or save under another name.", "error")
             return
         self.refresh()
         self.ui.cmb000.setCurrentIndex(max(self.ui.cmb000.findData(name), 0))

@@ -1,4 +1,4 @@
-[![Tests](https://img.shields.io/badge/Tests-4009%20passed-brightgreen.svg)](../tests/)
+[![Tests](https://img.shields.io/badge/Tests-4025%20passed-brightgreen.svg)](../tests/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.en.html)
 [![PyPI](https://img.shields.io/pypi/v/tentacletk.svg)](https://pypi.org/project/tentacletk/)
 [![Maya](https://img.shields.io/badge/Maya-2025+-orange.svg)](https://www.autodesk.com/products/maya/)
@@ -7,22 +7,22 @@
 
 # Tentacle
 
-**Marking menus and tool panels for Maya and Blender.** Hold a key over the viewport, press a mouse button and flick toward a command. Tentacle puts your everyday commands and 49 tool panels one gesture away, and they work the same way in both apps.
+**Marking menus and tool panels for Maya and Blender.** Your everyday commands and 49 tool panels sit one gesture away, and they work the same way in both apps.
 
 ![Tentacle's marking menu in use](https://raw.githubusercontent.com/m3trik/tentacle/main/docs/demo.gif)
 
-## Highlights
+## What it solves
 
-- **Fast by gesture.** Hold `Z` for a heads-up display of the scene; add a mouse button and a radial menu opens at the cursor, ready for a flick toward a command. Commands become muscle memory instead of trips through menus.
-- **One toolset, two DCCs.** The menus and every tool panel are shared by Maya and Blender, built on one API that both host libraries implement. A control one host can't support is hidden there, never left as a dead button.
-- **Pipeline tools, not just shortcuts.** Batch scene export with checks, shot sequencing, reversible baking, lightmap baking, rigs for hoses, wheels and jointed props, and bridges into Marmoset Toolbag, Substance 3D Painter, RizomUV, Unity and the other DCC.
-- **Feels native.** In Maya a tool takes the selection, keeps its settings in an option box and undoes in one step; in Blender it is one step in Blender's own undo history too. Long jobs show progress and can be canceled.
-- **Settings that survive updates.** Panel values, presets and shortcuts carry forward from release to release, even when panels merge or are renamed.
-- **One-file install.** The same file installs Tentacle in Maya or Blender, with no administrator rights and nothing written into the DCC's own install.
-- **Scriptable.** Each panel is a thin layer over a public library API ([mayatk](https://github.com/m3trik/mayatk), [blendertk](https://github.com/m3trik/blendertk)), so anything a panel does, a script can do. Your own slot library and chord table plug in from a startup script.
+- **Commands buried in menus and shelves.** Every command sits one gesture from the cursor: no screen spent on shelves, eyes kept on the model, and a week later it is muscle memory.
+- **Work that moves between Maya and Blender.** The menus and all 49 panels are the same in both apps, so a habit learned in one works in the other. One launcher serves both, each host plugging in a small adapter, so neither is a port that lags behind; a control one host can't support is hidden there.
+- **Pipeline chores done by hand.** Batch export with checks that stop on a problem and name the object, shot sequencing, reversible baking, lightmap baking, rigs for hoses, wheels and jointed props, and bridges that hand the selection to Marmoset Toolbag, Substance 3D Painter, RizomUV, Unity or the other DCC.
+- **A build sheet retyped into the scene.** The project manager's spreadsheet sets up and checks the scene, and after a checked export the same sheet builds the Unity scene in one click ([step by step](https://github.com/m3trik/m3trik/blob/main/docs/TOOL_DEMOS.md)).
+- **Settings lost on update.** Panel values, presets and shortcuts carry forward from release to release, even when panels merge or are renamed.
+- **Clicks a script should make.** Each panel is a thin layer over a public library API ([mayatk](https://github.com/m3trik/mayatk), [blendertk](https://github.com/m3trik/blendertk)), so anything a panel does, a script can do.
 
 ## Install
 
+<!-- embed:docs/USER_GUIDE.md#quick-start -->
 Download [`tentacle_installer.py`](https://github.com/m3trik/tentacle/releases/latest/download/tentacle_installer.py), one file for both DCCs, on Windows or Linux:
 
 | DCC | Do this |
@@ -30,17 +30,12 @@ Download [`tentacle_installer.py`](https://github.com/m3trik/tentacle/releases/l
 | Maya 2025+ | Drag the file into the viewport. |
 | Blender 4.1+ | *Edit ▸ Preferences ▸ Add-ons ▸ Install from Disk…* (under the ⌄ menu; *Install…* on 4.1), pick the file, and tick **Tentacle Marking Menu** if it is not already on. |
 
-The first start downloads Tentacle, the library for your DCC and, in Blender, PySide6 from PyPI. That takes about a minute: Maya shows a progress window, and Blender shows pip's progress in its system console. Then hover the viewport and hold **Z**. Everything lands in a per-user folder the DCC already reads from (`<Maya prefs>/<version>/tentacle/`, or Blender's `scripts/addons/modules/`). The DCC's Python needs to reach PyPI, so a proxy or firewall may need to allow it.
-
-**Update or uninstall:** drop the file in again (Maya) or open the add-on's preferences (Blender); while the menu is running, the change applies at the next start. In Blender, use the add-on's own **Uninstall**: Blender's *Remove* button deletes only the add-on file and leaves the packages behind.
-
-**Deploying to a team:** `"<mayapy>" tentacle_installer.py install|update|uninstall`, or `blender --background --python tentacle_installer.py -- install|update|uninstall`. Both exit with code 1 when the step fails. In Blender, `update` and `uninstall` are recorded and finish at the next start, so one more `blender --background` run completes them.
-
-**With pip:** `pip install "tentacletk[maya]"` or `"tentacletk[blender]"` into the DCC's own Python. The extra in brackets installs the library for that DCC; plain `tentacletk` has none, and the menu will not start without it. Add `apps` (`"tentacletk[maya,apps]"`) to install the standalone apps below as well.
+The first start downloads Tentacle, the library for your DCC and, in Blender, PySide6 from PyPI: about a minute, into a per-user folder the DCC already reads, with no administrator rights and nothing written into the DCC's own install. Then hover the viewport and hold **Z**.
+<!-- /embed -->
 
 ## Using it
 
-Hold the activation key (`Z` by default) with the cursor over the viewport, and press mouse buttons while you hold it to pick a menu:
+The chords, with the cursor over the viewport:
 
 | Chord | Opens |
 | --- | --- |
@@ -50,27 +45,14 @@ Hold the activation key (`Z` by default) with the cursor over the viewport, and 
 | `Z` + right button | **Main**: the tool categories, from Polygons and Materials to Animation and Rendering |
 | `Z` + left + right | **Your DCC's own menus**, reached by gesture |
 
-Change the key under **Settings ▸ Global Shortcuts** (the *Show Marking Menu* row) or, in Blender, *Preferences ▸ Keymap ▸ 3D View ▸ Tentacle Marking Menu*. Every chord follows the new key, and the choice is remembered. Global Shortcuts also holds the keys that repeat the last command and reopen the last panel. **Settings ▸ Menu Bindings** chooses which menu each chord opens, and **Scene ▸ Preferences** holds the theme, working units, autosave and HUD warnings.
-
 ## The tools
 
-[The tool list](https://github.com/m3trik/tentacle/blob/main/docs/tools/README.md) has every panel, by category.
+[The tool list](https://github.com/m3trik/tentacle/blob/main/docs/tools/README.md) has all 49 panels by category, each with its help card. With [extapps](https://github.com/m3trik/extapps) installed, the menus also open its standalone apps by name, and two of them send the current scene onward: Unity Scripts to Unity, and the WebXR Preview to a browser or headset.
 
-### From build sheet to game engine
+## Links
 
-Three panels carry a procedure from the sheet it is written on to the engine that plays it.
-
-- **[Shot Manifest](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md)** reads the build sheet, a CSV file or a Google Sheets link, and builds one shot per step: named after the step, holding its objects, with the fades and highlights its text asks for already keyed. When the sheet or the scene changes, **Assess** shows what drifted and **Build** brings the scene back in line, never keying over an animator's work.
-- **[Shot Sequencer](https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md)** lays the shots out on one timeline. Drag a clip to retime its keys; drag a shot's edge and the shots after it move with their keys; switch to the Graph view to shape the curves.
-- **[Scene Exporter](https://github.com/m3trik/mayatk/blob/main/docs/scene_exporter.md)** runs the scene's checks and fixes, then writes FBX, GLB or USD. In an FBX, [each shot rides out as its own named take](https://github.com/m3trik/mayatk/blob/main/docs/shot_export_unity.md), which Unity imports as an animation clip.
-
-## Standalone apps
-
-With [extapps](https://github.com/m3trik/extapps) installed, the menus also open its standalone apps by name ([the list](https://github.com/m3trik/extapps#the-apps)). Opened from Maya or Blender, two of them send the current scene, exported by the DCC, onward: Unity Scripts to Unity, and the WebXR Preview to a browser or headset. If extapps is missing, the first app you open installs it, within the version range `tentacletk[apps]` declares. Outside a DCC, the `extapps` command opens any of them.
-
-## How it works
-
-Tentacle is the product end of the [ecosystem](https://github.com/m3trik/m3trik#readme). It holds the launcher and the panels. Every tool's logic lives in the libraries beneath it: mayatk and blendertk, which share one API, over pythontk's host-free engines. The menu itself is a [uitk](https://github.com/m3trik/uitk) widget.
+- **[User guide](https://github.com/m3trik/tentacle/blob/main/docs/USER_GUIDE.md)**: updating and removing, deploying to a team, changing the key and the chords, customizing the launcher, and what to do when something goes wrong.
+- **[Contributing](https://github.com/m3trik/tentacle/blob/main/AGENTS.md)** and the **[changelog](https://github.com/m3trik/tentacle/blob/main/CHANGELOG.md)**.
 
 <!-- diagram:ecosystem/tentacle -->
 <!-- Generated by m3trik/scripts/generate_readme_diagrams.py from the workspace's declarations: change those and re-run it, never this block. -->
@@ -79,60 +61,7 @@ Tentacle is the product end of the [ecosystem](https://github.com/m3trik/m3trik#
 </p>
 <!-- /diagram:ecosystem/tentacle -->
 
-`Tcl.launch` finds the running DCC and builds one uitk marking menu for it. Whatever the host does differently, such as its main window, its keyboard handling and how it defers startup, comes from an adapter in that host's library: one launcher, with no per-host fork.
-
-<!-- diagram:tentacle-launch -->
-<!-- Generated by m3trik/scripts/generate_readme_diagrams.py from the workspace's declarations: change those and re-run it, never this block. -->
-<p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/m3trik/m3trik/main/docs/diagrams/tentacle-launch-dark.svg"><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/m3trik/m3trik/main/docs/diagrams/tentacle-launch-light.svg"><img alt="How tentacle starts: Tcl.launch resolves the host&#x27;s adapter and defers to Tcl.build, which makes one uitk MarkingMenu with that adapter as its host; the menu&#x27;s Switchboard pairs a ui/&lt;name&gt;.ui file with the slots/&lt;name&gt;.py Slots class of the same basename, and a widget&#x27;s objectName calls the Slots method of the same name." src="https://raw.githubusercontent.com/m3trik/m3trik/main/docs/diagrams/tentacle-launch-light.svg" width="638"></picture>
-</p>
-<!-- /diagram:tentacle-launch -->
-
-Every panel follows uitk's naming convention: a `.ui` file pairs with the Python module of the same name, and each widget calls the method named after it.
-
-```
-ui/polygons.ui                        ──pairs with──►  slots/polygons.py
-  └─ widget "tb000" (Merge Vertices)  ──calls──►       def tb000(self, widget): ...
-                                      ──set up by──►   def tb000_init(self, widget): ...  (optional)
-```
-
-No `findChild`, no `connect`: name the widget, write the method.
-
-## Customize
-
-Start Tentacle from your own startup script with two lines; `Tcl.launch` detects the DCC and defers startup the way that DCC needs:
-
-```python
-from tentacle import Tcl
-Tcl.launch(key_show="Z")   # bare ("Z", "Space") or Qt-named ("Key_F11")
-```
-
-Put it in Maya's `userSetup.py` (in the user `scripts` folder for your Maya version) or Blender's `startup.py` (in its user `scripts/startup` folder). `key_show` names the default key; without it, the `TENTACLE_KEY` environment variable does, else `Z`. A key the user picks in Settings outranks all of them.
-
-Other options pass through to the menu. `slot_source` adds a slot library of your own (a relative path is read from the `tentacle` package folder), and `bindings` replaces the default chord table. A `bindings` table also sets the activation key, ahead of one the user picked, though the user's own chord-to-menu changes on that key still apply:
-
-```python
-Tcl.launch(
-    slot_source="/studio/tentacle/slots",   # adds your own slot library
-    log_level="DEBUG",
-    bindings={                               # in place of the default chord table
-        "Key_F11":             "main#startmenu",
-        "Key_F11|RightButton": "cameras#startmenu",
-    },
-)
-```
-
-Chord syntax, gesture mechanics and the rest of the menu's options: [uitk's marking-menu guide](https://github.com/m3trik/uitk/blob/main/docs/MARKING_MENU.md).
-
-## Development
-
-```bash
-git clone https://github.com/m3trik/tentacle
-pip install -e ./tentacle
-cd tentacle && python -m pytest tests/
-```
-
-Search every public class and method with `python -m pythontk ops run api.search "query=<words>"`. Contributor conventions: [AGENTS.md](https://github.com/m3trik/tentacle/blob/main/AGENTS.md); history: [CHANGELOG.md](https://github.com/m3trik/tentacle/blob/main/CHANGELOG.md).
+<p align="center"><sub>Where Tentacle sits in the ecosystem; select the map to open the overview.</sub></p>
 
 ## License
 

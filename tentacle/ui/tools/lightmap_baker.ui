@@ -620,7 +620,7 @@ The folder is created if it doesn't exist. Browsing to a folder inside the textu
               <property name="toolTip">
                <string>Preset — this panel's bake settings under a name: Packing, Reflection Probe, Resolution, Samples, GI Samples (Maya), Bounces, Adaptive Sampling, Include Scene Lighting, Include Environment, Include Hidden Lights, Denoise and Beside Material Textures.
 
-      The built-ins (italic, read-only) — preview, mobile, desktop, hero — set the quality dials only. Save (the disk icon) stores the current settings under a name you type (Enter to commit); the ⋯ menu renames, deletes or opens the preset folder. A * after the name means a setting has changed since the preset loaded.
+      The built-ins (italic, read-only) — preview, mobile, desktop, hero — set the quality dials only. Save (the disk icon) stores the current settings under a name you type (Enter to commit); the menu button renames, deletes or opens the preset folder. A * after the name means a setting has changed since the preset loaded.
 
       Not saved: Scope, the Exclude and Isolate sets, Processor, Output Directory and Name — they belong to a scene or a machine. A headless bake reads the same presets: LightmapBaker.from_preset(name).</string>
               </property>

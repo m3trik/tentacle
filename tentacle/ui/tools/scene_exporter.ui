@@ -174,7 +174,7 @@ Hover for the full vocabulary and a live preview.</string>
              </property>
              <property name="toolTip">
               <string>Export preset — the whole panel's run configuration under a name: settings, tasks, checks, FBX preset, format.
-Pick one to apply it; Save (toolbar) writes the current panel as a preset; the ⋯ menu renames, deletes, or opens the preset folder.
+Pick one to apply it; Save (toolbar) writes the current panel as a preset; the menu button renames, deletes, or opens the preset folder.
 Output directory and filename are per-export and never part of a preset.</string>
              </property>
             </widget>
@@ -188,7 +188,7 @@ Output directory and filename are per-export and never part of a preset.</string
               </size>
              </property>
              <property name="toolTip">
-              <string>Export settings — what is written and from what: FBX preset, output format, GLB textures, units, scope, texture template.
+              <string>Export settings — what is written and from what: FBX preset, output format, GLB textures, scope, texture template.
 The scene-prep steps are in Tasks; the gates that abort the write are in Checks.</string>
              </property>
             </widget>

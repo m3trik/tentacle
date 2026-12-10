@@ -13,8 +13,9 @@ refusal answered by ``_report_boundary_refusal`` -- so nothing here names the
 host.
 """
 
-import pythontk as ptk
 from qtpy import QtWidgets
+
+from .._shots.report import ShotReport
 
 
 class ShotLaneMixin:
@@ -358,7 +359,7 @@ class ShotLaneMixin:
         if not doomed:
             self._set_footer(f"No {kind}shots")
             return
-        title, text = ptk.ShotReport.removal_question(doomed, scope)
+        title, text = ShotReport.removal_question(doomed, scope)
         reply = QtWidgets.QMessageBox.question(
             self._get_sequencer_widget() or self.ui,
             title,
@@ -367,7 +368,7 @@ class ShotLaneMixin:
         )
         if reply != QtWidgets.QMessageBox.Yes:
             return
-        with store.scene_edit(f"Delete {ptk.ShotReport.scope_label(scope)} Shots"):
+        with store.scene_edit(f"Delete {ShotReport.scope_label(scope)} Shots"):
             removed = store.remove_shots_in_scope(scope)
         self._after_shot_change()
         self._set_footer(f"Deleted {len(removed)} {kind}shot(s)")

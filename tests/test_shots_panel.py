@@ -45,6 +45,7 @@ from _host import MAYA_AVAILABLE, maya_module, qt_widgets_available
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools import shots as shots_module
 from tentacle.slots.tools._shots.controller import ShotsController
+from tentacle.slots.tools._shots.report import ShotReport
 from tentacle.slots.tools.shots import ShotsSlots
 
 PKG = Path(tentacle.__file__).resolve().parent
@@ -598,7 +599,7 @@ class TestEditsAskTheEngine(_PureHostCase):
         self.seq.delete_shot.assert_not_called()
 
     def test_delete_shots_asks_shotreports_question_and_drops_the_records(self):
-        expected = ptk.ShotReport.removal_question([self.a, self.b, self.c], "all")
+        expected = ShotReport.removal_question([self.a, self.b, self.c], "all")
         ctrl = self._ctrl()
         asked = []
         with _answer(QtWidgets.QMessageBox.Yes, asked):

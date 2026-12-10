@@ -337,7 +337,8 @@ class DetailInspectorMixin:
         top.addStretch(1)
         if menu is not None:
             button = QtWidgets.QToolButton()
-            button.setText("⋮")
+            button.setAutoRaise(True)
+            self.sb.IconManager.set_icon(button, "menu")
             button.setToolTip("Its menu: on or off here, its mode for every row, how it is keyed.")
             button.clicked.connect(lambda: menu(button))
             top.addWidget(button)

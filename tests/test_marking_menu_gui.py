@@ -619,6 +619,29 @@ class BrowserPolicyGuiTest(unittest.TestCase):
             browser.deleteLater()
             self._process()
 
+    def test_the_icon_editor_loads_a_ui_without_breaking_its_menu_page(self):
+        """Picking a UI there builds its panel and its gesture page, unshown."""
+        sb = self.mm.sb
+        editor = sb.editors.get("icon_editor")
+        try:
+            editor.show()
+            buttons = {}
+            for name in editor.ui_names():
+                self.assertTrue(editor.show_ui(name), name)
+                self._process()
+                buttons[name] = editor.table.rowCount()
+            self.assertLessEqual({"calculator", "materials", "selection", "shell_xform"}, set(buttons))
+            self.assertNotIn(0, buttons.values(), buttons)  # none listed in vain
+            self.assertIn("selection#submenu", sb.loaded_ui.keys())
+            page = sb.handlers.ui.launch("selection#submenu")
+            self._process()
+            self.assertIs(page.parent(), self.mm)
+            self.assertIs(self.mm._current_widget, page)
+        finally:
+            editor.deleteLater()
+            self.mm.hide()
+            self._process()
+
     def test_launch_routes_gesture_page_through_marking_menu(self):
         page_name = "cameras#startmenu"
         ui = self.mm.sb.handlers.ui.launch(page_name)
