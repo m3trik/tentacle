@@ -51,7 +51,7 @@ maya = ["mayatk>=0.39.0"]
 blender = ["blendertk>=0.31.0"]
 # The standalone-apps product the menus open by name (Tcl.register_apps): the
 # floor is the first extapps shipping the apps, the cap the next minor, and
-# push.ps1 ratchets both on each release ($STANDALONE_RANGES).
+# push.ps1 ratchets both on each release ($RANGE_PINS).
 apps = ["extapps>=0.13.0,<0.14"]
 
 [project.urls]
