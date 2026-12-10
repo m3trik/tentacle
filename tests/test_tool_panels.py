@@ -488,6 +488,11 @@ class TestCalculatorPanel(_PanelCase):
             ("m", "cm"),
         )
 
+    def test_the_icon_editor_can_change_the_arrow_alone(self):
+        from uitk import IconManager
+
+        self.assertIs(IconManager.buttons().get("calculator/btn_swap_units"), self.ui.btn_swap_units)
+
     def test_time_helpers_read_the_host_scene(self):
         self.calc.get_fps()
         self.assertEqual(self.display.text(), "24.0")

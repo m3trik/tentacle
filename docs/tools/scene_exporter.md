@@ -8,7 +8,7 @@
 Batch-export scene objects to FBX, GLB or USD through configurable task pipelines and saved presets.
 
 1. Pick an export **Preset** — the whole panel's configuration under a name (Save / Rename / Delete from its toolbar).
-2. Adjust **Settings** (FBX preset, format, units, scope, texture template), **Tasks** (scene prep) and **Checks** (validation gates), and set the output path.
+2. Adjust **Settings** (FBX preset, format, scope, texture template), **Tasks** (scene prep) and **Checks** (validation gates), and set the output path.
 3. Press **Export** to run.
 
 **Log**

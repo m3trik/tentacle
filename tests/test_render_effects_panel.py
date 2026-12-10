@@ -1583,13 +1583,12 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
     @staticmethod
     def _preview_curve(overlay, channel):
         """The one curve the overlay states for *channel*, as the build reads
-        it (``render_effects`` v2: the record names the channel, the curve
-        rides the overlay's ``MeshConvert.EFFECT_PREVIEW_KEY``, in seconds)."""
+        it: the ``render_effects`` record's own, in seconds."""
         import pythontk as ptk
 
         (curve,) = [
             c
-            for c in overlay[ptk.MeshConvert.EFFECT_PREVIEW_KEY]["curves"]
+            for c in overlay[ptk.SceneRecords.VISIBILITY.key]["curves"]
             if c["channel"] == channel
         ]
         return curve
@@ -1597,7 +1596,8 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
     @staticmethod
     def _seconds(keys, fps):
         """*keys* (frames) in seconds, as ``effect_preview_channels`` states them."""
-        return [[round(float(f) / fps, 9) + 0.0, float(v)] for f, v in keys]
+        digits = ptk.MeshConvert.VISIBILITY_TRACK_DIGITS
+        return [[round(float(f) / fps, digits) + 0.0, round(float(v), digits), "linear"] for f, v in keys]
 
     def test_the_webxr_preview_pushes_the_fade_as_set_and_writes_nothing(self):
         import pythontk as ptk
@@ -1612,7 +1612,7 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
         self.assertEqual(kwargs["objects"], [self.cube])
         overlay = kwargs["data_export"]
         tracks = overlay[ptk.SceneRecords.VISIBILITY.key]["tracks"]
-        self.assertEqual(tracks, [{"node": self.cube, "channels": ["opacity"]}])
+        self.assertEqual(tracks, [], "a fade has no setting: its curve is all of it")
         fps = float(mtk.AudioUtils.get_fps() or 30.0)
         expected = ptk.RampKeys.fade_loop(
             15, hold=self.slot.PREVIEW_HOLD_SECONDS * fps, direction="auto"
@@ -1657,10 +1657,10 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
         self.assertEqual(self._preview_curve(overlay, "highlight")["keys"], self._seconds(expected, fps))
         self.assertEqual(track["highlight_color"], [1.0, 0.0, 0.0])
         self.assertEqual(track["highlight_color_dim"], list(self.slot.DEFAULT_DIM))
-        self.assertEqual(track["channels"], ["highlight"], "the object's own fade is left out")
         self.assertEqual(
-            [c["channel"] for c in overlay[ptk.MeshConvert.EFFECT_PREVIEW_KEY]["curves"]],
+            [c["channel"] for c in overlay[ptk.SceneRecords.VISIBILITY.key]["curves"]],
             ["highlight"],
+            "the object's own fade is left out",
         )
         self.assertFalse(cmds.attributeQuery("highlight", node=self.cube, exists=True))
         self.assertEqual(cmds.keyframe(f"{self.cube}.opacity", q=True, kc=True), before)

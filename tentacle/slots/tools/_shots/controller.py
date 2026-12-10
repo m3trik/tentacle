@@ -9,7 +9,7 @@ host's ``ShotSequencer`` and :meth:`ShotsController._store_cls` its
 ``STORE_CLASS`` (pythontk's ``ShotSequencer`` contract), so the panel names
 no host's store or host adapter. What the panel says about the
 store -- the footer's summary, a trim's outcome, the Delete Shots scopes and
-question -- is pythontk's ``ShotReport``, which the host's Shot Sequencer words
+question -- is ``ShotReport`` (``report.py``), which the Shot Sequencer words
 its own menus with.
 """
 
@@ -26,6 +26,8 @@ from pythontk import (
     StoreInvalidated,
 )
 from qtpy import QtWidgets
+
+from .report import ShotReport
 
 
 class ShotsController(ptk.LoggingMixin):
@@ -244,7 +246,7 @@ class ShotsController(ptk.LoggingMixin):
         if store is None or not store.shots:
             self._set_footer("")
             return
-        self._set_footer(ptk.ShotReport.summary(store.sorted_shots()))
+        self._set_footer(ShotReport.summary(store.sorted_shots()))
 
     # ---- state management -------------------------------------------------
 
@@ -965,7 +967,7 @@ class ShotsController(ptk.LoggingMixin):
                 "Records only, whichever: no keyframe is touched, no shot moves."
             ),
         )
-        for label, scope in ptk.ShotReport.SCOPE_LABELS:
+        for label, scope in ShotReport.SCOPE_LABELS:
             cmb.addItem(label, scope)
         chk = btn.option_box.menu.add(
             "QCheckBox",
@@ -992,7 +994,7 @@ class ShotsController(ptk.LoggingMixin):
         """Name the picked scope on Delete Shots: "Delete Empty Shots"."""
         btn = getattr(self.ui, "btn_delete_shots", None)
         if btn is not None:
-            label = ptk.ShotReport.scope_label(self.delete_scope())
+            label = ShotReport.scope_label(self.delete_scope())
             btn.setText(f"Delete {label} Shots")
 
     def _setup_move_menu(self) -> None:
@@ -1328,7 +1330,7 @@ class ShotsController(ptk.LoggingMixin):
         The question is ``ShotReport.removal_question``, the one the Shot
         Sequencer's shot list asks too, so the two entry points cannot drift.
         """
-        title, text = ptk.ShotReport.removal_question(shots, scope)
+        title, text = ShotReport.removal_question(shots, scope)
         reply = QtWidgets.QMessageBox.question(
             self.ui,
             title,
@@ -1427,11 +1429,11 @@ class ShotsController(ptk.LoggingMixin):
 
     def _report_deltas(self, label: str, deltas: list, store) -> None:
         """Footer + dead-restore-point handling shared by every trim / pad."""
-        if not ptk.ShotReport.moved(deltas):
+        if not ShotReport.moved(deltas):
             # Nothing moved: a dead restore point would make the next undo
             # visibly do nothing.
             store.discard_boundary_snapshot()
-        self._set_footer(ptk.ShotReport.delta_summary(label, deltas))
+        self._set_footer(ShotReport.delta_summary(label, deltas))
         store.notify_settings_changed()
 
     def on_trim_empty(self, edge: str = "both") -> None:

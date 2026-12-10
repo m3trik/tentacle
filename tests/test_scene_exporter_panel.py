@@ -203,6 +203,13 @@ class TestSceneExporterPanelSetup(_PanelCase):
         self.assertEqual(exporter.decide_check_failure, slots.decide_check_failure)
         self.logger.setLevel.assert_called_once_with("INFO")
 
+    def test_a_stale_shot_note_links_the_shots_panel(self):
+        """The panel declares the link on its engine's task manager: the
+        libraries name no panel of the product. Added: 2026-12-09"""
+        slots, sb, ui = _panel()
+        panels = slots.exporter.task_manager.NOTE_PANELS
+        self.assertEqual(panels, {ptk.SceneRecords.SHOTS.key: ("Open Shots", "shots")})
+
     def test_the_log_pane_takes_the_run_and_its_links(self):
         slots, sb, ui = _panel()
         ui.txt001.setText.assert_called_with("")
@@ -421,9 +428,8 @@ class TestSceneExporterPanelRules(_PanelCase):
             (written_back(1, None), written_back(0, "glTF"), written_back(0, None)),
             (True, True, False),
         )
-        # A USD deliverable: the FBX-only knobs, the FBX/GLB verifier and the
-        # rig-helper pass go.
-        trigger, usd = rules["cmb000,bake_range,verify_deliverables,drop_rig_apparatus"]
+        # A USD deliverable: the FBX-only knobs and the FBX/GLB verifier go.
+        trigger, usd = rules["cmb000,bake_range,verify_deliverables"]
         self.assertEqual(trigger, "cmb004")
         self.assertEqual((usd("fbx"), usd("glb"), usd("usd")), (True, True, False))
         # The GLB-only dials.
@@ -834,6 +840,22 @@ class TestSceneExporterPanelRows(_PanelCase):
             set(SceneExporterSlots._SETTINGS_WIDGETS), {"cmb000", "cmb004"}
         )
         self.assertNotIn("Textures", dict(SceneExporterSlots._SETTINGS_LAYOUT))
+
+    def test_the_units_row_shows_only_where_the_host_defines_it(self):
+        """Maya's Units row is retired (its delivery is the same size in any
+        working unit); Blender's is literal and stays. One layout serves
+        both: the row is the host's definition or nothing. Added: 2026-12-09"""
+        for host, defs, shown in (
+            ("maya", {"set_workspace": {"panel": "settings"}}, False),
+            ("blender", {"set_linear_unit": {"panel": "settings"}}, True),
+        ):
+            with self.subTest(host=host):
+                slots, sb, ui = _panel(_exporter(task_definitions=defs))
+                _record_builders(slots)
+                combo = mock.MagicMock()
+                slots.cmb008_init(combo)
+                labels = [label for _w, label in combo.add.call_args.args[0]]
+                self.assertEqual("set_linear_unit" in labels, shown, labels)
 
     def test_tasks_and_checks_build_from_the_hosts_definitions(self):
         slots, sb, ui = _panel(
@@ -1306,9 +1328,12 @@ class TestSceneExporterPanelInMaya(unittest.TestCase):
     def test_the_settings_layout_covers_every_settings_tagged_definition(self):
         """A task tagged ``panel: settings`` leaves the Tasks popup -- so it
         must have a slot in ``_SETTINGS_LAYOUT`` or it renders nowhere; and
-        every layout name resolves to a widget spec or a definition."""
+        every layout name resolves to a widget spec, a definition, or a gap
+        the host declares (``PARITY_GAPS``: Maya's retired Units row, which
+        the one layout keeps for Blender)."""
         slots, sb = self._panel()
         defs = slots.exporter.task_manager.task_definitions
+        gaps = getattr(type(slots.exporter.task_manager), "PARITY_GAPS", {})
         laid_out = {
             n for _g, names in SceneExporterSlots._SETTINGS_LAYOUT for n in names
         }
@@ -1316,7 +1341,10 @@ class TestSceneExporterPanelInMaya(unittest.TestCase):
         self.assertEqual(tagged - laid_out, set())
         for name in laid_out:
             self.assertTrue(
-                name in SceneExporterSlots._SETTINGS_WIDGETS or name in defs, name
+                name in SceneExporterSlots._SETTINGS_WIDGETS
+                or name in defs
+                or name in gaps,
+                name,
             )
 
     def test_a_preset_asking_for_a_retired_check_row_names_the_fix(self):

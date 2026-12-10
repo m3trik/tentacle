@@ -35,7 +35,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         "steps": [
             "Pick an export <b>Preset</b> — the whole panel's configuration under a name (Save / Rename / "
             "Delete from its toolbar).",
-            "Adjust <b>Settings</b> (FBX preset, format, units, scope, texture template), <b>Tasks</b> (scene "
+            "Adjust <b>Settings</b> (FBX preset, format, scope, texture template), <b>Tasks</b> (scene "
             "prep) and <b>Checks</b> (validation gates), and set the output path.",
             "Press <b>Export</b> to run.",
         ],
@@ -57,7 +57,8 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
     # tagged ``"panel": "settings"`` — a task the engine dispatches (or a flag
     # ``perform_export`` pops) that the USER experiences as a write/scope
     # setting rather than scene prep. Order here is display order; a name a
-    # host's definitions lack (blendertk has no set_workspace) is skipped.
+    # host's definitions lack (blendertk has no set_workspace; mayatk no
+    # set_linear_unit, its delivery the same size in any unit) is skipped.
     _SETTINGS_LAYOUT = (
         (
             "Output",
@@ -182,6 +183,11 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             confirm=self.confirm,
             decide_check_failure=self.decide_check_failure,
         )
+        #: The panels that act on a record's notes, linked from the log
+        #: (:meth:`_on_log_link_clicked`): a stale-shot warning opens Shots.
+        self.exporter.task_manager.NOTE_PANELS = {
+            ptk.SceneRecords.SHOTS.key: ("Open Shots", "shots")
+        }
 
         self.ui.txt001.setText("")  # Output Name
         self.ui.txt003.setText("")  # Log Output
@@ -270,12 +276,11 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         # LOD Output only matters when Generate Missing makes groups.
         sb.show_when(ui, "lod_write_back", "lods", lambda mode: mode == "generate")
         # A USD deliverable: the FBX preset and the bake range set FBX flags
-        # only (the engine reports them inert), the verifier has no
-        # FBX/GLB to open, and the rig-helper pass edits a written FBX (or sets
-        # the deform-only write). A row a host lacks is simply never matched.
+        # only (the engine reports them inert), and the verifier has no
+        # FBX/GLB to open. A row a host lacks is simply never matched.
         sb.show_when(
             ui,
-            "cmb000,bake_range,verify_deliverables,drop_rig_apparatus",
+            "cmb000,bake_range,verify_deliverables",
             "cmb004",
             lambda fmt: fmt != "usd",
         )
@@ -333,7 +338,8 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         """Dispatch clickable ``action://`` links from the log panel.
 
         ``show?ui=<panel>`` opens a panel -- a note's remedy, such as the
-        Shots window a stale-shot warning links (``TaskManager.NOTE_PANELS``);
+        Shots window a stale-shot warning links (the ``NOTE_PANELS`` this
+        panel declares on its task manager);
         opening one takes the switchboard, which this panel holds and the
         shared dispatcher does not. Everything else goes to the host's
         ``UiUtils.dispatch_log_link``.
@@ -639,7 +645,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         """Export Preset — the whole panel's run configuration under a name.
 
         The window's ``PresetManager`` wired onto this main-layout combo (the
-        canonical Refresh / Save / ⋯ toolbar comes from ``wire_combo``).
+        canonical Refresh / Save / menu toolbar comes from ``wire_combo``).
         ``scope="window"`` captures every registered value-bearing widget —
         the Settings / Tasks / Checks rows (they register by objectName like
         any main-layout widget) — minus the machine/scene-specific fields:

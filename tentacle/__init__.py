@@ -3,7 +3,7 @@
 from pythontk.core_utils.module_resolver import bootstrap_package
 
 __package__ = "tentacle"
-__version__ = "0.19.17"
+__version__ = "0.20.0"
 
 #: Base of every panel's guide link (its Slots class's ``DOCS_URL``, shown at the foot of its help card): the public
 #: repo at ``main``, so a panel appends only its guide's repo-relative path, one place to repoint at a fork or a tag.
@@ -24,6 +24,8 @@ MOVED_NAMES = {
     # own, so the manual Add / Remove had no job left. The engine stays mayatk's.
     "ArnoldBridgeSlots": ("removed: an Arnold render bridges the game shaders itself (mayatk.RenderUtils.prepare_arnold_preview)", "0.19.0"),
     "MaterialsSlots.b026": ("removed: an Arnold render bridges the game shaders itself (mayatk.RenderUtils.prepare_arnold_preview)", "0.19.0"),
+    # The Calculator's swap button is a slot named for its widget (2026-12-07).
+    "CalculatorSlots.on_swap_units": ("tentacle.slots.tools.calculator.CalculatorSlots.btn_swap_units", "0.20.0"),
     # uitk's parameter panel is no longer named for one use (2026-10-31).
     "Slots.BridgeSlotsBase": ("tentacle.Slots.ParamPanelSlots", "0.17.0"),
     "NormalsMixin": ("tentacle.slots.normals.NormalsSlots", "0.17.0"),

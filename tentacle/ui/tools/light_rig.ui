@@ -120,7 +120,7 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>The rig library. Picking a rig shows it; Apply puts it in the scene. ＋ saves the scene's rig; ☰ renames, duplicates, locks, compares and deletes.</string>
+            <string>The rig library. Picking a rig shows it; Apply puts it in the scene. ＋ saves the scene's rig; the menu button renames, duplicates, locks, compares and deletes.</string>
            </property>
            <property name="editable">
             <bool>false</bool>
