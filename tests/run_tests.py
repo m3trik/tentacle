@@ -276,7 +276,7 @@ def update_readme_badge(passed: int, failed: int, readme_path: Path) -> bool:
     """Stamp the test badge via the ecosystem SSoT (``ptk.StatusBadge``).
 
     ``passed`` is individual test cases with skips excluded — the same unit
-    every sibling package reports. See m3trik/docs/TEST_BADGE_STANDARD.md.
+    every sibling package reports. See m3trik/docs/design/TEST_BADGE_STANDARD.md.
     """
     from pythontk.core_utils.status_badge import StatusBadge
 
@@ -921,7 +921,7 @@ def main():
         print(
             "\nSkipping README badge: only --in-maya runs the whole suite, and a "
             "partial count must not replace a full one. "
-            "See m3trik/docs/TEST_BADGE_STANDARD.md"
+            "See m3trik/docs/design/TEST_BADGE_STANDARD.md"
         )
 
     code = 0 if result.success else 1

@@ -28,17 +28,36 @@ Opened from **Materials ▸ Tools ▸ Materials (scene) ▸ Emissive Groups**, i
 - **Copies stay in step with their base.** A copy shares its base's maps; **Sync**, and every export, compares
   each copy with its base and says which have drifted.
 
-## Reference
+## How it behaves
+
+- **One copy per material and group**, named `<base>_<group>`. A face is in one group, since it wears one material:
+  adding it to another moves it, and a copy no face wears any more is deleted. A region is whole faces; cut a face at
+  the source to split it.
+- **A copy's glow is its base's times the weight**: the emission of a Standard Surface, OpenPBR, StingrayPBS or
+  Principled BSDF, or a Lambert's incandescence. A base that cannot glow is refused by name before anything changes: no
+  emission at all, a mapped incandescence, a driven strength, an unlit shader.
+- **A tint multiplies the emission color** (white: none), so the glow is color × tint × weight × strength. A mapped
+  or partly black color cannot be tinted; such a group's states are only off and on.
+- **A keyed group belongs to its keys**: a weight set by hand leaves a keyed copy alone, and a copy that joins a
+  keyed group plays its curve.
+- **A copy changes only when you Sync.** Every export checks the copies against their bases, names those out of step
+  and ships them as they stand. A copy whose base is gone is reported and kept.
+- **One undo per operation.** A scene made by the old mask-based tool converts in one action from the header menu
+  (**Convert Old Groups**); a group that used a mask texture is named with its fix, never guessed.
+
+## Scripting
 
 ```python
 import mayatk as mtk
 
-mtk.EmissiveGroups.add_group("STATUS", ["OK_LED"])  # faces or meshes; the selection when none
+mtk.EmissiveGroups.add_group("STATUS", {"OK_LED": []})  # each mesh's faces, all when []; the selection when none
 mtk.EmissiveGroups.set_state("STATUS", "green")
-mtk.EmissiveGroups.key_weight("STATUS", 0.5)         # every copy, at the current frame
+mtk.EmissiveGroups.key_weight("STATUS", 0.5)  # every copy, at the current frame
 ```
 
-- The engine: `mtk.EmissiveGroups` and `btk.EmissiveGroups`, over pythontk's host-free `ptk.EmissiveGroupsModel`
-  (`api.describe`, or `help()`, for every call).
-- The model, the scene data and the delivery a group rides in:
-  [the emissive groups reference](https://github.com/m3trik/mayatk/blob/main/docs/emissive_groups.md).
+The engine is `mtk.EmissiveGroups` and `btk.EmissiveGroups`, over pythontk's host-free `ptk.EmissiveGroupsModel`,
+whose docstring holds the scene data and the delivery a group rides in: `api.describe` gives every call.
+
+## Links
+
+- [Scene Exporter](scene_exporter.md), whose every export checks the copies.

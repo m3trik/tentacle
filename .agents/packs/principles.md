@@ -1,6 +1,6 @@
 # Principles
 
-Every repo in this ecosystem follows these, whatever its language. One line each; the rationale is CODE_STANDARD (`§N`: `m3trik/docs/CODE_STANDARD.md` in the workspace, else https://github.com/m3trik/m3trik/blob/main/docs/CODE_STANDARD.md). A language pack spells them for that language; a repo's own AGENTS.md adds its shapes.
+Every repo in this ecosystem follows these, whatever its language. One line each; the rationale is CODE_STANDARD (`§N`: `m3trik/docs/design/CODE_STANDARD.md` in the workspace, else https://github.com/m3trik/m3trik/blob/main/docs/design/CODE_STANDARD.md). A language pack spells them for that language; a repo's own AGENTS.md adds its shapes.
 
 ## Shape
 - **One shape at every scale** (§0): a unit has one charter, a surface others touch, a host-free model under host adapters, parts in a declared order, seams, contracts and proof.
@@ -26,6 +26,5 @@ Every repo in this ecosystem follows these, whatever its language. One line each
 - **Issue-driven TDD** (§9): reproduce the bug, write the failing test (red first), fix, verify; the test stays. After a change, run the affected tests and report the real result.
 - **Findings: fix now.** A mechanical or minor finding is fixed in the turn that found it; a genuine deferral is logged in the backlog, never left in chat. Fix every sibling copy of a repeated shape, or log each.
 - **Evidence reopens a decision** (§14): once a design is built and tested, each decision behind it is held against what was measured; one a simpler or more general design would serve is replaced, and the verdict is written where the decision is.
-- **Docs come from understanding** (DOCS_STANDARD, the `docs` pack): a README or guide describes a tool only after its concept is stated (and, for a pitch, confirmed by the maintainer) and its code, guide and tests are read; it sells the design choice by what it buys the user, spends no space on the unremarkable, and states nothing unchecked.
 - **Instructions stay small and stable**: actionable rules only; no work history, dates or counts (churn defeats prompt caching).
 - **English only**, American spelling, test data included. **Public-repo hygiene** (§11): no client names or paths.

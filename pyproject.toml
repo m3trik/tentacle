@@ -81,7 +81,7 @@ pythonpath = [".", "tests"]
 addopts = "--ignore=tests/temp_tests"
 
 [tool.ruff]
-# House formatter/linter - rule set, exemptions and gate status: m3trik/docs/CODE_STANDARD.md section 1.
+# House formatter/linter - rule set, exemptions and gate status: m3trik/docs/design/CODE_STANDARD.md section 1.
 line-length = 88
 target-version = "py39"
 

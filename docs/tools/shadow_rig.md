@@ -30,10 +30,44 @@ Opened from the Rigging menu's **Quick Rig** list (**Shadow Rig**), in Maya and 
 - **It arrives set up.** The rig's record rides the Scene Exporter's file, and an engine that reads it (Unity, the
   WebXR viewer) builds the plane on import; **Atlas** packs the planes' tiles into one texture so they batch.
 
-## Reference
+## How it behaves
 
-- The engine: `mtk.ShadowRig` and `btk.ShadowRig` (`api.describe`, or `help()`, for every call and the plane's
-  attributes).
-- How a Horizon rig follows a runtime light, weighed against the alternatives:
-  [the Shadow Rig design review](https://github.com/m3trik/mayatk/blob/main/docs/shadow_rig_morphing.md).
-- [Scene Exporter](https://github.com/m3trik/mayatk/blob/main/docs/scene_exporter.md), whose file carries the rig.
+- **The shadow is drawn from one source position.** With **Follow Source** on (the default), a plane whose source or
+  target moved past 2°, or 10% nearer or farther, is redrawn as the move settles. **Reproject** (the refresh icon on
+  Source Name) redraws every plane the named sources light, a geometry edit included.
+- **Softness** is the penumbra the source casts: its diameter in scene units, degrees for a directional light,
+  overriding its physical size (an area light's plate, a sun's angle). Every rig the source lights, and every
+  engine, shares it.
+- **Intensity** is the shadow's overall darkness; **Ground Y** lays the plane on a floor that is not at 0.
+- **Planes**: **Combined** casts the selection as one rigid shape, whose contact rides what moves every target (a
+  member keyed to move on its own wants **Per object**). Per object, overlapping shadows of one source darken twice.
+- **Atlas: Auto** packs each rig type's tiles into one texture once two rigs of that type exist; a redraw rewrites
+  its tile in place.
+- **A Horizon rig shows its runtime look** in the viewport as soon as it is committed: Maya on DirectX 11 or OpenGL
+  Core Profile, Blender as a viewport overlay. Legacy OpenGL, and a headless Blender, show the silhouette instead.
+- **WebXR draws the same opacity about twice as dark** as Maya's viewport: three.js blends in display space, Maya in
+  linear. Judge a shadow's darkness in the preview it ships to.
+- **In Maya, a Z-up scene is refused** at the build: the rig reads height along Y. Blender's builds in Z-up.
+- **What ships** is the plane and the `shadows` record; the preview stands down for the export. Unity and the WebXR
+  preview build each plane from the record and evaluate its placement and fade every frame. A Horizon plane costs
+  them about what a projected one does while its light stands still, and re-marches when the light moves.
+
+## Scripting
+
+```python
+import mayatk as mtk
+
+rig = mtk.ShadowRig.create(["crate"], light_pos=(3, 8, 2), rig_type="horizon")
+mtk.ShadowRig.set_source_softness("shadow_source", 0.5)  # the planes it lights
+mtk.ShadowRig.set_intensity([rig.shadow_plane], 0.6)
+mtk.ShadowRig.pack_atlas()                                # one texture per rig type
+```
+
+`create_for_sources` builds one plane per light. The engine is `mtk.ShadowRig` and `btk.ShadowRig`; `api.describe`
+gives every call and the plane's attributes.
+
+## Links
+
+- [Shadow planes](https://github.com/m3trik/pythontk/blob/main/docs/reference/formats/shadow_planes.md): the record and its
+  maps, as the engines read them.
+- [Scene Exporter](scene_exporter.md), whose file carries the rig.

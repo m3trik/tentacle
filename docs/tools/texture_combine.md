@@ -31,7 +31,25 @@ Opened from the UV panel (**Texture Combine...**), in Maya and Blender.
 - **Transfer moves textures by exact texel correspondence** between meshes of one topology: no rays, no cage, no
   bleed. **Overwrite target** rewrites each map where it is and creates no material.
 
-## Reference
+## How it behaves
+
+- **Every instance of a selected shape is combined**, picked or not: instances share the UVs a combine moves.
+- **The most specific Scale row wins**: an island's, then a mesh's, then a material's. Nothing is packed until you
+  run.
+- **What it writes**: `<name>_<Channel>.png` in the project's `sourceimages/uv_transfer` unless a folder is given, and
+  one material, a copy of the source material covering most of the layout unless a shader type is named.
+- **The record stays in the scene's private node, which never exports.** **Update** re-packs with the table's current
+  settings; **Re-combine** reads revised maps into the same layout without re-packing; **Restore** puts the UVs and
+  materials back and can be undone; **Forget** drops the record and leaves the scene as it is.
+- **A lightmap map nobody reads after a combine is set aside, never deleted.**
+- **Transfer's UV Set** is exact between meshes of one topology and sampled by proximity otherwise; **Textures**
+  needs one topology.
+- **Overwrite target skips what it cannot rewrite alone**, and says so: the default shader, faces with no material, a
+  material another object wears. A map another material reads, one that packs several channels or is tiled, or one
+  it cannot write (EXR, `.tx`, read-only) gets a new file instead. Undo restores the scene, not the files it wrote.
+- **In Blender**, Transfer's source is the active object, and a material is never rebuilt on another shader type.
+
+## Scripting
 
 ```python
 import mayatk as mtk
@@ -43,7 +61,9 @@ tc.recombine("tools")  # read them into the same layout
 tc.restore("tools")    # the originals back
 ```
 
-- The engine: `mtk.TextureCombine` and `btk.TextureCombine` (`api.describe`, or `help()`, for every call and
-  option); the transfer's texture pass is `TextureTransfer.transfer`. The packing plan is pythontk's
-  `ptk.UvCombine`, with no DCC.
-- [Lightmap Baker](https://github.com/m3trik/mayatk/blob/main/docs/lightmap_baker.md), whose atlases a combine keeps.
+The engine is `mtk.TextureCombine` and `btk.TextureCombine`; the transfer's texture pass is `TextureTransfer.transfer`,
+and the packing plan pythontk's `ptk.UvCombine`, with no DCC. `api.describe` gives every call and option.
+
+## Links
+
+- [Lightmap Baker](lightmap_baker.md), whose atlases a combine keeps.

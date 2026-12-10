@@ -42,13 +42,38 @@ shot edges and gaps, clips, tracks, the Graph view and the shot lane, recorded f
 - **Shots are edited as shots.** Split Here, Merge and Move To on the shot lane; a clip moved to another shot changes
   shots with its keys; a gap slides, and a locked one keeps its size when Apply Gap re-spaces the rest.
 
-## Reference
+## How it behaves
 
-- Every gesture, view and menu: mayatk's [Shot Sequencer reference](https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md)
-  ([shot edges and gaps](https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md#shot-edges-and-gaps),
-  [Graph view](https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md#graph-view),
-  [keyboard](https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md#keyboard),
-  [Maya and Blender](https://github.com/m3trik/mayatk/blob/main/docs/shot_sequencer.md#maya-and-blender)).
-- The shots it edits: pythontk's `ShotStore`, reached through the host's `SequencerHost` (`api.describe`).
-- Before and after it: [Shot Manifest](shot_manifest.md) builds the shots from a sheet;
-  [Scene Exporter](scene_exporter.md) carries each one to the engine as a named clip.
+- **Every gesture is on screen.** The header menu's **Shortcut Overlay** keeps the mouse legend in the timeline's
+  corner, the group under the pointer lit; **Shortcuts…** lists and rebinds the keys.
+- **A shot's edge**: a plain drag moves the bound and ripples the later shots with their keys and gaps; **Ctrl** moves
+  the bound alone, growing over the keys beyond it or leaving them; **Shift** retimes the shot's keys into the new span;
+  **Alt** resizes about the center. A plain grow never takes in the keys it passes over, and a plain shrink stops at
+  the shot's keys. Shift wins over Ctrl.
+- **Before the first shot and after the last there is no gap**: dragging there moves that shot's own bound.
+- **A gap's edge belongs to the shot beyond it.** A locked gap keeps its size when **Apply Gap** re-spaces the rest.
+- **An object belongs to the shot its keys are in**: a clip moved to another shot, or Ctrl taking frames from a
+  neighbor, moves the object with them. **Extend to Keys** grows the current shot over keys set past its bound, within
+  its distance and never into a neighbor, as its own undo step.
+- **Deleting a shot** deletes its keys and its frames.
+- **In Blender**, audio tracks are the sequencer's sound strips, tangents are handle types and interpolation modes, and
+  a handle is always weighted.
+
+## Scripting
+
+```python
+import mayatk as mtk
+
+store = mtk.ShotStore.active()  # the scene's shots: every edit is saved in the scene
+store.append_shot("A01", duration=48, objects=["DOOR"])
+store.append_shot("A02", duration=24, gap=4)
+[(shot.name, shot.start, shot.end) for shot in store.sorted_shots()]
+```
+
+The store is pythontk's `ShotStore`; `mtk.ShotStore` and `btk.ShotStore` bind it to the host's scene. `api.describe`
+gives every call.
+
+## Links
+
+- [Shot Manifest](shot_manifest.md), which builds the shots from a sheet.
+- [Scene Exporter](scene_exporter.md), which carries each shot to the engine as a named clip.

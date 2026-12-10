@@ -1,67 +1,49 @@
-# Slot tests (Maya-required)
+# Slot tests (Maya required)
 
-Migration validation for every module of the slots layer (`tentacle/slots/**/*.py`: the composed categories, the shared tools and their helpers) after the PyMEL → `maya.cmds` / `maya.mel` migration.
+Check that every module of the slots layer (`tentacle/slots/**/*.py`) imports in Maya and that every Maya, MEL and
+library name it calls resolves.
 
-These tests **require a Maya runtime** (mayapy or running inside Maya) because
-they import `maya.cmds` and `maya.mel`. They are skipped automatically when
-Maya is unavailable, so they don't break the regular `python run_tests.py`
-on a workstation without Maya.
+## Before you start
 
-## What's covered
+- **A Maya install.** The tests import `maya.cmds` and `maya.mel`, and skip without them, so a plain
+  `python run_tests.py` on a machine without Maya stays green.
+- **Never a Maya a person opened**: `--in-maya` launches a fresh one (`force_new_instance=True`), and
+  `--include-slots` runs `maya.standalone` in process ([mayatk/AGENTS.md](https://github.com/m3trik/mayatk/blob/main/AGENTS.md)).
 
-| File | Validates |
+| File | Checks |
 |:---|:---|
-| `test_slot_modules_import.py` | Each slot module under `tentacle.slots.*` imports cleanly inside a Maya runtime. Catches missing imports, broken module-level code, syntax issues that AST parse missed. |
-| `test_cmds_references.py` | Every `cmds.X(...)` call site in the slots resolves (`hasattr(maya.cmds, "X")` is `True`). Catches typos like `cmds.displayInfo` (doesn't exist). |
-| `test_mel_references.py` | First token of every `mel.eval("Y …")` literal string resolves via `whatIs`. Reports unknowns as failures so missing MEL procs surface immediately. |
-| `test_fstring_mel_references.py` | First token of every `mel.eval(f"Y …{expr}…")` static prefix resolves via `whatIs`. Same class of typo as above but for f-string forms (`manipPivotReset`, `texStraightenUVs`, etc.). |
-| `test_dynamic_mel_commands.py` | MEL strings stored in module/class-level constant tables (e.g. a MEL dispatch table in a slot module) are scanned for first-token resolvability. Catches typos in dispatch tables that the call-site scanner can't follow. |
-| `test_namespace_references.py` | Every `mtk.X(.Y)?` and `ptk.X(.Y)?` chain in the slots resolves against the actual `mayatk` / `pythontk` package. Both use a dynamic attribute resolver, so missing names don't fail at import — only at click time. |
+| `test_slot_modules_import.py` | each `tentacle.slots.*` module imports cleanly in Maya |
+| `test_cmds_references.py` | every `cmds.X(...)` call resolves (`hasattr(maya.cmds, "X")`) |
+| `test_mel_references.py` | the first token of every literal `mel.eval("Y ...")` resolves through `whatIs` |
+| `test_fstring_mel_references.py` | the same for the static prefix of every `mel.eval(f"Y ...")` |
+| `test_dynamic_mel_commands.py` | MEL strings in module and class constant tables (a dispatch table), which the call-site scan cannot follow |
+| `test_namespace_references.py` | every `mtk.X(.Y)` and `ptk.X(.Y)` chain resolves; both packages resolve names lazily, so a missing one fails only at click time |
+| `test_widget_state_persistence.py` | a real slot panel's option-box widgets save and load through uitk's `StateManager` |
 
-The tests deliberately **do not** instantiate slot classes or run their
-button handlers — those depend on the full tentacle UI / switchboard / Qt
-setup, which is integration-test territory. The point of this suite is to
-catch the typo class of regression introduced by the migration.
+The tests never run a slot's button handlers: those need the full UI, which is integration-test ground.
 
-## Running
+## Steps
 
-Three modes, picked via flags on the main tentacle runner:
+From the workspace root, through tentacle's main runner:
 
-| Mode | Invocation | Total | Pass | Skip | Use when |
-|:---|:---|---:|---:|---:|:---|
-| Plain Python | `python run_tests.py` | 38 | 29 | 9 | No Maya available; quick syntax / structural check |
-| mayapy.standalone | `mayapy.exe run_tests.py --include-slots` | 41 | 40 | 1 | Fast Maya iteration; widget test skips (batch-mode Qt stub) |
-| **Real Maya GUI** | **`python run_tests.py --in-maya`** | **41** | **41** | **0** | **Canonical 100% — required before sign-off** |
+| Mode | Command | Use when |
+|:---|:---|:---|
+| Plain Python | `python tentacle\tests\run_tests.py` | no Maya; the slot tests skip |
+| `maya.standalone` | `mayapy.exe tentacle\tests\run_tests.py --include-slots` | fast Maya iteration; `test_overlay_safety` skips, since batch Maya's Qt cannot make a widget |
+| **Maya GUI** | **`python tentacle\tests\run_tests.py --in-maya`** | **before sign-off: the only mode that runs every test** |
 
-### `--in-maya` (canonical)
+`--in-maya` launches a fresh, hidden Maya through `mayatk.MayaConnection` on an unused port, runs the main suite and
+the slot tests over the command port, then closes it. `--keep-maya` keeps it open; `--show` puts it on your desktop;
+`--timeout` bounds the wait (2400 s by default).
 
-```powershell
-python tentacle\tests\run_tests.py --in-maya
-```
+This folder alone: `mayapy.exe tentacle\tests\slots\run_in_maya.py` runs every `test_*.py` here in `maya.standalone`,
+in a throwaway Maya project inside the test sandbox.
 
-Uses `mayatk.MayaConnection` to launch a **fresh** Maya instance on an
-unused port, dispatches the full suite (main + slots) over the command
-port, polls for completion, then closes Maya. Per the monorepo hard
-rule (`mayatk/AGENTS.md`), this always uses `force_new_instance=True` —
-existing Maya sessions are never touched. There is no `--reuse` path.
+## Check it worked
 
-Optional: `--keep-maya` keeps the launched Maya open after tests for
-inspection.
+- **The exit code** is 0 when every test passed.
+- **Under `--include-slots`, one skip is expected** (`test_overlay_safety`); under `--in-maya`, none.
 
-### `--include-slots` (fast / CI)
+## Links
 
-```powershell
-& "C:\Program Files\Autodesk\Maya2025\bin\mayapy.exe" `
-    tentacle\tests\run_tests.py --include-slots
-```
-
-Initializes `maya.standalone` in-process — much faster startup than
-launching a full GUI, but `test_overlay_safety` skips because
-`mayapy.standalone`'s Qt is a headless stub: even with a `QApplication`
-promoted via other imports, `QtWidgets.QWidget()` aborts the interpreter
-with no Python-level traceback. This is a Maya 2025 batch-mode Qt
-limitation, not a code bug. Use `--in-maya` to actually run that test.
-
-`run_in_maya.py` still exists as a slot-only entry point if you need to
-run just this subdirectory; the main runner is preferred for the full
-suite.
+- [tentacle's test runner](../run_tests.py) (`--help` lists every flag).

@@ -23,6 +23,7 @@
 ## Install
 
 <!-- embed:docs/USER_GUIDE.md#quick-start -->
+<!-- Embedded from docs/USER_GUIDE.md#quick-start by m3trik/scripts/sync_doc_blocks.py: edit it there, never here. -->
 Download [`tentacle_installer.py`](https://github.com/m3trik/tentacle/releases/latest/download/tentacle_installer.py), one file for both DCCs, on Windows or Linux:
 
 | DCC | Do this |
