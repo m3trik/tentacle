@@ -36,7 +36,7 @@ import logging
 import pythontk as ptk
 from qtpy import QtCore, QtWidgets
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 from ._channels.attribute_form import AttributeForm
 from ._channels.enum_cell import EnumCell
@@ -78,6 +78,7 @@ class ChannelsSlots(Slots):
             "host's own channel editors.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/channels.md"
 
     # Column indices -- Name | Lock | Key (connection) | Value | Type
     COL_NAME = 0
@@ -502,7 +503,7 @@ class ChannelsSlots(Slots):
             )
             button.clicked.connect(lambda *_, k=key, n=label: self._open_editor(k, n))
 
-        widget.set_help_text(self._help_spec())
+        widget.set_help_text(self._help_spec(), url=self.DOCS_URL)
 
     def _help_spec(self):
         """:attr:`HELP_SPEC` as this host serves it: the footer's selection helpers only where it has shape nodes."""

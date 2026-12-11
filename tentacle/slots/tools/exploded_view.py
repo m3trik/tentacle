@@ -6,7 +6,7 @@ One Slots class for both hosts over the host toolkit's ``ExplodedView``
 (``self.tk``), which works on the selection.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class ExplodedViewSlots(Slots):
@@ -30,6 +30,7 @@ class ExplodedViewSlots(Slots):
             ),
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/exploded_view.md"
 
     def __init__(self, switchboard):
         super().__init__(switchboard)
@@ -40,7 +41,7 @@ class ExplodedViewSlots(Slots):
         """Configure header help text."""
         # Gesture-scoped window: pin button + auto-hide on key_show release.
         widget.config_buttons("menu", "collapse", "pin")
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def b000(self):
         """Explode."""

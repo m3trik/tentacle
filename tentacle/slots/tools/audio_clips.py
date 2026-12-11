@@ -20,7 +20,7 @@ from typing import Optional
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 _log = logging.getLogger(__name__)
 
@@ -60,6 +60,7 @@ class AudioClipsSlots(Slots):
             "A control the host has no use for is hidden there: a Maya track has no trim.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/audio_clips.md"
 
     #: The header Export combo's modes, in its order (it saves its index).
     EXPORT_MODES = ("Composite", "Keyed Tracks", "All Tracks")
@@ -195,7 +196,7 @@ class AudioClipsSlots(Slots):
             inspects,
         )
 
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def btn_export(self) -> None:
         """Export the audio in the header's Export mode (Maya)."""

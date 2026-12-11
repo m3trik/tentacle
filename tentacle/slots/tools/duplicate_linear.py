@@ -8,7 +8,7 @@ One Slots class for both hosts. The engine is the host toolkit's
 ``self.tk``.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 #: The interpolation curves the array tools offer (a curated, monotonic subset
 #: of ``ptk.ProgressionCurves``), shared with Cut On Axis so the two present the
@@ -45,6 +45,7 @@ class DuplicateLinearSlots(Slots):
             "independent ones.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/duplicate_linear.md"
 
     # Defensive: duplicate_linear itself does not delete the original, but
     # the captured selection can be invalidated between refreshes (e.g. the
@@ -107,7 +108,7 @@ class DuplicateLinearSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def toggle_weight_ui(self):
         """Disable the weight spinners the current interpolation mode ignores:

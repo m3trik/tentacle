@@ -11,7 +11,7 @@ the same rule in both hosts.
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class ShellXformSlots(Slots):
@@ -28,6 +28,7 @@ class ShellXformSlots(Slots):
             "<b>Straighten</b>, <b>Mirror</b> and <b>Distribute</b> keep their options in the option box (▸).",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/shell_xform.md"
 
     #: SVG arrow icon installed on each move-pad button (Rotate keeps its glyphs).
     _MOVE_ICONS = {
@@ -98,7 +99,7 @@ class ShellXformSlots(Slots):
             setToolTip="Open the UV Editor to inspect the result.",
         )
         widget.menu.open_uv_editor.clicked.connect(self.open_uv_editor)
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def _selection(self, message=None):
         """The current selection, or ``[]`` after showing *message* when it is

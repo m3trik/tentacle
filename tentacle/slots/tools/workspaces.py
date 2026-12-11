@@ -21,13 +21,15 @@ Saved under the panel's former names too: ``slots.tools.RENAMED_FROM`` carries
 the Workspace Map's and the Workspace Editor's values into this one.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 from ._workspaces.editor import WorkspaceEditorPart
 from ._workspaces.map import WorkspaceMapPart
 
 
 class WorkspacesSlots(Slots):
     """Switchboard slots for the ``workspaces.ui`` panel."""
+
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/workspaces.md"
 
     def __init__(self, switchboard):
         super().__init__(switchboard)
@@ -76,7 +78,7 @@ class WorkspacesSlots(Slots):
                 }
             ]
         if specs:
-            widget.set_help_text(specs[0])  # drawn when the card is first read
+            widget.set_help_text(specs[0], url=self.DOCS_URL)  # drawn when the card is first read
 
     # ------------------------------------------------------------------ the map
     def txt000_init(self, widget):

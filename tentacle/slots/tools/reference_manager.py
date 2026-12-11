@@ -12,7 +12,7 @@ foreign (baked through the other DCC's bridge before they can be referenced or
 opened), how a scene opens, saves, renames and deletes, and the session's project.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 from ._reference_manager.controller import ReferenceManagerController
 
 
@@ -39,6 +39,7 @@ class ReferenceManagerSlots(Slots):
             "A workspace is a workspace.mel project that Maya and Blender both read.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/reference_manager.md"
 
     def __init__(self, switchboard):
         super().__init__(switchboard)
@@ -294,7 +295,7 @@ class ReferenceManagerSlots(Slots):
         )
         # Un-Reference All lives on the footer only (_setup_footer_actions).
         self._wire_header_menu(menu)
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def _wire_header_menu(self, menu):
         """(Re)wire the header menu's live parts to THIS instance: each Include Types

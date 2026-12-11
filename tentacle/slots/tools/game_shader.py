@@ -14,7 +14,7 @@ from typing import Optional
 import pythontk as ptk
 from qtpy import QtCore
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class GameShaderSlots(Slots, ptk.LoggingMixin):
@@ -39,6 +39,7 @@ class GameShaderSlots(Slots, ptk.LoggingMixin):
             "Selection</b>).",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/game_shader.md"
 
     msg_intro = """<u>To set up the material:</u>
         <br>• Click <b>Create Network</b> to pick texture maps and build their shading network; OpenGL and DirectX normal maps are converted as needed.
@@ -100,7 +101,7 @@ class GameShaderSlots(Slots, ptk.LoggingMixin):
             "Skipped when the textures build several materials: set a "
             "Material Name to merge them into one.",
         )
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def lbl_graph_material(self):
         """Open in Editor: graph the material last built here, else the one the

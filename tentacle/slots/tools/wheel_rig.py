@@ -9,7 +9,7 @@ the way the host orders it (Maya: the last selected drives; Blender, which
 keeps no order: the active object).
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class WheelRigSlots(Slots):
@@ -33,6 +33,7 @@ class WheelRigSlots(Slots):
             "Re-running on a driver updates its rig in place; each run is one undo step.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/wheel_rig.md"
 
     #: The Axis combo's entries, in order (the combo saves its index): its
     #: label, the driver's travel channel and the wheel rotation it drives, in
@@ -97,7 +98,7 @@ class WheelRigSlots(Slots):
         cmb_space.setCurrentText("Local")  # the prior default (checkbox off = local)
         cmb_space.currentTextChanged.connect(self._on_space_changed)
 
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def _on_space_changed(self, text: str):
         self._use_world_space = text == "World Space"

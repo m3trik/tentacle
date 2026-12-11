@@ -6,7 +6,7 @@ One Slots class for both hosts. The engine is the host toolkit's ``Bevel``
 and the preview its ``Preview``, both reached through ``self.tk``.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class BevelSlots(Slots):
@@ -22,6 +22,7 @@ class BevelSlots(Slots):
             "The other bevel options use the <i>Bevel.bevel</i> defaults.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/bevel.md"
 
     # Maya's polyBevel3 rewrites the mesh's edge topology in place: without a
     # geometry snapshot the preview's rollback leaves the bevel baked in, and
@@ -51,7 +52,7 @@ class BevelSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def perform_operation(self, objects, contract=None):
         """Bevel *objects* (Maya's Preview passes its cleanup *contract*)."""

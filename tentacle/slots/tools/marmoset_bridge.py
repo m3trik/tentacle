@@ -16,7 +16,7 @@ import traceback
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 from ._app_bridge.host_bridge import HostBridge
 
@@ -72,6 +72,7 @@ class MarmosetBridgeSlots(HostBridge):
             "<b>Refresh Templates</b> on the dropdown's menu.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/marmoset_bridge.md"
 
     # ------------------------------------------------------------------ engine
     @property

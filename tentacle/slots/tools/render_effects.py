@@ -36,7 +36,7 @@ import logging
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 #: The two things Key can mean. They differ in WHO is acted on, which is the
 #: part an artist has to know before pressing it: ``CREATE`` sets an effect up
@@ -86,6 +86,7 @@ class RenderEffectsSlots(Slots):
             "A fade also keys the visibility.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/render_effects.md"
 
     #: The pages, in picker order: ``(channel, label, page, keyer, Key text)``
     #: -- the keyer is the method Key (``b000``) runs while the page shows. The
@@ -197,7 +198,7 @@ class RenderEffectsSlots(Slots):
                 ],
             ),
         )
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     # ------------------------------------------------------------------
     # Pages and the scene's recipe

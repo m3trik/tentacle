@@ -13,7 +13,7 @@ from typing import List, Optional
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class SmartBakeSlots(Slots, ptk.LoggingMixin):
@@ -34,6 +34,7 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
             "one bake Unbake cannot reverse: a scene backup is saved first unless Backup is Never.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/smart_bake.md"
 
     # Combo index -> SmartBake(backup_file=...) value. Index is the source of
     # truth so reordering the combo labels can't silently remap the value.
@@ -136,7 +137,7 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
         # Every field back to its default, on uitk's shared reset grammar: its
         # tooltip teaches Shift+Click (save as defaults) and Ctrl+Shift+Click.
         self._reset_gesture = self.sb.ResetGesture(reset)
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def _on_bake_layer_changed(self, text: str) -> None:
         # delete_inputs is a base-layer-only behavior — ignored (and visibly

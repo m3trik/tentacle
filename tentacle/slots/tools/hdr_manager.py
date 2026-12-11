@@ -19,7 +19,7 @@ from typing import Optional
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class HdrManagerSlots(Slots, ptk.LoggingMixin):
@@ -43,6 +43,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
             "world renders in EEVEE and Cycles alike.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/hdr_manager.md"
 
     # File-dialog filter for Add HDR(s)…
     HDR_FILTER: str = "HDR Images (*.exr *.hdr);;All Files (*.*)"
@@ -261,7 +262,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
             setObjectName="clear_network",
             setToolTip="Remove the HDR environment from the scene.",
         )
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def cmb000_init(self, widget) -> None:
         """Wire the HDR dropdown: option-box plugins, context menu, auto-refresh."""

@@ -297,7 +297,9 @@ class TestAudioClipsPanelSetup(_PanelCase):
                 # A section with nothing left in it goes with its rows.
                 for title, separator in header.menu.separators.items():
                     self.assertEqual(_hidden(sb, separator), not served, title)
-                header.set_help_text.assert_called_once_with(slots.HELP_SPEC)
+                header.set_help_text.assert_called_once_with(
+                    slots.HELP_SPEC, url=slots.DOCS_URL
+                )
 
     def test_the_place_option_box_is_named_and_hidden_by_the_engine(self):
         maya_only = (

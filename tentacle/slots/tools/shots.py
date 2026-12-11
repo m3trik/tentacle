@@ -10,7 +10,7 @@ reaches the host's store and ``ShotSequencer`` through ``self.tk``. The shots
 engine is pythontk's.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 from ._shots.controller import ShotsController
 
 
@@ -36,6 +36,7 @@ class ShotsSlots(Slots):
             "deleting shots removes their records only, never a key.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/shots.md"
 
     #: The option-box rows the controller builds at runtime and the slots below
     #: answer to. No ``.ui`` declares them; saved settings key on these names,
@@ -75,7 +76,7 @@ class ShotsSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     # ---- widget slots (objectName -> method) ---------------------------------
 

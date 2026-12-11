@@ -11,7 +11,7 @@ the result selected.
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class ImageToPlaneSlots(Slots):
@@ -42,6 +42,7 @@ class ImageToPlaneSlots(Slots):
             "Use <b>Remove Selected</b> to delete planes and their auto-created materials together.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/image_to_plane.md"
 
     IMAGE_FILTER = "Image Files (*.png *.jpg *.jpeg *.tga *.bmp *.tif *.tiff *.exr *.hdr);;All Files (*.*)"
 
@@ -74,7 +75,7 @@ class ImageToPlaneSlots(Slots):
             "(an Empty in Blender).",
         )
 
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     # ------------------------------------------------------------------
     # Settings

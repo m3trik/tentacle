@@ -16,7 +16,7 @@ from functools import partial
 import pythontk as ptk
 from qtpy import QtCore
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class MatUpdaterSlots(Slots):
@@ -39,6 +39,7 @@ class MatUpdaterSlots(Slots):
             "In Blender, it needs Pillow, installed into Blender's Python on first run.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/mat_updater.md"
 
     msg_intro = "Reconfigure existing materials for a target workflow preset."
 
@@ -327,7 +328,7 @@ class MatUpdaterSlots(Slots):
             cmb_transfer.currentIndexChanged.connect(_update_move_to_state)
             _update_move_to_state()
 
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     # The header menu's widgets, reached through it: they are no part of the .ui.
     @property

@@ -7,7 +7,7 @@ One Slots class for both hosts. The engine is the host toolkit's ``EditUtils``
 ``Preview``, both reached through ``self.tk``.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class MirrorSlots(Slots):
@@ -30,6 +30,7 @@ class MirrorSlots(Slots):
             "<b>Manip</b> is Maya's manipulator pivot; in Blender, the Transform Pivot Point setting.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/mirror.md"
 
     # Maya's polySeparate inside EditUtils.mirror deletes the original
     # transform: MUTATES_SELECTION=True tells Maya's Preview to duplicate+hide
@@ -119,7 +120,7 @@ class MirrorSlots(Slots):
         """Configure header help text."""
         # Gesture-scoped window: pin button + auto-hide on key_show release.
         widget.config_buttons("menu", "collapse", "pin")
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def prepare_operation(self, objects):
         """Break instance links once, before the preview contract exists.

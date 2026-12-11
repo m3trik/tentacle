@@ -7,7 +7,7 @@ One Slots class for both hosts. The engine is the host toolkit's ``CutOnAxis``
 and the preview its ``Preview``, both reached through ``self.tk``.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 from .duplicate_linear import INTERPOLATION_MODES
 
 
@@ -25,6 +25,7 @@ class CutOnAxisSlots(Slots):
             "<b>Manip</b> is Maya's manipulator pivot; in Blender, the Transform Pivot Point setting.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/cut_on_axis.md"
 
     # Maya's polyCut mutates the mesh in place. On a historyless mesh (frozen /
     # imported) it spawns an intermediate orig-shape that holds the only
@@ -93,7 +94,7 @@ class CutOnAxisSlots(Slots):
         """Configure header help text."""
         # Gesture-scoped window: pin button + auto-hide on key_show release.
         widget.config_buttons("menu", "collapse", "pin")
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def toggle_weight_ui(self):
         """Enable the weight fields only for the modes that consume them:

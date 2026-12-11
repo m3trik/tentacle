@@ -20,7 +20,7 @@ from qtpy import QtCore, QtGui, QtWidgets
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 from ._hierarchy_sync.controller import HierarchySyncController
 from ._hierarchy_sync.tree_renderer import (
     BROWSE_PLACEHOLDER,
@@ -33,6 +33,7 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
 
     #: ``{formats}``: the reference formats the host reads (``reference_formats``), Maya's where no host says.
     HELP_TERMS = {"formats": ".ma / .mb / .fbx"}
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/hierarchy_sync.md"
     HELP_SPEC = {
         "title": "Hierarchy Sync",
         "body": (
@@ -202,7 +203,9 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
         )
         widget.menu.chk_hide_ignored.toggled.connect(self._on_hide_ignored_toggled)
 
-        widget.set_help_text(self.HELP_SPEC, terms={"formats": " / ".join(self.session.reference_formats())})
+        widget.set_help_text(
+            self.HELP_SPEC, url=self.DOCS_URL, terms={"formats": " / ".join(self.session.reference_formats())}
+        )
 
     def _on_hide_ignored_toggled(self, state):
         """Hide the ignored items, or show them dimmed."""
