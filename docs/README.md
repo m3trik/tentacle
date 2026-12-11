@@ -11,14 +11,13 @@
 
 ![Tentacle's marking menu in use](https://raw.githubusercontent.com/m3trik/tentacle/main/docs/demo.gif)
 
-## What it solves
+## What you get
 
-- **Commands buried in menus and shelves.** Every command sits one gesture from the cursor: no screen spent on shelves, eyes kept on the model, and a week later it is muscle memory.
-- **Work that moves between Maya and Blender.** The menus and all 49 panels are the same in both apps, so a habit learned in one works in the other. One launcher serves both, each host plugging in a small adapter, so neither is a port that lags behind; a control one host can't support is hidden there.
-- **Pipeline chores done by hand.** Batch export with checks that stop on a problem and name the object, shot sequencing, reversible baking, lightmap baking, rigs for hoses, wheels and jointed props, and bridges that hand the selection to Marmoset Toolbag, Substance 3D Painter, RizomUV, Unity or the other DCC.
-- **A build sheet retyped into the scene.** The project manager's spreadsheet sets up and checks the scene, and after a checked export the same sheet builds the Unity scene in one click ([step by step](https://github.com/m3trik/m3trik/blob/main/docs/TOOL_DEMOS.md)).
-- **Settings lost on update.** Panel values, presets and shortcuts carry forward from release to release, even when panels merge or are renamed.
-- **Clicks a script should make.** Each panel is a thin layer over a public library API ([mayatk](https://github.com/m3trik/mayatk), [blendertk](https://github.com/m3trik/blendertk)), so anything a panel does, a script can do.
+**A professional toolset that extends Maya and Blender.** Tentacle exposes the features of three libraries: [mayatk](https://github.com/m3trik/mayatk) and [blendertk](https://github.com/m3trik/blendertk), which do the work in each app, and [uitk](https://github.com/m3trik/uitk), the interface they share.
+
+- **A complete production pipeline.** Modeling, UVs, materials, lighting, rigging, animation and export, in tools that share the scene's data: what one sets up, the next can use and the export delivers. [See every tool](https://github.com/m3trik/tentacle/blob/main/docs/tools/README.md).
+- **Yours to configure.** Shortcuts, menus, themes and icons, all changed without code and kept through updates.
+- **Open to scripts.** Every panel runs on a public Python API, so a script or an AI agent can do the same work, and your own tools can join the menu.
 
 ## Install
 
@@ -36,7 +35,7 @@ The first start downloads Tentacle, the library for your DCC and, in Blender, Py
 
 ## Using it
 
-The chords, with the cursor over the viewport:
+Hold **Z** with the cursor over the viewport, and add a mouse button. Z is only the default: [set any key you like](https://github.com/m3trik/tentacle/blob/main/docs/USER_GUIDE.md#settings), and every chord follows it.
 
 | Chord | Opens |
 | --- | --- |
@@ -45,10 +44,6 @@ The chords, with the cursor over the viewport:
 | `Z` + middle button | **Editors**: the DCC's editors, one click away |
 | `Z` + right button | **Main**: the tool categories, from Polygons and Materials to Animation and Rendering |
 | `Z` + left + right | **Your DCC's own menus**, reached by gesture |
-
-## The tools
-
-[The tool list](https://github.com/m3trik/tentacle/blob/main/docs/tools/README.md) has all 49 panels by category, each with its help card. With [extapps](https://github.com/m3trik/extapps) installed, the menus also open its standalone apps by name, and two of them send the current scene onward: Unity Scripts to Unity, and the WebXR Preview to a browser or headset.
 
 ## Links
 
