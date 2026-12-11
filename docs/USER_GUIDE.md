@@ -61,6 +61,6 @@ A slot library pairs each `.ui` file with the Python module of the same name, an
 
 ## Links
 
-- **[Tentacle](https://github.com/m3trik/tentacle#readme)**: what it solves, and the chords.
+- **[Tentacle](https://github.com/m3trik/tentacle#readme)**: what you get, and the chords.
 - **[The tool list](https://github.com/m3trik/tentacle/blob/main/docs/tools/README.md)**: every panel, by category, each with its help card.
 - **[Contributing](https://github.com/m3trik/tentacle/blob/main/AGENTS.md)**: setup, tests and conventions.
