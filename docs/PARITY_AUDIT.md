@@ -10,7 +10,7 @@
 |:--|:--|:--|
 | **1. Menu buttons** | category `.ui` widgets with a handler in the one Slots class | 243 across 27 categories; hidden by `requires` on Maya 6, on Blender 9 *(presence)*; 0 hollow handlers |
 | **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 381 chains at 473 sites; 21 one-host operations (hidden or guarded); **0 gap sites** |
-| **3. Tool panels** | the shared tools, per host | 49 tools: 49 both; 764 chains at 1112 sites; 42 one-host operations; **0 gap sites** |
+| **3. Tool panels** | the shared tools, per host | 49 tools: 49 both; 764 chains at 1113 sites; 42 one-host operations; **0 gap sites** |
 | **4. Helper surface** | public names, Blender covers of mayatk | **64%** (1589/2484 names); 0 modules absent |
 
 **Bottom line:** the gate PASSES — 0 gap(s): a call one host cannot resolve, or a signature that does not take it. Helper library at 64% with 0 module(s) absent; a name blendertk lacks is a gap only where a shared panel calls it.
@@ -79,7 +79,7 @@ Each tool's one Slots class (`slots/tools/<tool>.py`, its helpers in `_<tool>/`)
 | image_tracer | both | 2 | 3 | 1 | 0 |
 | key_stash | both | 6 | 6 | 0 | 0 |
 | light_rig | both | 27 | 38 | 0 | 0 |
-| lightmap_baker | both | 37 | 50 | 0 | 0 |
+| lightmap_baker | both | 37 | 51 | 0 | 0 |
 | marmoset_bridge | both | 2 | 2 | 0 | 0 |
 | mat_updater | both | 13 | 17 | 0 | 0 |
 | mirror | both | 10 | 13 | 1 | 0 |
