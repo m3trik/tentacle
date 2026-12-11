@@ -63,6 +63,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                     "environment, hidden lights.",
                     "<b>Exclude</b>: no map, still casts shadow and bounce. <b>Isolate</b>: moving parts, "
                     "baked alone.",
+                    "Instances work: each copy (Blender: linked duplicate) gets its own lighting, the mesh "
+                    "still shared.",
                     "Pick a <b>Preset</b>, then <b>Bake Lightmaps</b>.",
                 ],
             ),
@@ -203,14 +205,18 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         ),
     }
 
+    #: The host's classes a bake reports through, each with a logger of its
+    #: own: the engine, the records it writes, the renderer it drives and the
+    #: unwrap (Blender's; Maya's has none). The log shows them all.
+    _LOGGED = ("LightmapBaker", "LightmapRecords", "TextureBaker", "UvUtils")
+
     #: The Bake State window (:meth:`show_bake_state`), once shown.
     _state_view = None
 
     def __init__(self, switchboard):
         super().__init__(switchboard)
-        self.logger.setLevel("WARNING")
-        self.logger.set_log_prefix("[Lightmap Baker] ")
         self.ui = self.sb.loaded_ui.lightmap_baker
+        self._wire_log()
 
         # Output dir of the most recent bake (reported in the footer).
         self._last_output_dir: Optional[str] = None
@@ -232,6 +238,23 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         # Deferred to the next tick: the switchboard builds this instance
         # mid-load, before child widgets (footer, combos) are wired onto self.ui.
         self.sb.QtCore.QTimer.singleShot(0, self._initialize_ui)
+
+    def _wire_log(self) -> None:
+        """Show this panel's lines and the host engine's (:attr:`_LOGGED`) in
+        the log at the bottom of the panel."""
+        log = self.ui.txt003
+        log.restore_state = False  # a report, not a setting
+        owners = (getattr(self.tk, name, None) for name in self._LOGGED)
+        loggers = (getattr(owner, "logger", None) for owner in owners)
+        for logger in (self.logger, *filter(None, loggers)):
+            logger.hide_logger_name(True)
+            logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
+            logger.setup_logging_redirect(log)
+        log.anchorClicked.connect(self._on_log_link_clicked)
+
+    def _on_log_link_clicked(self, url) -> None:
+        """Act on an ``action://`` link in the log (``UiUtils.dispatch_log_link``)."""
+        self.tk.UiUtils.dispatch_log_link(url, logger=self.logger)
 
     def _initialize_ui(self) -> None:
         """Wire what reads several widgets at once, once all of them exist.
@@ -1228,6 +1251,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         if args is None:
             return
 
+        self.ui.txt003.clear()
+
         def bake(progress):
             # The Scope's lights ride beside its meshes: what lights the bake
             # with Include Scene Lighting off (the bake's targets stay the
@@ -1295,6 +1320,13 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
 
         with self.ui.footer.progress(text=f"{doing} lightmaps…") as update:
             return run(progress)
+
+    def _show_result(self, text: str, level: Optional[str] = None) -> None:
+        """Say a run's result in the footer, and end the log with it: the
+        footer cuts a line to the panel's width."""
+        self.ui.footer.setText(text, level)
+        log = {"warning": self.logger.warning, "error": self.logger.error}
+        log.get(level, self.logger.success)(text)
 
     def _confirm_rebake(self, report, src: str, title: str) -> Optional[bool]:
         """Ask what a re-bake must, from its dry run *report*: ``False`` keep
@@ -1372,8 +1404,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         return False
 
     def _show_bake_report(self, result) -> None:
-        """Put :meth:`_bake_report` in the footer: red when nothing baked,
-        gold when some objects were not or the level looks wrong."""
+        """Show :meth:`_bake_report` (:meth:`_show_result`): red when nothing
+        baked, gold when some objects were not or the level looks wrong."""
         text = self._bake_report(result)
         if result.refused or not result:
             level = "error"
@@ -1381,7 +1413,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             level = "warning"
         else:
             level = None
-        self.ui.footer.setText(text, level)
+        self._show_result(text, level)
 
     def _bake_report(self, result) -> str:
         """The footer line for a ``LightmapBakeResult``, short: a refusal says
@@ -1463,9 +1495,25 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         """
         manage = self._page() == "manage"
         self.ui.stk_pages.setCurrentIndex(int(manage))
+        self._share_height(manage)
         for control in getattr(self.ui.footer, "_lightmap_manage", ()):
             control.setVisible(manage)
         return self._refresh_manage() if manage else None
+
+    def _share_height(self, manage: bool) -> None:
+        """Give the window's spare height to the Manage page's table, or, on
+        the Bake page, to the log: a stack takes all the height it is offered,
+        and the Bake page, where nothing grows, opened gaps between its rows."""
+        stack, Policy = self.ui.stk_pages, self.sb.QtWidgets.QSizePolicy
+        policy = stack.sizePolicy()
+        wanted = Policy.Expanding if manage else Policy.Fixed
+        if policy.verticalPolicy() == wanted:
+            return
+        policy.setVerticalPolicy(wanted)
+        stack.setSizePolicy(policy)
+        if not self.ui.logging_group.isChecked():
+            # Collapsed, the log takes none: the window fits the page.
+            self.sb.WindowHeight.fit_host_later(self.ui)
 
     def tbl_maps_init(self, widget) -> None:
         """The Manage table: one row per map the scene reads
@@ -1751,6 +1799,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         size = self._combine_size(maps)
         if size is None:
             return
+        self.ui.txt003.clear()
         self._show_combined(
             self._baking(
                 lambda progress: self._baker.combine(maps, size=size, on_progress=progress),
@@ -1806,13 +1855,13 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         return sorted(found)
 
     def _show_combined(self, result) -> None:
-        """Refresh the table and say in the footer what a combine did."""
+        """Refresh the table and show what a combine did."""
         self._refresh_manage(footer=False)
         if result.refused or not result:
-            self.ui.footer.setText(result.refused or "Combined nothing.", level="error")
+            self._show_result(result.refused or "Combined nothing.", "error")
             return
         n = len(result.retired)
-        self.ui.footer.setText(
+        self._show_result(
             "Combined into " + ", ".join(os.path.basename(f) for f in result.files)
             + (f"; {n} old → Recycle Bin on save." if n else ".")
         )
@@ -1874,6 +1923,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             relocate = self._confirm_rebake(report, args["output_dir"], "Fix All")
             if relocate is None:
                 return
+        self.ui.txt003.clear()
         # Each step's count, and what it planned but did not do (a cancel, a
         # refusal -- logged): "2 reverted, 3 not re-baked".
         parts: List[str] = []
@@ -1924,7 +1974,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             tally(len(result.maps), len(plan["rebake"]), "re-baked")
         self._refresh_manage(footer=False)
         short = any(" not " in part for part in parts)
-        self.ui.footer.setText(
+        self._show_result(
             f"Fix All: {', '.join(parts)}" + (" (see the log)." if short else "."),
             "warning" if short else None,
         )
@@ -2041,6 +2091,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         relocate = self._confirm_rebake(report, args["output_dir"], "Re-Bake")
         if relocate is None:
             return
+        self.ui.txt003.clear()
         result = self._baking(
             lambda progress: self._baker.rebake(
                 selection, relocate=relocate, on_progress=progress, **args

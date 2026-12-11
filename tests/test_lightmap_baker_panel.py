@@ -17,6 +17,7 @@ real scene. The engines' own side (``scope_meshes`` / ``scope_lights`` /
 
 import contextlib
 import dataclasses
+import logging
 import os
 import sys
 import types
@@ -281,6 +282,12 @@ class _Engine:
         return types.SimpleNamespace(to_html=lambda: "<h1>Lightmap Bake State</h1>")
 
 
+def _logger(name):
+    """A patched logger as a host class carries one (``LoggingMixin.logger``),
+    one per toolkit so no handler outlives its test."""
+    return type(name, (ptk.LoggingMixin,), {}).logger
+
+
 def _engine(host):
     """*host*'s ``LightmapBaker`` stand-in: :class:`_Engine` with that engine's
     keys, Samples range, adaptive processors and tiers, and record lists of its
@@ -300,6 +307,7 @@ def _engine(host):
             "selections": [],
             "unselectable": set(),
             "folders": {},
+            "logger": _logger("LightmapBaker"),
         },
     )
 
@@ -364,7 +372,14 @@ def _toolkit(host="maya"):
             raise tk.sourceimages
         return tk.sourceimages
 
-    tk.TextureBaker = types.SimpleNamespace(resolve_meshes=resolve_meshes)
+    tk.TextureBaker = types.SimpleNamespace(
+        resolve_meshes=resolve_meshes, logger=_logger("TextureBaker")
+    )
+    tk.LightmapRecords = types.SimpleNamespace(logger=_logger("LightmapRecords"))
+    # blendertk's unwrap logs; mayatk's warns in the Script Editor.
+    tk.UvUtils = types.SimpleNamespace(
+        **({"logger": _logger("UvUtils")} if host == "blender" else {})
+    )
     tk.DataNodes = types.SimpleNamespace(scene_source_images_dir=scene_source_images_dir)
     tk.jobs = mock.MagicMock(name="ScriptJobManager")
     tk.ScriptJobManager = types.SimpleNamespace(instance=lambda: tk.jobs)
@@ -575,9 +590,34 @@ class _Label:
 class _Stack:
     def __init__(self):
         self.index = 0
+        self.sizePolicy, self.setSizePolicy = mock.MagicMock(), mock.MagicMock()
 
     def setCurrentIndex(self, index):
         self.index = index
+
+
+class _Log:
+    """The log view: what reached it, line by line."""
+
+    def __init__(self):
+        self.lines, self.anchorClicked = [], mock.MagicMock()
+
+    def append(self, line):
+        self.lines.append(line)
+
+    def clear(self):
+        self.lines.clear()
+
+
+class _LogHandler(logging.Handler):
+    """uitk's ``TextEditLogHandler``, less the Qt."""
+
+    def __init__(self, widget):
+        super().__init__()
+        self.widget = widget
+
+    def emit(self, record):
+        self.widget.append(self.format(record))
 
 
 class _Ui:
@@ -595,6 +635,8 @@ class _Ui:
         self.lbl_exclude, self.lbl_isolate = _Label("Exclude:"), _Label("Isolate:")
         self.stk_pages = _Stack()
         self.tbl_maps = mock.MagicMock(name="tbl_maps")
+        self.txt003 = _Log()
+        self.logging_group = mock.MagicMock(name="logging_group")
         self.settings = None
         self.visible = True
         self.destroyed = mock.MagicMock()
@@ -618,6 +660,7 @@ def _panel(host="maya", tk=None, **values):
     sb = mock.MagicMock()
     sb.tk = tk
     sb.ResetGesture.SAVE = "save"
+    sb.registered_widgets.TextEditLogHandler = _LogHandler
     ui = sb.loaded_ui.lightmap_baker = _Ui()
     slots = LightmapBakerSlots(sb)
     for name in _INITS:
@@ -690,6 +733,11 @@ class _PanelCase(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def _logged(self, ui):
+        """A run cleared the log as it began, and logged its result last, once."""
+        self.assertEqual(ui.txt003.lines, [], "the last run's lines are gone")
+        self.logger.success.assert_called_once_with(ui.footer.text())
+
 
 # ---------------------------------------------------------------------------
 # Setup, header, pages
@@ -703,7 +751,33 @@ class TestLightmapBakerPanelSetup(_PanelCase):
         slots = LightmapBakerSlots(sb)
         self.assertIs(slots.ui, sb.loaded_ui.lightmap_baker)
         sb.QtCore.QTimer.singleShot.assert_called_once_with(0, slots._initialize_ui)
-        self.logger.set_log_prefix.assert_called_once_with("[Lightmap Baker] ")
+
+    def test_the_log_shows_the_panels_lines_and_the_host_engines(self):
+        """A bake reports through its host's classes, not the panel's: each
+        one's lines reach the view, once, at INFO."""
+        for host in ("maya", "blender"):
+            with self.subTest(host):
+                slots, sb, ui, tk = _panel(host)
+                self.logger.set_text_handler.assert_called_with(_LogHandler)
+                self.logger.setup_logging_redirect.assert_called_with(ui.txt003)
+                owners = ["LightmapBaker", "LightmapRecords", "TextureBaker"]
+                owners += ["UvUtils"] if host == "blender" else []
+                for owner in owners:
+                    getattr(tk, owner).logger.info("%s baked", owner)
+                    getattr(tk, owner).logger.warning("%s warned", owner)
+                self.assertEqual(
+                    ui.txt003.lines,
+                    [line for owner in owners
+                     for line in (f"[INFO] {owner} baked", f"[WARNING] {owner} warned")],
+                )
+
+    def test_a_log_link_goes_to_the_hosts_dispatcher(self):
+        slots, sb, ui, tk = _panel()
+        ui.txt003.anchorClicked.connect.assert_called_once_with(slots._on_log_link_clicked)
+        slots._on_log_link_clicked("action://open?path=C:/out")
+        tk.UiUtils.dispatch_log_link.assert_called_once_with(
+            "action://open?path=C:/out", logger=slots.logger
+        )
 
     def test_initialize_listens_to_the_scene_and_shows_the_bake_page(self):
         slots, sb, ui, tk = _panel()
@@ -1269,6 +1343,30 @@ class TestLightmapBakerPanelBake(_PanelCase):
             ("|room|wall", "|room|floor", "|room|lampLight"),
         )
 
+    def test_a_run_starts_the_log_afresh_and_ends_it_with_its_result(self):
+        """What the last run said is gone; the result is the log's last line,
+        at its level, where the footer cuts it to the panel's width."""
+        tk = _toolkit()
+        tk.LightmapBaker.scopes = {"selected": ["|cube"]}
+        slots, sb, ui, tk = _panel(tk=tk)
+        ui.txt003.append("the last run's line")
+        slots.b000()
+        self._logged(ui)
+        tk.LightmapBaker.verdict = "bake is essentially UNLIT."
+        slots.b000()
+        self.logger.warning.assert_called_with(ui.footer.text())
+        tk.LightmapBaker.refusal = "Bake skipped: all 4 scene light(s) are hidden."
+        slots.b000()
+        self.logger.error.assert_called_with(tk.LightmapBaker.refusal)
+
+    def test_a_click_that_runs_nothing_keeps_the_log(self):
+        slots, sb, ui, tk = _panel()
+        ui.txt003.append("the last run's line")
+        slots.b000()  # nothing in scope
+        slots.combine_selected()  # no split map highlighted
+        slots.rebake_selected()  # nothing selected
+        self.assertEqual(ui.txt003.lines, ["the last run's line"])
+
     def test_packing_reaches_the_bake_and_its_report(self):
         slots, ui, tk = self._bake(packing="per_object")
         self.assertEqual(tk.LightmapBaker.instances[0].calls[0][2], "per_object")
@@ -1568,7 +1666,9 @@ class TestLightmapBakerPanelManage(_PanelCase):
         self.assertEqual(buttons, ("1024 px: 80% detail", "2048 px: all detail", "Cancel"))
         self.assertEqual(ui.footer.text(), "Combine canceled.")
         _asked(sb, "2048 px: all detail")
+        ui.txt003.append("the last run's line")
         slots.combine_selected()
+        self._logged(ui)
         combined = [c for b in tk.LightmapBaker.instances for c in b.calls if c[0] == "combine"]
         self.assertEqual(combined, [("combine", ("S_LM.exr",), 2048)])
         self.assertEqual(ui.footer.text(), "Combined into S_Lightmap.exr.")
@@ -1605,7 +1705,9 @@ class TestLightmapBakerPanelManage(_PanelCase):
             return [c for b in tk.LightmapBaker.instances for c in b.calls
                     if c[0] in ("revert", "combine", "track", "rebake_changed")]
 
+        ui.txt003.append("the last run's line")
         slots.fix_all()
+        self._logged(ui)
         question = asked[0][0]
         for words in ("Take the lightmap off 1 object", "Combine 1 split map",
                       "Start tracking 1 untracked object", "Re-bake 1 changed object",
@@ -1650,7 +1752,9 @@ class TestLightmapBakerPanelManage(_PanelCase):
         slots.select_by_state("changed")
         self.assertEqual(tk.LightmapBaker.selections[-1], ["|csCube"])
         tk.selection = ["|csCube"]  # what the select made
+        ui.txt003.append("the last run's line")
         slots.rebake_selected()
+        self._logged(ui)
         baker = [b for b in tk.LightmapBaker.instances
                  if b.calls and b.calls[-1][0] == "rebake"][-1]
         self.assertEqual(baker.kwargs["resolution"], 512)
@@ -1887,8 +1991,9 @@ class TestLightmapBakerPanelUi(unittest.TestCase):
     def test_the_sections_read_top_to_bottom(self):
         self.assertEqual(
             self._items("main_layout"),
-            ["header", "cmb_page", "stk_pages", "verticalSpacer", "footer"],
+            ["header", "cmb_page", "stk_pages", "logging_group", "footer"],
         )
+        self.assertEqual(self._items("logging_layout"), ["txt003"])
         self.assertEqual(
             self._items("bake_layout"),
             ["cmb_scope", "exclude_layout", "isolate_layout", "cmb002", "cmb_device",
@@ -2010,6 +2115,122 @@ class TestLightmapBakerPanelLoads(unittest.TestCase):
     def tearDown(self):
         self._quietly(lambda table: table.clearSelection())
         self._show_page(0)
+
+    #: The Bake page's controls, top to bottom.
+    ROWS = ("cmb_scope", "lbl_exclude", "lbl_isolate", "cmb002", "cmb_device",
+            "cmb_resolution", "spn_samples", "spn_bounces", "txt_output_dir",
+            "txt000", "cmb000", "btn_reset_defaults", "b000")
+
+    def _settle(self):
+        for _ in range(5):
+            self.app.processEvents()
+
+    def _opened(self):
+        """The panel on screen at its content's height, its log open."""
+        ui = self.ui
+
+        def close():
+            ui.logging_group.setChecked(True)
+            ui.hide()
+
+        self.addCleanup(close)
+        ui.show()
+        ui.logging_group.setChecked(True)
+        self._show_page(0)
+        ui.fit_height_to_content()
+        self._settle()
+        return ui
+
+    def _stretch(self, by):
+        self.ui.resize(self.ui.width(), self.ui.height() + by)
+        self._settle()
+
+    def _tops(self):
+        """Where each of the Bake page's controls sits in the window."""
+        origin = self.sb.QtCore.QPoint(0, 0)
+        return {name: getattr(self.ui, name).mapTo(self.ui, origin).y() for name in self.ROWS}
+
+    def _edges(self, *names):
+        """``[(top, bottom)]`` of each widget in the window."""
+        origin = self.sb.QtCore.QPoint(0, 0)
+        tops = [getattr(self.ui, name).mapTo(self.ui, origin).y() for name in names]
+        return [(top, top + getattr(self.ui, name).height()) for name, top in zip(names, tops)]
+
+    def test_spare_height_goes_to_the_log_never_between_the_bake_pages_controls(self):
+        ui = self._opened()
+        tops, log = self._tops(), ui.txt003.height()
+        self._stretch(240)
+        self.assertEqual(self._tops(), tops, "a taller window moves no control")
+        self.assertEqual(ui.txt003.height(), log + 240, "the log takes it all")
+
+    def test_spare_height_goes_to_the_table_on_the_manage_page(self):
+        ui = self._opened()
+        tops = self._tops()
+        self._manage([], ptk.StaleReport())
+        # Past what the log asks for by itself; from there on it is the table's.
+        self._stretch(300)
+        table, log = ui.tbl_maps.height(), ui.txt003.height()
+        self._stretch(200)
+        self.assertEqual(ui.tbl_maps.height(), table + 200)
+        self.assertEqual(ui.txt003.height(), log)
+        (_, page), (group, end), (footer, _) = self._edges(
+            "stk_pages", "logging_group", "footer"
+        )
+        self.assertLessEqual(group - page, 2, "no gap above the log")
+        self.assertLessEqual(footer - end, 2, "no gap under it")
+        height = ui.height()
+        self._show_page(0)
+        self.assertEqual(ui.height(), height, "a page switch keeps the window's size")
+        self.assertEqual(self._tops(), tops)
+
+    def test_with_the_log_collapsed_the_bake_page_takes_no_spare_height(self):
+        """Nothing on it grows then, so the window holds its content's height
+        rather than open gaps; the Manage page's table still grows."""
+        ui = self._opened()
+        tops = self._tops()
+        ui.logging_group.setChecked(False)
+        self._settle()
+        fitted = ui.height()
+        self._stretch(240)
+        self.assertEqual(self._tops(), tops)
+        self.assertEqual(ui.height(), fitted)
+        self._manage([], ptk.StaleReport())
+        self._settle()
+        table = ui.tbl_maps.height()
+        self._stretch(240)
+        self.assertEqual(ui.tbl_maps.height(), table + 240)
+        self._show_page(0)
+        self._settle()
+        self.assertEqual(self._tops(), tops, "back on the Bake page, nothing spread")
+        self.assertEqual(ui.height(), fitted)
+
+    def test_the_log_shows_what_the_host_engine_reports(self):
+        """Through the real handler: a bake's lines come from blendertk's
+        loggers, each in the view once."""
+        log = self.ui.txt003
+        self.addCleanup(log.clear)
+        log.clear()
+        btk = self.btk
+        for owner in (btk.LightmapBaker, btk.LightmapRecords, btk.TextureBaker,
+                      btk.UvUtils, self.slots):
+            name = getattr(owner, "__name__", "the panel")
+            owner.logger.info("%s: a line", name)
+            owner.logger.warning("%s: a warning", name)
+            with self.subTest(name):
+                lines = log.toPlainText().splitlines()
+                self.assertEqual(lines.count(f"[INFO] {name}: a line"), 1, lines)
+                self.assertEqual(lines.count(f"[WARNING] {name}: a warning"), 1, lines)
+
+    def test_the_log_is_never_a_saved_setting(self):
+        from uitk import StateManager
+
+        log, state = self.ui.txt003, StateManager.for_widget(self.ui)
+        self.addCleanup(log.clear)
+        self.slots.logger.info("a line")
+        self.assertIsNone(state._get_state_key(log), "a session restores no log")
+        state.reset_all()
+        self.assertIn("a line", log.toPlainText(), "and a reset clears none")
+        self.assertNotIn("a line", str(self.slots._preset_values()))
 
     def test_the_tool_binds_tentacles_slots_over_btk(self):
         self.assertIsInstance(self.slots, LightmapBakerSlots)
@@ -2324,6 +2545,10 @@ class TestLightmapBakerPanelInMaya(_PanelCase):
         self.addCleanup(self.cmds.file, new=True, force=True)
 
     def _real(self, **values):
+        for name in ("LightmapBaker", "LightmapRecords", "TextureBaker"):
+            logger = getattr(self.mtk, name).logger
+            self.addCleanup(logger.setLevel, logger.level)
+            self.addCleanup(setattr, logger, "handlers", list(logger.handlers))
         slots, sb, ui, _tk = _panel(tk=self.mtk, **values)
         # The panel subscribes real scriptJobs only in _initialize_ui (not run).
         return slots, sb, ui
@@ -2366,6 +2591,21 @@ class TestLightmapBakerPanelInMaya(_PanelCase):
         self.assertTrue({inside, inside_shape} & handed, handed)
         self.assertFalse({outside, outside_shape} & handed, handed)
         self.assertEqual(ui.footer.text(), "not rendered under test")
+
+    def test_the_log_shows_what_the_engine_reports(self):
+        """mayatk's own lines, from a bake it refuses (nothing to bake)."""
+        cmds = self.cmds
+        cube = self._long(cmds.polyCube(name="lmLogCube")[0])
+        slots, sb, ui = self._real()
+        cmds.select(cube, replace=True)
+        slots.set_exclusions()
+        slots._output_dir = lambda: os.path.join(cmds.internalVar(userTmpDir=True), "lm_panel")
+        slots.b000()
+        self.assertTrue(
+            any("in the lightmap exclusion set" in line and "lmLogCube" in line
+                for line in ui.txt003.lines),
+            ui.txt003.lines,
+        )
 
     def test_the_exclude_row_drives_the_scene_set(self):
         cmds = self.cmds
