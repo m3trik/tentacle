@@ -8,7 +8,7 @@ also names the options its host cannot build (``UNSUPPORTED_OPTIONS``; Blender's
 bmesh bridge is linear only), and the panel disables those controls.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class BridgeSlots(Slots):
@@ -29,6 +29,7 @@ class BridgeSlots(Slots):
             "no Blend, Curve, Taper, Twist or Cleanup).",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/bridge.md"
 
     # polyBridgeEdge mutates the mesh in place with construction history. On a
     # historyless mesh (e.g. a freshly combined cylinder) the preview rollback
@@ -103,7 +104,7 @@ class BridgeSlots(Slots):
         """Configure header help text."""
         # Gesture-scoped window: pin button + auto-hide on key_show release.
         widget.config_buttons("menu", "collapse", "pin")
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def perform_operation(self, objects, contract=None):
         """Bridge *objects* (Maya's Preview passes its cleanup *contract*)."""

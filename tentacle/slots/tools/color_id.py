@@ -9,7 +9,7 @@ channels in both hosts; how each is stored is the library's: Maya's wireframe
 override and objectSets, Blender's object color and collections.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class ColorIdSlots(Slots):
@@ -32,6 +32,7 @@ class ColorIdSlots(Slots):
             "The header menu's presets save and restore swatch palettes.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/color_id.md"
 
     _DEFAULT_PRESET = "default"
 
@@ -86,7 +87,7 @@ class ColorIdSlots(Slots):
         # release; a tap (released right after it opens) pins it instead
         # (uitk's tap-to-pin default).
         widget.config_buttons("menu", "collapse", "pin")
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
         # Preset combobox — swatches aren't standard widgets, so colors
         # are carried in metadata rather than per-widget value reads. Each
         # host keeps its own palettes, in the store its library names.

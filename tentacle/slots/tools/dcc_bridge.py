@@ -29,6 +29,8 @@ from pathlib import Path
 
 from pythontk import ROUND_TRIP
 
+from tentacle import DOCS_BASE_URL
+
 from ._app_bridge.host_bridge import HostBridge
 
 
@@ -36,6 +38,7 @@ class DccBridgeSlots(HostBridge):
     UI_NAME = "dcc_bridge"
     LOG_TAG = "dcc_bridge"
     REQUIRE_OUTPUT_DIR = False
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/dcc_bridge.md"
 
     #: Help for a template only some engines ship, shown where the engine lists
     #: it: ``{template: (section title, [paragraph, ...])}``.

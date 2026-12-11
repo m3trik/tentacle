@@ -7,7 +7,7 @@ which also splits the selection into sources and the target the way the host
 orders it (Maya: the last selected; Blender: the active object).
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class SnapSlots(Slots):
@@ -43,6 +43,7 @@ class SnapSlots(Slots):
             ),
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/snap.md"
 
     def __init__(self, switchboard):
         super().__init__(switchboard)
@@ -50,7 +51,7 @@ class SnapSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def b000_init(self, widget):
         """Initialize Snap to Surface button option box."""

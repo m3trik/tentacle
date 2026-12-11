@@ -10,7 +10,7 @@ button reads from the selection, the steps themselves and their undo
 widgets, runs the batches with the footer's progress and cancel, and reports.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class TubeRigSlots(Slots):
@@ -33,6 +33,7 @@ class TubeRigSlots(Slots):
             "Every button is one undo step; hold <kbd>Esc</kbd> to cancel a batch.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/tube_rig.md"
 
     #: Utility buttons -> the ``TubeRig`` method each one needs. Blender's
     #: ``TubeRig`` keeps no rig registry or scene record yet, so it has no
@@ -101,7 +102,7 @@ class TubeRigSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def _init_tooltips(self):
         """Set the polished (uitk ``fmt``) tooltips for every option and step."""

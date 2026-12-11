@@ -18,7 +18,7 @@ manages, so there is no artifact to point the panel at.
 
 import traceback
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 from ._app_bridge.host_bridge import HostBridge
 
@@ -109,6 +109,7 @@ class RizomBridgeSlots(HostBridge):
             "<code>Program Files\\Rizom Lab</code>.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/rizom_bridge.md"
 
     # ------------------------------------------------------------------ engine
     @property

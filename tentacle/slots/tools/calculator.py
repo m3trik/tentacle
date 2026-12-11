@@ -14,7 +14,7 @@ names what produced the value on display.
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class CalculatorSlots(Slots):
@@ -52,6 +52,7 @@ class CalculatorSlots(Slots):
             ),
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/calculator.md"
 
     #: The keypad: ``(label, row, column)``. A key types :attr:`_KEY_TEXT`'s
     #: entry for its label (the engine's operator for a typeset symbol), or
@@ -108,7 +109,7 @@ class CalculatorSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     # ------------------------------------------------------------------ grid builders
     def _init_calc_grid(self):

@@ -7,7 +7,7 @@ One Slots class for both hosts. The engine is the host toolkit's
 ``self.tk``.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class DuplicateGridSlots(Slots):
@@ -37,6 +37,7 @@ class DuplicateGridSlots(Slots):
             "Spacing may be negative to overlap copies. Very large grids prompt for confirmation first.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/duplicate_grid.md"
 
     # Defensive backstop, in parity with DuplicateLinear/Radial. duplicate_grid
     # neither deletes nor mutates the source, so the rollback already restores
@@ -94,7 +95,7 @@ class DuplicateGridSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def b001_init(self, widget):
         """Reset to Defaults, on uitk's shared reset grammar (Shift+Click saves the

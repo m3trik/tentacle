@@ -7,7 +7,7 @@ One Slots class for both hosts. The engine is the host toolkit's
 ``self.tk``.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class DuplicateRadialSlots(Slots):
@@ -39,6 +39,7 @@ class DuplicateRadialSlots(Slots):
             "end angle.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/duplicate_radial.md"
 
     # With keep_original=False, duplicate_radial deletes the original
     # transform. MUTATES_SELECTION=True tells Maya's Preview to duplicate+hide
@@ -81,7 +82,7 @@ class DuplicateRadialSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def s015_init(self, widget):
         """Initialize Weight Bias."""

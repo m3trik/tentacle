@@ -21,7 +21,7 @@ from functools import partial
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
@@ -35,6 +35,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
 
     #: The host's words the card names (``engine.LABELS``), Maya's where no host says.
     HELP_TERMS = {"select_file_node": "Select File Node", "graph": "Show in Hypershade"}
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/texture_path_editor.md"
     HELP_SPEC = {
         "title": "Texture Path Editor",
         "body": (
@@ -440,7 +441,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         )
         btn_sel_abs.clicked.connect(self.select_absolute_paths)
 
-        widget.set_help_text(self.HELP_SPEC, terms=self.labels)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL, terms=self.labels)
 
     def tb_set_texture_directory_init(self, widget):
         """The Set Directory option box: the relocate mode and Allow Missing Targets."""

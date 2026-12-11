@@ -8,7 +8,7 @@ One Slots class for both hosts over the host toolkit's ``ImageTracer``
 object with a spline per contour. Tracing Blue Pencil strokes is Maya's alone.
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class ImageTracerSlots(Slots):
@@ -28,6 +28,7 @@ class ImageTracerSlots(Slots):
             "beveled like any other curve.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/image_tracer.md"
 
     #: What a tracer raises for input the user can fix (no OpenCV, a missing or
     #: unreadable image, Blue Pencil on a host without it): said, not raised.
@@ -72,7 +73,7 @@ class ImageTracerSlots(Slots):
             setEnabled=has_blue_pencil,
             setToolTip="Open Maya's Blue Pencil tool (Maya only).",
         )
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def txt000_init(self, widget):
         """Configure the path field's option box (▸) as an image file browser."""

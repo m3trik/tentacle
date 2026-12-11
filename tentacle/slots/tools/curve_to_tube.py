@@ -9,7 +9,7 @@ One Slots class for both hosts. The engine is the host toolkit's
 bevels the curve (baked to a mesh for polygon).
 """
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class CurveToTubeSlots(Slots):
@@ -29,6 +29,7 @@ class CurveToTubeSlots(Slots):
             "<b>Keep History</b> keeps the curve driving the tube: edit the curve and the tube follows.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/curve_to_tube.md"
 
     # A live polygon tube resamples its source curve in place (Maya's RDP ring
     # placement): PRESERVE_GEOMETRY makes Maya's Preview snapshot the selected
@@ -85,7 +86,7 @@ class CurveToTubeSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def _toggle_output_options(self, *_):
         """Enable only the options that apply to the current output type."""

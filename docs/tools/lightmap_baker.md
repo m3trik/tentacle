@@ -11,6 +11,7 @@ Bakes the scene's lighting into lightmaps the engine multiplies with the albedo,
 
 - **Scope**: Selected, Visible or Scene. Its icons pick the lights: scene lights, environment, hidden lights.
 - **Exclude**: no map, still casts shadow and bounce. **Isolate**: moving parts, baked alone.
+- Instances work: each copy (Blender: linked duplicate) gets its own lighting, the mesh still shared.
 - Pick a **Preset**, then **Bake Lightmaps**.
 
 **Manage**
@@ -29,20 +30,21 @@ Opened from the Lighting menu (**Lightmap Baker**), in Maya and Blender.
 
 - **Real lightmaps, the material untouched.** Each mesh keeps its full material and its texture UVs; the light
   lands in a half-float EXR on a second UV set, which the engine multiplies with the albedo. Swap a texture
-  afterwards and the bake still holds: nothing was fused into the color.
+  afterwards and the bake still holds.
+- **Instances stay instances.** Each copy (a linked duplicate in Blender) is lit where it stands, in an atlas cell
+  of its own, while all of them go on sharing one mesh and one UV layout.
 - **Bounce from the real scene, one map for any albedo.** Each mesh renders under a true-white card while its
   neighbors keep their own materials, so color bleeds from what stands beside it, while the map does not change
   when its own albedo does. A test holds both: a dark and a bright plane bake to the same map, and a red wall
   tints the floor beside it.
 - **It knows what moves.** A visible mesh that is neither baked now, baked before, nor excluded is taken to move
-  and left out of the render, so an open door casts no shadow it won't cast in the engine. **Isolate** bakes
-  moving parts in a pass of their own.
+  and left out of the render, so an open door casts no shadow it won't cast in the engine.
 - **Re-bakes only what changed.** The Manage page compares every map with the scene: an edit re-bakes its object
   and the neighbors whose light it changed, written back into their atlas cells where they fit; the header's
   **Bake Report** says why each one re-bakes.
 - **It arrives wired.** The bake's record rides the Scene Exporter's file: Unity (with unitytk) and the WebXR
   preview bind each map to its object with no setup, and a reflection probe of the room, captured with the bake,
-  rides along for what a lightmap cannot hold.
+  rides along.
 
 ## How it behaves
 
@@ -53,22 +55,22 @@ Opened from the Lighting menu (**Lightmap Baker**), in Maya and Blender.
   is baked shut.
 - **Exclude and Isolate are sets saved in the scene.** An excluded object gets no map and keeps the one it has; an
   isolated part bakes in a pass of its own, and the rest render without it, so no door-shaped shadow stays behind.
-- **An atlas is one per material group**: each object reads its own cell through its engine binding, never through
-  its UVs, and two materials with one set of textures are one group. A valid lightmap UV set is reused; only a
-  layout the baker made may be re-laid to pack tighter.
+- **An atlas is one per material group**: each object reads its own cell through its engine binding, and two materials
+  with one set of textures are one group. A valid lightmap UV set is reused; only a layout the baker made may be
+  re-laid to pack tighter.
 - **Nothing is reverted first.** An object keeps its map until its new one is written, so a canceled bake leaves
   the rest as they were. An unlit or blown-out bake is still recorded, and the footer warns.
 - **A re-bake redoes what changed**: an object moved, deformed, re-UVed, regrouped, shown or hidden; its neighbors
-  within its own size; whatever a changed light lit. Each re-bakes as it was baked (packing, lights, folder),
-  whatever the panel says. An albedo or emission change goes unseen: right-click **Re-Bake** for it.
+  within its own size; whatever a changed light lit. Each re-bakes as it was baked (packing, lights,
+  folder). An albedo or emission change goes unseen: right-click **Re-Bake** for it.
 - **Maps reach their folder when the scene is saved.** Until then they wait in a session folder that the panel, the
-  Scene Exporter and the WebXR preview read; not saving leaves the folder as the saved scene had it.
+  Scene Exporter and the WebXR preview read; unsaved, the folder stays as it was.
 - **Nothing is deleted or written over that another reads.** A map nothing reads any more is set aside at the save
-  (the Recycle Bin, or a `_superseded` folder). One another scene file wrote (a Save As source) or a referenced
-  file reads is never overwritten: the new map takes the next free name.
+  (the Recycle Bin, or a `_superseded` folder). One another scene file wrote or a referenced file
+  reads is never overwritten: the new map takes the next free name.
 - **A map is named after its material's texture set**, with the Name affix (`Crate_Wood_01_Lightmap.exr`).
 - **A preset holds the quality dials and the switches**; a built-in (preview, mobile, desktop, hero) moves only the
-  dials. Scope, Exclude, Processor, Output Directory and Name belong to a scene or a machine and are never saved.
+  dials. Scope, Exclude, Processor, Output Directory and Name are never saved.
 - **On Arnold's GPU**, which ignores GI Samples, their budget is spent as camera samples, so a preset gives the same
   quality on either processor.
 - **The reflection probe** is the room as an HDR from one point in open air, at eye height over what moves: it

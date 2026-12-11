@@ -16,7 +16,7 @@ import os
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
@@ -50,6 +50,7 @@ class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
             ),
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/shader_templates.md"
 
     def __init__(self, switchboard):
         super().__init__(switchboard)
@@ -96,7 +97,7 @@ class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
             setText="Graph Material",
             setToolTip="Open the last restored material in the shader editor.",
         )
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def lbl_graph_material(self):
         """Graph the last restored material in the host's shader editor."""

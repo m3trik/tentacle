@@ -20,6 +20,8 @@ from pathlib import Path
 
 import pythontk as ptk
 
+from tentacle import DOCS_BASE_URL
+
 from ._app_bridge.host_bridge import HostBridge
 
 
@@ -74,6 +76,7 @@ class SubstanceBridgeSlots(HostBridge):
             "repo's Substance Scripts guide (<code>docs/tools/substance_scripts.md</code>).",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/substance_bridge.md"
 
     def __init__(self, switchboard):
         self._running = None  # the send whose job the panel follows

@@ -13,7 +13,7 @@ drape identically in both hosts.
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class CurtainSlots(Slots):
@@ -36,6 +36,7 @@ class CurtainSlots(Slots):
             "Maya and Blender share the drape engine: identical settings drape identically.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/curtain.md"
 
     #: The rail Position fields and the axis each one sets. They share a tight
     #: row with Get, so they carry no reset buttons and no "X/Y/Z" prefixes: the
@@ -105,7 +106,7 @@ class CurtainSlots(Slots):
 
     def header_init(self, widget):
         """Configure header help text (the preset combo lives in the panel)."""
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
         # Align every spinbox's value column once the panel's fonts and styles
         # are settled (deferred a tick so QFontMetrics sees the themed font).
         self.sb.QtCore.QTimer.singleShot(0, self._align_spinbox_prefixes)

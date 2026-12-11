@@ -17,7 +17,7 @@ from typing import Optional
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class KeyStashSlots(Slots, ptk.LoggingMixin):
@@ -40,6 +40,7 @@ class KeyStashSlots(Slots, ptk.LoggingMixin):
             "Double-click a clip to select its objects. <b>Refresh</b> (header) prunes clips whose keys were deleted.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/key_stash.md"
 
     #: Store Keys' sources, in the Source combo's order (it saves its index):
     #: ``(label, source)``, each source one of ``KeyStash.STASH_SOURCES``.
@@ -68,7 +69,7 @@ class KeyStashSlots(Slots, ptk.LoggingMixin):
         """Configure header buttons, the refresh action and the help text."""
         widget.config_buttons("refresh", "collapse", "pin")
         widget.refresh_requested.connect(self.refresh_from_scene)
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def _initialize_ui(self) -> None:
         """Populate the combos and bind the store (deferred from __init__)."""

@@ -13,7 +13,7 @@ import logging
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class TelescopeRigSlots(Slots, ptk.LoggingMixin):
@@ -35,6 +35,7 @@ class TelescopeRigSlots(Slots, ptk.LoggingMixin):
             "it created. A build and a removal are one undo step each.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/telescope_rig.md"
 
     #: The Aim Axis combo's entries, in order (the combo saves its index).
     AXES = ("x", "y", "z")
@@ -74,7 +75,7 @@ class TelescopeRigSlots(Slots, ptk.LoggingMixin):
 
     def header_init(self, widget):
         """Configure header help text."""
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def _init_tooltips(self):
         """Set the polished (uitk ``fmt``) tooltips for every option and action."""

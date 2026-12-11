@@ -13,7 +13,7 @@ option box loads a different setup, and lists the setup's tweens.
 import pythontk as ptk
 from qtpy import QtCore, QtWidgets
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 from ._blendshape_animator.sort_item import NumericSortItem
 
@@ -72,6 +72,7 @@ class BlendshapeAnimatorSlots(Slots):
             ),
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/blendshape_animator.md"
 
     #: The groups that need a bound setup.
     _GATED_GROUPS = ("edit_group", "diagnostics_group", "export_group")
@@ -173,7 +174,7 @@ class BlendshapeAnimatorSlots(Slots):
     def header_init(self, widget) -> None:
         """Configure header buttons and help."""
         widget.config_buttons("menu", "minimize", "hide")
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     # =========================================================================
     # Setup section (b000)

@@ -26,7 +26,7 @@ from typing import List
 
 import pythontk as ptk
 
-from tentacle import Slots
+from tentacle import DOCS_BASE_URL, Slots
 
 
 class NamingSlots(Slots):
@@ -59,6 +59,7 @@ class NamingSlots(Slots):
             "A scene operation is one undo step; a file rename is not undoable. In Blender a locator is an Empty.",
         ],
     }
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/naming.md"
 
     SCOPES = ("Selection", "Scene", "Directory", "Files")
 
@@ -249,7 +250,7 @@ class NamingSlots(Slots):
                 ],
             ),
         )
-        widget.set_help_text(self.HELP_SPEC)
+        widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     # ------------------------------------------------------------------
     # Scope helpers
