@@ -24,11 +24,8 @@ Opened from the Materials menu (**Image to Plane**), in Maya and Blender.
 
 ## How it behaves
 
-- **A plane takes its picture's shape.** You set one height; each plane's width follows its own image.
-- **A picture with transparency** has it wired to the material's opacity.
-- **Remove Selected cleans up after itself.** It deletes the planes with the materials and textures made for them, and
-  keeps any that something else uses.
-- **The material** is Stingray PBS or Standard Surface in Maya, a Principled BSDF in Blender.
+- **Remove Selected** also deletes the textures made for the planes, and keeps any material or texture something else
+  uses.
 
 ## Scripting
 

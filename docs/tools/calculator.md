@@ -28,10 +28,3 @@ Expression-based calculator with unit conversion and scene time helpers.
 <!-- /help:calculator -->
 
 Opened from the Utilities menu (**Calc**), in Maya and Blender.
-
-## How it behaves
-
-- **The footer is the tape**: it keeps the expression that gave the result on display.
-- **An expression it cannot read stays put**, marked, with the reason in the footer, so nothing is retyped.
-- **Animation Tools** convert frames and seconds at the scene's frame rate, and read the current frame.
-- **Unit Conversion** converts between length units, and swaps the two with one button.

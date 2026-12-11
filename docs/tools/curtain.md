@@ -24,17 +24,12 @@ Opened from the Deformation menu (**Curtain Generator**), in Maya and Blender.
 
 - **The cloth hangs as cloth does.** Between two pins the fabric follows a real catenary, the curve a hanging chain
   takes, with no simulation to run and no cache to keep.
-- **One drape in both apps.** Maya and Blender run the same math, so the same settings hang the same curtain.
 
 ## How it behaves
 
-- **The rail is what you select**: a curve, an edge loop, or two or more objects in a row. With nothing usable selected
-  the panel draws one, and takes it away once the curtain is made.
-- **Each Hanging Point is a pleat.** More points, more folds; **Fullness** sets how much cloth there is to fold, and
-  **Gravity** how far it falls between.
+- **A rail the panel draws** is taken away once the curtain is made.
 - **Preview** hangs the curtain again with each change, its triangle count in the footer; **Create** leaves one undo
   step.
-- **Two looks come with it**, Stage Swag and Shower Curtain; the preset list saves your own.
 
 ## Scripting
 

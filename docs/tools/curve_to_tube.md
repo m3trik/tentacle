@@ -20,12 +20,11 @@ Opened from the Nurbs menu (**Curve to Tube**), in Maya and Blender.
 
 - **The rings go where the curve bends.** A polygon tube in Maya is dense around a corner and sparse along a straight
   run, so a long cable costs few triangles and its bends stay round.
-- **The same tube, live or not.** **Keep History** leaves the curve driving the tube, and switching it on or off never
-  changes the topology.
+- **The same tube, live or not.** Switching **Keep History** on or off never changes the topology.
 
 ## How it behaves
 
-- **NURBS or polygon.** In Blender the NURBS tube is a beveled curve, and the polygon one is baked from it.
+- **In Blender** the polygon tube is baked from the beveled curve.
 - **Select Result** selects the tube when it is done, so you see its wireframe.
 - **Preview** shows the tube and takes it back when you turn it off; **Create** leaves one undo step.
 

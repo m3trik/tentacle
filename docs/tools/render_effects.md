@@ -31,8 +31,6 @@ Opened from the Rigging menu (**Render Effects**), in Maya and Blender.
 ## How it behaves
 
 - **A fade also keys visibility**, so an object at zero is truly hidden in the engine.
-- **Create** sets an effect up on the selection; **Revise** changes one that is there, its colors included.
-- **Remove** takes the effect's channel off the selection.
 
 ## Scripting
 

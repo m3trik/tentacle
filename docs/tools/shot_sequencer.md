@@ -33,23 +33,20 @@ shot edges and gaps, clips, tracks, the Graph view and the shot lane, recorded f
 - **The scene stays the source of truth.** The sequencer reads the shots and their keys from the scene and writes
   every edit back to it as one undo step, so the timeline, the Graph Editor and an export never disagree. The same
   panel edits Maya's keys and Blender's.
-- **A shot's edge never moves its keys by accident.** A plain drag moves the bound and ripples the later shots with
-  their keys, keeping the gaps; Ctrl moves the bound alone; only Shift retimes the shot's keys into its new span.
-  A modifier pressed or let go mid-drag switches what the drag does, up to its release.
+- **A shot's edge never moves its keys by accident.** Only Shift retimes a shot's keys into its new span, and a
+  modifier pressed or let go mid-drag switches what the drag does, up to its release.
 - **One object, three views of its keys.** Each animated object is a track: its keys as clips to drag and scale
   (alone or as a group), as rows of keys, or as curves in the Graph view, normalized per shot, with Live Update
   showing a drag in the scene as it happens.
-- **Shots are edited as shots.** Split Here, Merge and Move To on the shot lane; a clip moved to another shot changes
-  shots with its keys; a gap slides, and a locked one keeps its size when Apply Gap re-spaces the rest.
+- **Shots are edited as shots.** Split Here, Merge and Move To on the shot lane, and a gap slides.
 
 ## How it behaves
 
 - **Every gesture is on screen.** The header menu's **Shortcut Overlay** keeps the mouse legend in the timeline's
   corner, the group under the pointer lit; **Shortcuts…** lists and rebinds the keys.
-- **A shot's edge**: a plain drag moves the bound and ripples the later shots with their keys and gaps; **Ctrl** moves
-  the bound alone, growing over the keys beyond it or leaving them; **Shift** retimes the shot's keys into the new span;
-  **Alt** resizes about the center. A plain grow never takes in the keys it passes over, and a plain shrink stops at
-  the shot's keys. Shift wins over Ctrl.
+- **A shot's edge**: a plain drag keeps the gaps as the later shots ripple with their keys; **Ctrl** moves the bound
+  alone, growing over the keys beyond it or leaving them. A plain grow never takes in the keys it passes over, and a
+  plain shrink stops at the shot's keys. Shift wins over Ctrl.
 - **Before the first shot and after the last there is no gap**: dragging there moves that shot's own bound.
 - **A gap's edge belongs to the shot beyond it.** A locked gap keeps its size when **Apply Gap** re-spaces the rest.
 - **An object belongs to the shot its keys are in**: a clip moved to another shot, or Ctrl taking frames from a

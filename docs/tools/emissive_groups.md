@@ -14,7 +14,7 @@ Group faces into regions whose glow plays on its own, keyed like any channel and
 > Each group's faces wear a copy of their material, so the viewport shows what the engine plays; press **Sync** after changing a base material.
 <!-- /help:emissive_groups -->
 
-Opened from **Materials ▸ Tools ▸ Materials (scene) ▸ Emissive Groups**, in Maya and Blender.
+Opened from the Materials menu (**Emissive Groups**), in Maya and Blender.
 
 ## What sets it apart
 

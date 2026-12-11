@@ -32,9 +32,6 @@ Opened from the Transform menu (an option box's **Snap**), in Maya and Blender.
 - **Snap to Surface** presses a mesh onto another: each vertex lands on the nearest point of the target, held off by
   **Offset**. **Threshold** leaves every vertex farther away than that where it is; **Invert** is for a target whose
   normals point inward.
-- **Closest Vertex** closes the seam between two meshes: each vertex within **Tolerance** jumps to the nearest vertex
-  of the target.
-- **Grid** snaps vertices by their own positions and objects by their pivots, on the axes you leave on.
 
 ## Scripting
 

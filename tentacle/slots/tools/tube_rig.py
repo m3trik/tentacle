@@ -29,7 +29,7 @@ class TubeRigSlots(Slots):
             "<b>Step 1</b> to <b>Step 3</b> run the same operations one at a time; each one's tooltip says what to "
             "select.",
             "<b>Add End Constraints</b> pins the ends to anchor objects. <b>Remove Rig</b>, <b>Rename Rig</b> and "
-            "<b>Rebind Skin</b> act on the rig the selection touches, from any session (Maya only for now).",
+            "<b>Rebind Skin</b> act on the rig the selection touches, from any session (Maya only).",
             "Every button is one undo step; hold <kbd>Esc</kbd> to cancel a batch.",
         ],
     }
@@ -337,7 +337,7 @@ class TubeRigSlots(Slots):
                     "Works on rigs built in an earlier session — the rig is "
                     "read back from the scene.",
                     "Several rigs selected are removed together, in one undo step.",
-                    "Maya only for now.",
+                    "Maya only.",
                 ],
             )
         )
@@ -356,7 +356,7 @@ class TubeRigSlots(Slots):
                     "One rig at a time.",
                     "Referenced rigs can't be renamed — rename them in their "
                     "source scene.",
-                    "Maya only for now.",
+                    "Maya only.",
                 ],
             )
         )
@@ -394,7 +394,7 @@ class TubeRigSlots(Slots):
                     "Rebind at the rig's DEFAULT pose: a bind destroyed while "
                     "the rig was posed has already baked that pose into the "
                     "mesh, and no rebind can undo that.",
-                    "Maya only for now.",
+                    "Maya only.",
                 ],
             )
         )

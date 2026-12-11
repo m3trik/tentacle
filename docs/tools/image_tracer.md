@@ -18,15 +18,9 @@ Opened from the Nurbs menu (**Image Tracer**), in Maya and Blender.
 
 ## How it behaves
 
-- **It starts from a picture, not a vector file**: a scan, a logo, a floor plan, a stencil. Each outline becomes a
-  curve.
-- **Create Mesh** fills the outlines; **Create Negative Space** fills around them; **Project on Plane** cuts them into
-  a backing plane.
+- **It starts from a picture, not a vector file**: a scan, a logo, a floor plan, a stencil.
 - **Simplify** is how far, in pixels, a curve may leave the outline to lose a point. Raise it for clean corners; 0
   keeps every step.
-- **In Maya it also traces Blue Pencil strokes**, so a sketch in the viewport becomes curves (the header menu's **Use
-  Blue Pencil**).
-- **The curves lie flat on the ground**, starting at the world origin.
 
 ## Scripting
 

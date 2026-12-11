@@ -5,7 +5,7 @@
 Browse a directory tree of workspaces and switch between them, or define a project's file rules, in the
 *workspace.mel* format Maya and Blender share.
 
-Opened by name from the UI Browser (Settings ▸ **UI Browser**) in Maya and Blender, and in Blender from **Edit Workspace** on the Workspace menu.
+Opened from the UI Browser (**Settings ▸ UI Browser**) in Maya and Blender, and in Blender from **Edit Workspace** on the Workspace menu.
 
 ## How it behaves
 

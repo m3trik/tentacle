@@ -1,6 +1,7 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-11 -- Docs: the tool pages cut what their help card already says, and two cards are corrected (`docs/tools/`, `slots/tools/marmoset_bridge.py`, `slots/tools/tube_rig.py`).** Marmoset Bridge's card names the mode `round_trip`, as the panel does, and Tube Rig's says Maya only.
 - **2026-12-11 -- Docs: the tools' clips are recorded again in the room's baked light, darker and warmer (`docs/tools/images/`).**
 - **2026-12-10 -- Docs: every tool has a page of its own, with a picture of its panel (`docs/tools/`).** 40 had a help card alone; each panel's help now links its page (`DOCS_URL`), and the tool list links every one. The demos are recorded again, in an office room.
 - **2026-12-10 -- Docs: the Lightmap Baker's help and its guide say that instances work (`docs/tools/lightmap_baker.md`).** Each copy is lit on its own, the mesh still shared.

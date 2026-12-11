@@ -43,9 +43,9 @@ class MarmosetBridgeSlots(HostBridge):
         "rendered script, saved .tbscene) land.\n\n"
         "Leave blank and they go to a temp folder per send: removed when a\n"
         "bake ROUNDTRIP succeeds, aged out after a Send To's Toolbag has\n"
-        "read them. A roundtrip's saved .tbscene goes to the scene project's\n"
+        "read them. A round trip's saved .tbscene goes to the scene project's\n"
         "data/marmoset. Name a folder here and every artifact stays in it.\n\n"
-        "A bake roundtrip's TEXTURE MAPS do NOT land here — they go to a\n"
+        "A bake round trip's TEXTURE MAPS do NOT land here — they go to a\n"
         "baked/ folder in the project's texture folder (sourceimages/baked),\n"
         "where the scene references its textures from, so no later pass\n"
         "copies or renames them."
@@ -60,13 +60,13 @@ class MarmosetBridgeSlots(HostBridge):
         "steps": [
             "Select the mesh objects and pick a <b>Template + Mode</b>; set its rows (a blank <b>Output Dir</b> "
             "sends to a temp folder).",
-            "Click <b>Send to Marmoset</b>: <b>send_to</b> opens Toolbag; <b>roundtrip</b> runs it "
+            "Click <b>Send to Marmoset</b>: <b>send_to</b> opens Toolbag; <b>round_trip</b> runs it "
             "hidden and links the maps it wrote in the log (<b>hold Esc</b> to cancel).",
         ],
         "notes": [
             "<b>Bake</b>: set the source once with the <b>Bake Source</b> row's <b>Set From Selection</b> (saved "
             "in the scene), then select the targets and Send.",
-            "A bake roundtrip with <b>Assign Material</b> on wires the maps into one material per texture set on "
+            "A bake round trip with <b>Assign Material</b> on wires the maps into one material per texture set on "
             "the targets, replaced on a re-bake.",
             "Drop a template into the templates folder (<code>__KEY__</code> tokens for its rows), then "
             "<b>Refresh Templates</b> on the dropdown's menu.",
@@ -80,7 +80,7 @@ class MarmosetBridgeSlots(HostBridge):
         return self.tk.MarmosetBridge
 
     def select_initial_template_index(self, pairs):
-        """Prefer 'bake (roundtrip)' then 'bake (send_to)', else the first entry."""
+        """Prefer 'bake (round_trip)' then 'bake (send_to)', else the first entry."""
         for pref in (("bake", ptk.ROUND_TRIP), ("bake", ptk.SEND_TO)):
             if pref in pairs:
                 return pairs.index(pref)

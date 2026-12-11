@@ -21,12 +21,8 @@ Opened from the Polygons menu (**Bridge Interactive**), in Maya and Blender.
 
 ## How it behaves
 
-- **A Curve bridge is shaped by hand.** It draws a NURBS curve between the two openings; move its points and the
-  bridge follows on the next preview or on **Create**. **Cleanup** then deletes the curve and the history it leaves.
 - **Preview** builds the bridge as you adjust it and takes it back when you turn it off; **Create** leaves one undo
   step.
-- **In Blender** the bridge is linear: what its mesh tools cannot build (Blend, Curve, Taper, Twist) is grayed out,
-  and the tooltip says why.
 
 ## Scripting
 

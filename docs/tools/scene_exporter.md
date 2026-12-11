@@ -16,9 +16,9 @@ Batch-export scene objects to FBX, GLB or USD through configurable task pipeline
 - The panel shows each run's progress; every export also appends its full detail to the scene's own log file (in your user cache, never beside the FBX), linked at the run's end -- and a run that ships a GLB ends with a link that opens it in the WebXR preview.
 <!-- /help:scene_exporter -->
 
-Opened from the Scene menu (**Export ▸ Scene Exporter**), in Maya and Blender, over one engine: pythontk's
-`SceneExporterBase`. [Watch the whole demo](https://github.com/m3trik/mayatk/blob/main/docs/images/scene_exporter.mp4):
-a five-step filter service, from the shots the Shot Manifest built to the FBX a Unity task is built from.
+Opened from the Scene menu (**Export ▸ Scene Exporter**), in Maya and Blender.
+[Watch the whole demo](https://github.com/m3trik/mayatk/blob/main/docs/images/scene_exporter.mp4): a five-step filter
+service, from the shots the Shot Manifest built to the FBX a Unity task is built from.
 
 ## What sets it apart
 
@@ -61,7 +61,7 @@ a five-step filter service, from the shots the Shot Manifest built to the FBX a 
   to write one by hand.
 - **In Blender**, the FBX presets are JSON option sets, the export runs in a unit you choose, and the rows for Maya's
   own problems (sheared chains, orig shapes, mangled names) are absent. Check For Default Materials and Hierarchy vs
-  Previous are not in Blender yet.
+  Previous do not run in Blender.
 
 ## Scripting
 

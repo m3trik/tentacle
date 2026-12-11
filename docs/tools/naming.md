@@ -25,18 +25,8 @@ Opened from the Scene menu (**Naming**), in Maya and Blender.
 
 ## What sets it apart
 
-- **Objects or files, the same tools.** Set **Scope** to the selection, the scene, a directory or files, and the same
-  rename works on each.
-- **A preview you can commit.** With **Dry Run** on, the log lists every old and new name; **Apply** in the footer
-  then makes exactly those changes.
 - **One naming convention.** **Suffix By Type** reads the same suffixes the other tools do, and its option box edits
   them.
-
-## How it behaves
-
-- **Find and Rename** take wildcards or regular expressions, case optional.
-- **Suffix By Location** numbers objects by their distance from a point, or along an axis.
-- **Base Names** (files) renames a texture set without touching its map suffixes.
 
 ## Scripting
 
