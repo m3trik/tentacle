@@ -7,7 +7,7 @@
 
 # Tentacle
 
-**Marking menus and tool panels for Maya and Blender.** Your everyday commands and 49 tool panels sit one gesture away, and they work the same way in both apps.
+**Marking menus and tool panels for Maya and Blender.** A custom toolset built on [uitk's marking menu](https://github.com/m3trik/uitk/blob/main/docs/reference/marking_menu.md): your everyday commands and 49 tool panels sit one gesture away, and they work the same way in both apps.
 
 ![Tentacle's marking menu in use](https://raw.githubusercontent.com/m3trik/tentacle/main/docs/demo.gif)
 
