@@ -51,7 +51,7 @@ Tcl.launch(
 )
 ```
 
-A slot library pairs each `.ui` file with the Python module of the same name, and each widget calls the method named after it: name the widget, write the method. Chord syntax, gesture mechanics, the naming convention and the rest of the menu's options: [uitk's marking-menu guide](https://github.com/m3trik/uitk/blob/main/docs/MARKING_MENU.md).
+A slot library pairs each `.ui` file with the Python module of the same name, and each widget calls the method named after it: name the widget, write the method. Chord syntax, gesture mechanics, the naming convention and the rest of the menu's options: [uitk's marking-menu guide](https://github.com/m3trik/uitk/blob/main/docs/reference/marking_menu.md).
 
 ## When something goes wrong
 

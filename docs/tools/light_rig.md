@@ -29,19 +29,38 @@ Opened from the Lighting menu (**Light Rigs**), in Maya and Blender.
 - **One library for every scene, host and tool.** The Look Match writes its rigs in the same payload, so a look
   matched by eye is a rig the scene can apply.
 
-## Reference
+## How it behaves
+
+- **A rig is the lights under one group**, plus the plugs it overrides on nodes it does not own. Apply replaces the
+  group's lights and sets the overrides in one undo; the group keeps its parent, so a rig under a group the exporter
+  skips stays skipped.
+- **Nothing outside the group is deleted.** An override on a driven plug breaks the connection and says so, and Swap
+  Back and undo reconnect it; a locked plug is left alone and reported.
+- **A fixture lights the room one way**: its emission only seen (glow), its emission lighting the room (emissive) or
+  its lamps (lamp), never two at once, which would light the room twice.
+- **What a rig cannot carry is named.** A light it cannot state is not saved, a light's filters (an `aiGobo`) are not
+  carried, and a light only the other host builds is named in Apply's report and left out.
+- **One library**, in the user's config folder under `light_rigs`, which every scene, both hosts and the Look Match
+  share. A locked rig cannot be saved over, renamed or deleted.
+- **An older rig is upgraded as it is read**: the upgrade's notice leads Apply's report, and the file is rewritten when
+  the rig is saved. A rig from a newer version is refused.
+
+## Scripting
 
 ```python
 import mayatk as mtk
 
 rig = mtk.LightRig(group="MOODY_LIGHTS")
-rig.save("moody_v1", description="first pass")  # the scene's rig into the library
-rig.apply("moody_v2")                            # its report says what was left alone
+rig.save("moody_v1", description="first pass")  # the group's lights into the library
+report = rig.apply("moody_v2")                   # report["skipped"]: what it left alone
+rig.compare("moody_v1")                          # what applying it would change, a line each
 rig.swap_back()
 ```
 
-- The engine: `mtk.LightRig` and `btk.LightRig`, each a binding of pythontk's `ptk.LightRig` (`api.describe`, or
-  `help()`, for every call).
-- The payload a rig is saved as: `ptk.LightRigPayload` (version 2), its fields declared in code and checked by
-  `LightRigPayload.validate`; a version 1 rig upgrades as it is read.
-- [Look Match](https://github.com/m3trik/pythontk/blob/main/docs/look_match.md), which writes rigs.
+The engine is pythontk's `ptk.LightRig`, bound as `mtk.LightRig` and `btk.LightRig`: `api.describe` gives every call.
+A saved rig's keys: `ptk.LightRigPayload.to_markdown()`.
+
+## Links
+
+- [Look Match](https://github.com/m3trik/extapps/blob/main/docs/tools/look_match.md), which saves a look matched by
+  eye as a rig.

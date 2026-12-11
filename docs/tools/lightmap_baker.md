@@ -44,7 +44,41 @@ Opened from the Lighting menu (**Lightmap Baker**), in Maya and Blender.
   preview bind each map to its object with no setup, and a reflection probe of the room, captured with the bake,
   rides along for what a lightmap cannot hold.
 
-## Reference
+## How it behaves
+
+- **What lights the bake** is the Scope's three switches: every scene light (off: only the Scope's own), the HDRI
+  sky dome, and the hidden lights (off by default). A scene whose lights are all hidden or at 0 is refused; one with
+  no lights bakes, lit by its emissive materials.
+- **The render rests at the animation's first frame**, whatever frame the scene stands on: a door that opens later
+  is baked shut.
+- **Exclude and Isolate are sets saved in the scene.** An excluded object gets no map and keeps the one it has; an
+  isolated part bakes in a pass of its own, and the rest render without it, so no door-shaped shadow stays behind.
+- **An atlas is one per material group**: each object reads its own cell through its engine binding, never through
+  its UVs, and two materials with one set of textures are one group. A valid lightmap UV set is reused; only a
+  layout the baker made may be re-laid to pack tighter.
+- **Nothing is reverted first.** An object keeps its map until its new one is written, so a canceled bake leaves
+  the rest as they were. An unlit or blown-out bake is still recorded, and the footer warns.
+- **A re-bake redoes what changed**: an object moved, deformed, re-UVed, regrouped, shown or hidden; its neighbors
+  within its own size; whatever a changed light lit. Each re-bakes as it was baked (packing, lights, folder),
+  whatever the panel says. An albedo or emission change goes unseen: right-click **Re-Bake** for it.
+- **Maps reach their folder when the scene is saved.** Until then they wait in a session folder that the panel, the
+  Scene Exporter and the WebXR preview read; not saving leaves the folder as the saved scene had it.
+- **Nothing is deleted or written over that another reads.** A map nothing reads any more is set aside at the save
+  (the Recycle Bin, or a `_superseded` folder). One another scene file wrote (a Save As source) or a referenced
+  file reads is never overwritten: the new map takes the next free name.
+- **A map is named after its material's texture set**, with the Name affix (`Crate_Wood_01_Lightmap.exr`).
+- **A preset holds the quality dials and the switches**; a built-in (preview, mobile, desktop, hero) moves only the
+  dials. Scope, Exclude, Processor, Output Directory and Name belong to a scene or a machine and are never saved.
+- **On Arnold's GPU**, which ignores GI Samples, their budget is spent as camera samples, so a preset gives the same
+  quality on either processor.
+- **The reflection probe** is the room as an HDR from one point in open air, at eye height over what moves: it
+  lights metals and unbaked objects, in Unity (a box-projected Reflection Probe) and the WebXR preview. A Z-up Maya
+  scene gets none (Blender always gets one).
+- **Revert** removes the wiring only: the EXR files and the lightmap UV set stay, and one undo restores it.
+- **In Blender**, Cycles has no GI Samples (one count covers every ray), its adaptive sampling works on either
+  processor, and a hidden mesh bakes.
+
+## Scripting
 
 ```python
 import maya.cmds as cmds
@@ -57,8 +91,12 @@ print(baker.stale_report().summary())                # what changed since; bakes
 baker.rebake_changed(output_dir="D:/bakes")          # re-bake it, in place where it fits
 ```
 
-- The engine: `mtk.LightmapBaker` and `btk.LightmapBaker` (`api.describe`, or `help()`); its result fields, the
-  Exclude, Isolate and Bake sets, where the maps land and how they move:
-  [mayatk's Lightmap Baker reference](https://github.com/m3trik/mayatk/blob/main/docs/lightmap_baker.md).
-- How the maps travel and light the page:
-  [the WebXR preview's Lightmaps](https://github.com/m3trik/pythontk/blob/main/docs/webxr_preview.md#lightmaps).
+`packing="per_object"` gives each object a map of its own. The engine is `mtk.LightmapBaker` and
+`btk.LightmapBaker`, both returning a `LightmapBakeResult`; `api.describe` gives every call and field.
+
+## Links
+
+- [The `lightmaps` record](https://github.com/m3trik/pythontk/blob/main/docs/reference/formats/deliverable_format.md#lightmaps),
+  key by key, as Unity and the WebXR preview read it.
+- [How the maps light the WebXR preview](https://github.com/m3trik/pythontk/blob/main/docs/reference/webxr_preview.md#what-the-glb-carries).
+- [Texture Combine](texture_combine.md), which carries an atlas's maps across a combine.

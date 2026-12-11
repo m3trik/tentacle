@@ -40,18 +40,42 @@ loaded, assessed and built, its behaviors set, the scene and the sheet moving on
   or **Pair with Step** brings it in. **Export** hands the manifest back as CSV, JSON or Markdown for the sheet's
   owner, never into the loaded sheet.
 
-## Reference
+## How it behaves
 
-- The whole tool, section by section: [the sheet](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md#the-sheet),
-  [behaviors](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md#behaviors),
-  [Assess](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md#assess),
-  [Build](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md#build),
-  [when the scene moves on](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md#when-the-scene-moves-on),
-  [Local Edits](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md#local-edits) and
-  [what it owns](https://github.com/m3trik/mayatk/blob/main/docs/shot_manifest.md#what-it-owns), in mayatk's Shot
-  Manifest reference.
-- The build-sheet format and its words: [pythontk's build sheets](https://github.com/m3trik/pythontk/blob/main/docs/build_sheets.md).
-  A new sheet to fill: `python -m pythontk ops apply sheet.new out=<file.csv>`.
-- The engine: `ptk.ShotManifest` (`api.describe`, or `help()`).
-- Next in the pipeline: [Shot Sequencer](shot_sequencer.md) edits the shots it builds;
-  [Scene Exporter](scene_exporter.md) carries each one to the engine as a named clip.
+- **It keys four words**: show, hide, highlight and ghost. Every other word (a button, a take played, a pause) is left
+  to the tool that runs the steps and reads in its row as built elsewhere. A look that names its take is keyed into
+  that take; on an Interactive sheet, whose steps wait on the user, a look with no take is left to that tool too.
+- **Each behavior has a mode, kept with the scene**: Key, Marker (a ◆ on the timeline where the keys would go, for
+  keying by hand, which Assess then checks) or Off. A word the sheet writes starts at Key; one a sentence only implies
+  starts Off. Neither Marker nor Off removes keys already made.
+- **A ghost never reaches zero**: it fades the object's opacity down to the effect recipe's level and back, so it
+  exports wherever a fade does. The recipe (Render Effects) sets every fade's length and the highlight's pulse.
+- **A row that places something** (travel, point, picture) gets the camera or locator it names, made where the scene
+  has none, at a first pose found from the scene. Build never moves one that exists, so your framing stays; **Next to
+  Check** walks the ones it placed.
+- **A `set` row's state** is given to the indicator's emissive group; Build keys nothing for it.
+- **Build also** removes the keys of behaviors the sheet dropped, re-keys those an older recipe made, and never
+  removes a shot. A hand-edited shot is rebuilt only with **Edits ▸ Rebuild Hand-Edited Shots**.
+- **Narration**: with the template's Audio option, a step that only speaks lasts as long as its line. An export
+  leaves the narration out: it plays from the sheet's own files, so a reworded line needs no new export.
+- **Without a sheet**, the table is the scene's own shots; a scene with none gets them detected from its animation.
+
+## Scripting
+
+```bash
+python -m pythontk ops apply sheet.new out=service.csv   # a starter sheet to fill
+python -m pythontk ops run sheet.check sheet=service.csv  # each problem's cell and its fix
+python -m pythontk ops run sheet.check sheet=service.csv delivery=scene.fbx  # against the export
+```
+
+The engine is pythontk's `ShotManifest`, bound to the host as `mtk.ManifestHost.manifest_cls()`; its `sync` is
+Build, and from code it removes a shot no step pairs with unless `remove_missing=False`. `sheet.check` is unitytk's
+(`pip install unitytk`). `api.describe` gives every
+call.
+
+## Links
+
+- [Build sheets](https://github.com/m3trik/pythontk/blob/main/docs/reference/formats/build_sheets.md): the format, its templates and
+  their words.
+- [Shot Sequencer](shot_sequencer.md), which edits the shots it builds.
+- [Scene Exporter](scene_exporter.md), which carries each shot to the engine as a named clip.

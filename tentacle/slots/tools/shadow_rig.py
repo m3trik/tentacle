@@ -133,8 +133,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
                             "it per frame from the source, so the outline "
                             "follows a moving light -- and a moved prop carries its "
                             "shadow -- without a re-render. The silhouette stays as "
-                            "the fallback and the viewport preview. Design: "
-                            "<i>mayatk/docs/shadow_rig_morphing.md</i>.",
+                            "the fallback and the viewport preview.",
                         ],
                     )
                 ],
@@ -655,8 +654,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
         builder = self.RIG_BUILDERS.get(key)
         if builder is None:
             raise ValueError(
-                f"The {key} rig is not available yet: a planned rig type "
-                "(see mayatk/docs/shadow_rig_morphing.md)."
+                f"The {key} rig is not available yet: a planned rig type."
             )
         return getattr(self.tk.ShadowRig, builder)
 

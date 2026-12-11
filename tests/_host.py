@@ -10,7 +10,7 @@ present, the requested module is imported **unguarded**, so an ImportError
 raised inside a slots module (a real bug) fails the importing test file
 loudly at load time instead of silently turning the whole module into
 skips. Skips masquerading as passes are forbidden — see
-m3trik/docs/TEST_BADGE_STANDARD.md.
+m3trik/docs/design/TEST_BADGE_STANDARD.md.
 
 Underscore-prefixed so ``test_*`` discovery never collects it.
 Stdlib-only; no project dependencies.

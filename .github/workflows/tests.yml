@@ -101,7 +101,7 @@ jobs:
     # sources in the monorepo layout (siblings of m3trik/), so the sibling
     # repos are checked out at dev alongside this one: the two hosts, and
     # pythontk + uitk for the base classes their classes inherit from.
-    # See docs/PARITY_PORTING_PLAN.md for the system overview.
+    # See docs/design/parity.md for the system overview.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

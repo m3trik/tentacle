@@ -2,8 +2,7 @@
 # coding=utf-8
 """Gate: what a tool guide prints is what the panel and its engine say.
 
-A guide's Reference shows one example of the engine it drives (DOCS_STANDARD, *A tool guide shares its panel's
-help*). pythontk's ``DocAudit`` checks each block against the live objects (every attribute chain resolves, every
+A tool page shows one example of the engine it drives (DOCS_STANDARD section 4, *Tool page*). pythontk's ``DocAudit`` checks each block against the live objects (every attribute chain resolves, every
 keyword binds), with the hosts' roots: a rename in mayatk fails here instead of teaching the old call. A card's
 ``{term}`` is filled at runtime from the host's engine; its ``HELP_TERMS`` are the words a guide prints (Maya's),
 held here to that engine, and each is one the card uses.

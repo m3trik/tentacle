@@ -1,6 +1,7 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-10 -- Docs: the Blender menus' page moved from `tentacle/ui/blender_menus/README.md` to `docs/design/blender_menus.md`, and `docs/design/parity.md` (new) says how each panel runs in both hosts; the presets' format spec is `docs/reference/formats/scene_exporter_presets.md`, and the `slots` and `ui` subpackages' docstrings map what each holds.** Each of the nine tool pages (`docs/tools/`) now also holds what mayatk's page on that tool's engine held; `docs/PARITY_PORTING_PLAN.md` is gone, its work done.
 - **2026-12-09 -- Changed: the Scene Exporter declares the panel a stale shot note links, Open Shots (`slots/tools/scene_exporter.py`, `task_manager.NOTE_PANELS`).** The export engine no longer names a product's panel; the link the log shows is unchanged.
   - Tests: `tests/test_scene_exporter_panel.py` `TestSceneExporterPanelSetup.test_a_stale_shot_note_links_the_shots_panel` (red first).
 - **2026-12-09 -- Moved: `ShotReport`, the Shots panel's and the Shot Sequencer's summaries and Delete Shots question, from pythontk into the Shots panel's helpers (`slots/tools/_shots/report.py`).** Its three callers import it there (`slots/tools/shot_sequencer.py`, `_shots/controller.py`, `_shot_sequencer/shot_lane.py`); no word it shows changed. Tests: `tests/test_shot_report.py` (moved from pythontk).

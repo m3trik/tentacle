@@ -39,14 +39,54 @@ a five-step filter service, from the shots the Shot Manifest built to the FBX a 
   planes, LOD groups or an articulated rig where it has them) travel as JSON records, in the FBX's user properties
   and on a GLB's `data_export` node, with the sounds and maps they name embedded under the names the records give them.
 
-## Reference
+## How it behaves
 
-- Every task, check and option: mayatk's [Scene Exporter reference](https://github.com/m3trik/mayatk/blob/main/docs/scene_exporter.md)
-  ([tasks](https://github.com/m3trik/mayatk/blob/main/docs/scene_exporter.md#tasks),
-  [checks](https://github.com/m3trik/mayatk/blob/main/docs/scene_exporter.md#checks),
-  [what the file carries](https://github.com/m3trik/mayatk/blob/main/docs/scene_exporter.md#what-the-file-carries),
-  [presets](https://github.com/m3trik/mayatk/blob/main/docs/scene_exporter.md#presets),
-  [calling it from code](https://github.com/m3trik/mayatk/blob/main/docs/scene_exporter.md#calling-it-from-code)).
-- The records' format: pythontk's [The data a deliverable carries](https://github.com/m3trik/pythontk/blob/main/pythontk/core_utils/engines/scene_export/DELIVERABLE_FORMAT.md);
-  in Unity: [shot data in the FBX](https://github.com/m3trik/mayatk/blob/main/docs/shot_export_unity.md).
-- Before it: [Shot Manifest](shot_manifest.md) builds the shots, [Shot Sequencer](shot_sequencer.md) edits them.
+- **Checks run as soon as the tasks they read have run**, so a failure stops the run before later tasks touch the
+  scene. Its dialog offers Override, Override All or Cancel; a run with nobody to ask, from a script, stops.
+  **Override Checks** under Export drops every check but a writable output folder for the next export only. Esc held
+  over the panel cancels a run that has written nothing yet.
+- **What it repairs stays repaired**: identical materials merged, broken texture paths rebound to the one file of
+  that name, mangled names cleaned, a deformer's orig shape put behind the real one. Everything else is put back: an
+  Output row at Export Copies, the default, puts its edits back, and one set In Place keeps them in the scene. A
+  stopped run names what it kept; revert to the saved file to undo it. Undo is off during the run, so your next Ctrl+Z is still yours.
+- **The file name is a pattern**: `*` is the scene's name and `*_v{n:03d}` versions every export; the field's tooltip
+  lists every token and the file the next export writes.
+- **A half-written file never lands in the output folder.** The FBX is written to a local folder first and moved
+  when finished; what shipped is recorded in your user settings, never beside the file.
+- **Two maps of one name from different folders** ship as two files, the second named after its folder; your files
+  and paths stay as they are.
+- **USD** is Maya's own exporter: no FBX preset, no take split and no rig-helper pass, and the log says so.
+- **A preset is the whole panel**, the FBX preset's own options included, never the output folder or file name.
+  Presets are kept per user and per application; [the preset format](../reference/formats/scene_exporter_presets.md) is how
+  to write one by hand.
+- **In Blender**, the FBX presets are JSON option sets, the export runs in a unit you choose, and the rows for Maya's
+  own problems (sheared chains, orig shapes, mangled names) are absent. Check For Default Materials and Hierarchy vs
+  Previous are not in Blender yet.
+
+## Scripting
+
+```python
+import mayatk as mtk
+
+exporter = mtk.SceneExporter(log_level="INFO")
+config = exporter.run_config_from_values(exporter.panel_defaults())
+config["tasks"]["output_format"] = "fbx"  # or "glb", "fbx_glb", "usd"
+written = exporter.perform_export(
+    export_dir="D:/deliveries",
+    objects=lambda: mtk.SceneExporter.objects_to_export(config["export_mode"]),
+    output_name="*_v{n:03d}",
+    export_visible=config["export_visible"],
+    tasks=config["tasks"],
+)
+```
+
+`tasks` is exact: a row it leaves out is off. To answer a failed check instead of stopping, pass
+`decide_check_failure=` to the constructor. The engine is pythontk's `SceneExporterBase`, as `mtk.SceneExporter` and
+`btk.SceneExporter`: `api.describe` gives every call.
+
+## Links
+
+- [The data a deliverable carries](https://github.com/m3trik/pythontk/blob/main/docs/reference/formats/deliverable_format.md):
+  the records the file carries.
+- [Shot data in the FBX](https://github.com/m3trik/mayatk/blob/main/docs/reference/shot_export_unity.md), as Unity imports it.
+- [Shot Manifest](shot_manifest.md), which builds the shots; [Shot Sequencer](shot_sequencer.md), which edits them.

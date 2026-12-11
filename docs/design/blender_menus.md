@@ -1,8 +1,7 @@
-# `ui/blender_menus/`
+# The Blender chord menus (`ui/blender_menus/`)
 
-Blender-specific marking-menu overlays, layered on top of the shared `ui/` menus by
-`Tcl.build` (`ui/<host>_menus` by convention) — the Blender counterpart to
-`ui/maya_menus/`.
+How tentacle's Blender-only marking-menu files reach Blender's own menus. `Tcl.build` layers them over the shared
+`ui/` menus (`ui/<host>_menus` by convention), as `ui/maya_menus/` does for Maya.
 
 ## Both-button chord menu — a thin launcher for Blender's own menus
 
@@ -48,10 +47,9 @@ Mesh / Surfaces / Render hubs. The **Animation → Rigging chain** mirrors Maya'
 branch: the startmenu "Animation" node wraps `VIEW3D_MT_object_animation`, its hub leads to
 "Rigging" (`rig` — mode-adaptive like Select: the Pose menu in Pose mode, Edit Armature
 otherwise), whose hub holds the subcategories (armature / pose / object constraints; pose keeps
-its constraints / IK hub). The harvest removed the old `wm.call_menu` reachability constraint,
-so Maya's Deform / Effects domains are covered too (`modifiers` / `quick_effects` under the
-Object hub — Object-menu submenus with no menu-bar entry of their own). Still omitted: Maya's
-Lighting/Shading (no viewport-native Blender menu).
+its constraints / IK hub). The harvest reaches any menu class, so Maya's Deform / Effects domains are covered too (`modifiers` / `quick_effects` under the
+Object hub — Object-menu submenus with no menu-bar entry of their own). Maya's Lighting/Shading has no
+counterpart: Blender has no viewport-native menu for it.
 
 `mesh_uv` / `mesh_normals` / `object_animation` / `rig` / `object_constraints` are compound or
 shortened (not bare `uv` / `normals` / `animation` / `rigging` / `constraints`) because
@@ -106,5 +104,9 @@ After changing a `.ui`, refresh its companion:
 
 `MenuButton` **objectNames are free** — the marking menu pairs a launcher with the arriving
 submenu's self-anchor by `target` (uitk `_find_pair_widget`), so there is no cross-file naming
-convention to keep in sync. (`maya_menus`' global `iNNN` numbering is historical, not load-bearing.) Add any other `<name>#submenu.ui` /
-`<name>#startmenu.ui` here only when a *shared* `ui/` menu needs a Blender-only override.
+convention to keep in sync (`maya_menus`' `iNNN` numbering carries no meaning). Add another `<name>#submenu.ui` or
+`<name>#startmenu.ui` to `ui/blender_menus/` only when a *shared* `ui/` menu needs a Blender-only override.
+
+## Links
+
+- [Parity](parity.md): how every shared panel is kept working in both hosts.
