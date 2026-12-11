@@ -1,6 +1,7 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-11 -- Docs: the tools' clips are recorded again in the room's baked light, darker and warmer (`docs/tools/images/`).**
 - **2026-12-10 -- Docs: every tool has a page of its own, with a picture of its panel (`docs/tools/`).** 40 had a help card alone; each panel's help now links its page (`DOCS_URL`), and the tool list links every one. The demos are recorded again, in an office room.
 - **2026-12-10 -- Docs: the Lightmap Baker's help and its guide say that instances work (`docs/tools/lightmap_baker.md`).** Each copy is lit on its own, the mesh still shared.
 - **2026-12-10 -- Fixed: a taller Lightmap Baker no longer spreads Preset, Reset to Defaults and Bake Lightmaps apart (`ui/tools/lightmap_baker.ui`, `slots/tools/lightmap_baker.py` `_share_height`).** The page stack took a stretched window's spare height, and on the Bake page only their group could grow, so three rows of fixed height stood in it with the gaps between them. The Bake page now takes what it needs and the log the rest; the Manage page's table still grows; with the log collapsed the window holds the Bake page's height.
