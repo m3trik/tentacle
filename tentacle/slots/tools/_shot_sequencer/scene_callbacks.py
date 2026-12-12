@@ -153,6 +153,8 @@ class SceneCallbacksMixin:
         """
         if self._syncing:
             return
+        if self._held_for_a_live_drag(self._arm_keyframe_debounce):
+            return
         # Only invalidate the active shot — collect_segments always
         # re-queries it, and non-active shots don't need re-collection.
         active_id = self.active_shot_id
@@ -182,6 +184,21 @@ class SceneCallbacksMixin:
             added = False
         if not added:
             self._sync_to_widget()
+
+    def _held_for_a_live_drag(self, rearm) -> bool:
+        """Whether a drag is live on the widget, *rearm* called to try again.
+
+        A rebuild retires the item under the pointer, which cancels its drag:
+        the clip went back to its size and the release wrote nothing (seen
+        2026-11-28, an undo's refresh landing in the next edge drag). So a
+        deferred refresh waits out the gesture, what it banked kept
+        (``SequencerWidget.has_active_drag``).
+        """
+        widget = self._get_sequencer_widget()
+        if widget is None or not widget.has_active_drag():
+            return False
+        rearm()
+        return True
 
     def _auto_add_keyed_objects(self, shot_id: int) -> bool:
         """Add newly-keyed objects to the active shot's object list.
@@ -269,6 +286,8 @@ class SceneCallbacksMixin:
     def _on_rebuild_debounce_fire(self) -> None:
         """Rebuild the widget from the scene -- membership is left as it is."""
         if self._syncing:
+            return
+        if self._held_for_a_live_drag(self._arm_rebuild_debounce):
             return
         self._segment_cache.clear()
         self._sub_row_cache.clear()

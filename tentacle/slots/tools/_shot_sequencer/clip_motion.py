@@ -146,7 +146,18 @@ class ClipMotionMixin:
                     edit.cancel()
         finally:
             self._syncing = was_syncing
-        if edit.refused or not labels:
+        if edit.refused:
+            return
+        if not labels:
+            # A drag that wrote nothing says so: its clip redrawn under it (a
+            # rebuild from outside the gesture retires the id), else nothing
+            # there to scale.
+            gone = any(widget.get_clip(cid) is None for cid, _s, _d in resizes)
+            self._set_footer(
+                "Nothing resized — the timeline was redrawn during the drag"
+                if gone
+                else "Nothing resized — nothing to scale in that clip"
+            )
             return
         # Full edit epilogue: resize_object can move shot boundaries and
         # ripple downstream -- without the cache flush, adjacent/all view

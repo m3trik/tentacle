@@ -2608,6 +2608,87 @@ class TestARefusedDragIsAnswered(unittest.TestCase):
         self.assertNotIn("warning", [h[0] for h in ctl.heard])
 
 
+class TestADeferredRebuildWaitsForALiveDrag(unittest.TestCase):
+    """A debounced refresh does not rebuild the widget under a live drag.
+
+    Bug: a rebuild landing between a drag's press and its release retired the
+    clip under the pointer, which cancels its drag: the clip went back to its
+    size, the release wrote nothing, and nothing was said (seen 2026-11-28, an
+    undo's refresh landing in the next edge drag). Both debounced refreshes
+    now wait out the gesture, and an edge drag that scaled nothing says so.
+    Fixed: 2026-12-12
+    """
+
+    def _controller(self, sequencer=None):
+        heard = []
+        dragging = [True]
+
+        class _Widget:
+            def has_active_drag(self):
+                return dragging[0]
+
+            def get_clip(self, clip_id):
+                return None  # redrawn since the press: the id is retired
+
+        class _Ctl(ShotSequencerController):
+            def __init__(self):  # bypass the panel's __init__
+                self._syncing = False
+                self._segment_cache = {}
+                self._sub_row_cache = {}
+                self._edited_items = {"cube"}
+                self._audio_segments_cache = None
+                self._reconcile_needed = False
+
+            active_shot_id = None
+
+            def _get_sequencer_widget(self):
+                return _Widget()
+
+            def _sync_to_widget(self):
+                heard.append("rebuilt")
+
+            def _arm_keyframe_debounce(self):
+                heard.append("key refresh re-armed")
+
+            def _arm_rebuild_debounce(self):
+                heard.append("rebuild re-armed")
+
+            def _set_footer(self, text, **kw):
+                heard.append(("footer", text))
+
+        _Ctl.sequencer = sequencer
+        ctl = _Ctl()
+        return ctl, heard, dragging
+
+    def test_a_plain_rebuild_waits_and_lands_after_the_release(self):
+        ctl, heard, dragging = self._controller()
+        ctl._on_rebuild_debounce_fire()
+        self.assertEqual(heard, ["rebuild re-armed"], "held, to try again")
+        dragging[0] = False
+        ctl._on_rebuild_debounce_fire()
+        self.assertEqual(heard, ["rebuild re-armed", "rebuilt"])
+
+    def test_a_key_refresh_waits_with_what_it_banked(self):
+        ctl, heard, dragging = self._controller()
+        ctl._on_keyframe_debounce_fire()
+        self.assertEqual(heard, ["key refresh re-armed"])
+        self.assertEqual(ctl._edited_items, {"cube"}, "its edits stay banked")
+        dragging[0] = False
+        ctl._on_keyframe_debounce_fire()
+        self.assertEqual(heard[-1], "rebuilt")
+
+    def test_an_edge_drag_whose_clip_was_redrawn_says_it_wrote_nothing(self):
+        _pure_host(self.addCleanup)
+        seq = ptk.ShotSequencer(store=ptk.ShotStore())
+        seq.define_shot("A", 0, 10)
+        ctl, heard, _dragging = self._controller(seq)
+        ctl.on_clip_resized(7, 0.0, 5.0)
+        footers = [h[1] for h in heard if isinstance(h, tuple)]
+        self.assertEqual(len(footers), 1, heard)
+        self.assertIn("Nothing resized", footers[0])
+        self.assertIn("redrawn during the drag", footers[0])
+
+
 class TestEveryRefusableBracketAnswersTheRefusal(unittest.TestCase):
     """A source check over the sequencer's handlers (``_shot_sequencer/``): a
     method that can be refused -- it makes a refusing engine call, or calls a
@@ -3922,6 +4003,69 @@ class TestAnEditDrawsOnce(_ControllerCase):
         with patch.object(self.ctrl, "_sync_to_widget") as draw:
             self.ctrl._on_store_event(ShotsEdited(label="trim"))
         draw.assert_not_called()
+
+
+class TestARefreshDueInADragLeavesItWhole(_ControllerCase):
+    """In Maya, end to end: a key refresh that comes due between an edge
+    drag's press and its release waits, so the clip pressed is the clip
+    released and its keys scale. The hold's host-free twin is
+    ``TestADeferredRebuildWaitsForALiveDrag``."""
+
+    class _Mouse:
+        """What a clip asks a mouse event for."""
+
+        def __init__(self, scene_x, local_x=0.0):
+            from qtpy import QtCore
+
+            self._qt = QtCore
+            self._scene = QtCore.QPointF(scene_x, 5.0)
+            self._local = QtCore.QPointF(local_x, 5.0)
+
+        def scenePos(self):
+            return self._scene
+
+        def screenPos(self):
+            return self._qt.QPoint(int(self._scene.x()), 5)
+
+        def pos(self):
+            return self._local
+
+        def modifiers(self):
+            return self._qt.Qt.NoModifier
+
+        def button(self):
+            return self._qt.Qt.LeftButton
+
+        def accept(self):
+            pass
+
+        def ignore(self):
+            pass
+
+    def test_the_clip_pressed_is_the_clip_released(self):
+        self.widget.clip_resized.connect(self.ctrl.on_clip_resized)
+        self.ctrl._sync_to_widget()
+        _process_events()
+        item = next(
+            i
+            for i in self.widget._clip_items.values()
+            if str(i._data.data.get("obj", "")).endswith("ctlA")
+            and not i._data.sub_row
+        )
+        clip_id, tl = item._data.clip_id, self.widget._timeline
+        end = item._data.start + item._data.duration
+        item.mousePressEvent(self._Mouse(tl.time_to_x(end), item.rect().width() - 1))
+        item.mouseMoveEvent(self._Mouse(tl.time_to_x(end - 10)))
+
+        self.ctrl._arm_keyframe_debounce()  # a scene edit from outside the gesture
+        self.ctrl._keyframe_debounce.stop()
+        self.ctrl._on_keyframe_debounce_fire()  # ...comes due mid-drag
+
+        self.assertIs(self.widget._clip_items.get(clip_id), item, "not retired")
+        self.assertTrue(self.ctrl._keyframe_debounce.isActive(), "it tries again")
+        item.mouseReleaseEvent(self._Mouse(tl.time_to_x(end - 10)))
+        _process_events()
+        self.assertEqual(self._keys(self.a), [0.0, 30.0])
 
 
 class TestAnExportCreditsNoKeyToTheActiveShot(_ControllerCase):
