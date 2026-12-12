@@ -680,7 +680,7 @@ Use the option box to choose the unwrap engine/mode.</string>
             </size>
            </property>
            <property name="toolTip">
-            <string>Open the Shell Xform panel — move / flip / rotate / align / orient / distribute the selected UV shells.</string>
+            <string>Open the Shell Xform panel: move / flip / rotate / align / orient / distribute the selected UV shells.</string>
            </property>
            <property name="text">
             <string>More..</string>

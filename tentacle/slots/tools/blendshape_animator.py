@@ -48,7 +48,7 @@ class BlendshapeAnimatorSlots(Slots):
             (
                 "Setup",
                 [
-                    "Select two meshes — Maya: the <b>source</b> first, the <b>target</b> second; Blender: the "
+                    "Select two meshes. Maya: the <b>source</b> first, the <b>target</b> second; Blender: the "
                     "contributing shape, then the receiving mesh last (active).",
                     "Click <b>Create Setup</b>. The option box (▸) offers <i>Load From Existing</i> for "
                     "resuming an in-progress setup.",
@@ -59,15 +59,15 @@ class BlendshapeAnimatorSlots(Slots):
                 [
                     "Add tweens by <b>weight</b> (count or comma-separated values) or by <b>frame</b>.",
                     "Click rows in the tween list to select; right-click for per-tween actions (re-apply, "
-                    "delete, etc.) — supports multi-select.",
+                    "delete, etc.): supports multi-select.",
                 ],
             ),
             (
                 "Apply &amp; export",
                 [
-                    "<b>Apply All Edits</b> — bulk-apply every queued edit back to the morph.",
-                    "<b>Diagnostics</b> — flag topology mismatches and recover lost keys.",
-                    "<b>Export</b> — finalize the scene for baking / FBX.",
+                    "<b>Apply All Edits</b>: bulk-apply every queued edit back to the morph.",
+                    "<b>Diagnostics</b>: flag topology mismatches and recover lost keys.",
+                    "<b>Export</b>: finalize the scene for baking / FBX.",
                 ],
             ),
         ],
@@ -226,7 +226,7 @@ class BlendshapeAnimatorSlots(Slots):
                 level="success",
             )
         else:
-            self._set_status("Create Setup failed — see the log.", level="error")
+            self._set_status("Create Setup failed: see the log.", level="error")
         self._refresh_tree()
         self._update_setup_active()
 
@@ -235,7 +235,7 @@ class BlendshapeAnimatorSlots(Slots):
         self._set_status(
             f"Loaded existing setup on {self.animator.base_mesh}"
             if ok
-            else "Load From Existing failed — see the log.",
+            else "Load From Existing failed: see the log.",
             level="success" if ok else "error",
         )
         self._refresh_tree()
@@ -246,7 +246,7 @@ class BlendshapeAnimatorSlots(Slots):
         self._set_status(
             f"Recovered setup on {self.animator.base_mesh}"
             if ok
-            else "Recover Setup failed — see the log.",
+            else "Recover Setup failed: see the log.",
             level="success" if ok else "error",
         )
         self._refresh_tree()
@@ -322,7 +322,7 @@ class BlendshapeAnimatorSlots(Slots):
         """True with a setup bound; else say so in the footer."""
         if self.animator.has_setup():
             return True
-        self._set_status("Setup not complete — Create or Load first.", level="warning")
+        self._set_status("Setup not complete: Create or Load first.", level="warning")
         return False
 
     def b001(self, widget) -> None:
@@ -348,7 +348,7 @@ class BlendshapeAnimatorSlots(Slots):
                     weights = [float(p.strip()) for p in csv.split(",") if p.strip()]
                 except ValueError:
                     self._set_status(
-                        "Invalid CSV in Weights — expected comma-separated floats.",
+                        "Invalid CSV in Weights: expected comma-separated floats.",
                         level="warning",
                     )
                     return
@@ -367,7 +367,7 @@ class BlendshapeAnimatorSlots(Slots):
             self._set_status(
                 f"Added {len(tweens)}/{requested} weight-based tween(s)."
                 if tweens
-                else "No tweens added — see the log.",
+                else "No tweens added: see the log.",
                 level="success" if tweens else "error",
             )
         else:
@@ -378,7 +378,7 @@ class BlendshapeAnimatorSlots(Slots):
             self._set_status(
                 f"Added frame-based tween at frame {frame}"
                 if tweens
-                else "Frame-based tween creation failed — see the log.",
+                else "Frame-based tween creation failed: see the log.",
                 level="success" if tweens else "error",
             )
         self._refresh_tree()
@@ -492,7 +492,7 @@ class BlendshapeAnimatorSlots(Slots):
         if results:
             errors = self._count(results, "error")
             self._set_status(
-                f"Applied {self._count(results, 'applied')}/{len(results)} — "
+                f"Applied {self._count(results, 'applied')}/{len(results)}, "
                 f"skipped {self._count(results, 'skipped_duplicate')}, errors {errors}",
                 level="warning" if errors else "success",
             )
@@ -506,7 +506,7 @@ class BlendshapeAnimatorSlots(Slots):
             return
         ok = self.animator.remove_target_for_export()
         self._set_status(
-            "Target mesh removed." if ok else "Removal failed — see the log.",
+            "Target mesh removed." if ok else "Removal failed: see the log.",
             level="success" if ok else "error",
         )
 

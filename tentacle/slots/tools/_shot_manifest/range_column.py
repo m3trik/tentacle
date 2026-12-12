@@ -292,9 +292,9 @@ class RangeColumnMixin:
             f"<b>{len(auto)} steps, {regions} animation regions.</b><br>"
             "New shots are placed on the scene's animation regions in order, "
             "which only lines up with one region per step.<br><br>"
-            "<b>Yes</b> \u2014 place them on the regions anyway<br>"
-            "<b>No</b> \u2014 place them one after another (adjust later)<br>"
-            "<b>Cancel</b> \u2014 set the steps' ranges first",
+            "<b>Yes</b>: place them on the regions anyway<br>"
+            "<b>No</b>: place them one after another (adjust later)<br>"
+            "<b>Cancel</b>: set the steps' ranges first",
             "Yes",
             "No",
             "Cancel",

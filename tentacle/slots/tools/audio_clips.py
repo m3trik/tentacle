@@ -143,9 +143,9 @@ class AudioClipsSlots(Slots):
                 setToolTip=self.sb.tooltip.fmt(
                     title="Export Mode",
                     bullets=[
-                        "<b>Composite</b> — one mixed WAV of every keyed track.",
-                        "<b>Keyed Tracks</b> — each keyed track's source file.",
-                        "<b>All Tracks</b> — every loaded track's source file.",
+                        "<b>Composite</b>: one mixed WAV of every keyed track.",
+                        "<b>Keyed Tracks</b>: each keyed track's source file.",
+                        "<b>All Tracks</b>: every loaded track's source file.",
                     ],
                 ),
             ),
@@ -348,7 +348,7 @@ class AudioClipsSlots(Slots):
         self._footer(
             f"Active: {node}"
             if node
-            else f"No sound node for '{track}' — sync to create it."
+            else f"No sound node for '{track}': sync to create it."
         )
 
     def _refresh_combo(self, *_args) -> None:
@@ -370,7 +370,7 @@ class AudioClipsSlots(Slots):
         self.ui.footer.setDefaultStatusText(
             f"{len(tracks)} {noun}(s) in the scene"
             if tracks
-            else f"No {noun}s — add audio files from the list's option box."
+            else f"No {noun}s: add audio files from the list's option box."
         )
         self._sync_trim()
 
@@ -495,7 +495,7 @@ class AudioClipsSlots(Slots):
         self._footer(
             f"Cleaned up {len(removed)} unused track(s)."
             if removed
-            else "All tracks are keyed — nothing to clean up."
+            else "All tracks are keyed: nothing to clean up."
         )
 
     def btn_remove_audio(self) -> None:
@@ -606,7 +606,7 @@ class AudioClipsSlots(Slots):
                 setText="Sync Audio to Timeline",
                 setObjectName="btn_sync_audio",
                 setToolTip="Re-derive the sound nodes and rebuild the composite "
-                "WAV from the tracks and their keys -- after keys are edited "
+                "WAV from the tracks and their keys, after keys are edited "
                 "elsewhere.",
             ),
             self._has("sync"),
@@ -710,7 +710,7 @@ class AudioClipsSlots(Slots):
         noun = self.noun.lower()
         tracks = list(self.engine.list_tracks())
         if not tracks:
-            self._footer(f"No {noun}s — add audio files first.")
+            self._footer(f"No {noun}s: add audio files first.")
             return
         menu = self.ui.tb001.option_box.menu
         auto_end = bool(self.engine.END_KEYS) and menu.chk_auto_end_none.isChecked()
@@ -757,7 +757,7 @@ class AudioClipsSlots(Slots):
     def btn_sync_audio(self) -> None:
         """Rebuild the sound nodes and the composite from the keys (Maya)."""
         if not self.engine.list_tracks():
-            self._footer("No tracks — add audio files first.")
+            self._footer("No tracks: add audio files first.")
             return
         with self.sb.progress(text="Working: Sync Audio to Timeline"):
             with self.tk.CoreUtils.undo_chunk("Sync Audio to Timeline"):
@@ -766,7 +766,7 @@ class AudioClipsSlots(Slots):
             len(result.get(k) or ()) for k in ("created", "updated", "deleted")
         )
         if not changed and not result.get("composite"):
-            self._footer("Already synced — nothing changed.")
+            self._footer("Already synced: nothing changed.")
             return
         composite = "composite rebuilt" if result.get("composite") else "no composite"
         self._footer(f"Synced {changed} sound node change(s); {composite}.")
@@ -798,7 +798,7 @@ class AudioClipsSlots(Slots):
             self._refresh_combo()
             self._footer(f"'{track}' is gone from the scene; the list is refreshed.")
             return
-        self._footer(f"Trimmed '{track}' — {visible} frame(s) play.")
+        self._footer(f"Trimmed '{track}': {visible} frame(s) play.")
 
     def _sync_trim(self) -> None:
         """Show the selected clip's trim in Start/End (Blender's inspector)."""
@@ -826,8 +826,8 @@ class AudioClipsSlots(Slots):
             addItems=list(self.FIT_MODES),
             setToolTip=self.sb.tooltip.fmt(
                 bullets=[
-                    "<b>Extend Only</b> — grow the range to cover clips outside it.",
-                    "<b>Exact Fit</b> — fit the range to the clips (it can shrink).",
+                    "<b>Extend Only</b>: grow the range to cover clips outside it.",
+                    "<b>Exact Fit</b>: fit the range to the clips (it can shrink).",
                 ],
             ),
         )

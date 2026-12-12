@@ -535,7 +535,7 @@ class TestAudioClipsPanelPlace(_PanelCase):
         slots, sb, ui = _panel(_engine(tracks=()))
         slots.tb001()
         sb.tk.AudioClips.key_track.assert_not_called()
-        self.assertEqual(_footer(ui), "No tracks — add audio files first.")
+        self.assertEqual(_footer(ui), "No tracks: add audio files first.")
 
     def test_reveal_names_what_it_selected(self):
         slots, sb, ui = _panel()
@@ -596,7 +596,7 @@ class TestAudioClipsPanelBlenderOnly(_PanelCase):
         engine.trim_track.return_value = 17
         slots.b003()
         engine.trim_track.assert_called_once_with("kick", start=2, end=5)
-        self.assertEqual(_footer(ui), "Trimmed 'kick' — 17 frame(s) play.")
+        self.assertEqual(_footer(ui), "Trimmed 'kick': 17 frame(s) play.")
         engine.sync_scene_range.return_value = (1, 90)
         ui.b004.option_box.menu.cmb_fit.currentIndex.return_value = 1
         slots.b004()

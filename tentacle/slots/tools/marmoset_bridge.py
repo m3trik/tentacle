@@ -45,7 +45,7 @@ class MarmosetBridgeSlots(HostBridge):
         "bake ROUNDTRIP succeeds, aged out after a Send To's Toolbag has\n"
         "read them. A round trip's saved .tbscene goes to the scene project's\n"
         "data/marmoset. Name a folder here and every artifact stays in it.\n\n"
-        "A bake round trip's TEXTURE MAPS do NOT land here — they go to a\n"
+        "A bake round trip's TEXTURE MAPS do NOT land here: they go to a\n"
         "baked/ folder in the project's texture folder (sourceimages/baked),\n"
         "where the scene references its textures from, so no later pass\n"
         "copies or renames them."
@@ -107,7 +107,7 @@ class MarmosetBridgeSlots(HostBridge):
     _SUFFIX_DISABLED_REASON = (
         "Inactive: this scene has a Bake Source set, which pairs the two "
         "sides explicitly.\nThe name-suffix fallback applies only without "
-        "one -- use the Bake Source row's Clear to fall back to it."
+        "one: use the Bake Source row's Clear to fall back to it."
     )
 
     def _refresh_param_enablement(self) -> None:

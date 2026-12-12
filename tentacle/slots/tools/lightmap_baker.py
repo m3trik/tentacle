@@ -191,7 +191,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             effect="they still light the rest.",
             clear_tip="Clear the Exclude set: every object in Scope bakes again. "
             "The objects themselves are untouched.",
-            cleared="Exclude set cleared — every object in Scope bakes.",
+            cleared="Exclude set cleared: every object in Scope bakes.",
         ),
         "set_isolation": dict(
             scene_set="LightmapIsolateSet",
@@ -201,7 +201,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             effect="each bakes alone, out of every other object's render.",
             clear_tip="Clear the Isolate set: every object bakes in one pass, "
             "each in the others' render. The objects themselves are untouched.",
-            cleared="Isolate set cleared — every object bakes in one pass.",
+            cleared="Isolate set cleared: every object bakes in one pass.",
         ),
     }
 
@@ -345,7 +345,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 combo.addItem(kind)
                 combo.setItemData(combo.count() - 1, tip, Qt.ToolTipRole)
             combo.setToolTip(
-                "Highlight the maps in a state and select their objects -- then "
+                "Highlight the maps in a state and select their objects, then "
                 "right-click a highlighted row."
             )
             # Sized by its items: uitk's sizes to none by default (5 px here).
@@ -768,9 +768,9 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             on="Include Scene Lighting: every light in the scene lights the "
             "bake, wherever it sits. Click to bake with only the lights the "
             "Scope holds.",
-            off="Scope lighting only: the lights the Scope holds -- selected or "
+            off="Scope lighting only: the lights the Scope holds (selected or "
             "under the selection, every visible one (Visible), every one "
-            "(Scene) -- light the bake; every other scene light is left out of "
+            "(Scene)) light the bake; every other scene light is left out of "
             "it and handed back after. The environment has its own button. "
             "Click to bake with every scene light.",
         )
@@ -794,8 +794,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             icon="eye",
             icon_off="eye_off",
             on="Include Hidden Lights: the hidden lights the bake uses are "
-            "switched on for it -- one a hidden parent or collection hides too, "
-            "without revealing anything else it hides -- and hidden again "
+            "switched on for it (one a hidden parent or collection hides too, "
+            "without revealing anything else it hides), and hidden again "
             "after. Click to leave hidden lights off.",
             off="Hidden lights stay off: a light hidden by its own flag, a "
             "parent's or a collection's does not light the bake. Click to "
@@ -882,14 +882,14 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         self._refresh_set_row(row)
         if not members:
             self.ui.footer.setText(
-                f"Nothing selected — the {spec['title']} set is cleared."
+                f"Nothing selected: the {spec['title']} set is cleared."
             )
             return
         count = len(scene_set.meshes())
         self.ui.footer.setText(
             f"{count} mesh{'es' if count != 1 else ''} {spec['verb']}; {spec['effect']}"
             if count
-            else f"{spec['title']} set stored, but it holds no meshes -- nothing "
+            else f"{spec['title']} set stored, but it holds no meshes: nothing "
             f"is {spec['verb']}.",
             None if count else "warning",
         )
@@ -989,8 +989,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             "denoise",
             icon="filter",
             on="Denoise: every map is cleaned once it is baked (Maya: at the size "
-            "it ships at -- the object's own map, or the atlas cell it is shrunk "
-            "into -- edge-preserving, so falloff and shadow edges survive and "
+            "it ships at, the object's own map, or the atlas cell it is shrunk "
+            "into, edge-preserving, so falloff and shadow edges survive and "
             "lone fireflies are clamped; Blender: by OpenImageDenoise). Click to "
             "ship the bake as rendered.",
             off="Not denoising. Neither renderer denoises a bake by itself, so "
@@ -1029,7 +1029,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             widget,
             "adaptive",
             icon="activity",
-            on="Adaptive Sampling: the budget goes where the noise is -- the "
+            on="Adaptive Sampling: the budget goes where the noise is. The "
             "flat, lit texels finish early and the shadows take the rest (Maya: "
             "GPU bakes, up to Samples × GI Samples; Blender: CPU and GPU). "
             "Measured on production floors: 73s where the full budget took 381s "
@@ -1284,7 +1284,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         out_dir = self._output_dir()
         if out_dir is None:
             self.ui.footer.setText(
-                "No project to bake into — save the scene or set a project.",
+                "No project to bake into: save the scene or set a project.",
                 level="error",
             )
             return None
@@ -1353,7 +1353,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             )
             if elsewhere:
                 answer = self.sb.message_box(
-                    f"<b>{title}</b> -- the maps it rewrites are in "
+                    f"<b>{title}</b>: the maps it rewrites are in "
                     + ", ".join(f"<hl>{folder}</hl>" for folder in elsewhere)
                     + f", not the Output Directory (<hl>{src}</hl>).<br><br>"
                     "<b>Keep</b> writes each back where it is, changed cells in "
@@ -1381,7 +1381,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 atlases = len(report.repack)
                 why.append(
                     f"{atlases} atlas{'es' if atlases != 1 else ''} re-pack"
-                    f"{'' if atlases != 1 else 's'} whole -- every member "
+                    f"{'' if atlases != 1 else 's'} whole: every member "
                     "renders again:<br>"
                     + "<br>".join(
                         f"<hl>{atlas}</hl>: {reason}"
@@ -1389,7 +1389,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                     )
                 )
             answer = self.sb.message_box(
-                f"<b>{title}</b> -- {n + more} objects"
+                f"<b>{title}</b>: {n + more} objects"
                 + (f" ({n} to re-bake, {more} more with their atlases)" if more else "")
                 + ".<br><br>"
                 + "<br><br>".join(why)
@@ -1540,8 +1540,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 "QPushButton",
                 setText="Re-Bake",
                 setObjectName="rebake_selected",
-                setToolTip="Re-bake the selected objects -- the highlighted maps' "
-                "objects, or what the footer's Select picked -- the way "
+                setToolTip="Re-bake the selected objects (the highlighted maps' "
+                "objects, or what the footer's Select picked) the way "
                 "each was baked, changed or not: an atlas member back into its own "
                 "cell where it fits. Uses the Bake page's Quality.",
             )
@@ -1550,7 +1550,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 setText="Combine…",
                 setObjectName="combine_selected",
                 setToolTip="Pack a split material's maps into one atlas from the "
-                "lighting they hold -- no render -- and merge its duplicate "
+                "lighting they hold (no render) and merge its duplicate "
                 "materials. Asks the atlas size.",
             )
             widget.menu.add(
@@ -1558,7 +1558,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 setText="Start Tracking",
                 setObjectName="track_selected",
                 setToolTip="Record the selected untracked objects as baked, as they "
-                "stand -- no render -- so their changes from here on are detected. "
+                "stand (no render), so their changes from here on are detected. "
                 "For maps that match the scene; Re-Bake one that may not.",
             )
             widget.menu.add(
@@ -1824,7 +1824,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             full = kept >= self._baker.COMBINE_KEEP
             labels[f"{size} px: {'all' if full else f'{kept:.0%}'} detail"] = size
         answer = self.sb.message_box(
-            "<b>Combine</b> -- "
+            "<b>Combine</b> "
             + ", ".join(f"<hl>{f}</hl>" for f in files)
             + " into one atlas, from the lighting they hold: no render."
             + (
@@ -2041,7 +2041,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             return
         count = len(targets)
         confirmed = self.sb.confirm(
-            f"<b>Revert</b> &mdash; {count} selected "
+            f"<b>Revert</b> {count} selected "
             f"object{'s' if count != 1 else ''}"
             + "<br><br>Removes their lightmap wiring: each object's lightmap "
             "record and its entry in the scene's lightmap export data. Their "
@@ -2191,6 +2191,6 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         # The shared opener, not os.startfile: that exists on Windows only.
         if not (src and ptk.FileUtils.open_explorer(src, logger=self.logger)):
             self.ui.footer.setText(
-                "No folder to open yet — set a project, or bake first.",
+                "No folder to open yet: set a project, or bake first.",
                 level="warning",
             )

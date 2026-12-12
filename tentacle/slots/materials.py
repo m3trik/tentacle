@@ -199,7 +199,7 @@ class MaterialsSlots(Slots):
                 "Collect Textures…",
                 "b034",
                 "Gather every scene texture (and baked lightmap) into one "
-                "folder and repoint the scene at it -- the Texture Path "
+                "folder and repoint the scene at it: the Texture Path "
                 "Editor's Find & Copy over the whole scene. Names are kept; "
                 "two different files of one name each keep their own parent "
                 "folder; a Dry Run shows the plan first.",
@@ -1443,7 +1443,7 @@ class MaterialsSlots(Slots):
                 return
             # One material, picked: the scope-wide filters would only drop it.
             scoped, filters = {"materials": [mat]}, {}
-            title = f"Material Info — {mat}"
+            title = f"Material Info: {mat}"
         elif scope == "selected":
             selection = self.tk.CoreUtils.selected_objects()
             if not selection:
@@ -1453,14 +1453,14 @@ class MaterialsSlots(Slots):
                 )
                 return
             scoped = {"objects": selection}
-            title = f"Material Info — {len(selection)} selected object(s)"
+            title = f"Material Info: {len(selection)} selected object(s)"
 
         mat_utils = self.tk.MatUtils
         with self.sb.progress(text=f"Working: Get Material Info ({scope_label})") as update:
             if scope == "textures":
                 info = mat_utils.get_texture_info(**filters)
                 html = mat_utils.format_texture_info_html(info) if info else None
-                title = f"Texture Info — {len(info)} texture(s)"
+                title = f"Texture Info: {len(info)} texture(s)"
             else:
                 records = mat_utils.get_mat_info(
                     optimize_check=menu.chk_include_optimization.isChecked(),
@@ -1472,7 +1472,7 @@ class MaterialsSlots(Slots):
                     **scoped,
                 )
                 if scope == "all":
-                    title = f"Material Info — all ({len(records)} material(s))"
+                    title = f"Material Info: all ({len(records)} material(s))"
                 html = mat_utils.format_mat_info_html(records) if records else None
 
         if html is None:
@@ -1549,7 +1549,7 @@ class MaterialsSlots(Slots):
         failed = {m: s for m, s in results.items() if s.startswith("unsupported")}
 
         lines = [
-            f"<hl>Viewport opacity</hl> — {scope_label}<br>",
+            f"<hl>Viewport opacity</hl>: {scope_label}<br>",
             f"Enabled: <strong>{len(enabled)}</strong><br>",
             f"Already enabled: <strong>{len(already)}</strong><br>",
             f"No opacity map: <strong>{len(skipped)}</strong>",

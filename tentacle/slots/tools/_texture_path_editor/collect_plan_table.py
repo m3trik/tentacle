@@ -96,14 +96,14 @@ class CollectPlanTable:
         )
         if status == Collect.RELOCATE:
             text = "Move" if moved else "Copy"
-            return text + (f" — kept apart in {row['folder']}/" if row["folder"] else "")
+            return text + (f": kept apart in {row['folder']}/" if row["folder"] else "")
         return {
-            Collect.REUSE: "Reuse — the same file is there"
+            Collect.REUSE: "Reuse: the same file is there"
             + ("; the original is removed" if moved else ""),
             Collect.IN_PLACE: "In place",
             Collect.AMBIGUOUS: f"Pick one of {len(row['candidates'])} files",
-            Collect.MISSING: "Not found — keeps its path",
-            Collect.BLOCKED: "No free folder — left where it is",
+            Collect.MISSING: "Not found: keeps its path",
+            Collect.BLOCKED: "No free folder: left where it is",
         }.get(status, status)
 
     def destination_text(self, row) -> str:
@@ -148,7 +148,7 @@ class CollectPlanTable:
         combo = QtWidgets.QComboBox()
         combo.addItems([self.PICK, *row["candidates"]])
         combo.setToolTip(
-            "Several different files carry this name -- pick the one this "
+            "Several different files carry this name: pick the one this "
             "texture means. The plan is derived again around it."
         )
         if row["status"] != ptk.FileCollect.AMBIGUOUS and row.get("source"):

@@ -168,7 +168,7 @@ class LightRigSlots(Slots, ptk.LoggingMixin):
         if not name:
             return
         info = self._user_info(name)
-        desc = f" — {info['description']}" if info.get("description") else ""
+        desc = f", {info['description']}" if info.get("description") else ""
         lights = info.get("lights")
         count = ptk.StrUtils.counted(lights, "light") if isinstance(lights, (int, float)) else "? lights"
         self.ui.footer.setText(f"{name}: {count} in {info.get('group', '?')}{desc}")

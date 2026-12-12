@@ -7,13 +7,13 @@
 
 Batch-export scene objects to FBX, GLB or USD through configurable task pipelines and saved presets.
 
-1. Pick an export **Preset** — the whole panel's configuration under a name (Save / Rename / Delete from its toolbar).
+1. Pick an export **Preset**: the whole panel's configuration under a name (Save / Rename / Delete from its toolbar).
 2. Adjust **Settings** (FBX preset, format, scope, texture template), **Tasks** (scene prep) and **Checks** (validation gates), and set the output path.
 3. Press **Export** to run.
 
 **Log**
 
-- The panel shows each run's progress; every export also appends its full detail to the scene's own log file (in your user cache, never beside the FBX), linked at the run's end -- and a run that ships a GLB ends with a link that opens it in the WebXR preview.
+- The panel shows each run's progress; every export also appends its full detail to the scene's own log file (in your user cache, never beside the FBX), linked at the run's end, and a run that ships a GLB ends with a link that opens it in the WebXR preview.
 <!-- /help:scene_exporter -->
 
 Opened from the Scene menu (**Export ▸ Scene Exporter**), in Maya and Blender.

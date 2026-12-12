@@ -546,7 +546,7 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>Also group each color's objects into a container named ID_&amp;lt;HEX&amp;gt; — an objectSet in Maya, a color-tagged collection in Blender. A grouping aid, independent of the color channels above.</string>
+            <string>Also group each color's objects into a container named ID_&amp;lt;HEX&amp;gt;: an objectSet in Maya, a color-tagged collection in Blender. A grouping aid, independent of the color channels above.</string>
            </property>
            <property name="layoutDirection">
             <enum>Qt::LeftToRight</enum>

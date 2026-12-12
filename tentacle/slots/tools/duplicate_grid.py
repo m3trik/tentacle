@@ -18,7 +18,7 @@ class DuplicateGridSlots(Slots):
             "Select one or more objects.",
             "Set per-axis counts <b>Dimensions X/Y/Z</b> (minimum 1) and the per-axis <b>Spacing X/Y/Z</b> gap "
             "added between copies.",
-            "Each field has a reset button; each spacing field also has a <b>lock</b> — lock two or more to "
+            "Each field has a reset button; each spacing field also has a <b>lock</b>: lock two or more to "
             "move them together by the same amount. Resetting a field clears its lock.",
             "Toggle <b>Preview</b> to iterate, or press <b>Create</b> to commit.",
         ],
@@ -26,10 +26,10 @@ class DuplicateGridSlots(Slots):
             (
                 "Output",
                 [
-                    "<b>Combine</b> — merge every copy into a single mesh.",
-                    "<b>Instance</b> — copies that share one mesh (cheaper; editing any copy updates the "
+                    "<b>Combine</b>: merge every copy into a single mesh.",
+                    "<b>Instance</b>: copies that share one mesh (cheaper; editing any copy updates the "
                     "rest), grouped.",
-                    "<b>Unique</b> — independent copies, grouped.",
+                    "<b>Unique</b>: independent copies, grouped.",
                 ],
             ),
         ],

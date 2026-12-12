@@ -245,7 +245,7 @@ class TestSmartBakePanelBake(_PanelCase):
             summary,
             [
                 "|cube: tx, ty",
-                "Restorable — session 's1'. Click Unbake to reverse.",
+                "Restorable: session 's1'. Click Unbake to reverse.",
             ],
             level="SUCCESS",
         )

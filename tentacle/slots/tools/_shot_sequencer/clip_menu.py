@@ -563,7 +563,7 @@ class ClipMenuMixin:
             if not restored:
                 edit.cancel()  # no dead restore point
         if not restored:
-            self._set_footer("Nothing retrieved — the reason is in the log")
+            self._set_footer("Nothing retrieved: the reason is in the log")
             return
         self._segment_cache.clear()
         self._sub_row_cache.clear()

@@ -167,7 +167,7 @@
            </property>
            <property name="toolTip">
             <string>The last day's autosaves, newest first: pick one to open it.
-Maya: searches the current workspace's autosave folder — set the workspace first (Workspace tab), or its autosaves won't be found. Blender: its temporary-files folder.</string>
+Maya: searches the current workspace's autosave folder. Set the workspace first (Workspace tab), or its autosaves won't be found. Blender: its temporary-files folder.</string>
            </property>
            <property name="maxVisibleItems">
             <number>40</number>

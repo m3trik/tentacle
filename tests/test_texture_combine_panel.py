@@ -360,8 +360,8 @@ class TestCombineMode(_PanelCase):
         slots, sb, ui = _panel(mode="combine")
         slots._inputs = None
         for unbaked, said in (
-            (["|a"], "1 combined object has no lightmap -- the next bake gives it one"),
-            (["|a", "|b"], "2 combined objects have no lightmap -- the next bake gives them one"),
+            (["|a"], "1 combined object has no lightmap: the next bake gives it one"),
+            (["|a", "|b"], "2 combined objects have no lightmap: the next bake gives them one"),
         ):
             with self.subTest(unbaked=len(unbaked)):
                 result = self._result()

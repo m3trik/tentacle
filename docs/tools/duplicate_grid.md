@@ -9,14 +9,14 @@ Duplicate selected objects into a 3D grid layout.
 
 1. Select one or more objects.
 2. Set per-axis counts **Dimensions X/Y/Z** (minimum 1) and the per-axis **Spacing X/Y/Z** gap added between copies.
-3. Each field has a reset button; each spacing field also has a **lock** — lock two or more to move them together by the same amount. Resetting a field clears its lock.
+3. Each field has a reset button; each spacing field also has a **lock**: lock two or more to move them together by the same amount. Resetting a field clears its lock.
 4. Toggle **Preview** to iterate, or press **Create** to commit.
 
 **Output**
 
-- **Combine** — merge every copy into a single mesh.
-- **Instance** — copies that share one mesh (cheaper; editing any copy updates the rest), grouped.
-- **Unique** — independent copies, grouped.
+- **Combine**: merge every copy into a single mesh.
+- **Instance**: copies that share one mesh (cheaper; editing any copy updates the rest), grouped.
+- **Unique**: independent copies, grouped.
 
 > Spacing may be negative to overlap copies. Very large grids prompt for confirmation first.
 <!-- /help:duplicate_grid -->

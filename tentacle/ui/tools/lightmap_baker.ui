@@ -108,9 +108,9 @@
          </size>
         </property>
         <property name="toolTip">
-         <string>Bake — what a new bake covers and how it renders.
+         <string>Bake: what a new bake covers and how it renders.
 
-Manage — the maps the scene already reads: which are out of date and why, re-baked or reverted from one list.</string>
+Manage: the maps the scene already reads, which are out of date and why, re-baked or reverted from one list.</string>
         </property>
         <property name="frame">
          <bool>false</bool>
@@ -154,15 +154,15 @@ Manage — the maps the scene already reads: which are out of date and why, re-b
          </size>
         </property>
         <property name="toolTip">
-         <string>Scope — which objects Bake Lightmaps acts on.
+         <string>Scope: which objects Bake Lightmaps acts on.
 
-Selected (default) — the selected meshes.
-Visible — every visible mesh in the scene.
-Scene — every mesh in the scene, every copy of an instance included (Maya skips and names a hidden or templated one: Arnold renders neither; Blender shows a hidden mesh for its own bake and hides it again).
+Selected (default): the selected meshes.
+Visible: every visible mesh in the scene.
+Scene: every mesh in the scene, every copy of an instance included (Maya skips and names a hidden or templated one: Arnold renders neither; Blender shows a hidden mesh for its own bake and hides it again).
 
 Objects in the Exclude set get no map of their own whatever the scope, but they stay in the render: they still cast shadows and bounce light onto everything that bakes.
 
-Its buttons say what lights the bake. The light: Include Scene Lighting — every scene light (on), or only the lights in the Scope. The sphere: Include Environment — the HDRI environment (Maya: the skydome; Blender: the world), by its own switch. The eye: Include Hidden Lights — hidden lights switched on for the bake and off again after.</string>
+Its buttons say what lights the bake. The light: Include Scene Lighting, every scene light (on), or only the lights in the Scope. The sphere: Include Environment, the HDRI environment (Maya: the skydome; Blender: the world), by its own switch. The eye: Include Hidden Lights, hidden lights switched on for the bake and off again after.</string>
         </property>
         <property name="frame">
          <bool>false</bool>
@@ -189,9 +189,9 @@ Its buttons say what lights the bake. The light: Include Scene Lighting — ever
            </size>
           </property>
           <property name="toolTip">
-           <string>Exclude — objects that get no lightmap of their own but still light the bake: they cast shadows and bounce light onto everything that does bake.
+           <string>Exclude: objects that get no lightmap of their own but still light the bake. They cast shadows and bounce light onto everything that does bake.
 
-Stored in the scene (the lightmapBaker_exclude set; in Blender a collection that changes nothing about what renders), so every bake of this scene leaves them unbaked — from this panel or a script — and a re-bake leaves a map they already have alone.</string>
+Stored in the scene (the lightmapBaker_exclude set; in Blender a collection that changes nothing about what renders), so every bake of this scene leaves them unbaked (from this panel or a script), and a re-bake leaves a map they already have alone.</string>
           </property>
           <property name="text">
            <string>Exclude:</string>
@@ -222,7 +222,7 @@ Stored in the scene (the lightmapBaker_exclude set; in Blender a collection that
            </size>
           </property>
           <property name="toolTip">
-           <string>Make the current selection the Exclude set (replacing it): objects that get no lightmap of their own but still light the bake — they cast shadows and bounce light onto everything that does bake.
+           <string>Make the current selection the Exclude set (replacing it): objects that get no lightmap of their own but still light the bake. They cast shadows and bounce light onto everything that does bake.
 
 A selected group or parent excludes every mesh under it; with nothing selected, the set is cleared.</string>
           </property>
@@ -253,9 +253,9 @@ A selected group or parent excludes every mesh under it; with nothing selected, 
            </size>
           </property>
           <property name="toolTip">
-           <string>Isolate — moving parts (a locker door, a lid, a drawer) that bake in a pass of their own: lit by the static scene at their current pose, but out of every other object's render, so they leave no shadow or bounce in another object's map — and no other isolated part leaves one in theirs. A mesh brings everything parented under it; isolated objects still pack into their material's atlas.
+           <string>Isolate: moving parts (a locker door, a lid, a drawer) that bake in a pass of their own, lit by the static scene at their current pose, but out of every other object's render, so they leave no shadow or bounce in another object's map, and no other isolated part leaves one in theirs. A mesh brings everything parented under it; isolated objects still pack into their material's atlas.
 
-Stored in the scene (the lightmapBaker_isolate set; in Blender a collection that changes nothing about what renders), so every bake of this scene isolates them — from this panel or a script.</string>
+Stored in the scene (the lightmapBaker_isolate set; in Blender a collection that changes nothing about what renders), so every bake of this scene isolates them (from this panel or a script).</string>
           </property>
           <property name="text">
            <string>Isolate:</string>
@@ -312,11 +312,11 @@ A selected object brings every mesh under it; with nothing selected, the set is 
          </size>
         </property>
         <property name="toolTip">
-         <string>Packing — how the baked maps are laid out.
+         <string>Packing: how the baked maps are laid out.
 
-Atlas by Material (default) — objects sharing a primary material are consolidated into one shared EXR (Resolution becomes the shared atlas size), and each object gets an area-weighted atlas rect bound at engine time (Unity's lightmapScaleOffset / glTF KHR_texture_transform) — UVs are never edited, and instances are fully supported: every copy keeps its own rect and its own lighting. Fewer textures, no naming collisions, more efficient texel use for many small objects. The layout is planned up front, so each object bakes at the size it will occupy instead of a full map per object (Maya: at 2x it, never above a full map: the downscale into the atlas is what averages Arnold's sampling noise).
+Atlas by Material (default): objects sharing a primary material are consolidated into one shared EXR (Resolution becomes the shared atlas size), and each object gets an area-weighted atlas rect bound at engine time (Unity's lightmapScaleOffset / glTF KHR_texture_transform). UVs are never edited, and instances are fully supported: every copy keeps its own rect and its own lighting. Fewer textures, no naming collisions, more efficient texel use for many small objects. The layout is planned up front, so each object bakes at the size it will occupy instead of a full map per object (Maya: at 2x it, never above a full map: the downscale into the atlas is what averages Arnold's sampling noise).
 
-Per-Object — one lightmap texture per object at the full Resolution. Best per-object detail; right for hero assets or small selections.
+Per-Object: one lightmap texture per object at the full Resolution. Best per-object detail; right for hero assets or small selections.
 
 The camera button beside the field is Reflection Probe: the bake also captures the room it lit as an HDR from one point, for the reflections a lightmap cannot hold (on by default).</string>
         </property>
@@ -340,11 +340,11 @@ The camera button beside the field is Reflection Probe: the bake also captures t
          </size>
         </property>
         <property name="toolTip">
-         <string>Which processor the bake renders on (Maya: Arnold's; Blender: Cycles'). A machine setting, not a quality one — it is never stored in a preset.
+         <string>Which processor the bake renders on (Maya: Arnold's; Blender: Cycles'). A machine setting, not a quality one: it is never stored in a preset.
 
-Auto — the fast choice. Maya: the GPU wherever Arnold has one, else the CPU (measured on a production floor, 3.4s on the GPU against 24.2s on the CPU for the same ray budget). Blender: per object, the GPU where it pays and the CPU for small tiles (every Cycles bake sets up and tears down a GPU session, ~0.35s an object).
-GPU — force it for every object, with no fallback.
-CPU — force it: the A/B for a map the GPU bake disagrees on (Arnold's GPU renderer does not support every shader feature), and the fallback when a GPU session fails.</string>
+Auto: the fast choice. Maya: the GPU wherever Arnold has one, else the CPU (measured on a production floor, 3.4s on the GPU against 24.2s on the CPU for the same ray budget). Blender: per object, the GPU where it pays and the CPU for small tiles (every Cycles bake sets up and tears down a GPU session, ~0.35s an object).
+GPU: force it for every object, with no fallback.
+CPU: force it, the A/B for a map the GPU bake disagrees on (Arnold's GPU renderer does not support every shader feature), and the fallback when a GPU session fails.</string>
         </property>
         <property name="frame">
          <bool>false</bool>
@@ -418,8 +418,8 @@ The filter button beside the field denoises every map (Maya: at the size it ship
            </property>
            <property name="toolTip">
             <string>Samples per texel. Higher = cleaner, slower.
-Maya: Arnold camera (AA) samples, squared. On the CPU each one traces GI Samples diffuse rays. Arnold's GPU ignores GI samples, so a GPU bake gives every texel these samples and, with Adaptive Sampling on, adds more — up to Samples × GI Samples — only where the noise needs them (the shadows).
-Blender: Cycles samples (paths). One count covers direct and bounced light alike — Cycles has no separate GI samples.
+Maya: Arnold camera (AA) samples, squared. On the CPU each one traces GI Samples diffuse rays. Arnold's GPU ignores GI samples, so a GPU bake gives every texel these samples and, with Adaptive Sampling on, adds more (up to Samples × GI Samples) only where the noise needs them (the shadows).
+Blender: Cycles samples (paths). One count covers direct and bounced light alike: Cycles has no separate GI samples.
 
 The button beside the field is Adaptive Sampling: the budget goes where the noise is. It grays out where the processor spends samples the other way (an Arnold CPU bake).</string>
            </property>
@@ -483,7 +483,7 @@ The button beside the field is Adaptive Sampling: the budget goes where the nois
             </size>
            </property>
            <property name="toolTip">
-            <string>Diffuse bounces (Maya: Arnold's GI Diffuse Depth; Blender: Cycles' Light Paths › Max Bounces › Diffuse): how many times light bounces between surfaces before the bake stops following it. 0 = direct light only; 2–4 lights a room's corners and ceiling. The biggest quality lever for interiors — each bounce adds render time.</string>
+            <string>Diffuse bounces (Maya: Arnold's GI Diffuse Depth; Blender: Cycles' Light Paths › Max Bounces › Diffuse): how many times light bounces between surfaces before the bake stops following it. 0 = direct light only; 2–4 lights a room's corners and ceiling. The biggest quality lever for interiors: each bounce adds render time.</string>
            </property>
            <property name="prefix">
             <string>Bounces:	</string>
@@ -546,9 +546,9 @@ The button beside the field is Adaptive Sampling: the budget goes where the nois
            <property name="toolTip">
             <string>Where the baked lightmaps are written (optional).
 
-Empty — a lightmaps folder in the project's texture folder (sourceimages).
-Relative (e.g. 'lightmaps' or 'bake/lm') — resolved under that folder, so the path stays portable across projects.
-Absolute (e.g. 'D:/bakes') — used as-is.
+Empty: a lightmaps folder in the project's texture folder (sourceimages).
+Relative (e.g. 'lightmaps' or 'bake/lm'): resolved under that folder, so the path stays portable across projects.
+Absolute (e.g. 'D:/bakes'): used as-is.
 
 The folder is created if it doesn't exist. Browsing to a folder inside the texture folder stores it as a relative path. The image button saves each map beside its material's texture maps instead; this folder then takes only the objects whose material has none.</string>
            </property>
@@ -624,11 +624,11 @@ The folder is created if it doesn't exist. Browsing to a folder inside the textu
                </size>
               </property>
               <property name="toolTip">
-               <string>Preset — this panel's bake settings under a name: Packing, Reflection Probe, Resolution, Samples, GI Samples (Maya), Bounces, Adaptive Sampling, Include Scene Lighting, Include Environment, Include Hidden Lights, Denoise and Beside Material Textures.
+               <string>Preset: this panel's bake settings under a name (Packing, Reflection Probe, Resolution, Samples, GI Samples (Maya), Bounces, Adaptive Sampling, Include Scene Lighting, Include Environment, Include Hidden Lights, Denoise and Beside Material Textures).
 
-      The built-ins (italic, read-only) — preview, mobile, desktop, hero — set the quality dials only. Save (the disk icon) stores the current settings under a name you type (Enter to commit); the menu button renames, deletes or opens the preset folder. A * after the name means a setting has changed since the preset loaded.
+      The built-ins (italic, read-only) (preview, mobile, desktop, hero) set the quality dials only. Save (the disk icon) stores the current settings under a name you type (Enter to commit); the menu button renames, deletes or opens the preset folder. A * after the name means a setting has changed since the preset loaded.
 
-      Not saved: Scope, the Exclude and Isolate sets, Processor, Output Directory and Name — they belong to a scene or a machine. A headless bake reads the same presets: LightmapBaker.from_preset(name).</string>
+      Not saved: Scope, the Exclude and Isolate sets, Processor, Output Directory and Name. They belong to a scene or a machine. A headless bake reads the same presets: LightmapBaker.from_preset(name).</string>
               </property>
               <property name="frame">
                <bool>false</bool>
@@ -678,7 +678,7 @@ The folder is created if it doesn't exist. Browsing to a folder inside the textu
                </size>
               </property>
               <property name="toolTip">
-               <string>Bake a lightmap for every object in Scope (minus the Exclude set) and wire it for the engine: pack lightmap UVs, bake white-card lighting into them (Maya: Arnold; Blender: Cycles), dilate the seams, denoise, then record it on the object. The material and its texture UVs are untouched — the engine composites albedo × lightmap.
+               <string>Bake a lightmap for every object in Scope (minus the Exclude set) and wire it for the engine: pack lightmap UVs, bake white-card lighting into them (Maya: Arnold; Blender: Cycles), dilate the seams, denoise, then record it on the object. The material and its texture UVs are untouched: the engine composites albedo × lightmap.
 
       Re-baking replaces the previous maps. On the Manage page, right-click a map to Re-Bake or Revert it.</string>
               </property>

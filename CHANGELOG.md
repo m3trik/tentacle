@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-12 -- Changed: panel text breaks a sentence with a colon or a period, never a dash (88 files under `tentacle/`: footers, tooltips, help cards, dialogs, console reports).** `Build canceled -- no shot moved.` reads `Build canceled: no shot moved.`; an aside takes a comma or parentheses, a second clause its own sentence. A range keeps its en dash (`100–200`) and a lone dash still stands for an empty value. The rule is CODE_STANDARD §15 (Panels), held by `m3trik/scripts/check_tooltips.py`. Three help pages are regenerated from their cards (`docs/tools/hierarchy_sync.md`, `image_to_plane.md`, `scene_exporter.md`).
+  - Tests: ten test modules assert the new text; the pure suite and the in-Maya panels pass.
 - **2026-12-12 -- Changed: in the Shot Sequencer, an edit of one object's keys leaves a Shot Manifest look where it was keyed, and the footer says so (`slots/tools/_shot_sequencer/clip_motion.py` `_clip_looks`, `_looks_note`, `_say_moved`, `_say_nothing_moved`, new; `_commit_clip_resizes`, `_apply_clip_move`, `on_clip_moved`, `on_clips_batch_moved`, `_gesture_plan`, `on_keys_batch_moved`).** A clip scaled or moved, an attribute's row and a dragged key carried a look's keys with the animator's and the next build put them back, so the clip split in two with nothing said. The look's keys stay over their take and the footer names them: `Moved SCREW → 120 · hide stays where the Shot Manifest keyed it`.
   - **A drag with nothing but a look under it moves nothing and says why** (`Nothing moved: hide stays where the Shot Manifest keyed it`): no shot grows for it, and the dragged clip is drawn back.
   - **A group drag counts the clips that moved**, not the clips dragged.

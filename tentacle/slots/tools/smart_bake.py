@@ -80,10 +80,10 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
         self.logger.log_box(
             "Smart Bake",
             [
-                "1. Pick Scope — Auto (whole scene, default) or Selected.",
+                "1. Pick Scope: Auto (whole scene, default) or Selected.",
                 "2. Adjust the options above, then click Bake.",
-                "3. Click Unbake anytime — even after saving and",
-                "   reopening the scene — to reverse the last bake.",
+                "3. Click Unbake anytime (even after saving and",
+                "   reopening the scene) to reverse the last bake.",
             ],
         )
 
@@ -163,7 +163,7 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
             # Selected scope with nothing selected must NOT silently
             # escalate to a whole-scene bake (objects=None would).
             self._warn(
-                "Nothing selected — select objects, or set Scope to Auto (Whole Scene)."
+                "Nothing selected: select objects, or set Scope to Auto (Whole Scene)."
             )
             return
 
@@ -207,7 +207,7 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
 
         if result is None:
             self._warn(
-                "Nothing to bake — no constraints, drivers, expressions, IK, or "
+                "Nothing to bake: no constraints, drivers, expressions, IK, or "
                 "motion paths detected."
             )
         else:
@@ -235,12 +235,12 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
         details = list(result.describe())
         if result.session_id and result.restorable:
             details.append(
-                f"Restorable — session '{result.session_id}'. Click Unbake to reverse."
+                f"Restorable: session '{result.session_id}'. Click Unbake to reverse."
             )
         elif result.session_id:
             details.append(
                 f"Session '{result.session_id}' recorded, but a Delete Inputs bake "
-                "cannot be fully reversed — Unbake reports what it can't rebuild."
+                "cannot be fully reversed: Unbake reports what it can't rebuild."
             )
         else:
             details.append("Not restorable.")

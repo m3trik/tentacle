@@ -269,7 +269,7 @@ class TestBlendshapeEdit(_PanelCase):
                 getattr(slots, name)(_option_box())
                 self.assertEqual(
                     self.status(sb),
-                    ("Setup not complete — Create or Load first.", "warning"),
+                    ("Setup not complete: Create or Load first.", "warning"),
                 )
         for method in (
             "edit_weight_based",
@@ -297,7 +297,7 @@ class TestBlendshapeExport(_PanelCase):
             None, skip_duplicates=False, validate_topology=True
         )
         self.assertEqual(
-            self.status(sb), ("Applied 1/3 — skipped 1, errors 1", "warning")
+            self.status(sb), ("Applied 1/3, skipped 1, errors 1", "warning")
         )
         self.assertEqual(
             slots._row_status, {"a": "applied", "b": "skipped_duplicate", "c": "error"}

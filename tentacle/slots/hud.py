@@ -35,7 +35,7 @@ class HudSlots(Slots):
             "describe": lambda status: (
                 f'Frame Rate: <font style="color: {HudSlots._WARN};">'
                 f"{HudSlots._frame_rate(status)}</font> "
-                "matches the default for new scenes &mdash; verify this is intentional."
+                "matches the default for new scenes. Verify this is intentional."
             ),
         },
         {
@@ -45,7 +45,7 @@ class HudSlots(Slots):
             "label": "Autosave",
             "check": lambda status: not status["autosave"],
             "describe": lambda status: (
-                f'Autosave: <font style="color: {HudSlots._ERROR};">DISABLED</font> &mdash; enable '
+                f'Autosave: <font style="color: {HudSlots._ERROR};">DISABLED</font>. Enable '
                 "it in Preferences to avoid losing work after a crash."
             ),
         },
@@ -56,8 +56,8 @@ class HudSlots(Slots):
             "label": "Autosave Open",
             "check": lambda status: status["autosave_scene"],
             "describe": lambda status: (
-                f'Open file is an <font style="color: {HudSlots._ERROR};">AUTOSAVE</font> &mdash; '
-                "save to your main scene before continuing or your work will be "
+                f'Open file is an <font style="color: {HudSlots._ERROR};">AUTOSAVE</font>. '
+                "Save to your main scene before continuing or your work will be "
                 "lost on the next autosave cycle."
             ),
         },

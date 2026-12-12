@@ -123,16 +123,16 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
                     (
                         "Types",
                         [
-                            "<b>Projected</b> -- one silhouette, the target's "
+                            "<b>Projected</b>: one silhouette, the target's "
                             "projection through the source, re-placed live by the "
                             "projection model; <b>Recalculate Silhouette</b> "
                             "re-renders it when the source has moved.",
-                            "<b>Horizon</b> -- the projected rig plus a "
+                            "<b>Horizon</b>: the projected rig plus a "
                             "coverage-aware horizon map (<i>&lt;name&gt;_horizon.png</i>) "
-                            "baked in the target's own frame: the engine samples "
+                            "baked in the target's own frame. The engine samples "
                             "it per frame from the source, so the outline "
-                            "follows a moving light -- and a moved prop carries its "
-                            "shadow -- without a re-render. The silhouette stays as "
+                            "follows a moving light (and a moved prop carries its "
+                            "shadow) without a re-render. The silhouette stays as "
                             "the fallback and the viewport preview.",
                         ],
                     )
@@ -147,12 +147,12 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
                     (
                         "Modes",
                         [
-                            "<b>Combined</b> -- one plane for the whole selection "
+                            "<b>Combined</b>: one plane for the whole selection "
                             "(a table with the props on it casts one shadow). One "
                             "rigid caster: its anchor rides the parent the objects "
                             "share; moving one alone re-fits it here, but at "
                             "runtime it stays where it was drawn.",
-                            "<b>Per object</b> -- one plane per selected object, "
+                            "<b>Per object</b>: one plane per selected object, "
                             "each with its own contact, tile and record; the "
                             "planes share an atlas and the engines instance them. "
                             "For objects that move independently.",
@@ -165,17 +165,17 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
         ui.cmb_atlas.setToolTip(
             tip(
                 title="Atlas",
-                body="Pack the planes' tiles into one texture per kind -- the "
+                body="Pack the planes' tiles into one texture per kind (the "
                 "silhouettes into <i>shadow_atlas_projected.png</i>, the horizon "
-                "maps into <i>shadow_atlas_horizon.png</i> -- so the engines draw "
+                "maps into <i>shadow_atlas_horizon.png</i>), so the engines draw "
                 "every plane of a kind with one material and instance them.",
                 sections=[
                     (
                         "Modes",
                         [
-                            "<b>Auto</b> -- pack once the scene holds two rigs.",
-                            "<b>Off</b> -- every plane keeps its own texture.",
-                            "<b>On</b> -- always pack.",
+                            "<b>Auto</b>: pack once the scene holds two rigs.",
+                            "<b>Off</b>: every plane keeps its own texture.",
+                            "<b>On</b>: always pack.",
                         ],
                     )
                 ],
@@ -192,7 +192,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
             tip(
                 title="Pack Atlas",
                 body="Pack (or repack) every shadow rig's tiles into the "
-                "scene's atlases -- see the <b>Atlas</b> option.",
+                "scene's atlases: see the <b>Atlas</b> option.",
                 notes=[
                     "Acts on the whole scene: the atlas is one file, so a "
                     "partial repack would move rects out from under the "
@@ -207,14 +207,14 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
                 "baked silhouette.",
                 notes=[
                     "The selection always shares a single combined shadow plane.",
-                    "Off -- only the selected meshes themselves are rasterized.",
+                    "Off: only the selected meshes themselves are rasterized.",
                 ],
             )
         )
         ui.txt_source.setToolTip(
             tip(
                 title="Source Name",
-                body="The shadow source(s) the projection is cast from -- any "
+                body="The shadow source(s) the projection is cast from: any "
                 "object name (a light included), comma-separated for several. A "
                 "missing name is created as a locator (Blender: an Empty) when "
                 "the preview starts.",
@@ -223,7 +223,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
                     "plane is built per source.",
                     "A directional light (Blender: a Sun) projects along its "
                     "direction; anything else casts from where it sits.",
-                    "Move the source in the viewport -- the preview keeps it.",
+                    "Move the source in the viewport: the preview keeps it.",
                     "Its option box holds <b>Source From Selection</b> (the "
                     "pick icon) and <b>Reproject</b> (the refresh icon).",
                 ],
@@ -284,7 +284,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
             tip(
                 title="Bake to Keyframes",
                 body="Bakes the shadow plane's driven motion to keyframes over "
-                "the playback range and removes the live rig -- leaving an "
+                "the playback range and removes the live rig: leaving an "
                 "FBX-ready plane. The fade is not keyed: the engine evaluates "
                 "it from the shadows record.",
                 notes=[
@@ -307,7 +307,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
                 notes=[
                     "Applies to the rig(s) the selection touches, or all planes "
                     "if nothing is selected.",
-                    "Works on a baked rig -- the PNG is drawn into the canvas "
+                    "Works on a baked rig: the PNG is drawn into the canvas "
                     "its keys describe.",
                     "Its option box holds the deeper updates: <b>Apply "
                     "Source</b> and <b>Rebuild Rig</b>.",
@@ -317,7 +317,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
         ui.b009.setToolTip(
             tip(
                 title="Delete Rig",
-                body="Tears down the rig(s) the selection touches -- plane, "
+                body="Tears down the rig(s) the selection touches: plane, "
                 "group, expression (Blender: drivers), material and contact "
                 "locator. The targets and the source are kept. Its option box "
                 "holds <b>Detach to Plane</b>: keep the plane, drop the rig.",
@@ -345,12 +345,12 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
             icon="select",
             tooltip=self.sb.tooltip.fmt(
                 title="Source From Selection",
-                body="Uses the selected object(s) -- lights included -- as the "
+                body="Uses the selected object(s) (lights included) as the "
                 "shadow source(s), writing their names into Source Name.",
                 notes=[
                     "Several selected objects build one shadow plane each.",
-                    "A fixture -- its selected <b>faces</b> in Maya, a mesh in "
-                    "<b>Edit Mode</b> in Blender -- gets a real area light per "
+                    "A fixture (its selected <b>faces</b> in Maya, a mesh in "
+                    "<b>Edit Mode</b> in Blender) gets a real area light per "
                     "shape (the Lighting panel's <i>Lights From Geometry</i>), "
                     "and that light becomes the source; its size draws the "
                     "shadow's penumbra.",
@@ -366,7 +366,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
                 title="Reproject",
                 body="Re-renders the silhouette of every rig the named "
                 "source(s) light, from where the source and the target are "
-                "now -- the manual form of Follow Source.",
+                "now: the manual form of Follow Source.",
                 notes=[
                     "Press it with Follow Source off, or after editing the "
                     "target's geometry, which Follow Source does not watch.",
@@ -462,7 +462,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
                         "and one PNG (the current fade baked into its alpha). "
                         "The live expression (Blender: drivers), the contact "
                         "locator and every rig attribute go, so nothing extra "
-                        "exports -- for a shadow that no longer moves. Exports "
+                        "exports, for a shadow that no longer moves. Exports "
                         "unlit to WebXR.",
                     ),
                 ),
@@ -600,7 +600,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
             return
         if not names:
             self.sb.message_box(
-                "Select the object(s) to use as shadow source(s) -- or a "
+                "Select the object(s) to use as shadow source(s), or a "
                 "fixture to build area lights from (Maya: its faces; Blender: "
                 "the mesh in Edit Mode)."
             )
@@ -811,7 +811,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
                     self.sb.message_box("No shadow planes in the scene.")
                 return planes
             self.sb.message_box(
-                f"Select the shadow plane(s) to {action} -- or the rig's group, a "
+                f"Select the shadow plane(s) to {action}, or the rig's group, a "
                 "target, or its source."
             )
             return []
@@ -1167,4 +1167,4 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
             names = ", ".join(os.path.basename(p) for p in packed.values())
             self.sb.message_box(f"Packed {len(planes)} plane(s) into {names}.")
         else:
-            self.sb.message_box("No tiles to pack -- the planes' PNGs are missing.")
+            self.sb.message_box("No tiles to pack: the planes' PNGs are missing.")

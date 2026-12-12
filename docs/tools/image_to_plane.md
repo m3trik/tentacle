@@ -5,7 +5,7 @@
 <!-- help:image_to_plane -->
 <!-- Generated from the panel's HELP_SPEC by m3trik/scripts/sync_tool_help.py: change the panel, never this block. -->
 
-Creates textured planes from image files — one plane per image, sized to its aspect ratio, with the image as a new material's Base Color (and opacity when the image has alpha).
+Creates textured planes from image files: one plane per image, sized to its aspect ratio, with the image as a new material's Base Color (and opacity when the image has alpha).
 
 1. Press **Browse…** to queue one or more image files.
 2. Pick a **Material Type** (Maya: Stingray PBS / Standard Surface; Blender builds a Principled BSDF, so the choice is disabled there).
@@ -15,7 +15,7 @@ Creates textured planes from image files — one plane per image, sized to its a
 
 **Menu options**
 
-- **Group Result** — parent all created planes under a single group (an Empty in Blender).
+- **Group Result**: parent all created planes under a single group (an Empty in Blender).
 
 > Use **Remove Selected** to delete planes and their auto-created materials together.
 <!-- /help:image_to_plane -->

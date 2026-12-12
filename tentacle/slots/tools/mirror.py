@@ -159,7 +159,7 @@ class MirrorSlots(Slots):
         if self.ui.chk007.isChecked():
             if pivot_index == 3:
                 raise ValueError(
-                    "Instance output can't symmetrize — the Bounding Box (center) "
+                    "Instance output can't symmetrize: the Bounding Box (center) "
                     "pivot cuts geometry. Pick another pivot, or uncheck Instance."
                 )
             edit.mirror_instance(

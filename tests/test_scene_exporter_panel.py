@@ -1087,7 +1087,7 @@ class TestSceneExporterPanelExport(_PanelCase):
         self._run(slots)
         self.assertTrue(slots.ui.b009.isChecked(), "a retry must not need a re-arm")
         self.assertEqual(
-            slots.ui.footer.texts, [("Export aborted — see the log", "warning")]
+            slots.ui.footer.texts, [("Export aborted: see the log", "warning")]
         )
 
     def test_a_cancelled_export_says_so(self):

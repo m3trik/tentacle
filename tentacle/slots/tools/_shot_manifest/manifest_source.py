@@ -145,7 +145,7 @@ class ManifestSourceMixin:
                 self._load_data(
                     [],
                     source="scene",
-                    footer="No shots in the scene -- Assess or Build detects "
+                    footer="No shots in the scene: Assess or Build detects "
                     "its animation.",
                 )
             return
@@ -156,7 +156,7 @@ class ManifestSourceMixin:
         self._load_data(steps, ranges=ranges, source="scene", footer=footer)
         if manifest_failed:
             self._set_footer(
-                f"Manifest not loaded (see the field) \u2014 showing {footer}",
+                f"Manifest not loaded (see the field): showing {footer}",
                 color=ERROR_COLOR,
             )
 
@@ -409,7 +409,7 @@ class ManifestSourceMixin:
         footer = f"{len(self._steps)} steps loaded; auto-filled {len(filled)} ({n_obj} objects)"
         if unfilled:
             footer += (
-                f"; {len(unfilled)} have no shot to take objects from -- "
+                f"; {len(unfilled)} have no shot to take objects from: "
                 "build or match shots first"
             )
         self._set_footer(footer + ".")

@@ -283,7 +283,7 @@ class TestNamingPanelScene(_PanelCase):
             "pCube*", regex=True, ignore_case=True, locators_only=False
         )
         out = _report(ui)
-        self.assertIn("Find — 2 of 40 objects matching 'pCube*'", out)
+        self.assertIn("Find: 2 of 40 objects matching 'pCube*'", out)
         self.assertIn("link:|pCube1", out)
         ui.footer.setText.assert_called_with("Found 2 objects matching 'pCube*'")
 
@@ -482,7 +482,7 @@ class TestNamingPanelScene(_PanelCase):
         sb.tk.CoreUtils.undo_chunk.assert_not_called()
         slots._apply.button.setVisible.assert_called_with(True)
         ui.footer.setText.assert_called_with(
-            "Dry run — Apply to commit", level="warning"
+            "Dry run: Apply to commit", level="warning"
         )
 
         # Apply commits the previewed call, frozen: a field edit and a new
@@ -558,7 +558,7 @@ class TestNamingPanelFiles(_PanelCase):
             ["pCube1.png", "pCube2.PNG"],
         )
         out = _report(ui)
-        self.assertIn("Find — 2 of 3 files", out)
+        self.assertIn("Find: 2 of 3 files", out)
         self.assertIn("Directory:", out)
 
         _set_scope(ui, "Directory", dry_run=True)

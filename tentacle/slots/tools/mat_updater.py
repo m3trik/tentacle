@@ -151,11 +151,11 @@ class MatUpdaterSlots(Slots):
             addItems=list(self.SELECTION_MODES),
             setToolTip=(
                 "Choose the texture/material source:\n"
-                "• Selected Objects — materials on the current selection (in "
+                "• Selected Objects: materials on the current selection (in "
                 "Maya, material nodes selected in the Hypershade or Outliner "
                 "count too).\n"
-                "• All Scene Materials — every supported material in the scene.\n"
-                "• Browse… — pick texture files; updates materials that reference them."
+                "• All Scene Materials: every supported material in the scene.\n"
+                "• Browse…: pick texture files; updates materials that reference them."
             ),
         )
         # A new mode stales any armed preview: the plan on screen was built
@@ -191,8 +191,8 @@ class MatUpdaterSlots(Slots):
                 setToolTip=(
                     "Retype the materials before their textures are wired.\n"
                     "Keep Current Type (default): only the textures change.\n"
-                    "A target type: each material is rebuilt on that shader — its "
-                    "textures, constants and geometry assignments carry across — "
+                    "A target type: each material is rebuilt on that shader (its "
+                    "textures, constants and geometry assignments carry across), "
                     "then updated as usual. This is also what brings a legacy "
                     "blinn/lambert/phong into the run at all: those have no "
                     "connector, so without a retype they are skipped."

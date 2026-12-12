@@ -50,7 +50,7 @@ bl_info = {
     "version": (0, 1, 0),
     "blender": (4, 1, 0),
     "location": "3D View ▸ activation key (default Z)",
-    "description": "Qt marking menu (tentacle) for Blender — press the activation key in the 3D view.",
+    "description": "Qt marking menu (tentacle) for Blender: press the activation key in the 3D view.",
     "category": "Interface",
 }
 

@@ -77,6 +77,6 @@ tool at work, how it runs, and what sets it apart. The logic behind each is a li
 - [Dynamic Pipe](dynamic_pipe.md): Build a pipe-style mesh through a chain of handles: each handle drives one cross-section, and moving a handle in the viewport reshapes the pipe live.
 - [Curtain](curtain.md): Drape a pleated cloth curtain from a **rail**: a selected curve, a mesh edge loop (in Blender: edges selected in Edit Mode) or two or more objects in a row, or a generated straight rail when nothing usable is selected.
 - [Image Tracer](image_tracer.md): Trace the contours of a raster image into editable curves, then optionally fill them into a mesh.
-- [Image to Plane](image_to_plane.md): Creates textured planes from image files — one plane per image, sized to its aspect ratio, with the image as a new material's Base Color (and opacity when the image has alpha).
+- [Image to Plane](image_to_plane.md): Creates textured planes from image files: one plane per image, sized to its aspect ratio, with the image as a new material's Base Color (and opacity when the image has alpha).
 - [Exploded View](exploded_view.md): Spread selected objects outward from their shared center to inspect interior parts.
 <!-- /help:index -->

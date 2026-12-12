@@ -513,10 +513,10 @@ class RenderEffectsSlots(Slots):
             self.sb.tooltip.fmt(
                 title="Preview in WebXR",
                 body="Push the selection to the WebXR preview with this page's "
-                "effect at the settings above -- the page as it stands, not the "
+                "effect at the settings above: the page as it stands, not the "
                 "objects' own keys.",
                 bullets=[
-                    "Nothing in the scene is written -- no channel, key or "
+                    "Nothing in the scene is written: no channel, key or "
                     "colour. The effect exists only in the pushed GLB.",
                     "Whatever the objects already carry is left out, so the "
                     "page plays this effect alone. To see what they ARE keyed "
@@ -641,7 +641,7 @@ class RenderEffectsSlots(Slots):
             self.sb.message_box(f"Error: {e}")
             return
         if not result:
-            self.ui.footer.setText("WebXR preview failed -- see the log for details.")
+            self.ui.footer.setText("WebXR preview failed: see the log for details.")
             return
         if ptk.SceneRecords.VISIBILITY.key not in (result.get("data_export") or ()):
             # Published, but what it published is the scene, not the page: a
@@ -706,7 +706,7 @@ class RenderEffectsSlots(Slots):
                 bullets=[
                     "<b>Create:</b> set this effect up on the selection, "
                     "making the channel on objects that lack it.",
-                    f"<b>Revise:</b> change it where it already is — "
+                    f"<b>Revise:</b> change it where it already is: "
                     f"{self.REVISE_NOTE.get(channel, '')}. With nothing "
                     f"selected this reaches every {channel} object in the "
                     "scene, after confirming.",
@@ -1003,7 +1003,7 @@ class RenderEffectsSlots(Slots):
                     # '<' must be escaped: Qt auto-detects this string as rich
                     # text, so a bare '<' opens a tag and swallows the rest of
                     # the bullet up to the next '>'.
-                    "<b>Auto:</b> Detect from the previous key — if last value "
+                    "<b>Auto:</b> Detect from the previous key. If last value "
                     "≥ 0.5 → fade out; if &lt; 0.5 or no key → fade in.",
                 ],
             ),
@@ -1052,7 +1052,7 @@ class RenderEffectsSlots(Slots):
                 body="What the fade does to the object, at the length set above.",
                 bullets=[
                     "The fill is the object's albedo at the alpha this channel "
-                    "writes, over a transparency board -- the EXPORTER's own "
+                    "writes, over a transparency board: the EXPORTER's own "
                     "arithmetic, so it is the deliverable's value rather than "
                     "a lookalike.",
                     "The holds either side are not padding: a curve holds its "
@@ -1182,7 +1182,7 @@ class RenderEffectsSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 body="One bright/dim cycle, in seconds (2.86 s measured on the "
                 "WebXR reference).",
-                bullets=["The scene's effect recipe -- the manifest keys it too."],
+                bullets=["The scene's effect recipe: the manifest keys it too."],
             ),
         )
         # "Duty", not "Bright": it is a share of TIME, and the page also
@@ -1197,7 +1197,7 @@ class RenderEffectsSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 body="Share of each cycle spent at the bright end "
                 "(59% measured on the WebXR reference).",
-                bullets=["The scene's effect recipe -- the manifest keys it too."],
+                bullets=["The scene's effect recipe: the manifest keys it too."],
             ),
         )
         settings.add(
@@ -1212,7 +1212,7 @@ class RenderEffectsSlots(Slots):
                 bullets=[
                     "<b>No limit</b> (-1): it pulses as long as it shows.",
                     "A sheet row's <b>pulses</b> sets its own.",
-                    "The scene's effect recipe -- the manifest keys it too.",
+                    "The scene's effect recipe: the manifest keys it too.",
                 ],
             ),
         )
@@ -1227,7 +1227,7 @@ class RenderEffectsSlots(Slots):
                     "A train that is not a whole multiple of the period ends "
                     "MID-CYCLE: it is cut and the tail holds whatever value it "
                     "was interrupted at.",
-                    "Nothing is wrong with that -- it is just invisible "
+                    "Nothing is wrong with that: it is just invisible "
                     "without a number, so here is the number.",
                 ],
             ),
@@ -1245,15 +1245,15 @@ class RenderEffectsSlots(Slots):
                 setToolTip=self.sb.tooltip.fmt(
                     body=tip,
                     bullets=[
-                        "The pulse starts and ends UNHIGHLIGHTED -- a curve "
+                        "The pulse starts and ends UNHIGHLIGHTED: a curve "
                         "holds its first value backwards and its last forwards, "
                         "so a pulse that opened bright glowed for the whole "
                         "timeline before it.",
                         "The default matches one cycle's own transition, so the "
                         "ends read like every beat in between.",
-                        "<b>0</b> cuts as hard as the frame grid allows -- one frame.",
+                        "<b>0</b> cuts as hard as the frame grid allows: one frame.",
                         "Unlock a field to set the two ends apart.",
-                        "The scene's effect recipe -- the manifest keys it too.",
+                        "The scene's effect recipe: the manifest keys it too.",
                     ],
                 ),
             )
@@ -1319,9 +1319,9 @@ class RenderEffectsSlots(Slots):
                     "the next pulse is keyed with, and what a channel the Shot "
                     "Manifest's Build creates is coloured with.",
                     "In <b>Revise</b> they are the targets' own colours, written "
-                    "to them by Key -- the look being replaced is shown beside "
+                    "to them by Key: the look being replaced is shown beside "
                     "it, whenever the targets agree on one.",
-                    "A dim end at nothing -- the board showing through -- is "
+                    "A dim end at nothing (the board showing through) is "
                     "the classic look: the glow fades away.",
                     "Colours are linear light, as the channel and the GLB "
                     "factor are; the swatches show them display-encoded, which "
@@ -1532,7 +1532,7 @@ class RenderEffectsSlots(Slots):
                 "unchanged" if c is None else ", ".join(f"{v:.2f}" for v in c)
                 for c in colors
             )
-            + f" — set on {len(written)} object(s)"
+            + f", set on {len(written)} object(s)"
         )
         # deep: a scene-wide revision has no selection to re-read, and the
         # before/after should now show what was just written.

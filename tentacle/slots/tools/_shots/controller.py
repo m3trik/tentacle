@@ -959,11 +959,11 @@ class ShotsController(ptk.LoggingMixin):
             setObjectName="cmb_delete_scope",
             setToolTip=(
                 "Which shots Delete Shots takes:\n"
-                "Stale -- every object they name is gone and nothing in their\n"
+                "Stale: every object they name is gone and nothing in their\n"
                 "frames is keyed.\n"
-                "Empty -- nothing they name is keyed in their frames (a shot\n"
+                "Empty: nothing they name is keyed in their frames (a shot\n"
                 "naming nothing: nothing in the file is).\n"
-                "All -- every shot.\n"
+                "All: every shot.\n"
                 "Records only, whichever: no keyframe is touched, no shot moves."
             ),
         )
@@ -974,8 +974,8 @@ class ShotsController(ptk.LoggingMixin):
             setText="Leave Stale Shots Out of Exports",
             setObjectName="chk_drop_stale_shots",
             setToolTip=(
-                "Off (default): an export ships every shot -- a stale one as a\n"
-                "take that holds still -- and names the stale ones.\n"
+                "Off (default): an export ships every shot (a stale one as a\n"
+                "take that holds still) and names the stale ones.\n"
                 "On: an export leaves the stale shots out of the takes it\n"
                 "declares.  This file's setting; the records stay either way."
             ),
@@ -1023,9 +1023,9 @@ class ShotsController(ptk.LoggingMixin):
             self.sb.WidgetComboBox,
             setObjectName="cmb_swap_mode",
             setToolTip=(
-                "Swap -- the two shots trade timeline places, each taking its\n"
+                "Swap: the two shots trade timeline places, each taking its\n"
                 "keys along.\n"
-                "Copy Over -- the picked shot's animation is replaced by a copy\n"
+                "Copy Over: the picked shot's animation is replaced by a copy\n"
                 "of the selected shot's (it takes the selected shot's length);\n"
                 "its name, description, lock, metadata and the members it\n"
                 "does not animate stay."
@@ -1058,7 +1058,7 @@ class ShotsController(ptk.LoggingMixin):
         (
             "name",
             "Name",
-            "On: the names stay in timeline order -- each shot takes the\n"
+            "On: the names stay in timeline order. Each shot takes the\n"
             "name of the place it lands in.  Off: a shot keeps its name.",
         ),
         (
@@ -1075,8 +1075,8 @@ class ShotsController(ptk.LoggingMixin):
         (
             "metadata",
             "Metadata",
-            "On: the manifest step each place pairs with -- its behaviors,\n"
-            "assessment and the members its shot does not animate -- stays in\n"
+            "On: the manifest step each place pairs with (its behaviors,\n"
+            "assessment and the members its shot does not animate) stays in\n"
             "place; animated members travel with their keys.  Off: it travels.",
         ),
     )
@@ -1292,7 +1292,7 @@ class ShotsController(ptk.LoggingMixin):
             self.ui,
             "Delete Shot",
             f'Delete "{shot.name}" [{shot.start:.0f}\u2013{shot.end:.0f}]\n'
-            f"\u2014 {', '.join(detail)}?",
+            f"({', '.join(detail)})?",
             QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.Cancel,
         )
         if reply != QtWidgets.QMessageBox.Yes:

@@ -33,7 +33,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             "Batch-export scene objects to FBX, GLB or USD through configurable task pipelines and saved presets."
         ),
         "steps": [
-            "Pick an export <b>Preset</b> — the whole panel's configuration under a name (Save / Rename / "
+            "Pick an export <b>Preset</b>: the whole panel's configuration under a name (Save / Rename / "
             "Delete from its toolbar).",
             "Adjust <b>Settings</b> (FBX preset, format, scope, texture template), <b>Tasks</b> (scene "
             "prep) and <b>Checks</b> (validation gates), and set the output path.",
@@ -44,8 +44,8 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
                 "Log",
                 [
                     "The panel shows each run's progress; every export also appends its full detail to the "
-                    "scene's own log file (in your user cache, never beside the FBX), linked at the run's end "
-                    "-- and a run that ships a GLB ends with a link that opens it in the WebXR preview.",
+                    "scene's own log file (in your user cache, never beside the FBX), linked at the run's end, "
+                    "and a run that ships a GLB ends with a link that opens it in the WebXR preview.",
                 ],
             ),
         ],
@@ -103,7 +103,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             "widget_type": "ComboBox",
             "set_row_label": "FBX Preset",
             "setToolTip": (
-                "FBX export preset applied to the write — the FBX exporter's "
+                "FBX export preset applied to the write: the FBX exporter's "
                 "own options (units, axis, geometry, animation).\n"
                 "It governs a GLB output too: the GLB is converted from this "
                 "FBX write, so the preset's geometry/animation choices carry "
@@ -539,18 +539,18 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             resolved["expanded"],
             context,
             title="Output Filename",
-            body=f"Name of the exported file &mdash; empty is "
+            body=f"Name of the exported file: empty is "
             f"<b>{exporter.NAME_WILDCARD}</b>, the scene's own name.",
             descriptions=exporter.NAME_TOKENS,
             wildcards={exporter.NAME_WILDCARD: ptk.ExportProfile.NAME_KEY},
             final=final,
             final_label="writes →",
             notes=[
-                "Anything else is literal — <b>WIP_*_export</b> wraps the "
+                "Anything else is literal: <b>WIP_*_export</b> wraps the "
                 "default name, <b>asset</b> replaces it.",
                 "<b>*_v{n:03d}</b> versions every export and "
                 "<b>*_{date}_{time}</b> stamps it; the extension follows Format.",
-                "Any token can reshape its own value with a regex — "
+                "Any token can reshape its own value with a regex: "
                 "<b>{scene:PATTERN-&gt;REPLACEMENT}</b>. "
                 "<b>{scene:_bar.*-&gt;}</b> drops <b>_bar</b> and everything "
                 "after it; <b>{scene:(foo|bar)-&gt;baz}</b> rewrites either to "
@@ -813,7 +813,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             save_path=self.tk.EnvUtils.scene_artifact_path(
                 f"_{data_nodes.EXPORT}.json"
             ),
-            empty_message=f"<hl>No {data_nodes.EXPORT} channels</hl> -- "
+            empty_message=f"<hl>No {data_nodes.EXPORT} channels</hl>: "
             "the export has no scene metadata to ship.",
         )
 
@@ -947,7 +947,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             elif exporter.export_cancelled:
                 footer.setText("Export canceled", level="warning")
             else:
-                footer.setText("Export aborted — see the log", level="warning")
+                footer.setText("Export aborted: see the log", level="warning")
 
         self.save_output_dir(self.ui.txt000.text())
         self.save_output_name(self.ui.txt001.text())

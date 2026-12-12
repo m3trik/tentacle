@@ -44,27 +44,27 @@ class DccBridgeSlots(HostBridge):
     #: it: ``{template: (section title, [paragraph, ...])}``.
     TEMPLATE_HELP = {
         "bake_lightmaps": (
-            "bake_lightmaps (round_trip) — send to bake",
+            "bake_lightmaps (round_trip): send to bake",
             [
                 "Bakes Cycles lightmaps in a <b>headless</b> Blender and brings them "
                 "<b>back into this scene</b>. One click, no save dialog; Maya blocks "
                 "until it finishes (a real bake takes minutes).",
-                "Blender does the whole lightmap job — UVs, bake, denoise, atlas — and "
+                "Blender does the whole lightmap job (UVs, bake, denoise, atlas), and "
                 "on return the layout is written onto your meshes and the maps wired in "
                 "<b>alongside your existing materials</b>: material and UV0 untouched, "
                 "lightmap on UV1. Undo with <b>Revert Selected</b> on the Lightmap "
                 "Baker's Manage page.",
                 "<b>The bake targets no platform.</b> Once committed, every export "
                 "ships it on its own: FBX → Unity (native lightmap binding) and "
-                "GLB → web viewer — neither needs to know the bake happened.",
+                "GLB → web viewer. Neither needs to know the bake happened.",
                 "<b>The Maya viewport will not show it</b>, by design: the commit is "
                 "non-destructive and builds no file node, so your material is exactly "
                 "as you left it. What lands in the scene is the lightmap UV set on "
                 "channel 1 plus a marker on each transform. To see it lit, click "
-                "<b>WebXR Preview</b> in the <b>Rendering</b> panel — it reads the "
-                "committed bake on its own, no bake-time setting needed — or open "
+                "<b>WebXR Preview</b> in the <b>Rendering</b> panel (it reads the "
+                "committed bake on its own, no bake-time setting needed), or open "
                 "the EXR in <b>Lightmap Folder</b>.",
-                "<b>Instances are fully supported</b> — and preserved. Every copy is "
+                "<b>Instances are fully supported</b>: and preserved. Every copy is "
                 "baked separately (each stands in different light) and gets its own "
                 "patch of the atlas via a per-instance rect, exactly Unity's native "
                 "<i>lightmapScaleOffset</i> model; the shared mesh and your scene's "
@@ -75,21 +75,21 @@ class DccBridgeSlots(HostBridge):
                 "(on) exports the Maya lights and bakes with them; <b>Scene Light "
                 "Strength</b> rebalances their power, since Maya intensity and Cycles "
                 "watts are different units and the FBX crossing translates through "
-                "both — the bake log prints each light's final wattage, so tune from "
+                "both: the bake log prints each light's final wattage, so tune from "
                 "that rather than guessing.",
                 "Your lights ride <i>beside</i> the FBX rather than inside it and are "
-                "rebuilt in Blender — an FBX light crashes Blender 5.1's importer, and "
+                "rebuilt in Blender: an FBX light crashes Blender 5.1's importer, and "
                 "FBX can't represent Arnold lights at any version, so this route is "
                 "the one that carries <i>aiAreaLight</i> too. Ambient and volume lights "
                 "have no Cycles equivalent and are skipped.",
                 "A <b>StingrayPBS IBL</b> is not a light object at all, so it can't come "
-                "across — use <b>Environment HDRI</b> and/or real scene lights. The two "
-                "sources compose. With neither the bake comes out black — and says so in "
+                "across: use <b>Environment HDRI</b> and/or real scene lights. The two "
+                "sources compose. With neither the bake comes out black, and says so in "
                 "the log rather than leaving you to wonder.",
                 "Need lights for a scene that has none? <b>Lights From Geometry</b> in the "
                 "<b>Lighting</b> panel builds real, artist-owned area lights from your "
-                "light-fixture meshes (or their selected lens faces) — they then bake here "
-                "like any other light. An emissive <i>map</i> is only an appearance — it is "
+                "light-fixture meshes (or their selected lens faces): they then bake here "
+                "like any other light. An emissive <i>map</i> is only an appearance: it is "
                 "not the room's light source.",
             ],
         ),
@@ -151,11 +151,11 @@ class DccBridgeSlots(HostBridge):
             ],
             "sections": [
                 (
-                    "import (send_to) — options",
+                    "import (send_to): options",
                     [
-                        f"<b>Clear Scene First</b> — start {app} from an empty scene "
+                        f"<b>Clear Scene First</b>: start {app} from an empty scene "
                         "before importing (clean slate). Off imports additively.",
-                        "<b>Frame in View</b> — after import, select &amp; frame the "
+                        "<b>Frame in View</b>: after import, select &amp; frame the "
                         "new objects.",
                     ],
                 ),
@@ -277,7 +277,7 @@ class DccBridgeSlots(HostBridge):
             )
         if not (result and result.get("output")):
             self.bridge.logger.error(
-                f"{template} produced no file -- see the log above."
+                f"{template} produced no file: see the log above."
             )
             return
         if auto_output:

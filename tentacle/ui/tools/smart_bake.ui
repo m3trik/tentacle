@@ -76,10 +76,10 @@
        </size>
       </property>
       <property name="toolTip">
-       <string>Scope — which objects Smart Bake analyzes.
+       <string>Scope: which objects Smart Bake analyzes.
 
-Auto (Whole Scene) (default) — scans the whole scene and bakes only what is actually driven: by a constraint, driven key or driver, expression, IK, or motion path.
-Selected — restricts the scan to the current selection.</string>
+Auto (Whole Scene) (default) scans the whole scene and bakes only what is actually driven: by a constraint, driven key or driver, expression, IK, or motion path.
+Selected: restricts the scan to the current selection.</string>
       </property>
       <property name="frame">
        <bool>false</bool>
@@ -205,8 +205,8 @@ Required for Unity / FBX export when blend shapes are driven.</string>
        <item>
         <widget class="ComboBox" name="cmb_bake_layer">
          <property name="toolTip">
-          <string>Override Layer: bake over the original animation, which stays connected underneath with its drivers — nondestructive.
-Base Layer: bake into the base animation, disconnecting the drivers — recoverable via Unbake, unless Delete Inputs is also set.
+          <string>Override Layer: bake over the original animation, which stays connected underneath with its drivers (nondestructive).
+Base Layer: bake into the base animation, disconnecting the drivers (recoverable via Unbake, unless Delete Inputs is also set).
 (Blender bakes into a fresh action and mutes the rig either way; Base Layer only unlocks Delete Inputs.)</string>
          </property>
         </widget>
@@ -215,7 +215,7 @@ Base Layer: bake into the base animation, disconnecting the drivers — recovera
         <widget class="QCheckBox" name="chk_delete_inputs">
          <property name="toolTip">
           <string>Delete the drivers (constraints, expressions; in Blender, constraints and drivers) after baking.
-Base Layer only. Permanently removes them — not reversible by Unbake;
+Base Layer only. Permanently removes them, not reversible by Unbake;
 a scene backup is saved automatically.</string>
          </property>
          <property name="text">
@@ -273,11 +273,11 @@ With Override Layer it also spares playback the live rig. (Blender always mutes 
             </size>
            </property>
            <property name="toolTip">
-            <string>Backup — scene backup before baking.
+            <string>Backup: scene backup before baking.
 
-Auto (default) — only before a Delete Inputs bake (the one non-restorable case).
-Always — save a backup before every bake.
-Never — skip the backup entirely.</string>
+Auto (default): only before a Delete Inputs bake (the one non-restorable case).
+Always: save a backup before every bake.
+Never: skip the backup entirely.</string>
            </property>
            <property name="frame">
             <bool>false</bool>
@@ -331,7 +331,7 @@ Never — skip the backup entirely.</string>
          </size>
         </property>
         <property name="toolTip">
-         <string>Reverse the most recent bake — removes what it baked and puts the drivers
+         <string>Reverse the most recent bake: removes what it baked and puts the drivers
 back (reconnected or unmuted, IK re-enabled). Works even after saving
 and reopening the scene.</string>
         </property>

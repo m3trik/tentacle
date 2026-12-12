@@ -320,7 +320,7 @@ class ShotLaneMixin:
             self._get_sequencer_widget() or self.ui,
             "Delete Shot",
             f'Delete "{shot.name}" [{shot.start:.0f}–{shot.end:.0f}]\n'
-            "— its keyframes, closing the gap behind it?",
+            "and its keyframes, closing the gap behind it?",
             QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.Cancel,
         )
         if reply != QtWidgets.QMessageBox.Yes:
@@ -454,7 +454,7 @@ class ShotLaneMixin:
         if edit.refused:
             return
         if abs(head) < 1e-6 and abs(tail) < 1e-6:
-            self._set_footer("Nothing to trim — the shot already fits its content.")
+            self._set_footer("Nothing to trim: the shot already fits its content.")
             return
         self._after_shot_change(shot_id)
         self._set_footer(
@@ -550,7 +550,7 @@ class ShotLaneMixin:
             if not quiet:
                 reach = self._extend_reach_arg
                 self._set_footer(
-                    "Nothing to extend to — no keys "
+                    "Nothing to extend to: no keys "
                     + (
                         "outside the bounds."
                         if reach is None

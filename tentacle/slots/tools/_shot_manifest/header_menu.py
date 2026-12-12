@@ -313,7 +313,7 @@ class HeaderMenuMixin:
                 setCurrentTextPrefix=f"{label}:  ",
                 setToolTip=(
                     f"Key: Build keys {label} wherever the doc asks for it.\n"
-                    "Marker: Build keys nothing -- it puts a marker on the Shot\n"
+                    "Marker: Build keys nothing. It puts a marker on the Shot\n"
                     "Sequencer's timeline where the keys would go, naming the\n"
                     "objects, and Assess checks the marker is there.\n"
                     "Off: Build neither keys nor marks it, and Assess does not\n"

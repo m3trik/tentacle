@@ -192,9 +192,9 @@ class ClipMotionMixin:
             # there to scale.
             gone = any(widget.get_clip(cid) is None for cid, _s, _d in resizes)
             self._set_footer(
-                "Nothing resized — the timeline was redrawn during the drag"
+                "Nothing resized: the timeline was redrawn during the drag"
                 if gone
-                else "Nothing resized — nothing to scale in that clip"
+                else "Nothing resized: nothing to scale in that clip"
             )
             return
         # Full edit epilogue: resize_object can move shot boundaries and
@@ -508,18 +508,18 @@ class ClipMotionMixin:
         """
         widget = self._get_sequencer_widget()
         if getattr(widget, "shift_held_in_drag", False):
-            self.logger.debug("[EXPAND] skipped -- shift held")
+            self.logger.debug("[EXPAND] skipped: shift held")
             return
         if self.sequencer is None:
-            self.logger.debug("[EXPAND] skipped -- no sequencer")
+            self.logger.debug("[EXPAND] skipped: no sequencer")
             return
         if shot_id is None:
-            self.logger.debug("[EXPAND] skipped -- no shot_id in clip data")
+            self.logger.debug("[EXPAND] skipped: no shot_id in clip data")
             return
         shot = self.sequencer.shot_by_id(shot_id)
         if shot is None:
             self.logger.debug(
-                "[EXPAND] skipped -- shot_by_id(%s) returned None", shot_id
+                "[EXPAND] skipped: shot_by_id(%s) returned None", shot_id
             )
             return
         prior_start = shot.start
@@ -633,7 +633,7 @@ class ClipMotionMixin:
             self._say_nothing_moved(left, shot_id)
             return
         self.logger.debug(
-            "[CLIP MOVED] sync triggered -- cache_keys=%s shifted_out=%s",
+            "[CLIP MOVED] sync triggered: cache_keys=%s shifted_out=%s",
             list(self._segment_cache.keys()),
             {k: sorted(v) for k, v in self._shifted_out_keys.items()},
         )

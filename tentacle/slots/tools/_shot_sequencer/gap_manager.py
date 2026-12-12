@@ -171,7 +171,7 @@ class GapManagerMixin:
         )
         self._set_footer(
             f"Gap between “{left.name}” and “{right.name}” "
-            "is locked — unlock it to resize."
+            "is locked: unlock it to resize."
         )
         return True
 
@@ -479,7 +479,7 @@ class GapManagerMixin:
             self.logger.warning(
                 "Gap lock ignored: no shot pair flanks [%s, %s]", gap_start, gap_end
             )
-            self._set_footer("Could not resolve that gap — lock not saved.")
+            self._set_footer("Could not resolve that gap: lock not saved.")
             return
 
         left_shot, right_shot = pair

@@ -185,7 +185,7 @@ class TubeRigSlots(Slots):
                 body="Joint display radius in the viewport (Blender: the bone radius).",
                 rows=[("Auto", "half the measured tube radius")],
                 notes=[
-                    "Display only — control sizes always scale to the "
+                    "Display only: control sizes always scale to the "
                     "measured tube radius."
                 ],
             )
@@ -198,7 +198,7 @@ class TubeRigSlots(Slots):
                 "TIP swap ends.",
                 notes=[
                     "Applies to every build: Step 1 and <b>One-Click</b>.",
-                    "Rigged the wrong way round? Toggle it and rebuild — a "
+                    "Rigged the wrong way round? Toggle it and rebuild: a "
                     "plug pulled out of its top wants its root at the bottom.",
                 ],
             )
@@ -242,12 +242,12 @@ class TubeRigSlots(Slots):
                 title="Auto-Bend (Mid)",
                 body="The mid control bows outward automatically as the ends "
                 "compress toward each other.",
-                notes=["Spline only — requires exactly <b>3</b> controls."],
+                notes=["Spline only: requires exactly <b>3</b> controls."],
             )
         )
         ui.b001.setToolTip(
             fmt(
-                title="Step 1 — Create Joints",
+                title="Step 1: Create Joints",
                 body="Places this rig's joints along the tube's centerline.",
                 steps=[
                     "Select the tube mesh <i>(Maya: or an edge loop running "
@@ -262,7 +262,7 @@ class TubeRigSlots(Slots):
         )
         ui.b002.setToolTip(
             fmt(
-                title="Step 2 — Create Controls",
+                title="Step 2: Create Controls",
                 body="Builds the active mode's control rig on the joints from Step 1.",
                 steps=[
                     "Select the root joint <i>(Anchor: either or both end "
@@ -289,7 +289,7 @@ class TubeRigSlots(Slots):
         )
         ui.b003.setToolTip(
             fmt(
-                title="Step 3 — Bind Skin",
+                title="Step 3: Bind Skin",
                 body="Binds the tube mesh to the joints (Maya: ring-uniform "
                 "parametric weights, the solver the One-Click build uses; "
                 "Blender: an Armature modifier with automatic weights).",
@@ -309,13 +309,13 @@ class TubeRigSlots(Slots):
                 "distance-falloff skin weighting at the contact points.",
                 steps=[
                     "Select the root joint (Blender: the armature).",
-                    "<b>Shift</b>-select the anchor object(s) — one per end to "
+                    "<b>Shift</b>-select the anchor object(s): one per end to "
                     "constrain.",
                     "Press <b>Add End Constraints</b>.",
                 ],
                 notes=[
-                    "Requires a bound tube — run <b>Step 3</b> first.",
-                    "Each anchor constrains its nearest tube end — selection "
+                    "Requires a bound tube: run <b>Step 3</b> first.",
+                    "Each anchor constrains its nearest tube end: selection "
                     "order doesn't matter. A single anchor leaves the other end "
                     "free (a plugged-in loom whose base is part of the module).",
                     "Re-anchoring an end replaces its previous anchor.",
@@ -326,15 +326,15 @@ class TubeRigSlots(Slots):
         ui.b005.setToolTip(
             fmt(
                 title="Remove Rig",
-                body="Deletes the rig — joints, controls, IK, utility nodes and "
-                "the skin bind — and restores the mesh's viewport display. The "
+                body="Deletes the rig (joints, controls, IK, utility nodes and "
+                "the skin bind) and restores the mesh's viewport display. The "
                 "tube mesh itself is kept.",
                 steps=[
                     "Select the tube mesh, or any joint / control of the rig(s).",
                     "Press <b>Remove Rig</b>.",
                 ],
                 notes=[
-                    "Works on rigs built in an earlier session — the rig is "
+                    "Works on rigs built in an earlier session: the rig is "
                     "read back from the scene.",
                     "Several rigs selected are removed together, in one undo step.",
                     "Maya only.",
@@ -344,8 +344,8 @@ class TubeRigSlots(Slots):
         ui.b006.setToolTip(
             fmt(
                 title="Rename Rig",
-                body="Renames every node of the rig — group, joints, controls, "
-                "sets and utility nodes — to the name in the <b>Rig Name</b> "
+                body="Renames every node of the rig (group, joints, controls, "
+                "sets and utility nodes) to the name in the <b>Rig Name</b> "
                 "field.",
                 steps=[
                     "Type the new name in <b>Rig Name</b>.",
@@ -354,7 +354,7 @@ class TubeRigSlots(Slots):
                 ],
                 notes=[
                     "One rig at a time.",
-                    "Referenced rigs can't be renamed — rename them in their "
+                    "Referenced rigs can't be renamed: rename them in their "
                     "source scene.",
                     "Maya only.",
                 ],
@@ -365,7 +365,7 @@ class TubeRigSlots(Slots):
                 title="Rebind Skin",
                 body="Re-solves the tube's bind from the rig already in the "
                 "scene. Use it when the mesh stopped following the controls "
-                "but the joints and controls are still there — a UV unwrap, "
+                "but the joints and controls are still there: a UV unwrap, "
                 "<b>Delete History</b> or <b>Bake Non-Deformer History</b> on "
                 "the tube removes the skinCluster and leaves everything else "
                 "standing.",
@@ -382,7 +382,7 @@ class TubeRigSlots(Slots):
                             "the bind is gone the tube looks like plain "
                             "geometry.",
                             "Select the tube <b>and</b> one of the rig's joints "
-                            "or controls together — one rig, one tube at a time.",
+                            "or controls together: one rig, one tube at a time.",
                             "Only needed once: the rebind stamps the record.",
                         ],
                     ),
@@ -510,7 +510,7 @@ class TubeRigSlots(Slots):
         if remaining <= 0:
             return ""
         return (
-            f"<br><br>Canceled with {remaining} left — Ctrl+Z reverts the "
+            f"<br><br>Canceled with {remaining} left: Ctrl+Z reverts the "
             "whole run in one step."
         )
 

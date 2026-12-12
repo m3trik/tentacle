@@ -220,9 +220,9 @@
            <property name="toolTip">
             <string>Output a linked instance instead of new geometry: the mirrored half shares the source's shape, so editing either half updates both.
 
-Merge Mode, Delete Original and Un-Instance have nothing to act on and are disabled, as is the Bounding Box (center) pivot — it cuts geometry.
+Merge Mode, Delete Original and Un-Instance have nothing to act on and are disabled, as is the Bounding Box (center) pivot: it cuts geometry.
 
-Best for modeling. The linked half carries a negative scale, which game engines handle unevenly (inverted normal-map handedness, collider and batching warnings), so bake it to real geometry before export — Un-Instance, then freeze scale — or mirror with this off.</string>
+Best for modeling. The linked half carries a negative scale, which game engines handle unevenly (inverted normal-map handedness, collider and batching warnings), so bake it to real geometry before export (Un-Instance, then freeze scale), or mirror with this off.</string>
            </property>
            <property name="text">
             <string>Instance</string>

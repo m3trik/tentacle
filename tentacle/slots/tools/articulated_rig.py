@@ -148,8 +148,8 @@ class ArticulatedRigSlots(Slots, ptk.LoggingMixin):
             setObjectName="btn_match_end",
             setToolTip=self.sb.tooltip.fmt(
                 title="Match End Control",
-                body="Put the end control where the end part is now -- after "
-                "posing the FK controls, or when it was left out of reach -- so "
+                body="Put the end control where the end part is now (after "
+                "posing the FK controls, or when it was left out of reach), so "
                 "nothing moves when IK comes on.",
             ),
         )
@@ -175,7 +175,7 @@ class ArticulatedRigSlots(Slots, ptk.LoggingMixin):
                 title="Joints",
                 body="One joint per moving part: the plan before the build, the "
                 "rig after it. Click a row to select that joint's control (in "
-                "Blender a bone: the rig goes into Pose Mode) -- its part, before "
+                "Blender a bone: the rig goes into Pose Mode); its part, before "
                 "the build.",
                 notes=[
                     "<b>Type</b>: pick from the list; a built joint is rebuilt "
@@ -239,7 +239,7 @@ class ArticulatedRigSlots(Slots, ptk.LoggingMixin):
             tip(
                 title="Split Off Selected",
                 body="Give the selected parts a joint of their own, hung off "
-                "the link they rode -- a slide for a tube inside a tube.",
+                "the link they rode: a slide for a tube inside a tube.",
                 notes=[
                     "The new joint starts at 0: every key already made still holds."
                 ],
@@ -255,8 +255,8 @@ class ArticulatedRigSlots(Slots, ptk.LoggingMixin):
         ui.btn_limits_from_pose.setToolTip(
             tip(
                 title="Set Limits From Pose",
-                body="Pose a joint to where it physically stops -- by its control, "
-                "the end control or the Grab Tool -- select its control or part, "
+                body="Pose a joint to where it physically stops (by its control, "
+                "the end control or the Grab Tool), select its control or part, "
                 "press: each channel's value becomes its limit on that side.",
             )
         )
@@ -648,9 +648,9 @@ class ArticulatedRigSlots(Slots, ptk.LoggingMixin):
                 return
             on = rig.switch_ik()
             self.logger.info(
-                f"{rig.name}: IK on -- the end control places the end part."
+                f"{rig.name}: IK on. The end control places the end part."
                 if on
-                else f"{rig.name}: FK -- the controls pose the joints directly."
+                else f"{rig.name}: FK. The controls pose the joints directly."
             )
 
     def match_end_control(self):

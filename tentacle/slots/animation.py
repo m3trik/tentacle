@@ -43,24 +43,24 @@ class AnimationSlots(Slots):
             (
                 "Plain rounding",
                 [
-                    "<b>Nearest</b> — to the closest whole frame.",
-                    "<b>Floor</b> / <b>Ceil</b> — always down / always up.",
-                    "<b>Half Up</b> — .5 always rounds up.",
+                    "<b>Nearest</b>: to the closest whole frame.",
+                    "<b>Floor</b> / <b>Ceil</b>: always down / always up.",
+                    "<b>Half Up</b>: .5 always rounds up.",
                 ],
             ),
             (
                 "Clean-number snapping",
                 [
-                    "<b>Preferred</b> — snap to a round number only "
+                    "<b>Preferred</b>: snap to a round number only "
                     "when very close (24 &#8594; 25, 99 &#8594; 100).",
-                    "<b>Aggressive Preferred</b> — snap from farther "
+                    "<b>Aggressive Preferred</b>: snap from farther "
                     "out (48 &#8594; 50, 73 &#8594; 75).",
                 ],
             ),
         ],
         "notes": [
             "The clean-number modes move keys that were already on "
-            "whole frames — reach for them to tidy timing, not just to "
+            "whole frames: reach for them to tidy timing, not just to "
             "de-fraction it."
         ],
     }
@@ -115,7 +115,7 @@ class AnimationSlots(Slots):
                 "tb020",
                 "Open the Smart Bake panel.\n"
                 "Analyzes and bakes constraints, driven keys and drivers, expressions,\n"
-                "IK, motion paths and blend shapes — with a one-click Unbake to\n"
+                "IK, motion paths and blend shapes, with a one-click Unbake to\n"
                 "reverse the most recent bake, even after a scene reopen.",
                 None,
             ),
@@ -316,7 +316,7 @@ class AnimationSlots(Slots):
             setValue=0,
             setToolTip=self.sb.tooltip.fmt(
                 title="Frame",
-                body="The frame to move the playhead to — read as an absolute "
+                body="The frame to move the playhead to: read as an absolute "
                 "frame number or as an offset, per <b>Mode</b> below.",
                 notes=["Ignored while a Snap mode other than None is selected."],
             ),
@@ -328,8 +328,8 @@ class AnimationSlots(Slots):
                 title="Mode",
                 body="How the <b>Frame</b> value above is interpreted.",
                 bullets=[
-                    "<b>Absolute</b> — jump to that frame number.",
-                    "<b>Relative</b> — offset from the current frame "
+                    "<b>Absolute</b>: jump to that frame number.",
+                    "<b>Relative</b>: offset from the current frame "
                     "(the default, so <code>1</code> steps forward one frame).",
                 ],
             ),
@@ -349,19 +349,19 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Snap",
                 body="Re-round the <b>current</b> frame to a clean number. Any "
-                "mode but None overrides Frame/Mode above — nothing jumps, the "
+                "mode but None overrides Frame/Mode above: nothing jumps, the "
                 "playhead is snapped where it already stands.",
                 bullets=[
-                    "<b>None</b> — no snapping; Frame/Mode drive the move.",
-                    "<b>Preferred</b> — snap to a clean number only when very "
+                    "<b>None</b>: no snapping; Frame/Mode drive the move.",
+                    "<b>Preferred</b>: snap to a clean number only when very "
                     "close (24 &#8594; 25, 99 &#8594; 100).",
-                    "<b>Aggressive</b> — snap to a clean number even from "
+                    "<b>Aggressive</b>: snap to a clean number even from "
                     "farther out (48 &#8594; 50, 73 &#8594; 75).",
-                    "<b>Nearest / Floor / Ceil</b> — plain rounding of a "
+                    "<b>Nearest / Floor / Ceil</b>: plain rounding of a "
                     "fractional playhead to a whole frame.",
                 ],
                 notes=[
-                    "Only Floor and Ceil respond to <b>Invert</b> below — it "
+                    "Only Floor and Ceil respond to <b>Invert</b> below: it "
                     "swaps the two.",
                     "(Blender reads the sub-frame playhead, so these are "
                     "meaningful mid-scrub there.)",
@@ -385,9 +385,9 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Update",
                 bullets=[
-                    "<b>On</b> (default) — the scene re-evaluates at the new "
+                    "<b>On</b> (default): the scene re-evaluates at the new "
                     "time, so the viewport follows the playhead.",
-                    "<b>Off</b> — only the time slider moves; the world is left "
+                    "<b>Off</b>: only the time slider moves; the world is left "
                     "standing at the old time.",
                 ],
                 notes=[
@@ -439,15 +439,15 @@ class AnimationSlots(Slots):
                 title="Invert",
                 body="Reverse the direction of the move.",
                 bullets=[
-                    "<b>Snap: None</b> — flips the sign of <b>Frame</b>, "
+                    "<b>Snap: None</b> flips the sign of <b>Frame</b>, "
                     "turning a <code>+N</code> nudge into <code>-N</code>. "
                     "The box also tracks the sign, so typing a negative "
                     "Frame ticks it on.",
-                    "<b>Snap: Floor / Ceil</b> — swaps the two, so a "
+                    "<b>Snap: Floor / Ceil</b> swaps the two, so a "
                     "round-down snap rounds up instead.",
                 ],
                 notes=[
-                    "No effect under Preferred, Aggressive or Nearest — "
+                    "No effect under Preferred, Aggressive or Nearest: "
                     "those modes have no direction to reverse."
                 ],
             ),
@@ -502,10 +502,10 @@ class AnimationSlots(Slots):
                 title="Mode",
                 body="Which axis of the curve gets mirrored.",
                 bullets=[
-                    "<b>X</b> — mirror key <i>times</i>: the animation plays backwards.",
-                    "<b>Y</b> — mirror key <i>values</i> about <b>Pivot</b>: "
-                    "the motion flips, the timing is untouched.",
-                    "<b>X &amp; Y</b> — both.",
+                    "<b>X</b>: mirror key <i>times</i>. The animation plays backwards.",
+                    "<b>Y</b>: mirror key <i>values</i> about <b>Pivot</b>. "
+                    "The motion flips, the timing is untouched.",
+                    "<b>X &amp; Y</b>: both.",
                 ],
                 notes=["The Time controls apply to X; Pivot applies to Y."],
             ),
@@ -526,10 +526,10 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Time",
                 bullets=[
-                    "<b>Auto</b> (-1, default) — mirror the keys <b>in place</b>: "
-                    "the animation reverses inside its own range. A move, not a "
+                    "<b>Auto</b> (-1, default): mirror the keys <b>in place</b>. "
+                    "The animation reverses inside its own range. A move, not a "
                     "copy, so Relative and Delete Original do not apply.",
-                    "<b>Any other value</b> — leave the source alone and place a "
+                    "<b>Any other value</b>: leave the source alone and place a "
                     "<b>reversed copy</b> starting here.",
                 ],
             ),
@@ -544,7 +544,7 @@ class AnimationSlots(Slots):
                 title="Pivot",
                 body="The value each key is mirrored about in <b>Y</b> mode: a "
                 "key at <code>pivot + n</code> lands at <code>pivot - n</code>.",
-                notes=["Unused in X mode — there are no values to flip there."],
+                notes=["Unused in X mode: there are no values to flip there."],
             ),
         )
         menu.add(
@@ -555,11 +555,11 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Relative",
                 bullets=[
-                    "<b>On</b> (default) — <b>Time</b> is an offset from the "
+                    "<b>On</b> (default): <b>Time</b> is an offset from the "
                     "last key, so the copy lands just past the source.",
-                    "<b>Off</b> — <b>Time</b> is an absolute frame number.",
+                    "<b>Off</b>: <b>Time</b> is an absolute frame number.",
                 ],
-                notes=["Ignored while Time is Auto — nothing is copied there."],
+                notes=["Ignored while Time is Auto: nothing is copied there."],
             ),
         )
         menu.add(
@@ -572,7 +572,7 @@ class AnimationSlots(Slots):
                 body="Remove the source keys once the reversed copy is placed, "
                 "turning the copy into a move.",
                 notes=[
-                    "Already implied when Time is Auto — an in-place mirror is "
+                    "Already implied when Time is Auto: an in-place mirror is "
                     "a move by definition.",
                     "A source key that a copy key lands on is the copy's now; "
                     "it is not removed.",
@@ -644,8 +644,8 @@ class AnimationSlots(Slots):
                 title="Amount",
                 body="How far the affected keys move.",
                 bullets=[
-                    "<b>Positive</b> — pushes keys later, opening up time.",
-                    "<b>Negative</b> — pulls keys earlier, compressing timing.",
+                    "<b>Positive</b>: pushes keys later, opening up time.",
+                    "<b>Negative</b>: pulls keys earlier, compressing timing.",
                 ],
                 notes=[
                     "<b>Exact Gap</b> re-reads this as a target gap size, which "
@@ -660,12 +660,12 @@ class AnimationSlots(Slots):
             setChecked=True,
             setToolTip=self.sb.tooltip.fmt(
                 title="Relative",
-                body="How <b>Frame</b> above is read — this does not change how "
+                body="How <b>Frame</b> above is read: this does not change how "
                 "far the keys move.",
                 bullets=[
-                    "<b>On</b> (default) — Frame is an offset from the current "
+                    "<b>On</b> (default): Frame is an offset from the current "
                     "playhead time.",
-                    "<b>Off</b> — Frame is an absolute frame number.",
+                    "<b>Off</b>: Frame is an absolute frame number.",
                 ],
                 notes=["Ignored while Frame is Auto."],
             ),
@@ -680,7 +680,7 @@ class AnimationSlots(Slots):
                 body="If a key already sits exactly on the start frame, re-anchor "
                 "it at its own value instead of letting the shift drag it along.",
                 notes=[
-                    "Only keys the current scope can see count — under "
+                    "Only keys the current scope can see count. Under "
                     "<b>Scope: Selected Keys</b>, an unselected key on the start "
                     "frame is invisible to this."
                 ],
@@ -693,10 +693,10 @@ class AnimationSlots(Slots):
                 title="Scope",
                 body="Which curves the shift reaches.",
                 bullets=[
-                    "<b>Selected Objects</b> — every curve on the selection.",
-                    "<b>Selected Keys</b> — only the keys picked in the Graph "
+                    "<b>Selected Objects</b>: every curve on the selection.",
+                    "<b>Selected Keys</b>: only the keys picked in the Graph "
                     "Editor (or Dope Sheet); the object selection is ignored.",
-                    "<b>Entire Scene</b> — every animated curve in the scene.",
+                    "<b>Entire Scene</b>: every animated curve in the scene.",
                 ],
             ),
         )
@@ -799,10 +799,10 @@ class AnimationSlots(Slots):
                     (
                         "Sequential (Use Intervals off)",
                         [
-                            "<b>0</b> (default) — blocks run end-to-start with no gap.",
-                            "<b>Positive</b> — that many frames of gap.",
-                            "<b>Negative</b> — that many frames of overlap.",
-                            "<b>Strictly between -1 and 1</b> — read as a "
+                            "<b>0</b> (default): blocks run end-to-start with no gap.",
+                            "<b>Positive</b>: that many frames of gap.",
+                            "<b>Negative</b>: that many frames of overlap.",
+                            "<b>Strictly between -1 and 1</b>: read as a "
                             "<i>fraction of each block's own duration</i> "
                             "(<code>0.5</code> = a half-length gap, "
                             "<code>-0.3</code> = a 30% overlap).",
@@ -811,7 +811,7 @@ class AnimationSlots(Slots):
                     (
                         "Use Intervals on",
                         [
-                            "The fixed interval between block starts — "
+                            "The fixed interval between block starts: "
                             "<code>100</code> places blocks at 0, 100, 200…",
                         ],
                     ),
@@ -832,9 +832,9 @@ class AnimationSlots(Slots):
                 body="Place each block on a fixed grid instead of packing them "
                 "end-to-start.",
                 bullets=[
-                    "<b>Off</b> (default) — each block starts where the previous "
+                    "<b>Off</b> (default): each block starts where the previous "
                     "one ended, plus <b>Spacing</b>.",
-                    "<b>On</b> — <b>Spacing</b> becomes the interval between "
+                    "<b>On</b>: <b>Spacing</b> becomes the interval between "
                     "block starts (100 &#8594; frames 0, 100, 200…).",
                 ],
                 notes=[
@@ -864,16 +864,16 @@ class AnimationSlots(Slots):
             setChecked=False,
             setToolTip=self.sb.tooltip.fmt(
                 title="Group Touching",
-                body="Widen grouping to blocks that merely <i>touch</i> — one "
-                "ending on the exact frame the next begins — not just blocks "
+                body="Widen grouping to blocks that merely <i>touch</i> (one "
+                "ending on the exact frame the next begins), not just blocks "
                 "that overlap.",
                 bullets=[
-                    "<b>Off</b> (default) — touching blocks stay separate and "
+                    "<b>Off</b> (default): touching blocks stay separate and "
                     "are staggered apart.",
-                    "<b>On</b> — they are merged and move as one.",
+                    "<b>On</b>: they are merged and move as one.",
                 ],
                 notes=[
-                    "Turns <b>Group Overlapping</b> on for you — checking this "
+                    "Turns <b>Group Overlapping</b> on for you: checking this "
                     "alone is enough."
                 ],
             ),
@@ -907,7 +907,7 @@ class AnimationSlots(Slots):
                 "keys so the seams between staggered blocks do not pop.",
                 notes=[
                     "(Maya: visibility curves are forced back to stepped either "
-                    "way — a smoothed visibility curve would fade objects in and "
+                    "way, since a smoothed visibility curve would fade objects in and "
                     "out.)"
                 ],
             ),
@@ -980,10 +980,10 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Relative",
                 bullets=[
-                    "<b>On</b> (default) — the source's motion is offset onto "
+                    "<b>On</b> (default): the source's motion is offset onto "
                     "each target's own current values, so a target keeps the "
                     "pose it is standing in and inherits the movement.",
-                    "<b>Off</b> — targets are keyed to the source's literal "
+                    "<b>Off</b>: targets are keyed to the source's literal "
                     "values and snap onto it.",
                 ],
             ),
@@ -1015,7 +1015,7 @@ class AnimationSlots(Slots):
                 body="Run <b>Optimize Keys</b> over the source first, so "
                 "redundant keys are not copied onto every target.",
                 notes=[
-                    "This edits the source curves, not just the copy — the "
+                    "This edits the source curves, not just the copy: the "
                     "cleanup stays behind after the transfer."
                 ],
             ),
@@ -1079,12 +1079,12 @@ class AnimationSlots(Slots):
             setValue=5,
             setToolTip=self.sb.tooltip.fmt(
                 title="Percent",
-                body="How densely the window is sampled — the share of the "
+                body="How densely the window is sampled: the share of the "
                 "interior frames that get a key, spread evenly.",
                 rows=[
                     ("100", "a key on every interior frame (a full bake)"),
                     ("50", "every other frame"),
-                    ("5", "the default — a sparse scattering"),
+                    ("5", "the default: a sparse scattering"),
                 ],
                 notes=[
                     "Density is measured against each curve's <i>own</i> span, "
@@ -1119,12 +1119,12 @@ class AnimationSlots(Slots):
                 title="Remove Intermediate Keys",
                 body="Flip the button from adding keys to stripping them.",
                 bullets=[
-                    "<b>Off</b> (default) — sample new keys across the window "
+                    "<b>Off</b> (default): sample new keys across the window "
                     "at <b>Percent</b> density.",
-                    "<b>On</b> — cut every key strictly inside the window, "
+                    "<b>On</b>: cut every key strictly inside the window, "
                     "leaving only its two end keys.",
                 ],
-                notes=["<b>Percent</b> greys out — it only drives the add pass."],
+                notes=["<b>Percent</b> greys out: it only drives the add pass."],
             ),
         )
         # Percent only drives the add-keys branch.
@@ -1186,9 +1186,9 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Move Selected Keys",
                 bullets=[
-                    "<b>On</b> (default) — move only the keys picked in the "
+                    "<b>On</b> (default): move only the keys picked in the "
                     "Graph Editor (or Dope Sheet).",
-                    "<b>Off</b> — move every key on the selected objects.",
+                    "<b>Off</b>: move every key on the selected objects.",
                 ],
             ),
         )
@@ -1200,9 +1200,9 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Maintain Spacing",
                 bullets=[
-                    "<b>On</b> (default) — the selection moves as one rigid "
+                    "<b>On</b> (default): the selection moves as one rigid "
                     "block; the offsets between objects are preserved.",
-                    "<b>Off</b> — every object is moved onto the current frame "
+                    "<b>Off</b>: every object is moved onto the current frame "
                     "independently, stacking them together.",
                 ],
             ),
@@ -1229,11 +1229,11 @@ class AnimationSlots(Slots):
                 title="Align",
                 body="Which end of the moved key range lands on the current frame.",
                 bullets=[
-                    "<b>Start</b> — the earliest key lands there; the animation "
+                    "<b>Start</b>: the earliest key lands there; the animation "
                     "runs forward from the playhead.",
-                    "<b>End</b> — the latest key lands there; the animation "
+                    "<b>End</b>: the latest key lands there; the animation "
                     "arrives at the playhead.",
-                    "<b>Auto</b> — picks whichever end is nearer: End when the "
+                    "<b>Auto</b> picks whichever end is nearer: End when the "
                     "range's midpoint sits before the playhead, Start otherwise.",
                 ],
             ),
@@ -1285,12 +1285,12 @@ class AnimationSlots(Slots):
                 "object's selected keys move as one block, keeping their "
                 "spacing, until every selection starts on the same frame.",
                 bullets=[
-                    "<b>On</b> (default) — the earliest selection start wins.",
-                    "<b>Off</b> — the latest selection start wins.",
+                    "<b>On</b> (default): the earliest selection start wins.",
+                    "<b>Off</b>: the latest selection start wins.",
                 ],
                 notes=[
                     "Ignored once <b>Frame</b> below is set to anything but "
-                    "Auto — an explicit target needs no election."
+                    "Auto: an explicit target needs no election."
                 ],
             ),
         )
@@ -1353,7 +1353,7 @@ class AnimationSlots(Slots):
             setObjectName="cmb_visibility",
             setToolTip=self.sb.tooltip.fmt(
                 title="Visibility",
-                body="The state written at the chosen frame(s) — <b>Visible</b> "
+                body="The state written at the chosen frame(s): <b>Visible</b> "
                 "keys the object shown, <b>Hidden</b> keys it hidden (Blender: "
                 "<code>hide_viewport</code> and <code>hide_render</code>).",
             ),
@@ -1367,13 +1367,13 @@ class AnimationSlots(Slots):
                 title="When",
                 body="Where the visibility key is written.",
                 bullets=[
-                    "<b>Range Start</b> / <b>Range End</b> — on the first / "
+                    "<b>Range Start</b> / <b>Range End</b>: on the first / "
                     "last frame of each object's own keyed range.",
-                    "<b>Both Ends</b> — on each end.",
-                    "<b>Before Start</b> / <b>After End</b> — one frame outside "
+                    "<b>Both Ends</b>: on each end.",
+                    "<b>Before Start</b> / <b>After End</b>: one frame outside "
                     "the range, so the state is already settled when the "
                     "animation begins or ends.",
-                    "<b>Current Frame</b> — on the playhead, ignoring the "
+                    "<b>Current Frame</b>: on the playhead, ignoring the "
                     "keyed range entirely.",
                 ],
                 notes=[
@@ -1400,7 +1400,7 @@ class AnimationSlots(Slots):
             setValue=0,
             setToolTip=self.sb.tooltip.fmt(
                 title="Offset",
-                body="Nudge the chosen frame(s) — positive moves the key later, "
+                body="Nudge the chosen frame(s): positive moves the key later, "
                 "negative earlier.",
                 notes=[
                     "Stacks with <b>Before Start</b> / <b>After End</b>, which "
@@ -1467,8 +1467,8 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Selected Keys Only",
                 bullets=[
-                    "<b>Off</b> (default) — snap every key on the selected objects.",
-                    "<b>On</b> — snap only the keys picked in the Graph Editor "
+                    "<b>Off</b> (default): snap every key on the selected objects.",
+                    "<b>On</b>: snap only the keys picked in the Graph Editor "
                     "(or Dope Sheet).",
                 ],
             ),
@@ -1556,9 +1556,9 @@ class AnimationSlots(Slots):
                 setToolTip=self.sb.tooltip.fmt(
                     title="Channel Box Only",
                     bullets=[
-                        "<b>Off</b> (default) — delete keys on every keyable "
+                        "<b>Off</b> (default): delete keys on every keyable "
                         "attribute.",
-                        "<b>On</b> — delete only on the attributes highlighted in "
+                        "<b>On</b>: delete only on the attributes highlighted in "
                         "the Channel Box.",
                     ],
                 ),
@@ -1599,8 +1599,8 @@ class AnimationSlots(Slots):
                 title="Use Absolute Range",
                 body="Which range gets the bookend keys.",
                 bullets=[
-                    "<b>Off</b> (default) — the scene's playback range.",
-                    "<b>On</b> — the true keyed extent, from the earliest to "
+                    "<b>Off</b> (default): the scene's playback range.",
+                    "<b>On</b>: the true keyed extent, from the earliest to "
                     "the latest key across the objects.",
                 ],
                 notes=[
@@ -1616,9 +1616,9 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Tie / Untie",
                 bullets=[
-                    "<b>Tie</b> — insert bookend keys at the range boundaries "
+                    "<b>Tie</b>: insert bookend keys at the range boundaries "
                     "so every animated object is pinned at both ends.",
-                    "<b>Untie</b> — remove those bookends again, leaving "
+                    "<b>Untie</b>: remove those bookends again, leaving "
                     "genuine animation intact.",
                 ],
                 notes=[
@@ -1672,17 +1672,17 @@ class AnimationSlots(Slots):
                 title="Mode",
                 body="What gets captured from the selection.",
                 bullets=[
-                    "<b>Auto</b> — the first of these that finds anything: the "
+                    "<b>Auto</b> takes the first of these that finds anything: the "
                     "picked keys, the selected channels (Maya), then keyed "
                     "values at the current frame.",
-                    "<b>Current Frame</b> — a value snapshot of every keyed "
+                    "<b>Current Frame</b>: a value snapshot of every keyed "
                     "attribute at the playhead.",
-                    "<b>Selected Keys</b> — the picked keys with their times "
+                    "<b>Selected Keys</b>: the picked keys with their times "
                     "and tangents, so a whole passage can be replayed.",
-                    "<b>Selected Channels</b> — the values of the highlighted "
+                    "<b>Selected Channels</b>: the values of the highlighted "
                     "channels (Maya: the Channel Box; Blender: the channels "
                     "selected in the animation editors).",
-                    "<b>Copy + Paste</b> — capture in Auto mode and immediately "
+                    "<b>Copy + Paste</b>: capture in Auto mode and immediately "
                     "paste at the playhead onto the same selection, in one click.",
                 ],
                 notes=[
@@ -1762,10 +1762,10 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Paste At",
                 bullets=[
-                    "<b>At Playhead</b> — shifted so the earliest copied key "
+                    "<b>At Playhead</b>: shifted so the earliest copied key "
                     "lands on the current frame; later keys keep their "
                     "spacing.",
-                    "<b>At Copy Frame</b> — the same, on the frame the playhead "
+                    "<b>At Copy Frame</b>: the same, on the frame the playhead "
                     "stood on when the copy was taken, wherever it is now.",
                 ],
             ),
@@ -1880,8 +1880,8 @@ class AnimationSlots(Slots):
             setChecked=False,
             setToolTip=self.sb.tooltip.fmt(
                 title="Add to Selection",
-                body="Extend the current key selection instead of replacing it "
-                "— run the button repeatedly to build a set out of several "
+                body="Extend the current key selection instead of replacing it: "
+                "run the button repeatedly to build a set out of several "
                 "ranges.",
             ),
         )
@@ -1926,19 +1926,19 @@ class AnimationSlots(Slots):
         # Re-applied by the mode switch below, so rendered once here.
         uniform_tooltip = self.sb.tooltip.fmt(
             title="Factor (Uniform mode)",
-            body="How the block is stretched in time — read per "
+            body="How the block is stretched in time: read per "
             "<b>Relative / Absolute</b> below.",
             sections=[
                 (
-                    "Relative — a multiplier",
+                    "Relative: a multiplier",
                     [
-                        "<b>1.0</b> — no change.",
-                        "<b>0.5</b> — half as long, so it plays twice as fast.",
-                        "<b>2.0</b> — twice as long, so it plays half as fast.",
+                        "<b>1.0</b>: no change.",
+                        "<b>0.5</b>: half as long, so it plays twice as fast.",
+                        "<b>2.0</b>: twice as long, so it plays half as fast.",
                     ],
                 ),
                 (
-                    "Absolute — a target duration",
+                    "Absolute: a target duration",
                     [
                         "The block is scaled to span exactly this many frames, "
                         "whatever it spanned before.",
@@ -1952,7 +1952,7 @@ class AnimationSlots(Slots):
             "hits this speed; the new duration is distance &#247; speed.",
             sections=[
                 (
-                    "Absolute — a target speed",
+                    "Absolute: a target speed",
                     [
                         "In units per frame. <b>5.0</b> retimes every block to "
                         "travel 5 units each frame, so objects that move "
@@ -1960,7 +1960,7 @@ class AnimationSlots(Slots):
                     ],
                 ),
                 (
-                    "Relative — a speed multiplier",
+                    "Relative: a speed multiplier",
                     [
                         "<b>2.0</b> makes each block twice as fast as it "
                         "already was, keeping their relative pacing.",
@@ -1976,16 +1976,16 @@ class AnimationSlots(Slots):
                 title="Mode",
                 body="What <b>Factor</b> is measured against.",
                 bullets=[
-                    "<b>Uniform</b> — plain time scaling about a pivot. Factor "
+                    "<b>Uniform</b>: plain time scaling about a pivot. Factor "
                     "is a multiplier, or a target duration in frames.",
-                    "<b>Speed</b> — the block is retimed until its <i>motion</i> "
+                    "<b>Speed</b>: the block is retimed until its <i>motion</i> "
                     "hits the target speed; the duration falls out of "
                     "distance &#247; speed. Samples translation and rotation.",
-                    "<b>Speed: Linear</b> — translation only.",
-                    "<b>Speed: Rotation</b> — rotation only.",
+                    "<b>Speed: Linear</b>, translation only.",
+                    "<b>Speed: Rotation</b>, rotation only.",
                 ],
                 notes=[
-                    "Speed modes need real world-space movement — an object "
+                    "Speed modes need real world-space movement: an object "
                     "that only changes colour or visibility has no distance to "
                     "normalise and is skipped.",
                     "(Maya: a Graph Editor key selection narrows Uniform mode "
@@ -2018,11 +2018,11 @@ class AnimationSlots(Slots):
                 title="Grouping",
                 body="What shares one pivot and one time range.",
                 bullets=[
-                    "<b>Single Group</b> — the whole selection scales about one "
+                    "<b>Single Group</b>: the whole selection scales about one "
                     "pivot, so the objects keep their offsets from each other.",
-                    "<b>Per Object Pivots</b> — each object (or, with Split "
+                    "<b>Per Object Pivots</b>: each object (or, with Split "
                     "Static Segments, each segment) scales about its own start.",
-                    "<b>Group Overlaps</b> — objects whose key ranges overlap "
+                    "<b>Group Overlaps</b>: objects whose key ranges overlap "
                     "share a group pivot; unrelated objects scale independently.",
                 ],
             ),
@@ -2041,12 +2041,12 @@ class AnimationSlots(Slots):
                 body="Scaling lands keys on fractional frames; this decides how "
                 "they are rounded back afterwards. Applies to both modes.",
                 bullets=[
-                    "<b>Nearest</b> (default) — to the closest whole frame.",
-                    "<b>Preferred</b> — snap to a clean number when close "
+                    "<b>Nearest</b> (default): to the closest whole frame.",
+                    "<b>Preferred</b>: snap to a clean number when close "
                     "(24 &#8594; 25, 99 &#8594; 100).",
-                    "<b>Aggressive</b> — snap to a clean number from farther "
+                    "<b>Aggressive</b>: snap to a clean number from farther "
                     "out (48 &#8594; 50, 73 &#8594; 75).",
-                    "<b>None</b> — keep the exact decimal times.",
+                    "<b>None</b>: keep the exact decimal times.",
                 ],
                 notes=[
                     "Pick None when the scale is an intermediate step and the "
@@ -2074,13 +2074,13 @@ class AnimationSlots(Slots):
                 body="How many points along each block are evaluated to measure "
                 "the distance it travels.",
                 bullets=[
-                    "<b>Higher</b> — truer distance on a curving or "
+                    "<b>Higher</b>: truer distance on a curving or "
                     "stop-and-start path, but slower.",
-                    "<b>Lower</b> — faster, at the cost of cutting corners.",
+                    "<b>Lower</b>: faster, at the cost of cutting corners.",
                 ],
                 notes=[
                     "64 is a good balance; 32-128 covers most work.",
-                    "Speed modes only — greyed out under Uniform, which needs "
+                    "Speed modes only: greyed out under Uniform, which needs "
                     "no motion measurement.",
                 ],
             ),
@@ -2111,17 +2111,17 @@ class AnimationSlots(Slots):
                 title="Relative / Absolute",
                 body="Whether <b>Factor</b> is a change or a destination.",
                 rows=[
-                    ("Uniform · Relative", "a multiplier &mdash; 2.0 is twice as long"),
+                    ("Uniform · Relative", "a multiplier: 2.0 is twice as long"),
                     ("Uniform · Absolute", "a target duration in frames"),
                     (
                         "Speed · Relative",
-                        "a speed multiplier &mdash; 2.0 is twice as fast",
+                        "a speed multiplier: 2.0 is twice as fast",
                     ),
                     ("Speed · Absolute", "a target speed in units per frame"),
                 ],
                 notes=[
-                    "Switching Mode resets this to that mode's usual choice "
-                    "&mdash; Relative for Uniform, Absolute for Speed."
+                    "Switching Mode resets this to that mode's usual choice: "
+                    "Relative for Uniform, Absolute for Speed."
                 ],
             ),
         )
@@ -2138,9 +2138,9 @@ class AnimationSlots(Slots):
                 "independent blocks, using the flat holds between them as the "
                 "cut points.",
                 bullets=[
-                    "<b>On</b> (default) — each burst is scaled on its own, so "
+                    "<b>On</b> (default): each burst is scaled on its own, so "
                     "the holds between them absorb the change.",
-                    "<b>Off</b> — every key on the object scales as one block, "
+                    "<b>Off</b>: every key on the object scales as one block, "
                     "stretching the holds along with the motion.",
                 ],
                 notes=[
@@ -2156,12 +2156,12 @@ class AnimationSlots(Slots):
             setChecked=False,
             setToolTip=self.sb.tooltip.fmt(
                 title="Group Touching",
-                body="Widen grouping to blocks that merely <i>touch</i> — one "
-                "ending on the exact frame the next begins — not just blocks "
+                body="Widen grouping to blocks that merely <i>touch</i> (one "
+                "ending on the exact frame the next begins), not just blocks "
                 "that overlap.",
                 bullets=[
-                    "<b>Off</b> (default) — touching blocks scale separately.",
-                    "<b>On</b> — they are merged and scale about one pivot.",
+                    "<b>Off</b> (default): touching blocks scale separately.",
+                    "<b>On</b>: they are merged and scale about one pivot.",
                 ],
                 notes=[
                     "Only bites under <b>Group Overlaps</b>; the other two "
@@ -2176,12 +2176,12 @@ class AnimationSlots(Slots):
             setObjectName="cmb_scale_pivot",
             setToolTip=self.sb.tooltip.fmt(
                 title="Pivot",
-                body="The frame the scale is anchored to — the one point that "
+                body="The frame the scale is anchored to: the one point that "
                 "does not move.",
                 bullets=[
-                    "<b>First Key</b> (default) — each group's own start frame, "
+                    "<b>First Key</b> (default): each group's own start frame, "
                     "so a block grows or shrinks forward from where it began.",
-                    "<b>Current Frame</b> — the playhead, for every group. Keys "
+                    "<b>Current Frame</b>: the playhead, for every group. Keys "
                     "before it move the other way.",
                 ],
             ),
@@ -2313,7 +2313,7 @@ class AnimationSlots(Slots):
             setChecked=True,
             setToolTip=self.sb.tooltip.fmt(
                 title="Fix Invalid Times",
-                body="Repair keys sitting at an absurd <i>frame</i> — the "
+                body="Repair keys sitting at an absurd <i>frame</i>: the "
                 "<code>-165916080</code>-style times a corrupted curve picks up "
                 "and that stretch the Graph Editor to uselessness.",
             ),
@@ -2342,7 +2342,7 @@ class AnimationSlots(Slots):
                 body="The largest key value treated as plausible. Anything "
                 "beyond it counts as corrupted.",
                 notes=[
-                    "Scene-scale dependent — a rig working in millimetres "
+                    "Scene-scale dependent: a rig working in millimetres "
                     "needs a higher ceiling than one working in metres."
                 ],
             ),
@@ -2452,8 +2452,8 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Scope",
                 bullets=[
-                    "<b>Selected</b> — only the current selection.",
-                    "<b>All Scene Objects</b> — every object in the scene.",
+                    "<b>Selected</b>: only the current selection.",
+                    "<b>All Scene Objects</b>: every object in the scene.",
                 ],
             ),
         )
@@ -2471,11 +2471,11 @@ class AnimationSlots(Slots):
                 "the dependency graph, so animation that drives (or is driven "
                 "by) the selection is included.",
                 bullets=[
-                    "<b>None</b> — the selection exactly as picked.",
-                    "<b>Upstream</b> — also what feeds it (controls, "
+                    "<b>None</b>: the selection exactly as picked.",
+                    "<b>Upstream</b>: also what feeds it (controls, "
                     "constraints, drivers).",
-                    "<b>Downstream</b> — also what it feeds.",
-                    "<b>Both</b> — either direction.",
+                    "<b>Downstream</b>: also what it feeds.",
+                    "<b>Both</b>: either direction.",
                 ],
                 notes=[
                     "Greyed out under Scope = All Scene Objects, which "
@@ -2500,7 +2500,7 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Sort by Time",
                 body="Order the report by each entry's start frame instead of "
-                "alphabetically by object name — reads as a running order "
+                "alphabetically by object name: reads as a running order "
                 "rather than an index.",
             ),
         )
@@ -2526,9 +2526,9 @@ class AnimationSlots(Slots):
                 body="Whether a static hold at either end counts as part of an "
                 "object's animation.",
                 bullets=[
-                    "<b>On</b> (default) — ranges report where the object is "
+                    "<b>On</b> (default): ranges report where the object is "
                     "actually <i>moving</i>.",
-                    "<b>Off</b> — leading and trailing holds are folded into "
+                    "<b>Off</b>: leading and trailing holds are folded into "
                     "the range, matching the raw key extents.",
                 ],
             ),
@@ -2584,8 +2584,8 @@ class AnimationSlots(Slots):
         widget.setToolTip(
             self.sb.tooltip.fmt(
                 title="Step Tangents",
-                body="Set the interpolation of animation keys: stepped (hold) — "
-                "values jump between keys, the blocking / pose-to-pose look — "
+                body="Set the interpolation of animation keys: stepped (hold), where "
+                "values jump between keys, the blocking / pose-to-pose look, "
                 "or back to linear or smooth.",
                 notes=[
                     "Option box: the type, which keys to affect (auto, current "
@@ -2602,13 +2602,13 @@ class AnimationSlots(Slots):
                 title="Keys",
                 body="Which keys get the interpolation.",
                 bullets=[
-                    "<b>Auto</b> — the first of these that finds anything: the "
+                    "<b>Auto</b> takes the first of these that finds anything: the "
                     "picked keys, the Channel Box attributes (Maya), keys on "
                     "the current frame, then everything.",
-                    "<b>Current Time</b> — only keys sitting on the playhead.",
-                    "<b>Selected</b> — only the picked keys; refuses to run if "
+                    "<b>Current Time</b>: only keys sitting on the playhead.",
+                    "<b>Selected</b>: only the picked keys; refuses to run if "
                     "none are.",
-                    "<b>All</b> — every key on the selected objects.",
+                    "<b>All</b>: every key on the selected objects.",
                 ],
             ),
         )
@@ -2628,11 +2628,11 @@ class AnimationSlots(Slots):
                 title="Tangent",
                 body="Which side of the key gets the type.",
                 bullets=[
-                    "<b>Out</b> (default) — the key holds its value forward "
+                    "<b>Out</b> (default): the key holds its value forward "
                     "until the next key, the usual blocking hold.",
-                    "<b>In</b> — the key snaps to its value at the last "
+                    "<b>In</b>: the key snaps to its value at the last "
                     "moment (<code>stepnext</code>).",
-                    "<b>Both</b> — either side.",
+                    "<b>Both</b>: either side.",
                 ],
             ),
         )
@@ -2650,11 +2650,11 @@ class AnimationSlots(Slots):
                 title="Interpolation",
                 body="The type the keys get.",
                 bullets=[
-                    "<b>Stepped</b> — values hold and jump; the blocking / "
+                    "<b>Stepped</b>: values hold and jump; the blocking / "
                     "pose-to-pose look.",
-                    "<b>Linear</b> — straight ramps between keys, constant "
+                    "<b>Linear</b>: straight ramps between keys, constant "
                     "speed and hard corners.",
-                    "<b>Smooth</b> — eased handles (Maya: auto tangents; "
+                    "<b>Smooth</b>: eased handles (Maya: auto tangents; "
                     "Blender: Bezier).",
                 ],
             ),
@@ -2695,7 +2695,7 @@ class AnimationSlots(Slots):
             setChecked=True,
             setToolTip=self.sb.tooltip.fmt(
                 title="Remove Static Curves",
-                body="Delete whole curves that never change — animation that "
+                body="Delete whole curves that never change: animation that "
                 "exists but does nothing.",
                 notes=[
                     "Maya keeps a curve held at a value other than the "
@@ -2715,7 +2715,7 @@ class AnimationSlots(Slots):
                 body="Thin out runs of keys that all hold the same value, "
                 "keeping the two that bound the hold.",
                 notes=[
-                    "The timing is unchanged — the hold still starts and ends "
+                    "The timing is unchanged: the hold still starts and ends "
                     "where it did, with fewer keys spelling it out."
                 ],
             ),
@@ -2731,7 +2731,7 @@ class AnimationSlots(Slots):
                 "less than <b>Tolerance</b> (Maya: its <code>keyReducer</code> "
                 "filter).",
                 notes=[
-                    "The one lossy phase — it reshapes moving curves, not just "
+                    "The one lossy phase: it reshapes moving curves, not just "
                     "redundant ones. Off by default; reach for it on baked or "
                     "mocap data, not on hand-animated curves.",
                     "Ignored while <b>Reduce To Extremes</b> is on, which runs "
@@ -2747,8 +2747,8 @@ class AnimationSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Reduce To Extremes",
                 body="Reduce baked curves to their endpoints, peaks, valleys and "
-                "hold boundaries, with tangents refit to trace the baked motion "
-                "— a bake thinned to its shape, not reversed (that is Smart "
+                "hold boundaries, with tangents refit to trace the baked motion: "
+                "a bake thinned to its shape, not reversed (that is Smart "
                 "Bake's Unbake).",
                 notes=[
                     "Stepped curves get the flat-key pass instead. "
@@ -2773,8 +2773,8 @@ class AnimationSlots(Slots):
                 "worth keeping. Drives both <b>Remove Flat Keys</b> (how equal "
                 "counts as flat) and <b>Simplify Curves</b>.",
                 bullets=[
-                    "<b>Smaller</b> — more faithful, fewer keys removed.",
-                    "<b>Larger</b> — leaner curves, more visible drift.",
+                    "<b>Smaller</b>: more faithful, fewer keys removed.",
+                    "<b>Larger</b>: leaner curves, more visible drift.",
                 ],
                 notes=[
                     "It is measured in scene units, so the same number is "

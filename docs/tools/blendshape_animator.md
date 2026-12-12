@@ -9,19 +9,19 @@ Build a morph between two meshes, add in-between (tween) shapes for custom curve
 
 **Setup**
 
-- Select two meshes — Maya: the **source** first, the **target** second; Blender: the contributing shape, then the receiving mesh last (active).
+- Select two meshes. Maya: the **source** first, the **target** second; Blender: the contributing shape, then the receiving mesh last (active).
 - Click **Create Setup**. The option box (▸) offers *Load From Existing* for resuming an in-progress setup.
 
 **Edit**
 
 - Add tweens by **weight** (count or comma-separated values) or by **frame**.
-- Click rows in the tween list to select; right-click for per-tween actions (re-apply, delete, etc.) — supports multi-select.
+- Click rows in the tween list to select; right-click for per-tween actions (re-apply, delete, etc.): supports multi-select.
 
 **Apply & export**
 
-- **Apply All Edits** — bulk-apply every queued edit back to the morph.
-- **Diagnostics** — flag topology mismatches and recover lost keys.
-- **Export** — finalize the scene for baking / FBX.
+- **Apply All Edits**: bulk-apply every queued edit back to the morph.
+- **Diagnostics**: flag topology mismatches and recover lost keys.
+- **Export**: finalize the scene for baking / FBX.
 <!-- /help:blendshape_animator -->
 
 Opened from the Scene menu (**Blendshape Animator**), in Maya and Blender.

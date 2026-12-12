@@ -128,7 +128,7 @@ class PreferencesSlots(Slots):
         """Re-check installed tools: drop the cached probes, then re-apply the gates."""
         updated = self.recheck_app_gates()
         self.sb.message_box(
-            f"Re-checked installed tools — <hl>{updated}</hl> widget(s) re-presented."
+            f"Re-checked installed tools: <hl>{updated}</hl> widget(s) re-presented."
         )
 
     # ------------------------------------------------------------------ host: working units

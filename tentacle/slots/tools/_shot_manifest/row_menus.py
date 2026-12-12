@@ -370,7 +370,7 @@ class RowMenusMixin:
         if self._editor.enabled:
             act_add.setToolTip(
                 "A step of its own, named after the shot and bound to it, right\n"
-                "where the table lists it -- a Local Edit, never written to the\n"
+                "where the table lists it: a Local Edit, never written to the\n"
                 "sheet. Its members stay."
             )
         else:
@@ -425,7 +425,7 @@ class RowMenusMixin:
             f"{verb} {label}", lambda: self._set_locked(built, not locked)
         )
         act.setToolTip(
-            "Locked: final -- Build never changes its shot, and its row takes no\n"
+            "Locked: final. Build never changes its shot, and its row takes no\n"
             "Local Edits. Unlock to revise it, then lock it again."
         )
         if step.section:
@@ -462,7 +462,7 @@ class RowMenusMixin:
                 if len(desc) > 48:
                     desc = desc[:47] + "…"
                 if desc:
-                    label += "  —  " + desc
+                    label += ": " + desc
                 target.addAction(label, lambda c=c: pair(c))
 
     def _row_above(self, item) -> str:
@@ -485,7 +485,7 @@ class RowMenusMixin:
             self._manifest(store).bind(shot, step.step_id)
         self._redraw(reassess=True)
         self._set_footer(
-            f"'{shot.name}' is now the shot of step '{step.shot_name}' -- Build "
+            f"'{shot.name}' is now the shot of step '{step.shot_name}': Build "
             "updates it from the step."
         )
 

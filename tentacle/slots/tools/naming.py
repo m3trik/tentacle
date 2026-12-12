@@ -188,20 +188,20 @@ class NamingSlots(Slots):
                 title="Scope",
                 body="What every operation acts on.",
                 bullets=[
-                    "<b>Selection</b> — the current selection.",
-                    "<b>Scene</b> — your objects in the scene: transforms, and "
+                    "<b>Selection</b>: the current selection.",
+                    "<b>Scene</b>: your objects in the scene, meaning transforms and "
                     "the node types Suffix By Type names (materials, shading "
                     "groups, sets, layers, deformers). Never Maya's default, "
                     "read-only or system nodes, history, or shapes (a shape "
                     "follows its transform).",
-                    "<b>Directory</b> — the files in a directory you pick "
+                    "<b>Directory</b>: the files in a directory you pick "
                     "(not its sub-directories).",
-                    "<b>Files</b> — files you pick.",
+                    "<b>Files</b>: files you pick.",
                 ],
                 notes=[
                     "With a file scope, <b>Find</b> opens the browser and the "
                     "matched files become the working set for Rename, Convert "
-                    "Case and Strip Chars. Only the file name is changed — never "
+                    "Case and Strip Chars. Only the file name is changed, never "
                     "the extension. Suffix By Type / Location are scene-only.",
                 ],
             )
@@ -222,7 +222,7 @@ class NamingSlots(Slots):
             setObjectName="chk_base_names",
             setToolTip=self.sb.tooltip.fmt(
                 title="Base Names",
-                body="Act on each file's <b>base name</b> — its texture-map "
+                body="Act on each file's <b>base name</b>: its texture-map "
                 "suffix (<code>_Normal</code>, <code>-basecolor</code>, "
                 "<code>_ORM</code>, …) and UDIM tile are held back and "
                 "re-attached, so one operation carries a whole texture set and "
@@ -242,7 +242,7 @@ class NamingSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Dry Run",
                 body="Preview every operation in the output panel without "
-                "renaming anything — scene objects and files alike.",
+                "renaming anything: scene objects and files alike.",
                 notes=[
                     "A preview arms <b>Apply</b> in the footer: it commits the "
                     "exact plan you are looking at, even if the fields or the "
@@ -363,12 +363,12 @@ class NamingSlots(Slots):
         start = self._last_dir or self.tk.EnvUtils.workspace_root()
         if self.scope == "Directory":
             chosen = self.sb.dir_dialog(
-                title="Naming — select a directory", start_dir=start
+                title="Naming: select a directory", start_dir=start
             )
             paths = [chosen] if chosen else []
         else:
             paths = (
-                self.sb.file_dialog(title="Naming — select files", start_dir=start)
+                self.sb.file_dialog(title="Naming: select files", start_dir=start)
                 or []
             )
         files = ptk.FileNaming.expand(paths)
@@ -425,7 +425,7 @@ class NamingSlots(Slots):
         """True (after reporting) when a scene-only operation was run in a file scope."""
         if self.file_scope:
             self.logger.notice(
-                f"{operation} applies to scene objects only — set Scope to "
+                f"{operation} applies to scene objects only: set Scope to "
                 "'Selection' or 'Scene'."
             )
             return True
@@ -466,9 +466,9 @@ class NamingSlots(Slots):
             self.sb.tooltip.fmt(
                 title="Search by Name",
                 bullets=[
-                    "<code>startswith*</code> — names that start with the given characters.",
-                    "<code>*endswith</code> — names that end with the given characters.",
-                    "<code>*contains*</code> — names that contain the given characters.",
+                    "<code>startswith*</code>: names that start with the given characters.",
+                    "<code>*endswith</code>: names that end with the given characters.",
+                    "<code>*contains*</code>: names that contain the given characters.",
                     "Combine terms with <code>|</code> for multiple searches "
                     "(e.g. <code>start*|*end</code>).",
                 ],
@@ -568,7 +568,7 @@ class NamingSlots(Slots):
         if len(items) > len(shown):
             shown.append(f"… +{len(items) - len(shown)} more")
         self.logger.log_group(
-            f"{title} — {len(items)} of {total} {plural}{pattern}",
+            f"{title}: {len(items)} of {total} {plural}{pattern}",
             shown,
             level="SUCCESS",
         )
@@ -584,17 +584,17 @@ class NamingSlots(Slots):
             self.sb.tooltip.fmt(
                 title="Rename",
                 body="The new name pattern for the matched objects or files. The "
-                "asterisk marks the part of the existing name that is <b>kept</b> — "
+                "asterisk marks the part of the existing name that is <b>kept</b>: "
                 "one asterisk replaces that side, a doubled one keeps the whole name "
                 "and adds to it.",
                 bullets=[
-                    "<code>string</code> — replace the whole name.",
-                    "<code>*string*</code> — replace only the part matched by Find.",
-                    "<code>string*</code> — replace the prefix (drops everything through the match).",
-                    "<code>*string</code> — replace the suffix (drops everything from the match on).",
-                    "<code>string**</code> — add a prefix, keeping the whole name.",
-                    "<code>**string</code> — add a suffix, keeping the whole name.",
-                    "empty — strip the part matched by Find.",
+                    "<code>string</code>: replace the whole name.",
+                    "<code>*string*</code>: replace only the part matched by Find.",
+                    "<code>string*</code>: replace the prefix (drops everything through the match).",
+                    "<code>*string</code>: replace the suffix (drops everything from the match on).",
+                    "<code>string**</code>: add a prefix, keeping the whole name.",
+                    "<code>**string</code>: add a suffix, keeping the whole name.",
+                    "empty: strip the part matched by Find.",
                 ],
                 notes=[
                     "Pipe-separated terms pair with Find's: <code>*_L|*_R</code> in "
@@ -618,7 +618,7 @@ class NamingSlots(Slots):
             setObjectName="chk002",
             setToolTip=(
                 "Carry the selected object's existing type suffix over to the new "
-                "name — only a suffix defined in <b>Suffix By Type</b> counts. A name "
+                "name. Only a suffix defined in <b>Suffix By Type</b> counts. A name "
                 "with no defined suffix is left alone, and a new name that still "
                 "carries the suffix is never given a second copy."
             ),
@@ -703,11 +703,11 @@ class NamingSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Case",
                 bullets=[
-                    "<b>capitalize</b> — the first letter upper case "
+                    "<b>capitalize</b>: the first letter upper case "
                     "(<code>myBigBox</code> → <code>MyBigBox</code>).",
-                    "<b>upper</b> / <b>lower</b> — every letter.",
-                    "<b>swapcase</b> — every letter's case flipped.",
-                    "<b>title</b> — each word's first letter upper case "
+                    "<b>upper</b> / <b>lower</b>: every letter.",
+                    "<b>swapcase</b>: every letter's case flipped.",
+                    "<b>title</b>: each word's first letter upper case "
                     "(<code>arm_L_ctrl</code> → <code>Arm_L_Ctrl</code>).",
                 ],
                 notes=[
@@ -759,16 +759,16 @@ class NamingSlots(Slots):
                 title="Order",
                 body="What the numbers follow. An object's location is its pivot.",
                 bullets=[
-                    "<b>Scene Origin</b> — distance from the world origin.",
-                    "<b>First Object</b> — distance from the first selected "
+                    "<b>Scene Origin</b>: distance from the world origin.",
+                    "<b>First Object</b>: distance from the first selected "
                     "object.",
-                    "<b>Auto Axis</b> — along the axis the objects are most "
+                    "<b>Auto Axis</b>: along the axis the objects are most "
                     "spread out on, so a row is numbered along the row.",
-                    "<b>X / Y / Z Axis</b> — along that world axis, from its "
+                    "<b>X / Y / Z Axis</b>: along that world axis, from its "
                     "negative end to its positive end.",
                 ],
                 notes=[
-                    "A tie goes to the other axes, then the name — never to the "
+                    "A tie goes to the other axes, then the name, never to the "
                     "selection order. <b>Reverse</b> numbers from the far end.",
                 ],
             ),
@@ -910,7 +910,7 @@ class NamingSlots(Slots):
         """A row's tooltip: a node-type row, or an edit-only (artifact) row."""
         if key in ptk.NamingConvention.ARTIFACT_KEYS:
             return (
-                f"Affix for {label.lower()}s — part of the <b>shared naming "
+                f"Affix for {label.lower()}s: part of the <b>shared naming "
                 "convention</b>, read by the tools that write them.<br><br>Not a "
                 "scene node type, so <i>Suffix By Type</i> never renames anything "
                 "with it; this row exists so the convention can be edited in one "
@@ -918,7 +918,7 @@ class NamingSlots(Slots):
             )
         return (
             f"Affix for {label.lower()}s. Leave empty to skip this type.<br><br>"
-            "This is the <b>shared naming convention</b> — every tool that offers "
+            "This is the <b>shared naming convention</b>: every tool that offers "
             "a <i>Scene</i> affix mode reads what you set here.<br>"
             "The button beside the field sets placement: Auto (a leading '_' "
             "trails, a trailing '_' leads) / Suffix / Prefix."

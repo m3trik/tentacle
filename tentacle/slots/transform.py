@@ -260,7 +260,7 @@ class TransformSlots(Slots):
                 "An instanced object (Maya: a shared shape; Blender: shared object\n"
                 "data) cannot be frozen in place without changing every instance:\n"
                 "• Warn and Skip: leave them untouched\n"
-                "• Preserve: freeze one member and compensate the others —\n"
+                "• Preserve: freeze one member and compensate the others, so\n"
                 "  instancing and appearance both survive; only the frozen\n"
                 "  member ends at identity\n"
                 "• Uninstance: break the instance links, then freeze each"

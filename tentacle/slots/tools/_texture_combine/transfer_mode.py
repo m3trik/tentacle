@@ -67,19 +67,19 @@ class TransferMode:
         widget.setToolTip(
             self.sb.tooltip.fmt(
                 title="Transfer",
-                body="What travels from the source to the targets -- one or the "
+                body="What travels from the source to the targets: one or the "
                 "other, since the texture pass deliberately keeps the target's "
                 "own layout.",
                 bullets=[
-                    "<b>Auto</b> -- decided per run: Textures when any source "
+                    "<b>Auto</b> is decided per run: Textures when any source "
                     "material carries a texture map (or, with <b>Include "
                     "Lightmaps</b> on, the source carries a committed lightmap), "
                     f"{uv} when none do.",
-                    "<b>Textures</b> -- re-map the source's textures into each "
-                    "target's OWN layout by exact texel correspondence: a "
+                    "<b>Textures</b>: re-map the source's textures into each "
+                    "target's OWN layout by exact texel correspondence, for a "
                     "repacked atlas, a material consolidation, or another "
                     f"{uv} on the same mesh. No rays, no cage, no bleed.",
-                    f"<b>{uv}</b> -- copy the source's {self.terms['uv_current']} "
+                    f"<b>{uv}</b>: copy the source's {self.terms['uv_current']} "
                     f"{uv} onto each target. Exact for identical topology, sampled "
                     "by proximity otherwise.",
                 ],
@@ -103,18 +103,18 @@ class TransferMode:
                 body="Which selected meshes the UVs / textures come FROM; the rest "
                 "are <b>targets</b>.",
                 bullets=[
-                    "<b>Auto</b> -- read from the selection: a mesh combined from "
+                    "<b>Auto</b> is read from the selection: a mesh combined from "
                     "all the others is the target; a selection the stored meshes "
                     "match is their target; one mesh moves between its own "
                     f"{uv}s; otherwise {t['first_who']} is the source.",
-                    f"<b>{t['first']}</b> -- {t['first_who']} is the source (a "
+                    f"<b>{t['first']}</b>: {t['first_who']} is the source (a "
                     f"{t['group']}: its meshes, paired by name); <b>Targets</b> "
                     "picks the rest.",
-                    f"<b>{t['last']}</b> -- {t['last_who']} is the target and "
+                    f"<b>{t['last']}</b>: {t['last_who']} is the target and "
                     "every other selected mesh a source.",
-                    "<b>Stored Meshes</b> -- the meshes captured with the <b>+</b> "
+                    "<b>Stored Meshes</b>: the meshes captured with the <b>+</b> "
                     "icon, paired to the selected targets by name (then order).",
-                    f"<b>{uv}s On Same Mesh</b> -- textures only: read through "
+                    f"<b>{uv}s On Same Mesh</b>: textures only, read through "
                     f"the Source {uv}, written for the Target {uv}.",
                 ],
             )
@@ -154,10 +154,10 @@ class TransferMode:
                 body="Which meshes receive the transfer when the source is the "
                 f"<b>{t['first']}</b>.",
                 bullets=[
-                    "<b>Rest of Selection</b> -- every other selected object.",
-                    "<b>Similar in Selection</b> -- the selected objects "
+                    "<b>Rest of Selection</b>: every other selected object.",
+                    "<b>Similar in Selection</b>: the selected objects "
                     "geometrically similar to the source.",
-                    "<b>Similar in Scene</b> -- every similar mesh in the scene.",
+                    "<b>Similar in Scene</b>: every similar mesh in the scene.",
                 ],
                 notes=[
                     "The Similar scopes find their targets by transferring UVs, "
@@ -196,7 +196,7 @@ class TransferMode:
             self.sb.tooltip.fmt(
                 title="Resolution",
                 body="Output size per target material.",
-                bullets=["<b>Auto</b> -- the largest source map feeding it."],
+                bullets=["<b>Auto</b>: the largest source map feeding it."],
             )
         )
         widget.addItem("Resolution: Auto", 0)
@@ -214,9 +214,9 @@ class TransferMode:
                 title=f"Source {uv}",
                 body=f"The {uv} the textures are READ through. Blank = <b>Auto</b>.",
                 bullets=[
-                    f"<b>Mesh sources</b> -- each source mesh's {t['uv_current']} "
+                    f"<b>Mesh sources</b>: each source mesh's {t['uv_current']} "
                     f"{uv}.",
-                    f"<b>{uv}s On Same Mesh</b> -- {t['uv_linked']}: the layout the "
+                    f"<b>{uv}s On Same Mesh</b>: {t['uv_linked']}, the layout the "
                     "maps were painted for.",
                 ],
             )
@@ -226,9 +226,9 @@ class TransferMode:
                 title=f"Target {uv}",
                 body=f"The {uv} the maps are WRITTEN for. Blank = <b>Auto</b>.",
                 bullets=[
-                    f"<b>Mesh sources</b> -- each target mesh's {t['uv_current']} "
+                    f"<b>Mesh sources</b>: each target mesh's {t['uv_current']} "
                     f"{uv}.",
-                    f"<b>{uv}s On Same Mesh</b> -- the first {uv} other than the "
+                    f"<b>{uv}s On Same Mesh</b>: the first {uv} other than the "
                     f"source, so a mesh with two needs neither named.",
                 ],
             )
@@ -241,9 +241,9 @@ class TransferMode:
                 body="Also carry each source mesh's committed lightmap (the "
                 "Lightmap Baker's) onto its target, bound per object.",
                 bullets=[
-                    "<b>Same lightmap layout</b> -- bound to the source's own map "
+                    "<b>Same lightmap layout</b>: bound to the source's own map "
                     "and atlas rect; nothing is written.",
-                    "<b>Different layout</b> -- resampled into the target's "
+                    "<b>Different layout</b>: resampled into the target's "
                     f"lightmap {self.terms['uv']} and written as "
                     "<i>&lt;name&gt;_Lightmap.exr</i>.",
                 ],
@@ -286,7 +286,7 @@ class TransferMode:
             + ptk.StrUtils.counted(len(self.sources), "source mesh", "source meshes")
             + "."
             if self.sources
-            else "Nothing selected -- select the source meshes (or their "
+            else "Nothing selected: select the source meshes (or their "
             f"{self.terms['group']})."
         )
 
@@ -303,9 +303,9 @@ class TransferMode:
         alive = self.tk.TextureTransfer.live_sources(stored)
         if not alive:
             return self.slots.status(
-                "Nothing stored -- store the source meshes with the + icon first."
+                "Nothing stored: store the source meshes with the + icon first."
                 if not stored
-                else "None of the stored source meshes are in the scene -- re-capture them."
+                else "None of the stored source meshes are in the scene: re-capture them."
             )
         selected = self.tk.TextureCombine.select(alive)
         missing = len(stored) - len(alive)
@@ -426,7 +426,7 @@ class TransferMode:
         text, note = {
             "nothing_to_transfer": (
                 f"<b>Nothing to transfer.</b><br>The <i>{uv}s On Same Mesh</i> "
-                "source transfers textures -- pick a <b>Transfer</b> mode that "
+                "source transfers textures: pick a <b>Transfer</b> mode that "
                 "includes them.",
                 source_note,
             ),
@@ -442,7 +442,7 @@ class TransferMode:
             "pick_last": (pick_last, source_note),
             "similar_needs_uvs": (
                 "<b>The Similar scopes need a Transfer mode that includes "
-                f"{uv}</b> -- the UV pass is what finds their targets. Use Rest "
+                f"{uv}</b>: the UV pass is what finds their targets. Use Rest "
                 "of Selection to transfer textures alone.",
                 both,
             ),
@@ -455,12 +455,12 @@ class TransferMode:
             "one_source_per_target": (
                 "<b>The UV pass copies one source per target.</b><br>The target "
                 "was combined from several sources, so only their textures can "
-                "travel -- pick <b>Transfer: Textures</b>.",
+                "travel. Pick <b>Transfer: Textures</b>.",
                 both,
             ),
             "no_similar": (
-                "<b>No similar meshes found</b> within the similarity threshold "
-                f"-- lower it, or note that the source's {t['instances']} "
+                "<b>No similar meshes found</b> within the similarity threshold: "
+                f"lower it, or note that the source's {t['instances']} "
                 "already share its UVs.",
                 "",
             ),
@@ -483,16 +483,16 @@ class TransferMode:
             return ""
         if source_mode == "uvset":
             return (
-                f"<br><br><i>Transfer: Auto</i> chose Textures -- a second "
+                f"<br><br><i>Transfer: Auto</i> chose Textures: a second "
                 f"{self.terms['uv']} of the same mesh carries no layout to transfer."
             )
         if lightmaps:
             return (
-                "<br><br><i>Transfer: Auto</i> chose Textures -- the source carries "
+                "<br><br><i>Transfer: Auto</i> chose Textures: the source carries "
                 "texture maps or a committed lightmap."
             )
         return (
-            "<br><br><i>Transfer: Auto</i> chose Textures -- the source's materials "
+            "<br><br><i>Transfer: Auto</i> chose Textures: the source's materials "
             "carry texture maps."
         )
 
@@ -503,7 +503,7 @@ class TransferMode:
         reached = ptk.StrUtils.counted(len(result.uvs), "object")
         return f"Transferred UVs to <b>{reached}</b>." + (
             f"<br><b>{len(approximated)}</b> did not match the source's topology "
-            "and were sampled by proximity -- check the result."
+            "and were sampled by proximity: check the result."
             if approximated
             else ""
         )
@@ -533,7 +533,7 @@ class TransferMode:
         named, out_name = result.named, result.output_name
         if result.produced and not result.typed and not result.in_place:
             lines.append(
-                f"Named <b>{named}</b> after the source -- type an <b>Output Name</b> "
+                f"Named <b>{named}</b> after the source: type an <b>Output Name</b> "
                 "to choose another."
             )
         elif result.produced and named != out_name and not result.in_place:
@@ -578,7 +578,7 @@ class TransferMode:
         transferred = result.lightmap_results
         if not transferred:
             return (
-                "<b>No lightmaps transferred</b> -- no source carries a committed "
+                "<b>No lightmaps transferred</b>: no source carries a committed "
                 "lightmap, or its map or lightmap UVs are gone (see the log)."
             )
         resampled = result.resampled

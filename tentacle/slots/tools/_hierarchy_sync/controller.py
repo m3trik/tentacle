@@ -178,7 +178,7 @@ class HierarchySyncController(ptk.LoggingMixin):
             )
         else:
             self.logger.result(
-                "Refreshed trees (hierarchy may have changed — selection cleared)."
+                "Refreshed trees (hierarchy may have changed: selection cleared)."
             )
         self.tree.apply_ignore_styling(tree000)
         self.tree.apply_ignore_styling(tree001)

@@ -186,9 +186,9 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
             setChecked=False,
             setToolTip=(
                 "Shorten long paths in the Texture Path column by dropping "
-                "whole middle folders — the drive and its first directories "
+                "whole middle folders: the drive and its first directories "
                 "stay readable at the front, the filename at the back.\n"
-                "Display only — the cell still holds the full path, so edits, "
+                "Display only: the cell still holds the full path, so edits, "
                 "path commands and the tooltip are unaffected.\n"
                 "Option box (▸): the length to shorten to."
             ),
@@ -218,9 +218,9 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
             setToolTip=(
                 "Flag rows whose resolved path is longer than this OS accepts "
                 f"({ptk.FileUtils.path_length_limit()} characters).\n"
-                "Over-long paths fail late and opaquely — a texture the FBX "
+                "Over-long paths fail late and opaquely (a texture the FBX "
                 "exporter silently cannot embed, a copy that reports success "
-                "and produced nothing — and a path that fits here still breaks "
+                "and produced nothing), and a path that fits here still breaks "
                 "on a machine without long paths enabled (260 characters)."
             ),
         )
@@ -256,7 +256,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                 "A committed lightmap is a texture dependency with no texture "
                 "node: the marker records the map and the folder it was baked "
                 "into, and that folder goes stale when the project is "
-                "reorganised or the scene is migrated — the export then ships "
+                "reorganised or the scene is migrated, and the export then ships "
                 "unlit. Rows read red when the map is nowhere on disk and "
                 "amber when it was found somewhere other than the recorded "
                 "folder.\n"
@@ -282,18 +282,18 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                 "rest of its material to match: the material, every texture "
                 "file it uses (on disk) and their nodes share one base name.",
                 bullets=[
-                    "<b>Material</b> — the base name with the material affix "
+                    "<b>Material</b>: the base name with the material affix "
                     "(Maya: its shading group <i>…SG</i> and an Arnold "
                     "<i>…_ai</i> beside it follow).",
-                    "<b>Textures</b> — the material's own texture set, each "
+                    "<b>Textures</b>: the material's own texture set, each "
                     "keeping what follows its base name (map type, UDIM token, "
-                    "extension): <i>rock_Base_Color.png</i> follows <i>stone</i> "
+                    "extension). <i>rock_Base_Color.png</i> follows <i>stone</i> "
                     "as <i>stone_Base_Color.png</i>. Every node reading a "
                     "renamed file is repointed.",
-                    "<b>Lightmap</b> — the set's baked lightmap "
+                    "<b>Lightmap</b>: the set's baked lightmap "
                     "(<i>rock_Lightmap.exr</i>) follows, its bake markers "
                     "re-stamped.",
-                    f"<b>{labels['file_node']}s</b> — named after their texture, "
+                    f"<b>{labels['file_node']}s</b>: named after their texture, "
                     "plus the suffix (Blender: an image keeps its file name, as "
                     "Blender names a loaded image, unless a suffix is set).",
                 ],
@@ -302,7 +302,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                     "(<i>rock_Normal</i> → <i>stone_Normal</i>); a new map type "
                     "or another set's map is renamed alone.",
                     "Left alone: another set's map (an environment cube), any "
-                    "file outside this project — another project may read it — "
+                    "file outside this project (another project may read it) "
                     "and whatever a linked library brings. Each is reported.",
                     "Planned whole first: a rename that would land on another "
                     "file stops the lot before anything changes.",
@@ -356,12 +356,12 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                 "relocate them into one destination, and repath. Paths become "
                 "relative when the destination is inside the project.",
                 bullets=[
-                    "Opens a panel with both folders on screen at once — "
-                    "<b>Search in</b> and <b>Copy into</b>, each labelled — so "
+                    "Opens a panel with both folders on screen at once ("
+                    "<b>Search in</b> and <b>Copy into</b>, each labelled), so "
                     "there is no order to remember and nothing to mistake one "
                     "for the other. Copy vs Move lives there too.",
                     "A path that already resolves is its own source, so the "
-                    "search folder is only used for what is unresolved — "
+                    "search folder is only used for what is unresolved: "
                     "leave it empty and only the resolving paths relocate.",
                     "The panel stays open and reports into its own log, so a "
                     "second run with one value changed is one click away.",
@@ -382,8 +382,8 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                 "to relative (Maya: relative to the project, the form Maya keeps "
                 "across a reopen; Blender: // relative to the saved .blend). "
                 "UDIM tokens are preserved.\n"
-                "Option box (▸): textures outside the project — leave / copy / "
-                "move into it."
+                "Option box (▸): textures outside the project (leave / copy / "
+                "move into it)."
             ),
         )
         btn_make_abs = widget.menu.add(
@@ -393,7 +393,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
             setToolTip=(
                 "Rewrite (selected, or all) relative paths to absolute, resolved "
                 "against the project (Blender: the saved .blend). Inverse of "
-                "Normalize Paths — needed e.g. for FBX Embed Media, which cannot "
+                "Normalize Paths: needed e.g. for FBX Embed Media, which cannot "
                 "consume relative paths."
             ),
         )
@@ -451,12 +451,12 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
             setObjectName="cmb_relocate_mode",
             setToolTip=(
                 "Behavior for texture files when the directory changes:\n\n"
-                "• Leave in place — only rewrite the path.\n"
-                "• Copy — duplicate each texture into the chosen directory.\n"
-                "• Move — relocate each texture into the chosen directory.\n\n"
+                "• Leave in place: only rewrite the path.\n"
+                "• Copy: duplicate each texture into the chosen directory.\n"
+                "• Move: relocate each texture into the chosen directory.\n\n"
                 "Copy / Move: a same-named file at the destination is reused "
                 "only when its bytes are identical; a different one is never "
-                "overwritten — that texture keeps its path, warned. Move "
+                "overwritten, and that texture keeps its path, warned. Move "
                 "copies a file another texture still reads, and removes an "
                 "original only once its copy compares byte for byte."
             ),
@@ -485,11 +485,11 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
             setToolTip=(
                 "Behavior for external textures (absolute paths outside the "
                 "project) whose file exists on disk:\n\n"
-                "• Leave untouched — only rewrite paths already inside the "
+                "• Leave untouched: only rewrite paths already inside the "
                 "project.\n"
-                "• Copy into the project — duplicate the file in (a UDIM set's "
+                "• Copy into the project: duplicate the file in (a UDIM set's "
                 "every tile; Maya: into sourceimages), then rebind.\n"
-                "• Move into the project — relocate the file in, then rebind.\n\n"
+                "• Move into the project: relocate the file in, then rebind.\n\n"
                 "Collision policy: a same-named file already there is reused "
                 "only when it matches; a different one is never overwritten "
                 "and never silently rebound to."
@@ -502,7 +502,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         widget.option_box.menu.setTitle("Resolve Missing Textures")
         widget.option_box.menu.add(
             "QCheckBox",
-            setText="Stem  — exact name, different extension",
+            setText="Stem : exact name, different extension",
             setObjectName="chk_stem",
             setChecked=True,
             setToolTip=(
@@ -512,19 +512,19 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         )
         widget.option_box.menu.add(
             "QCheckBox",
-            setText="Texture  — same map type + base name (safest fuzzy)",
+            setText="Texture : same map type + base name (safest fuzzy)",
             setObjectName="chk_texture",
             setChecked=True,
             setToolTip=(
                 "Restrict candidates to files of the same map type "
                 "(AO / Normal / Roughness / …) and fuzzy-match on the "
-                "map-stripped base name — an _AO file can never get repathed to "
+                "map-stripped base name: an _AO file can never get repathed to "
                 "a _Normal file."
             ),
         )
         widget.option_box.menu.add(
             "QCheckBox",
-            setText="Fuzzy  — similar name (loose; may mismatch)",
+            setText="Fuzzy : similar name (loose; may mismatch)",
             setObjectName="chk_fuzzy",
             setChecked=True,
             setToolTip=(
@@ -582,7 +582,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                 setObjectName="row_browse_for_file",
                 setToolTip=(
                     "One row: pick the texture file to repath it to.\n"
-                    "Several rows: pick a folder — each selected texture is "
+                    "Several rows: pick a folder, and each selected texture is "
                     "repointed to its same-named file there; one with no such "
                     "file keeps its path."
                 ),
@@ -614,7 +614,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                 setToolTip=(
                     "Select the node(s) reading this row's texture (Blender: "
                     "every Image Texture node bound to it, node groups "
-                    "included — one texture can map to none or several)."
+                    "included; one texture can map to none or several)."
                 ),
             )
             widget.menu.add(
@@ -634,7 +634,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                 setText=labels["delete"],
                 setObjectName="delete_file_node",
                 setToolTip=(
-                    "Delete the selected row(s)' texture node — the file on disk "
+                    "Delete the selected row(s)' texture node. The file on disk "
                     "is never deleted (Blender: the image leaves the .blend and "
                     "the Image Texture nodes using it are left empty). On a "
                     "lightmap row: Revert to Source."
@@ -822,7 +822,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
             tooltip_lines = [abs_path if exists else f"Missing file:\n{abs_path}"]
             if over_long:
                 tooltip_lines.append(
-                    f"Path is {len(abs_path)} characters — over this OS's "
+                    f"Path is {len(abs_path)} characters: over this OS's "
                     f"{length_limit}-character limit."
                 )
             previous = self.engine.previous_paths.get(node) if node else None
@@ -1107,7 +1107,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         if path and os.path.isdir(path):
             ptk.FileUtils.open_explorer(path)
         elif not path:
-            self.sb.message_box("No project texture folder yet — save the scene first.")
+            self.sb.message_box("No project texture folder yet: save the scene first.")
         else:
             self.sb.message_box(f"Texture folder not found:<br><hl>{path}</hl>")
 
@@ -1145,7 +1145,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         }.get(relocate_mode, relocate_mode)
         target_dir = self.sb.dir_dialog(
             title=(
-                f"{self._DIALOG_MARK_DEST} DESTINATION — Set Texture Directory "
+                f"{self._DIALOG_MARK_DEST} DESTINATION: Set Texture Directory "
                 f"({mode_hint}) for {scope_label}"
             ),
             start_dir=self.engine.texture_dir(),
@@ -1159,7 +1159,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         if count < len(nodes) and not allow_missing:
             message += (
                 "<br>The rest kept their path (already there, a collision, or "
-                "not in that folder — Copy / Move brings the files along; Allow "
+                "not in that folder: Copy / Move brings the files along; Allow "
                 "Missing Targets in the option box points them there anyway)."
             )
         self.sb.message_box(message)
@@ -1204,7 +1204,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         respelled = self.engine.normalize_lightmaps(lightmaps, relative=True)
         self.sb.message_box(
             self._summary(changed, respelled, scope_label, "made relative")
-            or "Nothing changed — the paths are already relative (or cannot be: "
+            or "Nothing changed: the paths are already relative (or cannot be: "
             "outside the project, missing, or an unsaved file)."
         )
         self.refresh_texture_table()
@@ -1224,7 +1224,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         respelled = self.engine.normalize_lightmaps(lightmaps, relative=False)
         self.sb.message_box(
             self._summary(changed, respelled, scope_label, "made absolute")
-            or "Nothing changed — the paths are already absolute."
+            or "Nothing changed: the paths are already absolute."
         )
         self.refresh_texture_table()
 
@@ -1465,7 +1465,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                 start_dir = folder
         chosen = self.sb.dir_dialog(
             title=(
-                f"{self._DIALOG_MARK_DEST} Browse for Folder — repoint "
+                f"{self._DIALOG_MARK_DEST} Browse for Folder: repoint "
                 f"{len(contexts)} texture(s) to their same-named files in…"
             ),
             start_dir=start_dir,
@@ -1519,7 +1519,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         if not facts:
             return "", "No file on disk.", None
         tiles = facts.get("tiles", 1)
-        of_set = f" — the first of {tiles} tiles" if tiles > 1 else ""
+        of_set = f", the first of {tiles} tiles" if tiles > 1 else ""
         if field == "bytes":
             size = facts.get("bytes")
             across = f", across {tiles} tiles" if tiles > 1 else ""
@@ -1542,7 +1542,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         tip = value
         if ";" not in value:  # a PIL mode: spell its depth too
             try:
-                tip = f"{value} — {ptk.ImgUtils.format_bit_depth(value)}"
+                tip = f"{value}: {ptk.ImgUtils.format_bit_depth(value)}"
             except Exception:  # noqa: BLE001 -- the mode alone still reads
                 pass
         return value, tip + of_set, value
@@ -1806,7 +1806,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         shown = ", ".join(names[:4]) + (
             f", +{len(names) - 4} more" if len(names) > 4 else ""
         )
-        message = f"<b>{label}</b> &mdash; <hl>{shown}</hl>?"
+        message = f"<b>{label}</b>: <hl>{shown}</hl>?"
         for line in self.engine.delete_consequences(nodes):
             message += f"<br>{line}"
         if self.sb.message_box(message, "Yes", "No") != "Yes":
@@ -1847,11 +1847,11 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
             elif unbound:
                 self.sb.message_box(
                     f"Revert to Source: {', '.join(unbound)} binds no object "
-                    "(the reflection probe) -- re-bake without a probe to drop it."
+                    "(the reflection probe). Re-bake without a probe to drop it."
                 )
             return 0
         question = (
-            f"<b>Revert to Source</b> &mdash; the {len(objects)} object(s) lit by "
+            f"<b>Revert to Source</b> the {len(objects)} object(s) lit by "
             f"<hl>{names}</hl>?<br><br>Removes their lightmap wiring: each "
             "object's lightmap record and its entry in the scene's lightmap "
             "export data. Their materials and texture UVs were never changed, and "
@@ -1859,7 +1859,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         )
         if kept:
             question += (
-                f"<br>Left as they are: {', '.join(kept)} (linked -- their library's)."
+                f"<br>Left as they are: {', '.join(kept)} (linked, their library's)."
             )
         if self.sb.message_box(question, "Yes", "No") != "Yes":
             return 0
@@ -2017,16 +2017,16 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
             source_hint = (
                 f"Searched recursively for {len(wanted)} unresolved "
                 f"texture(s): {listed}. {skipped}. A path that already "
-                "resolves is its own source and is never searched for — it "
+                "resolves is its own source and is never searched for: it "
                 "is the file the scene is rendering."
             )
             source_placeholder = f"{len(wanted)} path(s) require a search dir"
         else:
             source_hint = (
-                f"All {total} path(s) resolve — every texture is its own source, "
+                f"All {total} path(s) resolve: every texture is its own source, "
                 "so nothing needs finding."
                 if total
-                else "Nothing in scope needs finding — every path already resolves."
+                else "Nothing in scope needs finding: every path already resolves."
             )
             source_placeholder = "No path requires a search dir"
 
@@ -2051,8 +2051,8 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                         "kind": "check",
                         "label": "Dry run (preview only)",
                         "hint": (
-                            "Show the plan -- each texture's source, where it "
-                            "lands and what happens to it -- without touching "
+                            "Show the plan (each texture's source, where it "
+                            "lands and what happens to it) without touching "
                             "a file or a path, then arm <b>Apply</b> to commit "
                             "the plan on screen. A name several different "
                             "files carry gets a picker in its row. The preview "
@@ -2106,34 +2106,34 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         return self.sb.tooltip.fmt(
             title="Collect Textures",
             body="Gather the files behind the scoped textures into one "
-            "destination and repoint the textures at them -- finding the "
+            "destination and repoint the textures at them: finding the "
             "missing ones first when a search folder is given (Find &amp; Copy).",
             sections=[
                 (
                     "The rows",
                     [
-                        "<b>Operation</b> — Copy duplicates each texture; Move "
+                        "<b>Operation</b>: Copy duplicates each texture; Move "
                         "removes the original after a successful copy.",
-                        "<b>Search in</b> — searched recursively, and only for "
+                        "<b>Search in</b>: searched recursively, and only for "
                         "paths that do not already resolve. Leave it empty to "
                         "skip those and relocate the rest.",
-                        "<b>Copy into</b> — where the textures land. Created if "
+                        "<b>Copy into</b>: where the textures land. Created if "
                         "it does not exist; paths become relative when it is "
                         "inside the project.",
-                        "<b>Dry run</b> — report what would happen without "
+                        "<b>Dry run</b>: report what would happen without "
                         "touching anything, then press <b>Apply</b> in the "
                         "footer to commit exactly what was reported.",
                     ],
                 ),
             ],
             notes=[
-                "Lightmaps in the scope ride along — there is no row for them, "
+                "Lightmaps in the scope ride along: there is no row for them, "
                 "because the selection that opened this panel already said so. "
                 "No texture node references a baked map, so this is the one "
                 "command that relocates them: searched and copied like the "
                 "textures, then every marker is repointed at the destination "
                 "and the FBX manifest republished.",
-                "Source and destination may not be the same folder — nothing "
+                "Source and destination may not be the same folder: nothing "
                 "would move, and the run would report success.",
                 "What the search did not find is named in the report; those "
                 "textures keep their current path. A name several DIFFERENT "
@@ -2256,12 +2256,12 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         dest = values.get("dest_dir") or ""
         source = values.get("source_dir") or ""
         if not dest:
-            return "Pick a destination — this is where the textures will land."
+            return "Pick a destination: this is where the textures will land."
         if source and os.path.normcase(os.path.abspath(source)) == os.path.normcase(
             os.path.abspath(dest)
         ):
             return (
-                "Search folder and destination are the same — nothing would "
+                "Search folder and destination are the same: nothing would "
                 "move. The destination is where the textures LAND."
             )
         return ""

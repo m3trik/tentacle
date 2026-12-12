@@ -161,11 +161,11 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>How the grid copies are produced — all three name the result after the source object:
+            <string>How the grid copies are produced. All three name the result after the source object:
 
-Combine — merge every copy into a single mesh.
-Instance — instanced copies (shared shape), grouped.
-Unique — independent copies, grouped.</string>
+Combine: merge every copy into a single mesh.
+Instance: instanced copies (shared shape), grouped.
+Unique: independent copies, grouped.</string>
            </property>
           </widget>
          </item>

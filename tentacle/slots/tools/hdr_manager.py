@@ -166,7 +166,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
         # Blender's world shader needs no plugin, so its manager has no check.
         arnold_loaded = getattr(self.manager, "arnold_loaded", None)
         if arnold_loaded is not None and not arnold_loaded():
-            self.ui.footer.setText("Arnold (mtoa) not loaded — loads on first use.")
+            self.ui.footer.setText("Arnold (mtoa) not loaded: loads on first use.")
 
     def _setup_rotation_slider(self) -> None:
         """Wire the rotation slider's option box: the exact angle plus two view
@@ -686,7 +686,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
             f"{name} is incomplete on disk ({reason})",
             level="error",
             detail=(
-                f"HDR not loaded — only part of the file is on disk ({reason}):\n"
+                f"HDR not loaded, only part of the file is on disk ({reason}):\n"
                 f"{path}\n\n"
                 "Common causes: it's a cloud-synced file still downloading, a "
                 "download or export that was interrupted, or the disk filled up "
@@ -747,7 +747,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
         live map, so it never shows a map that isn't lighting the scene."""
         path = self.hdr_map
         if path == self.NONE_TOKEN:
-            self._clear_environment("HDR is set to None — no environment to clear.")
+            self._clear_environment("HDR is set to None: no environment to clear.")
             return
         if not path:
             self._notify("Pick or browse for an HDR first.", level="warning")
@@ -794,7 +794,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
         "files or directories" mode: a non-native dialog with its views in
         extended selection). ``[]`` on cancel."""
         QtW = self.sb.QtWidgets
-        dialog = QtW.QFileDialog(self.ui, "Add HDR(s) — pick files and/or a folder", start)
+        dialog = QtW.QFileDialog(self.ui, "Add HDR(s): pick files and/or a folder", start)
         dialog.setFileMode(QtW.QFileDialog.ExistingFiles)
         dialog.setOption(QtW.QFileDialog.DontUseNativeDialog, True)
         dialog.setNameFilters(self.HDR_FILTER.split(";;"))
@@ -902,7 +902,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
         elif added:
             msg = f"Added {added} HDR{'s' if added != 1 else ''} from {where}"
             if skipped:
-                msg += f" ({skipped} skipped — incomplete/corrupt)"
+                msg += f" ({skipped} skipped: incomplete/corrupt)"
             self._notify(msg, level="success")
         else:
             self._notify(

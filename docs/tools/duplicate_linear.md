@@ -8,7 +8,7 @@
 Duplicate selected objects along a linear path with per-copy translate, rotate, and scale offsets.
 
 1. Select one or more objects.
-2. Set **Copies** and the end-state **Translate** / **Rotate** / **Scale** offsets — each copy interpolates from source to that final offset.
+2. Set **Copies** and the end-state **Translate** / **Rotate** / **Scale** offsets: each copy interpolates from source to that final offset.
 3. Pick an interpolation **Mode** (linear, ease in/out, weighted, sine, bounce, elastic, …).
 4. Pick a **Pivot**.
 5. Toggle **Preview**, then **Create** to commit.

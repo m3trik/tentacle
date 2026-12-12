@@ -368,7 +368,7 @@ class KeyMenuMixin:
             self._set_footer("Simplified: " + ", ".join(parts))
         else:
             self._set_footer(
-                "Nothing to simplify — every selected key carries value or shape"
+                "Nothing to simplify: every selected key carries value or shape"
             )
 
     def _thin_selected_keys(self, targets) -> None:
@@ -557,7 +557,7 @@ class KeyMenuMixin:
         """
         clip = type(self)._key_clipboard
         if not clip:
-            self._set_footer("Nothing copied here — Ctrl+C keys in the sequencer first")
+            self._set_footer("Nothing copied here: Ctrl+C keys in the sequencer first")
             return
         if self.sequencer is None:
             return

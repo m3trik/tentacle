@@ -28,19 +28,19 @@ class ReferenceActions:
     UNLINK_NAMESPACE_STATES = {
         "remove": (
             "merge",
-            "Namespace: Remove — merged into the scene; every node loses the prefix.",
+            "Namespace: Remove. Merged into the scene; every node loses the prefix.",
         ),
-        "keep": ("tag", "Namespace: Keep — every imported node stays prefixed."),
+        "keep": ("tag", "Namespace: Keep. Every imported node stays prefixed."),
         "root": (
             "branch",
-            "Namespace: Keep On Root — only the asset's top-level node(s) keep the "
+            "Namespace: Keep On Root. Only the asset's top-level node(s) keep the "
             "prefix; everything below is merged into the scene.",
         ),
     }
 
     #: Named in the confirm prompt, so the choice is never a hidden setting.
     UNLINK_MODE_LABELS = {
-        "remove": "namespaces are <b>removed</b> — every node loses its prefix",
+        "remove": "namespaces are <b>removed</b>: every node loses its prefix",
         "keep": "namespaces are <b>kept</b> on every imported node",
         "root": "namespaces are kept on the <b>top-level node(s) only</b>",
     }
@@ -121,7 +121,7 @@ class ReferenceActions:
             [self.c.engine.set_reference_display_mode(r, new_mode) for r in refs]
         ):
             self.c.message(
-                "Display override had no effect — the reference has no objects to update."
+                "Display override had no effect: the reference has no objects to update."
             )
             return
         table.actions.set(row, self.c.COL_DISPLAY, new_mode)
@@ -176,7 +176,7 @@ class ReferenceActions:
         )
         answer = self.c.message(
             f"<hl>{html.escape(str(namespace), quote=False)}</hl> brings scene data of its own:{lines}<br><br>"
-            "<b>Yes</b> merges it into this scene's -- nothing is lost, and anything "
+            "<b>Yes</b> merges it into this scene's: nothing is lost, and anything "
             "renamed or re-slotted on the way is logged.<br>"
             "<b>No</b> drops it with the reference's data nodes.<br>"
             "<b>Cancel</b> leaves this reference linked.",

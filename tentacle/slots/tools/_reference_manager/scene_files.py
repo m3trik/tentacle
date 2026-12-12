@@ -72,7 +72,7 @@ class SceneFiles:
         case_style, suffix, structure = self.c.naming_options()
         notes = []
         if "{scene}" in structure:
-            notes.append("<b>{scene}</b> is not valid — did you mean <b>{scenes}</b>?")
+            notes.append("<b>{scene}</b> is not valid: did you mean <b>{scenes}</b>?")
         pattern = structure.replace("{scene}", "{scenes}")
         name = self.default_save_name(case_style, suffix) or "<scene name>"
         try:
@@ -103,7 +103,7 @@ class SceneFiles:
         )
         notes = ["e.g. {scenes} · {scenes}/{name} · {scenes}/{name}/versions"]
         if "{scene}" in pattern:
-            notes.append("<b>{scene}</b> is not valid — did you mean <b>{scenes}</b>?")
+            notes.append("<b>{scene}</b> is not valid: did you mean <b>{scenes}</b>?")
         resolve_pattern = ptk.SceneListing.normalize_structure_pattern(pattern)
         context = {
             "scenes": ptk.SceneListing.scenes_folder(workspace),
@@ -131,7 +131,7 @@ class SceneFiles:
             "<b>{name}</b> Rename and Delete keep each scene's own folder in step.",
             descriptions={
                 "scenes": "workspace scenes folder (its scene file rule)",
-                "name": "scene name — excludes the suffix",
+                "name": "scene name: excludes the suffix",
                 "workspace": "workspace folder name",
                 "suffix": "the Suffix field above",
             },

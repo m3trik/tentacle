@@ -22,9 +22,9 @@ Expression-based calculator with unit conversion and scene time helpers.
 
 **Animation helpers**
 
-- **Get FPS** — read the scene's frame rate.
-- **Get Time** — read the current frame.
-- **Frames → Sec** / **Sec → Frames** — convert the display value using the scene FPS.
+- **Get FPS**: read the scene's frame rate.
+- **Get Time**: read the current frame.
+- **Frames → Sec** / **Sec → Frames**: convert the display value using the scene FPS.
 <!-- /help:calculator -->
 
 Opened from the Utilities menu (**Calc**), in Maya and Blender.

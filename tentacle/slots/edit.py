@@ -424,14 +424,14 @@ class EditSlots(Slots):
             self._report_duplicates(mode, report["duplicates"], repair)
         elif not report["objects"]:
             self.sb.message_box(
-                f"<hl>Mesh Cleanup — {mode}</hl><br>"
+                f"<hl>Mesh Cleanup: {mode}</hl><br>"
                 f"No mesh found for scope '<hl>{scope}</hl>'.<br>Select a mesh or change Scope."
             )
         elif repair:
             self._report_repair(scope, report, menu.chk025.isChecked())
         elif not (report["checks"] or menu.chk025.isChecked()):
             self.sb.message_box(
-                "<hl>Mesh Cleanup — Select</hl><br>"
+                "<hl>Mesh Cleanup: Select</hl><br>"
                 "Enable a check (N-Gons, Concave, …) or Overlapping Faces to select."
             )
         else:
@@ -445,7 +445,7 @@ class EditSlots(Slots):
         )
         self.sb.message_box(
             self.cleanup_popup_html(
-                f"<hl>Mesh Cleanup — {mode}</hl>",
+                f"<hl>Mesh Cleanup: {mode}</hl>",
                 [(count, f"overlapping duplicate objects {verb}")],
             )
         )
@@ -468,7 +468,7 @@ class EditSlots(Slots):
         self.cleanup_console_report("Repair", lines)
         self.sb.message_box(
             self.cleanup_popup_html(
-                f"<hl>Mesh Cleanup — Repair</hl> · <hl>{count}</hl> mesh(es)",
+                f"<hl>Mesh Cleanup: Repair</hl> · <hl>{count}</hl> mesh(es)",
                 [
                     (removed_v, "verts removed"),
                     (removed_f, "faces removed"),
@@ -500,7 +500,7 @@ class EditSlots(Slots):
         )
         self.sb.message_box(
             self.cleanup_popup_html(
-                f"<hl>Mesh Cleanup — Select</hl> · <hl>{total}</hl> total", rows
+                f"<hl>Mesh Cleanup: Select</hl> · <hl>{total}</hl> total", rows
             )
         )
 
@@ -521,16 +521,16 @@ class EditSlots(Slots):
 
     def cleanup_console_report(self, title, lines):
         """The detailed Mesh Cleanup report, to the host's console (Maya's Script
-        Editor, Blender's system console): a ``# Mesh Cleanup — <title>`` header,
+        Editor, Blender's system console): a ``# Mesh Cleanup: <title>`` header,
         then one ``#   <line>`` per fact. Written raw (``log_raw``), so no log
         level holds it back."""
-        self.sb.logger.log_raw(f"# Mesh Cleanup — {title}")
+        self.sb.logger.log_raw(f"# Mesh Cleanup: {title}")
         for line in lines:
             self.sb.logger.log_raw(f"#   {line}")
 
     def report_cleanup_failure(self, scope, mode, error):
         """Report a failed Mesh Cleanup on both channels: the console and the popup."""
-        self.cleanup_console_report(f"{mode} — FAILED", [f"scope: {scope}", str(error)])
+        self.cleanup_console_report(f"{mode} FAILED", [f"scope: {scope}", str(error)])
         self.sb.message_box(f"<hl>Mesh Cleanup failed</hl><br>{error}")
 
     # ------------------------------------------------------------------ tb001  Delete History (Maya)
@@ -554,7 +554,7 @@ class EditSlots(Slots):
             setObjectName="chk019",
             setChecked=True,
             setToolTip="Delete unused shading nodes and orphaned empty groups.\n"
-            "Scene-wide (Maya's own MLdeleteUnused cannot be scoped) — but an\n"
+            "Scene-wide (Maya's own MLdeleteUnused cannot be scoped), but an\n"
             "empty transform that anything is connected to is left alone.",
         )
         menu.add(

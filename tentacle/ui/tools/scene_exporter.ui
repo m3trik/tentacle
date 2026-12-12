@@ -173,7 +173,7 @@ Hover for the full vocabulary and a live preview.</string>
               </size>
              </property>
              <property name="toolTip">
-              <string>Export preset — the whole panel's run configuration under a name: settings, tasks, checks, FBX preset, format.
+              <string>Export preset: the whole panel's run configuration under a name (settings, tasks, checks, FBX preset, format).
 Pick one to apply it; Save (toolbar) writes the current panel as a preset; the menu button renames, deletes, or opens the preset folder.
 Output directory and filename are per-export and never part of a preset.</string>
              </property>
@@ -188,7 +188,7 @@ Output directory and filename are per-export and never part of a preset.</string
               </size>
              </property>
              <property name="toolTip">
-              <string>Export settings — what is written and from what: FBX preset, output format, GLB textures, scope, texture template.
+              <string>Export settings: what is written and from what (FBX preset, output format, GLB textures, scope, texture template).
 The scene-prep steps are in Tasks; the gates that abort the write are in Checks.</string>
              </property>
             </widget>
@@ -261,7 +261,7 @@ The scene-prep steps are in Tasks; the gates that abort the write are in Checks.
              </property>
              <property name="toolTip">
               <string>Run the export: the enabled tasks in order, each enabled check as soon as the tasks it reads have run, then the write.
-A failed check asks: override it (or every check from there on), or cancel before anything is written — the tasks that ran are undone, except the permanent ones.</string>
+A failed check asks: override it (or every check from there on), or cancel before anything is written. The tasks that ran are undone, except the permanent ones.</string>
              </property>
             </widget>
            </item>
@@ -287,7 +287,7 @@ A failed check asks: override it (or every check from there on), or cancel befor
              </property>
              <property name="toolTip">
               <string>Skip every validation check and export regardless.
-The tasks still run — this only disables the checks that would otherwise abort the write.
+The tasks still run: this only disables the checks that would otherwise abort the write.
 Use it to ship a known-imperfect asset on purpose, not as a way past a check you have not read.
 It clears itself after a successful export, and never carries over to the next session.
 You do not need it to retry: a run whose checks fail offers the same override in place, so the tasks are not re-run.</string>

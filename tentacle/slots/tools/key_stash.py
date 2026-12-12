@@ -247,7 +247,7 @@ class KeyStashSlots(Slots, ptk.LoggingMixin):
             self._footer(f"Retrieved {restored} keys.", "success")
         else:
             self._footer(
-                "Nothing retrieved — the clip's objects are gone (the log says which).",
+                "Nothing retrieved: the clip's objects are gone (the log says which).",
                 "warning",
             )
 
@@ -269,7 +269,7 @@ class KeyStashSlots(Slots, ptk.LoggingMixin):
             self._set_checked_silently(self.ui.chk001, False)
             self._footer(str(exc), "error")
             return
-        self._footer("Previewing — scrub the range; uncheck Preview to end.")
+        self._footer("Previewing: scrub the range; uncheck Preview to end.")
 
     def b003(self) -> None:
         """Drop"""

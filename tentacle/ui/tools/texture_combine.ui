@@ -96,7 +96,7 @@
          </size>
         </property>
         <property name="toolTip">
-         <string>Mode -- Combine merges the selected meshes' materials into one atlas and one material, in place. Transfer moves UVs or textures from a source mesh onto targets.</string>
+         <string>Mode: Combine merges the selected meshes' materials into one atlas and one material, in place. Transfer moves UVs or textures from a source mesh onto targets.</string>
         </property>
        </widget>
       </item>
@@ -115,7 +115,7 @@
          </size>
         </property>
         <property name="toolTip">
-         <string>Combined Set -- New Combine builds one from the selection; a stored combine re-opens its settings. Its option box selects, re-combines, restores or forgets it.</string>
+         <string>Combined Set: New Combine builds one from the selection; a stored combine re-opens its settings. Its option box selects, re-combines, restores or forgets it.</string>
         </property>
        </widget>
       </item>

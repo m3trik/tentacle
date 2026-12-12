@@ -4986,7 +4986,7 @@ class TestExportButton(unittest.TestCase, _ControllerHarness):
             ],
         )
         self.assertEqual(
-            self._footer(), "Copied 4 rows as CSV -- paste it into a spreadsheet."
+            self._footer(), "Copied 4 rows as CSV: paste it into a spreadsheet."
         )
 
     def test_the_status_is_the_words_the_table_shows(self):
