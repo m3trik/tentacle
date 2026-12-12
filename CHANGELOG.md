@@ -1,6 +1,7 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-12 -- Fixed: a gap-edge drag a neighbor holds says so (`slots/tools/_shot_sequencer/gap_manager.py` `_say_held_slide`, new; `on_gap_resized`, `on_gap_left_resized`).** A plain drag slides the shot beyond the gap alone, between its neighbors. One with no room snapped back with an empty footer, and one stopped short gave no reason. The footer now reads "“B02” slid 3 of 16 frames: “B03” is in the way." or "“B02” has no room to slide: “B03” is in the way." Tests: `tests/test_shot_sequencer_controller.py` two new (red first); the module's 288 pass in a GUI Maya.
 - **2026-12-11 -- Docs: the tool pages cut what their help card already says, and two cards are corrected (`docs/tools/`, `slots/tools/marmoset_bridge.py`, `slots/tools/tube_rig.py`).** Marmoset Bridge's card names the mode `round_trip`, as the panel does, and Tube Rig's says Maya only.
 - **2026-12-11 -- Docs: the tools' clips are recorded again in the room's baked light, darker and warmer (`docs/tools/images/`).**
 - **2026-12-10 -- Docs: every tool has a page of its own, with a picture of its panel (`docs/tools/`).** 40 had a help card alone; each panel's help now links its page (`DOCS_URL`), and the tool list links every one. The demos are recorded again, in an office room.

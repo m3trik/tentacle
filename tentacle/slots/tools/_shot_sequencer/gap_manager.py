@@ -183,6 +183,27 @@ class GapManagerMixin:
             self.sequencer.store.mark_dirty()
         self._after_shot_change()
 
+    def _say_held_slide(self, shot, start: float, asked: float, landed) -> None:
+        """Say in the footer that a plain gap drag's slide stopped short of
+        where it was dragged, and which shot held it.  A slide moves the shot
+        alone between its neighbors, and one with no room snapped back with
+        nothing said.  *shot* as it was before the slide, from *start*;
+        *landed* is the slide's answer (``ShotSequencer.slide_shot``), ``None``
+        where the drag did not slide.  Called after the epilogue, whose redraw
+        writes the footer."""
+        if landed is None or abs(landed - asked) < TIME_SNAP_EPS:
+            return
+        side = "merge_next" if asked > start else "merge_prev"
+        holder = self._neighbour_shots(shot.shot_id)[side]
+        why = f": “{holder.name}” is in the way." if holder is not None else "."
+        went = abs(landed - start)
+        if went < TIME_SNAP_EPS:
+            self._set_footer(f"“{shot.name}” has no room to slide{why}")
+            return
+        self._set_footer(
+            f"“{shot.name}” slid {went:g} of {abs(asked - start):g} frames{why}"
+        )
+
     # ---- gap resize / move -----------------------------------------------
 
     def on_gap_resized(self, original_next_start: float, new_next_start: float) -> None:
@@ -219,6 +240,7 @@ class GapManagerMixin:
         # border does -- the bound alone, keys stay (nothing upstream to
         # ripple) -- never a slide of the whole shot.
         is_head_cap = self._neighbour_shots(target.shot_id)["merge_prev"] is None
+        landed = None
 
         self._syncing = True
         try:
@@ -240,13 +262,14 @@ class GapManagerMixin:
                         target.shot_id, new_next_start, target.end
                     )
                 else:
-                    self.sequencer.slide_shot(
+                    landed = self.sequencer.slide_shot(
                         target.shot_id, new_next_start, direction=None
                     )
         finally:
             self._syncing = False
         if not edit.refused:
             self._gap_edit_epilogue()
+            self._say_held_slide(target, original_next_start, new_next_start, landed)
 
     def on_gap_left_resized(
         self, original_prev_end: float, new_prev_end: float
@@ -281,6 +304,7 @@ class GapManagerMixin:
 
         ctrl_held, shift_held = self._drag_modifiers()
         is_tail_cap = self._neighbour_shots(target.shot_id)["merge_next"] is None
+        start, landed = target.start, None
 
         self._syncing = True
         try:
@@ -302,13 +326,14 @@ class GapManagerMixin:
                         target.shot_id, target.start, new_prev_end
                     )
                 else:
-                    self.sequencer.slide_shot(
-                        target.shot_id, target.start + delta, direction=None
+                    landed = self.sequencer.slide_shot(
+                        target.shot_id, start + delta, direction=None
                     )
         finally:
             self._syncing = False
         if not edit.refused:
             self._gap_edit_epilogue()
+            self._say_held_slide(target, start, start + delta, landed)
 
     def on_gap_moved(
         self,

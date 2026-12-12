@@ -48,7 +48,8 @@ shot edges and gaps, clips, tracks, the Graph view and the shot lane, recorded f
   alone, growing over the keys beyond it or leaving them. A plain grow never takes in the keys it passes over, and a
   plain shrink stops at the shot's keys. Shift wins over Ctrl.
 - **Before the first shot and after the last there is no gap**: dragging there moves that shot's own bound.
-- **A gap's edge belongs to the shot beyond it.** A locked gap keeps its size when **Apply Gap** re-spaces the rest.
+- **A gap's edge belongs to the shot beyond it.** A plain drag slides that shot alone, as far as the next shot lets
+  it; the footer names the shot that held it. A locked gap keeps its size when **Apply Gap** re-spaces the rest.
 - **An object belongs to the shot its keys are in**: a clip moved to another shot, or Ctrl taking frames from a
   neighbor, moves the object with them. **Extend to Keys** grows the current shot over keys set past its bound, within
   its distance and never into a neighbor, as its own undo step.

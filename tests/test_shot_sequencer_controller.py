@@ -1200,8 +1200,12 @@ class TestBoundHandleGrammar(unittest.TestCase):
             def _gap_edit_epilogue(self):
                 pass
 
+            def _set_footer(self, text, *a, **k):
+                self.footers.append(text)
+
         ctl = _Ctl()
         ctl.widget = widget
+        ctl.footers = []
         return ctl
 
     def _keys(self, obj):
@@ -1327,6 +1331,32 @@ class TestBoundHandleGrammar(unittest.TestCase):
         self.assertEqual(self._keys(c), [130.0])
         self.ctl.on_gap_resized(70, 100)  # asked past C: clamped against it
         self.assertEqual(self._bounds()[1], (80.0, 120.0))
+
+    @unittest.skipUnless(HAS_MAYA, "requires Maya")
+    def test_a_gap_edge_drag_a_neighbour_holds_says_so(self):
+        """A drag with no room snapped back and said nothing (scripts-6a's
+        review of the demo): the release says how far the shot went and which
+        shot held it."""
+        c = cmds.spaceLocator(name="grammar_c")[0]
+        cmds.setKeyframe(c, at="translateX", t=130, v=1)
+        self.seq.store.define_shot("C", 120, 150, objects=[c])
+        self._hold()
+        self.ctl.on_gap_resized(60, 70)  # room for it: nothing to say
+        self.assertEqual(self.ctl.footers, [])
+        self.ctl.on_gap_resized(70, 100)  # asked 30 on, C in the way after 10
+        self.assertEqual(self._bounds()[1], (80.0, 120.0))
+        self.assertEqual(self.ctl.footers[-1], "“B” slid 10 of 30 frames: “C” is in the way.")
+        self.ctl.on_gap_resized(80, 95)
+        self.assertEqual(self._bounds()[1], (80.0, 120.0))
+        self.assertEqual(self.ctl.footers[-1], "“B” has no room to slide: “C” is in the way.")
+
+    @unittest.skipUnless(HAS_MAYA, "requires Maya")
+    def test_a_gaps_other_edge_says_it_too(self):
+        """The gap's left edge slides the shot before it, held by the shot after."""
+        self._hold()
+        self.ctl.on_gap_left_resized(50, 80)  # A asked 30 on, B in the way after 10
+        self.assertEqual(self._bounds(), [(10.0, 60.0), (60.0, 100.0)])
+        self.assertEqual(self.ctl.footers[-1], "“A” slid 10 of 30 frames: “B” is in the way.")
 
     @unittest.skipUnless(HAS_MAYA, "requires Maya")
     def test_a_retime_scales_content_the_list_never_named(self):
