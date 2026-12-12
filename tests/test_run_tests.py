@@ -61,6 +61,36 @@ class TestPointedRuns(unittest.TestCase):
         self.assertIn("_modules = ['test_lighting']", source)
         self.assertIn("_patterns = ['*light*']", source)
 
+    def test_the_in_maya_run_opens_its_project_and_never_sets_it(self):
+        """``EnvUtils.set_current_workspace`` in a GUI Maya is File > Set
+        Project: MEL ``setProject`` writes the folder to the person's
+        recent-projects list at once. Measured after eight runs: eight
+        deleted ``maya_workspace_*`` folders there, none of their projects."""
+        source = rt._build_in_maya_dispatcher(
+            TEST_DIR, TEST_DIR.parent.parent, TEST_DIR / "temp_tests" / "x.txt", 1
+        )
+        self.assertNotIn("set_current_workspace", source)
+        self.assertIn("workspace(_ws, openWorkspace=True)", source)
+
+    def test_the_plain_runs_project_is_opened_and_never_set(self):
+        import os
+        import types
+
+        env_utils = mock.Mock()
+        mtk = types.SimpleNamespace(
+            EnvUtils=env_utils, FbxUtils=types.SimpleNamespace(PRESET_ROOT_ENV="TCL_TEST_FBX_ROOT")
+        )
+        cmds = mock.Mock()
+        maya = types.ModuleType("maya")
+        maya.cmds = cmds
+        with mock.patch.dict(sys.modules, {"mayatk": mtk, "maya": maya, "maya.cmds": cmds}):
+            with mock.patch.dict(os.environ):
+                rt._sandbox_maya_workspace()
+
+        env_utils.set_current_workspace.assert_not_called()
+        root = env_utils.create_workspace.call_args.args[0]
+        cmds.workspace.assert_called_once_with(root, openWorkspace=True)
+
     def test_the_in_maya_wait_is_long_enough_for_the_whole_suite_and_settable(self):
         """Regression: the wait was a fixed 600 s, and the whole suite takes
         ~25 min in one Maya (whose port refuses while it runs), so a full

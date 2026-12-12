@@ -324,7 +324,10 @@ def _sandbox_maya_workspace():
     open) -- measured in mayatk's suite: a test fixture's ``untitled_EMask.png``
     in a production project's sourceimages. Mirror of mayatk's
     ``_suite_driver._sandbox_workspace``; the in-Maya dispatcher inlines the
-    same calls. Never fatal.
+    same calls. Never fatal. The project is opened (``workspace
+    -openWorkspace``), never set as File > Set Project sets one
+    (``EnvUtils.set_current_workspace`` in a GUI Maya), which writes it to the
+    person's recent-projects list.
 
     And FBX presets in a throwaway root (``FbxUtils.PRESET_ROOT_ENV``; mayatk's
     ``_sandbox_fbx_presets``): a Scene Exporter run with no preset chosen
@@ -332,12 +335,13 @@ def _sandbox_maya_workspace():
     folder and theirs to edit.
     """
     try:
+        import maya.cmds as cmds
         import pythontk as ptk
         import mayatk as mtk
 
         root = ptk.TempArtifacts("maya_workspace", policy="session").dir_path()
         mtk.EnvUtils.create_workspace(root)
-        mtk.EnvUtils.set_current_workspace(root)
+        cmds.workspace(root, openWorkspace=True)
         presets = ptk.TempArtifacts("maya_fbx_presets", policy="session").dir_path()
         os.environ[mtk.FbxUtils.PRESET_ROOT_ENV] = presets
     except Exception as exc:
@@ -405,11 +409,12 @@ def _build_in_maya_dispatcher(test_dir: Path, monorepo: Path,
         # (run_tests._sandbox_maya_workspace). FBX presets with it.
         try:
             import os as _os
+            import maya.cmds as _cmds
             import pythontk as _ptk
             import mayatk as _mtk
             _ws = _ptk.TempArtifacts('maya_workspace', policy='session').dir_path()
             _mtk.EnvUtils.create_workspace(_ws)
-            _mtk.EnvUtils.set_current_workspace(_ws)
+            _cmds.workspace(_ws, openWorkspace=True)
             _os.environ[_mtk.FbxUtils.PRESET_ROOT_ENV] = _ptk.TempArtifacts(
                 'maya_fbx_presets', policy='session'
             ).dir_path()
