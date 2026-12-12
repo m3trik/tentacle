@@ -324,7 +324,12 @@ def _sandbox_maya_workspace():
     open) -- measured in mayatk's suite: a test fixture's ``untitled_EMask.png``
     in a production project's sourceimages. Mirror of mayatk's
     ``_suite_driver._sandbox_workspace``; the in-Maya dispatcher inlines the
-    same two calls. Never fatal.
+    same calls. Never fatal.
+
+    And FBX presets in a throwaway root (``FbxUtils.PRESET_ROOT_ENV``; mayatk's
+    ``_sandbox_fbx_presets``): a Scene Exporter run with no preset chosen
+    loads the shipped default, written when absent into the person's preset
+    folder and theirs to edit.
     """
     try:
         import pythontk as ptk
@@ -333,6 +338,8 @@ def _sandbox_maya_workspace():
         root = ptk.TempArtifacts("maya_workspace", policy="session").dir_path()
         mtk.EnvUtils.create_workspace(root)
         mtk.EnvUtils.set_current_workspace(root)
+        presets = ptk.TempArtifacts("maya_fbx_presets", policy="session").dir_path()
+        os.environ[mtk.FbxUtils.PRESET_ROOT_ENV] = presets
     except Exception as exc:
         print(f"# Warning: maya workspace sandbox not active: {exc!r} #")
 
@@ -395,13 +402,17 @@ def _build_in_maya_dispatcher(test_dir: Path, monorepo: Path,
             print('# Warning: live-settings sandbox not active: %r #' % (_sandbox_error,))
         # And off the user's real Maya project: a GUI Maya restores the one they
         # last had open, and a tool that names no path writes into it
-        # (run_tests._sandbox_maya_workspace).
+        # (run_tests._sandbox_maya_workspace). FBX presets with it.
         try:
+            import os as _os
             import pythontk as _ptk
             import mayatk as _mtk
             _ws = _ptk.TempArtifacts('maya_workspace', policy='session').dir_path()
             _mtk.EnvUtils.create_workspace(_ws)
             _mtk.EnvUtils.set_current_workspace(_ws)
+            _os.environ[_mtk.FbxUtils.PRESET_ROOT_ENV] = _ptk.TempArtifacts(
+                'maya_fbx_presets', policy='session'
+            ).dir_path()
         except Exception as _ws_error:
             print('# Warning: maya workspace sandbox not active: %r #' % (_ws_error,))
 

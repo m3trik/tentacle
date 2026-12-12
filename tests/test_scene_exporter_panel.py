@@ -55,7 +55,10 @@ class _FakeExporter(ptk.SceneExporterBase):
 
     def __init__(self, *args, **kwargs):
         self.calls = []
-        self.preset_scan = {"None": None, "alpha": "/presets/alpha.preset"}
+        self.preset_scan = {
+            "game_asset": "/presets/game_asset.preset",
+            "alpha": "/presets/alpha.preset",
+        }
         self.preset_dir = "/presets"
         self.restored = None
         self.export_result = True
@@ -557,6 +560,7 @@ class TestSceneExporterPanelFbxPresets(_PanelCase):
         self.assertEqual(combo.restore_by, "text")
         self.assertTrue(combo.refresh_on_show)
         combo.add.assert_called_once_with(slots.exporter.presets, clear=True)
+        self.assertNotIn("None", slots.exporter.presets)
         names = [
             c.kwargs["setObjectName"] for c in combo.option_box.menu.add.call_args_list
         ]
@@ -576,15 +580,32 @@ class TestSceneExporterPanelFbxPresets(_PanelCase):
         slots.cmb000_init(combo)
         combo.setCurrentText.assert_called_once_with("alpha")
 
+    def test_a_selection_saved_as_none_reads_as_the_default_preset(self):
+        """'None' was the defaults nobody could see; they are a preset now
+        (the engine's ``DEFAULT_FBX_PRESET``), and a selection saved under the
+        old entry, a session's or an export preset's, restores as it."""
+        slots, sb, ui = _panel()
+        combo = self._combo()
+        slots.cmb000_init(combo)
+        self.assertEqual(combo.renamed_items, {"None": "game_asset"})
+        self.assertNotIn("'None'", combo.setToolTip.call_args.args[0])
+        self.assertIn("'game_asset'", combo.setToolTip.call_args.args[0])
+
     def test_a_missing_directory_or_an_empty_one_is_said(self):
         slots, sb, ui = _panel()
         slots.exporter.preset_dir = None
         slots.cmb000_init(self._combo())
         self.assertIn("not found", ui.txt003.setHtml.call_args.args[0])
         slots.exporter.preset_dir = "/presets"
-        slots.exporter.preset_scan = {"None": None}
+        slots.exporter.preset_scan = {}
         slots.cmb000_init(self._combo())
         self.assertIn("No presets found", ui.txt003.setHtml.call_args.args[0])
+
+    def test_the_default_preset_alone_is_no_warning(self):
+        slots, sb, ui = _panel()
+        slots.exporter.preset_scan = {"game_asset": "/presets/game_asset.preset"}
+        slots.cmb000_init(self._combo())
+        ui.txt003.setHtml.assert_not_called()
 
     def test_the_rows_tooltip_says_what_the_chosen_preset_decides(self):
         """The preset is half of the export's settings: the row's tooltip lists

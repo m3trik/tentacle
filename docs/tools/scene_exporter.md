@@ -55,6 +55,7 @@ service, from the shots the Shot Manifest built to the FBX a Unity task is built
   when finished; what shipped is recorded in your user settings, never beside the file.
 - **Two maps of one name from different folders** ship as two files, the second named after its folder; your files
   and paths stay as they are.
+- **The FBX preset `game_asset` is the default**: the game-ready baseline, listed first and edited like any other.
 - **USD** is Maya's own exporter: no FBX preset, no take split and no rig-helper pass, and the log says so.
 - **A preset is the whole panel**, the FBX preset's own options included, never the output folder or file name.
   Presets are kept per user and per application; [the preset format](../reference/formats/scene_exporter_presets.md) is how

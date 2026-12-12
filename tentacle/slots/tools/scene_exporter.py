@@ -108,11 +108,10 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
                 "It governs a GLB output too: the GLB is converted from this "
                 "FBX write, so the preset's geometry/animation choices carry "
                 "through.\n"
-                "'None' writes without a preset (Maya: the FBX plug-in reset "
-                "to its factory defaults, then the exporter's own options "
-                "pinned over them, never this session's FBX settings; "
-                "Blender: the game-ready baseline its 'game_asset' preset "
-                "holds).\n"
+                "'game_asset' is the default: the game-ready baseline, yours "
+                "to edit like any preset (Maya: the FBX plug-in's factory "
+                "options with Preserve Instances, Smoothing Groups and Embed "
+                "Media on).\n"
                 "The option box beside this row opens the preset folder "
                 "or the selected preset for editing."
             ),
@@ -387,9 +386,13 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             widget.refresh_on_show = True  # Call this method on show
             # Persist the selection by preset NAME, not combo index: the item
             # list is rebuilt from a scan each show, so an index saved one
-            # session points at a different preset (or out of range -> "None")
-            # the next. See StateManager.restore_by / _RESTORE_MODES.
+            # session points at a different preset the next. See
+            # StateManager.restore_by / _RESTORE_MODES.
             widget.restore_by = "text"
+            # 'None' was the defaults held in code; they are the engine's
+            # default preset now, and a selection saved as 'None' (a session's,
+            # an export preset's) restores as it.
+            widget.renamed_items = {"None": self.exporter.DEFAULT_FBX_PRESET}
 
             widget.option_box.menu.setTitle("FBX Preset:")
             widget.option_box.menu.add_defaults_button = False
@@ -442,7 +445,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
                 self.ui.txt003.setHtml(
                     f"<span style='color:{warn}'>Warning: the FBX preset directory was not found.</span>"
                 )
-            elif len(presets) <= 1:  # Only "None"
+            elif not presets:
                 self.ui.txt003.setHtml(
                     f"<span style='color:{warn}'>Warning: No presets found in the preset directory.<br>"
                     "Drop preset files into it (FBX Preset ▸ option box ▸ Open FBX Preset Directory).</span>"
