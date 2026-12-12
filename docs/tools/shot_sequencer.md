@@ -47,6 +47,8 @@ shot edges and gaps, clips, tracks, the Graph view and the shot lane, recorded f
 - **A shot's edge**: a plain drag keeps the gaps as the later shots ripple with their keys; **Ctrl** moves the bound
   alone, growing over the keys beyond it or leaving them. A plain grow never takes in the keys it passes over, and a
   plain shrink stops at the shot's keys. Shift wins over Ctrl.
+- **A clip's edge scales the animator's keys only.** A look the Shot Manifest keyed (a fade, a highlight) stays over
+  its take, where its build put it, and the footer names it.
 - **Before the first shot and after the last there is no gap**: dragging there moves that shot's own bound.
 - **A gap's edge belongs to the shot beyond it.** A plain drag slides that shot alone, as far as the next shot lets
   it; the footer names the shot that held it. A locked gap keeps its size when **Apply Gap** re-spaces the rest.

@@ -2689,6 +2689,90 @@ class TestADeferredRebuildWaitsForALiveDrag(unittest.TestCase):
         self.assertIn("redrawn during the drag", footers[0])
 
 
+class TestAClipScaleSaysWhichLookStayed(unittest.TestCase):
+    """An edge drag over a look the Shot Manifest keyed names the look in the
+    footer.
+
+    One object's clip scaled leaves a behavior's keys where their build put
+    them (``ShotSequencer.resize_object``), so the clip can split in two at
+    the look. Unsaid, the split reads as a fault.
+    """
+
+    def _resize(self, *behaviors):
+        """The footers of one edge drag of SCREW's clip [100, 150] to [100, 200],
+        its span holding a key of each of *behaviors*."""
+        _pure_host(self.addCleanup)
+
+        class _Seq(ptk.ShotSequencer):
+            def scale_object_keys(self, obj, *span, hold=None):
+                return sorted(hold or ())  # a host that held what it was handed
+
+        seq = _Seq(store=ptk.ShotStore())
+        shot = seq.define_shot("B01", 100, 300, objects=["|rig|SCREW"])
+        for name in behaviors:
+            seq.ledger.record_authored(
+                f"SCREW_{name}", 135.0, shot.shot_id, name, "SCREW"
+            )
+        footers = []
+
+        class _Clip:
+            data = {
+                "shot_id": shot.shot_id,
+                "obj": "|rig|SCREW",
+                "orig_start": 100.0,
+                "orig_end": 150.0,
+            }
+
+        class _Widget:
+            def get_clip(self, clip_id):
+                return _Clip()
+
+        class _Host:
+            @staticmethod
+            def leaf_name(name):
+                return name.split("|")[-1]
+
+        class _Ctl(ShotSequencerController):
+            def __init__(self):  # bypass the panel's __init__
+                self._syncing = False
+
+            sequencer = seq
+            host = _Host()
+
+            def _get_sequencer_widget(self):
+                return _Widget()
+
+            def _set_footer(self, text, **kw):
+                footers.append(text)
+
+            def _after_shot_change(self, shot_id=None):
+                pass
+
+        _Ctl().on_clip_resized(7, 100.0, 100.0)
+        return footers
+
+    def test_the_look_that_stayed_is_named(self):
+        self.assertEqual(
+            self._resize("hide"),
+            [
+                "Resized SCREW · 100–200 (100f)"
+                " · hide stays where the Shot Manifest keyed it"
+            ],
+        )
+
+    def test_several_looks_are_named_together(self):
+        self.assertEqual(
+            self._resize("show", "highlight"),
+            [
+                "Resized SCREW · 100–200 (100f)"
+                " · highlight, show stay where the Shot Manifest keyed them"
+            ],
+        )
+
+    def test_a_clip_with_no_look_says_only_its_span(self):
+        self.assertEqual(self._resize(), ["Resized SCREW · 100–200 (100f)"])
+
+
 class TestEveryRefusableBracketAnswersTheRefusal(unittest.TestCase):
     """A source check over the sequencer's handlers (``_shot_sequencer/``): a
     method that can be refused -- it makes a refusing engine call, or calls a

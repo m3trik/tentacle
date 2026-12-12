@@ -70,8 +70,10 @@ class ClipMotionMixin:
         curves on the object via :meth:`ShotSequencer.resize_object`, which
         also ripple-shifts downstream shots.  Audio clips are not resizable.
 
-        Returns the label to report the clip by, or ``None`` when the resize
-        wrote nothing (missing clip, audio, curves gone, zero-length span).
+        Returns ``(label, looks)``: the label to report the clip by and the
+        Shot Manifest looks whose keys the scale left in place; ``None`` when
+        the resize wrote nothing (missing clip, audio, curves gone,
+        zero-length span).
         """
         clip = widget.get_clip(clip_id) if widget else None
         if clip is None or clip.data.get("is_audio"):
@@ -100,11 +102,11 @@ class ClipMotionMixin:
                 ledger=self.sequencer.ledger,
             ):
                 return None
-            return f"{obj_name}.{attr_name}"
-        self.sequencer.resize_object(
+            return f"{obj_name}.{attr_name}", []
+        looks = self.sequencer.resize_object(
             shot_id, obj_name, orig_start, orig_end, new_start, new_end
         )
-        return obj_name
+        return obj_name, looks or []
 
     def _commit_clip_resizes(self, resizes) -> None:
         """Commit one edge-drag gesture, however many clips it scaled.
@@ -126,6 +128,7 @@ class ClipMotionMixin:
         # is released.
         labels: list = []
         spans: list = []
+        looks: set = set()
         was_syncing = self._syncing
         self._syncing = True
         try:
@@ -133,12 +136,13 @@ class ClipMotionMixin:
                 "Resize Clip", on_refusal=self._report_boundary_refusal
             ) as edit:
                 for clip_id, new_start, new_duration in resizes:
-                    label = self._resize_one_clip(
+                    resized = self._resize_one_clip(
                         widget, clip_id, new_start, new_duration
                     )
-                    if label is None:
+                    if resized is None:
                         continue
-                    labels.append(label)
+                    labels.append(resized[0])
+                    looks.update(resized[1])
                     spans.append((new_start, new_start + new_duration))
                 if not labels:
                     # Nothing was scaled (curves gone, zero-length span): no
@@ -167,7 +171,15 @@ class ClipMotionMixin:
         lo = min(a for a, _b in spans)
         hi = max(b for _a, b in spans)
         what = self.host.leaf_name(labels[0]) if len(labels) == 1 else f"{len(labels)} clips"
-        self._set_footer(f"Resized {what} · {lo:.0f}–{hi:.0f} ({int(hi - lo)}f)")
+        said = f"Resized {what} · {lo:.0f}–{hi:.0f} ({int(hi - lo)}f)"
+        if looks:
+            # A clip that split at a look is no fault: its build places it.
+            stays, them = ("stays", "it") if len(looks) == 1 else ("stay", "them")
+            said += (
+                f" · {', '.join(sorted(looks))} {stays}"
+                f" where the Shot Manifest keyed {them}"
+            )
+        self._set_footer(said)
 
     def _apply_clip_move(self, clip_id: int, new_start: float) -> bool:
         """Move a single clip's keys without rebuilding the widget.
