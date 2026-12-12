@@ -62,7 +62,7 @@ class ClipMotionMixin:
         """
         self._commit_clip_resizes(list(resizes))
 
-    def _resize_one_clip(self, widget, clip_id, new_start, new_duration):
+    def _resize_one_clip(self, widget, clip_id, new_start, new_duration, left: set):
         """Scale one clip's keys into its new span; ``None`` if nothing moved.
 
         Sub-row attribute clips scale only the targeted attribute's curves
@@ -70,10 +70,10 @@ class ClipMotionMixin:
         curves on the object via :meth:`ShotSequencer.resize_object`, which
         also ripple-shifts downstream shots.  Audio clips are not resizable.
 
-        Returns ``(label, looks)``: the label to report the clip by and the
-        Shot Manifest looks whose keys the scale left in place; ``None`` when
-        the resize wrote nothing (missing clip, audio, curves gone,
-        zero-length span).
+        Returns the label to report the clip by; ``None`` when the resize
+        wrote nothing (missing clip, audio, curves gone, zero-length span, a
+        span of looks alone).  The Shot Manifest looks keyed in the span go
+        into *left*: their keys stay (:meth:`_clip_looks`).
         """
         clip = widget.get_clip(clip_id) if widget else None
         if clip is None or clip.data.get("is_audio"):
@@ -89,6 +89,10 @@ class ClipMotionMixin:
         if orig_start is None or orig_end is None:
             return None
 
+        looks, alone = self._clip_looks(clip)
+        left.update(looks)
+        if alone:
+            return None
         new_end = new_start + new_duration
         attr_name = clip.data.get("attr_name")
         if attr_name:
@@ -102,11 +106,38 @@ class ClipMotionMixin:
                 ledger=self.sequencer.ledger,
             ):
                 return None
-            return f"{obj_name}.{attr_name}", []
-        looks = self.sequencer.resize_object(
+            return f"{obj_name}.{attr_name}"
+        self.sequencer.resize_object(
             shot_id, obj_name, orig_start, orig_end, new_start, new_end
         )
-        return obj_name, looks or []
+        return obj_name
+
+    def _clip_looks(self, clip):
+        """``(looks, alone)``: the Shot Manifest looks keyed in *clip*'s span,
+        and whether they are all it holds.
+
+        A key a behavior wrote is placed by its build, over its take, so an
+        edit of the object's own keys (a clip scaled or moved, an attribute's
+        row, a key dragged) leaves it (``ShotSequencer.looks_on``): the footer
+        names the look, and a clip of looks alone has nothing to edit.
+        """
+        seq = self.sequencer
+        obj = clip.data.get("obj")
+        lo, hi = clip.data.get("orig_start"), clip.data.get("orig_end")
+        if seq is None or not obj or lo is None or hi is None:
+            return [], False
+        if clip.data.get("is_stepped"):
+            hi = lo  # a point clip stands for the keys on its frame
+        attr = clip.data.get("attr_name")
+        looks = seq.looks_on(obj, lo, hi, attr=attr)
+        return looks, bool(looks) and seq.only_looks_on(obj, lo, hi, attr=attr)
+
+    @staticmethod
+    def _looks_note(looks) -> str:
+        """What a footer says of the looks an edit left: ``hide stays where
+        the Shot Manifest keyed it``."""
+        stays, them = ("stays", "it") if len(looks) == 1 else ("stay", "them")
+        return f"{', '.join(sorted(looks))} {stays} where the Shot Manifest keyed {them}"
 
     def _commit_clip_resizes(self, resizes) -> None:
         """Commit one edge-drag gesture, however many clips it scaled.
@@ -136,13 +167,12 @@ class ClipMotionMixin:
                 "Resize Clip", on_refusal=self._report_boundary_refusal
             ) as edit:
                 for clip_id, new_start, new_duration in resizes:
-                    resized = self._resize_one_clip(
-                        widget, clip_id, new_start, new_duration
+                    label = self._resize_one_clip(
+                        widget, clip_id, new_start, new_duration, looks
                     )
-                    if resized is None:
+                    if label is None:
                         continue
-                    labels.append(resized[0])
-                    looks.update(resized[1])
+                    labels.append(label)
                     spans.append((new_start, new_start + new_duration))
                 if not labels:
                     # Nothing was scaled (curves gone, zero-length span): no
@@ -151,6 +181,10 @@ class ClipMotionMixin:
         finally:
             self._syncing = was_syncing
         if edit.refused:
+            return
+        if not labels and looks:
+            self._sync_to_widget()  # the dragged clip, drawn back
+            self._set_footer(f"Nothing resized: {self._looks_note(looks)}")
             return
         if not labels:
             # A drag that wrote nothing says so: its clip redrawn under it (a
@@ -174,15 +208,14 @@ class ClipMotionMixin:
         said = f"Resized {what} · {lo:.0f}–{hi:.0f} ({int(hi - lo)}f)"
         if looks:
             # A clip that split at a look is no fault: its build places it.
-            stays, them = ("stays", "it") if len(looks) == 1 else ("stay", "them")
-            said += (
-                f" · {', '.join(sorted(looks))} {stays}"
-                f" where the Shot Manifest keyed {them}"
-            )
+            said += f" · {self._looks_note(looks)}"
         self._set_footer(said)
 
-    def _apply_clip_move(self, clip_id: int, new_start: float) -> bool:
+    def _apply_clip_move(self, clip_id: int, new_start: float, left: set) -> bool:
         """Move a single clip's keys without rebuilding the widget.
+
+        The Shot Manifest looks keyed in the clip go into *left*: their keys
+        stay (:meth:`_clip_looks`), and a clip of looks alone is not moved.
 
         Returns True if a widget sync is needed afterward.
         """
@@ -197,6 +230,10 @@ class ClipMotionMixin:
         # state).
         if clip.data.get("is_audio"):
             return self._move_audio_clip(clip, new_start)
+        looks, alone = self._clip_looks(clip)
+        left.update(looks)
+        if alone:
+            return False  # nothing to move, so no room is made for it
         # Sub-row attribute clip move
         attr_name = clip.data.get("attr_name")
         if attr_name:
@@ -578,18 +615,22 @@ class ClipMotionMixin:
         # ripples its neighbor, which the planner can refuse; the refusal's
         # answer redraws what a ripple that ran first left
         # (:meth:`_expand_shot_range` ripples the head before the tail).
+        left: set = set()
         was_syncing = self._syncing
         self._syncing = True
         try:
             with self.sequencer.store.scene_edit(
                 "Move Clip", on_refusal=self._report_boundary_refusal
             ) as edit:
-                applied = self._apply_clip_move(clip_id, new_start)
+                applied = self._apply_clip_move(clip_id, new_start, left)
                 if not applied:
                     edit.cancel()
         finally:
             self._syncing = was_syncing
-        if edit.refused or not applied:
+        if edit.refused:
+            return
+        if not applied:
+            self._say_nothing_moved(left, shot_id)
             return
         self.logger.debug(
             "[CLIP MOVED] sync triggered -- cache_keys=%s shifted_out=%s",
@@ -599,7 +640,22 @@ class ClipMotionMixin:
         self._sync_to_widget(shot_id=shot_id)
         self._sync_combobox()
         if obj_name:
-            self._set_footer(f"Moved {self.host.leaf_name(obj_name)} → {new_start:.0f}")
+            self._say_moved(
+                f"Moved {self.host.leaf_name(obj_name)} → {new_start:.0f}", left
+            )
+
+    def _say_moved(self, said: str, left) -> None:
+        """A move's footer: *said*, and the looks it left (:meth:`_clip_looks`)."""
+        self._set_footer(f"{said} · {self._looks_note(left)}" if left else said)
+
+    def _say_nothing_moved(self, left, shot_id=None) -> None:
+        """A drag that moved nothing because every key under it is a look's
+        (*left*): the dragged clip or key is drawn back, and the footer says
+        why.  Nothing is said, or redrawn, of a drag with no look under it."""
+        if not left:
+            return
+        self._sync_to_widget(shot_id=shot_id)
+        self._set_footer(f"Nothing moved: {self._looks_note(left)}")
 
     def on_clips_batch_moved(self, moves) -> None:
         """Handle a batch of clip moves (group drag), syncing once at the end.
@@ -623,31 +679,38 @@ class ClipMotionMixin:
                     break
         if self.sequencer is None:
             return
+        left: set = set()
         was_syncing = self._syncing
         self._syncing = True  # see _commit_clip_resizes -- own edits must not
-        needs_sync = False
+        moved = 0
         try:  # arm the debounce into a second rebuild
             # Whatever landed before a refusal stands: its answer draws it.
             with self.sequencer.store.scene_edit(
                 "Move Clips", on_refusal=self._report_boundary_refusal
             ) as edit:
                 for clip_id, new_start in moves:
-                    if self._apply_clip_move(clip_id, new_start):
-                        needs_sync = True
-                if not needs_sync:
+                    moved += bool(self._apply_clip_move(clip_id, new_start, left))
+                if not moved:
                     edit.cancel()
         finally:
             self._syncing = was_syncing
-        if edit.refused or not needs_sync:
+        if edit.refused:
+            return
+        if not moved:
+            self._say_nothing_moved(left, shot_id)
             return
         self._sync_to_widget(shot_id=shot_id)
         self._sync_combobox()
-        self._set_footer(f"Moved {len(moves)} clip{'s' if len(moves) != 1 else ''}")
+        self._say_moved(f"Moved {moved} clip{'s' if moved != 1 else ''}", left)
 
     # -- per-key handlers ---------------------------------------------------
 
-    def _gesture_plan(self, widget, groups):
+    def _gesture_plan(self, widget, groups, left: set):
         """Resolve one key gesture into per-curve merged moves.
+
+        A key the Shot Manifest keyed is no part of the plan: its build
+        places it (``ShotSequencer.looks_on``), and its look goes into
+        *left*.
 
         Returns ``(curve_moves, shot_extents, labels, moved)``:
 
@@ -669,6 +732,7 @@ class ClipMotionMixin:
         committed when this runs.
         """
         host = self.host
+        seq = self.sequencer
         curve_moves: dict = {}
         shot_extents: dict = {}
         labels: list = []
@@ -685,7 +749,14 @@ class ClipMotionMixin:
             if not curves:
                 continue
             sid = clip.data.get("shot_id")
-            wanted = [(old, new) for old, new in changes if abs(new - old) >= 1e-6]
+            wanted = []
+            for old, new in changes:
+                if abs(new - old) < 1e-6:
+                    continue
+                looks = seq.looks_on(obj_name, old, old, attr=attr_name) if seq else ()
+                left.update(looks)
+                if not looks:
+                    wanted.append((old, new))
             clip_applied: dict = {}  # old_t -> new_t (unique per gesture step)
             for crv in curves:
                 entry = curve_moves.setdefault(
@@ -829,8 +900,12 @@ class ClipMotionMixin:
         origin = widget.get_clip(groups[0][0])
         origin_shot_id = origin.data.get("shot_id") if origin else None
 
-        curve_moves, shot_extents, labels, moved = self._gesture_plan(widget, groups)
+        left: set = set()
+        curve_moves, shot_extents, labels, moved = self._gesture_plan(
+            widget, groups, left
+        )
         if not curve_moves:
+            self._say_nothing_moved(left, origin_shot_id)
             return
 
         was_syncing = self._syncing
@@ -863,7 +938,7 @@ class ClipMotionMixin:
         names = set(labels)
         # A status line names a node as the outliner does: its own name, not its path.
         where = self.host.leaf_name(names.pop()) if len(names) == 1 else f"{len(names)} curves"
-        self._set_footer(f"Moved {moved} key{'s' if moved != 1 else ''} on {where}")
+        self._say_moved(f"Moved {moved} key{'s' if moved != 1 else ''} on {where}", left)
 
     def on_keys_deleted(self, clip_id: int, times: list) -> None:
         """Delete individual keyframes from the curves, then refresh.

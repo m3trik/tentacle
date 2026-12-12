@@ -250,6 +250,10 @@ class ClipMenuMixin:
         says so -- that used to look like the command silently failing; a
         copy of audio alone says audio is not copied.  *noun* is what the
         footer counts: a clip menu sends clips, a key menu sends keys.
+
+        A move leaves the keys the Shot Manifest keyed where they are (their
+        build places them): the footer names the look, and a selection of
+        such keys alone is not sent.  A copy takes them like any key.
         """
         title = "Copy to Shot" if copy else "Move to Shot"
         if copy and sequences:
@@ -277,6 +281,14 @@ class ClipMenuMixin:
                 color="#E0A0A0",
             )
             return
+        left: set = set()
+        if not copy:
+            mine = [self.sequencer.sequence_looks(sq) for sq in movable]
+            left.update(name for looks, _alone in mine for name in looks)
+            movable = [sq for sq, (_looks, alone) in zip(movable, mine) if not alone]
+            if not movable:
+                self._set_footer(f"{title}: {self._looks_note(left)}.", color="#E0A0A0")
+                return
 
         send = (
             self.sequencer.copy_sequences_to_shot
@@ -295,9 +307,10 @@ class ClipMenuMixin:
             if noun == "key"
             else len(movable)
         )
-        self._set_footer(
+        self._say_moved(
             f"{'Copied' if copy else 'Moved'} {n} {noun}{'s' if n != 1 else ''} to "
-            f"{dest.name if dest else dest_shot_id}"
+            f"{dest.name if dest else dest_shot_id}",
+            left,
         )
 
     # -- lock helpers -------------------------------------------------------

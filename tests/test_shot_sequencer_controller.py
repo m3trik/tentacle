@@ -2689,31 +2689,54 @@ class TestADeferredRebuildWaitsForALiveDrag(unittest.TestCase):
         self.assertIn("redrawn during the drag", footers[0])
 
 
-class TestAClipScaleSaysWhichLookStayed(unittest.TestCase):
-    """An edge drag over a look the Shot Manifest keyed names the look in the
-    footer.
+class TestAnObjectsEditSaysWhichLookStayed(unittest.TestCase):
+    """An edit of one object's own keys over a look the Shot Manifest keyed
+    names the look in the footer, and one with nothing else to edit says so.
 
-    One object's clip scaled leaves a behavior's keys where their build put
-    them (``ShotSequencer.resize_object``), so the clip can split in two at
-    the look. Unsaid, the split reads as a fault.
+    A clip scaled or moved, an attribute's row, a key dragged: each leaves a
+    behavior's keys where their build put them (``ShotSequencer.looks_on``),
+    so the clip can split in two at the look. Unsaid, the split reads as a
+    fault, and a drag that moved nothing as a dead one.
     """
 
-    def _resize(self, *behaviors):
-        """The footers of one edge drag of SCREW's clip [100, 150] to [100, 200],
-        its span holding a key of each of *behaviors*."""
+    NOTE = "hide stays where the Shot Manifest keyed it"
+
+    def _panel(self, looks=("hide",), animator=((100.0, "translateZ"), (140.0, "translateZ"))):
+        """A controller over SCREW's clip [100, 150] in B01 [100, 300]: *looks*
+        keyed on ``visibility`` from 135 on, a frame apart, the animator's keys
+        *animator* (``(time, attr)``). Returns ``(ctl, calls, footers, clip)``."""
         _pure_host(self.addCleanup)
+        calls, footers = [], []
+        keyed = {}
+        for t, attr in animator:
+            keyed.setdefault(f"SCREW_{attr}", []).append(t)
 
         class _Seq(ptk.ShotSequencer):
-            def scale_object_keys(self, obj, *span, hold=None):
-                return sorted(hold or ())  # a host that held what it was handed
+            def _ledger_curves(self, obj, attr=None):
+                return [f"SCREW_{a}" for a in ("translateZ", "visibility") if attr in (None, a)]
+
+            def _animator_times_in(self, obj, attr, window):
+                return [
+                    t
+                    for crv in self._ledger_curves(obj, attr)
+                    for t in keyed.get(crv, ())
+                    if window[0] <= t <= window[1]
+                ]
+
+            def scale_object_keys(self, obj, *span):
+                calls.append(("scale", obj) + span)
+
+            def move_attribute_keys(self, obj, attr, delta, times=None, window=None):
+                calls.append(("move", obj, attr, delta, window))
+                return 1
 
         seq = _Seq(store=ptk.ShotStore())
         shot = seq.define_shot("B01", 100, 300, objects=["|rig|SCREW"])
-        for name in behaviors:
+        for i, name in enumerate(looks):
             seq.ledger.record_authored(
-                f"SCREW_{name}", 135.0, shot.shot_id, name, "SCREW"
+                "SCREW_visibility", 135.0 + i, shot.shot_id, name, "SCREW"
             )
-        footers = []
+            keyed.setdefault("SCREW_visibility", []).append(135.0 + i)
 
         class _Clip:
             data = {
@@ -2723,18 +2746,56 @@ class TestAClipScaleSaysWhichLookStayed(unittest.TestCase):
                 "orig_end": 150.0,
             }
 
+        clip = _Clip()
+
         class _Widget:
+            shift_held_in_drag = False
+
             def get_clip(self, clip_id):
-                return _Clip()
+                return clip
 
         class _Host:
             @staticmethod
             def leaf_name(name):
                 return name.split("|")[-1]
 
+            @staticmethod
+            def object_exists(name):
+                return True
+
+            @staticmethod
+            def curves_for_attr(obj, attr):
+                return [f"SCREW_{attr}"]
+
+            @staticmethod
+            def curve_id(curve):
+                return curve
+
+            @staticmethod
+            def first_key(curves):
+                return 100.0
+
+            @staticmethod
+            def keyed_at(curve, times, eps=1e-3):
+                return [any(abs(t - k) <= eps for k in keyed.get(curve, ())) for t in times]
+
+            @staticmethod
+            def scale_attribute_keys(obj, attr, *span, ledger=None):
+                calls.append(("scale row", attr) + span)
+                return True
+
+            @staticmethod
+            def commit_curve_moves(curve_moves, ledger=None, eps=1e-3):
+                calls.append(
+                    ("keys", sorted((o, n) for e in curve_moves.values() for o, n, _s in e["pairs"]))
+                )
+
         class _Ctl(ShotSequencerController):
             def __init__(self):  # bypass the panel's __init__
                 self._syncing = False
+                self._segment_cache, self._sub_row_cache = {}, {}
+                self._shifted_out_keys = {}
+                self.logger = logging.getLogger("test.look_footers")
 
             sequencer = seq
             host = _Host()
@@ -2746,23 +2807,27 @@ class TestAClipScaleSaysWhichLookStayed(unittest.TestCase):
                 footers.append(text)
 
             def _after_shot_change(self, shot_id=None):
+                calls.append("redrawn")
+
+            def _sync_to_widget(self, shot_id=None, **kw):
+                calls.append("redrawn")
+
+            def _sync_combobox(self):
                 pass
 
-        _Ctl().on_clip_resized(7, 100.0, 100.0)
-        return footers
+        return _Ctl(), calls, footers, clip
 
-    def test_the_look_that_stayed_is_named(self):
-        self.assertEqual(
-            self._resize("hide"),
-            [
-                "Resized SCREW · 100–200 (100f)"
-                " · hide stays where the Shot Manifest keyed it"
-            ],
-        )
+    # ---- an edge drag ---------------------------------------------------------------
+    def test_a_scaled_clip_names_the_look_that_stayed(self):
+        ctl, _calls, footers, _clip = self._panel()
+        ctl.on_clip_resized(7, 100.0, 100.0)
+        self.assertEqual(footers, [f"Resized SCREW · 100–200 (100f) · {self.NOTE}"])
 
     def test_several_looks_are_named_together(self):
+        ctl, _calls, footers, _clip = self._panel(looks=("show", "highlight"))
+        ctl.on_clip_resized(7, 100.0, 100.0)
         self.assertEqual(
-            self._resize("show", "highlight"),
+            footers,
             [
                 "Resized SCREW · 100–200 (100f)"
                 " · highlight, show stay where the Shot Manifest keyed them"
@@ -2770,7 +2835,101 @@ class TestAClipScaleSaysWhichLookStayed(unittest.TestCase):
         )
 
     def test_a_clip_with_no_look_says_only_its_span(self):
-        self.assertEqual(self._resize(), ["Resized SCREW · 100–200 (100f)"])
+        ctl, _calls, footers, _clip = self._panel(looks=())
+        ctl.on_clip_resized(7, 100.0, 100.0)
+        self.assertEqual(footers, ["Resized SCREW · 100–200 (100f)"])
+
+    def test_a_clip_of_a_look_alone_scales_nothing_and_says_why(self):
+        ctl, calls, footers, _clip = self._panel(animator=())
+        ctl.on_clip_resized(7, 100.0, 100.0)
+        self.assertEqual(footers, [f"Nothing resized: {self.NOTE}"])
+        self.assertEqual(calls, ["redrawn"], "nothing scaled; the dragged clip drawn back")
+
+    def test_the_looks_own_row_scaled_scales_nothing_and_says_why(self):
+        ctl, calls, footers, clip = self._panel()
+        clip.data.update(attr_name="visibility", orig_start=135.0, orig_end=150.0)
+        ctl.on_clip_resized(7, 135.0, 45.0)
+        self.assertEqual(footers, [f"Nothing resized: {self.NOTE}"])
+        self.assertEqual(calls, ["redrawn"])
+
+    def test_a_row_the_animator_keyed_too_scales_and_names_the_look(self):
+        ctl, calls, footers, clip = self._panel(
+            animator=((100.0, "translateZ"), (138.0, "visibility"))
+        )
+        clip.data.update(attr_name="visibility", orig_start=135.0, orig_end=150.0)
+        ctl.on_clip_resized(7, 135.0, 45.0)
+        self.assertEqual(calls[0], ("scale row", "visibility", 135.0, 150.0, 135.0, 180.0))
+        self.assertEqual(
+            footers, [f"Resized SCREW.visibility · 135–180 (45f) · {self.NOTE}"]
+        )
+
+    # ---- a clip drag ----------------------------------------------------------------
+    def test_a_moved_clip_names_the_look_that_stayed(self):
+        ctl, calls, footers, _clip = self._panel()
+        ctl.on_clip_moved(7, 120.0)
+        self.assertEqual(calls[0], ("move", "|rig|SCREW", None, 20.0, (100.0, 150.0)))
+        self.assertEqual(footers, [f"Moved SCREW → 120 · {self.NOTE}"])
+
+    def test_a_moved_clip_with_no_look_says_only_where_it_went(self):
+        ctl, _calls, footers, _clip = self._panel(looks=())
+        ctl.on_clip_moved(7, 120.0)
+        self.assertEqual(footers, ["Moved SCREW → 120"])
+
+    def test_a_clip_of_a_look_alone_moves_nothing_and_says_why(self):
+        ctl, calls, footers, _clip = self._panel(animator=())
+        ctl.on_clip_moved(7, 290.0)
+        self.assertEqual(footers, [f"Nothing moved: {self.NOTE}"])
+        self.assertEqual(calls, ["redrawn"], "no key moved; the dragged clip drawn back")
+        shot = ctl.sequencer.sorted_shots()[0]
+        self.assertEqual((shot.start, shot.end), (100, 300), "and no room was made")
+
+    def test_a_group_drag_counts_the_clips_that_moved(self):
+        ctl, _calls, footers, _clip = self._panel()
+        ctl.on_clips_batch_moved([(7, 120.0)])
+        self.assertEqual(footers, [f"Moved 1 clip · {self.NOTE}"])
+        ctl, calls, footers, _clip = self._panel(animator=())
+        ctl.on_clips_batch_moved([(7, 120.0)])
+        self.assertEqual(footers, [f"Nothing moved: {self.NOTE}"])
+        self.assertEqual(calls, ["redrawn"])
+
+    # ---- Move to Shot ---------------------------------------------------------------
+    def _send(self, ctl, **run):
+        dest = ctl.sequencer.define_shot("B02", 400, 500)
+        seq = dict({"kind": "anim", "obj": "|rig|SCREW", "start": 100.0, "end": 150.0}, **run)
+        sent = []
+        ctl.sequencer._send_sequences_to_shot = lambda seqs, sid, copy: sent.append(
+            [(s["start"], s["end"]) for s in seqs]
+        )
+        ctl.sequencer.source_shot_id = lambda sq: 0
+        ctl._send_to_shot([seq], dest.shot_id)
+        return sent
+
+    def test_move_to_shot_names_the_look_that_stayed(self):
+        ctl, _calls, footers, _clip = self._panel()
+        self.assertEqual(self._send(ctl), [[(100.0, 150.0)]])
+        self.assertEqual(footers, [f"Moved 1 clip to B02 · {self.NOTE}"])
+
+    def test_move_to_shot_of_a_look_alone_sends_nothing_and_says_why(self):
+        ctl, _calls, footers, _clip = self._panel(animator=())
+        self.assertEqual(self._send(ctl), [])
+        self.assertEqual(footers, [f"Move to Shot: {self.NOTE}."])
+
+    # ---- a key drag -----------------------------------------------------------------
+    def test_a_looks_key_dragged_moves_nothing_and_says_why(self):
+        ctl, calls, footers, clip = self._panel()
+        clip.data.update(attr_name="visibility")
+        ctl.on_keys_moved(7, [(135.0, 160.0)])
+        self.assertEqual(footers, [f"Nothing moved: {self.NOTE}"])
+        self.assertEqual(calls, ["redrawn"])
+
+    def test_keys_dragged_with_a_looks_leave_it_and_name_it(self):
+        ctl, calls, footers, clip = self._panel(
+            animator=((100.0, "translateZ"), (138.0, "visibility"))
+        )
+        clip.data.update(attr_name="visibility")
+        ctl.on_keys_moved(7, [(135.0, 145.0), (138.0, 148.0)])
+        self.assertEqual(calls[0], ("keys", [(138.0, 148.0)]))
+        self.assertEqual(footers, [f"Moved 1 key on SCREW.visibility · {self.NOTE}"])
 
 
 class TestEveryRefusableBracketAnswersTheRefusal(unittest.TestCase):
@@ -5802,6 +5961,36 @@ class TestGraphSync(_ControllerCase):
         self.g.keys_edited.emit([(crv_b, [(50.0, 5.0, 0.0)])])
         self.assertIn(55.0, cmds.keyframe(crv_b, q=True, timeChange=True))
         self.assertEqual((self._shot("S0").end, self._shot("S1").start), (50.0, 50.0))
+
+    def _a_look_at_40(self):
+        """ctlA's key at 40 claimed by a ``hide``; returns the footers said."""
+        sid = self._shot("S0").shot_id
+        self.ctrl.sequencer.ledger.record_authored(self.crv, 40.0, sid, "hide", "ctlA")
+        said = []
+        self.ctrl._set_footer = lambda text, *a, **k: said.append(text)
+        return said
+
+    def test_a_looks_key_moved_in_the_graph_stays_and_the_footer_says_why(self):
+        """A key the Shot Manifest keyed is placed by its build: moved in
+        time it was carried off its take, and the next build put it back."""
+        said = self._a_look_at_40()
+        self.g.keys_edited.emit([(self.crv, [(40.0, 15.0, 0.0)])])
+        self.assertEqual(self._times(), [0.0, 40.0])
+        self.assertEqual(self._shot("S0").end, 50.0, "no room was made for it")
+        # The redraw says its own line first; the reason is what stays.
+        self.assertEqual(
+            said[-1], "Nothing moved: hide stays where the Shot Manifest keyed it"
+        )
+        self.assertEqual(self.g.curve(self.crv).times(), [0.0, 40.0], "graph re-read")
+
+    def test_keys_moved_in_the_graph_with_a_looks_leave_it_and_name_it(self):
+        said = self._a_look_at_40()
+        self.g.keys_edited.emit([(self.crv, [(0.0, 5.0, 0.0), (40.0, 5.0, 0.0)])])
+        self.assertEqual(self._times(), [5.0, 40.0])
+        self.assertEqual(
+            said[-1],
+            "Moved 1 key in the graph · hide stays where the Shot Manifest keyed it",
+        )
 
     def test_a_graph_edit_drops_every_shots_cached_segments(self):
         """Bug: a graph edit dropped the cached segments only when a key
