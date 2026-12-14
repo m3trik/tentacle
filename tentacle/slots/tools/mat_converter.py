@@ -1,9 +1,9 @@
 # !/usr/bin/python
 # coding=utf-8
-"""Material Updater: rework scene materials for a target workflow preset,
+"""Material Converter: rework scene materials for a target workflow preset,
 packing or unpacking their texture maps and rewiring them to the result.
 
-One Slots class for both hosts over the host toolkit's ``MatUpdater``
+One Slots class for both hosts over the host toolkit's ``MatConverter``
 (``self.tk``), composed, never inherited. The engine resolves the run's scope
 (the selection's materials, or those using picked textures) and owns what each
 host can do: Maya can retype a material first and copy or move its source maps
@@ -19,11 +19,11 @@ from qtpy import QtCore
 from tentacle import DOCS_BASE_URL, Slots
 
 
-class MatUpdaterSlots(Slots):
+class MatConverterSlots(Slots):
     HELP_SPEC = {
-        "title": "Material Updater",
+        "title": "Material Converter",
         "body": (
-            "Reconfigure scene materials for a target workflow: resolve each material's texture set, generate the "
+            "Convert scene materials to a target workflow: resolve each material's texture set, generate the "
             "packed maps the preset calls for (ORM / MSAO), and rewire the shading network to the result. A preset "
             "that wants loose maps unpacks a packed one it does not call for; a loose map on disk always wins.<br>"
             "Image optimization is the <b>Map Converter</b>'s <b>Optimize</b> tool."
@@ -32,24 +32,24 @@ class MatUpdaterSlots(Slots):
             "Pick a <b>Selection Mode</b>: Selected Objects, All Scene Materials, or Browse... for texture files.",
             "Set the options in the header menu (▸): missing maps, fallbacks, discovering maps in the texture "
             "folder, the shader type (Maya) and where the files go.",
-            "Press <b>Update Materials</b>; with <b>Dry Run</b> on it previews, and <b>Apply</b> in the footer "
+            "Press <b>Convert Materials</b>; with <b>Dry Run</b> on it previews, and <b>Apply</b> in the footer "
             "commits.",
         ],
         "notes": [
             "In Blender, it needs Pillow, installed into Blender's Python on first run.",
         ],
     }
-    DOCS_URL = DOCS_BASE_URL + "docs/tools/mat_updater.md"
+    DOCS_URL = DOCS_BASE_URL + "docs/tools/mat_converter.md"
 
-    msg_intro = "Reconfigure existing materials for a target workflow preset."
+    msg_intro = "Convert existing materials to a target workflow preset."
 
     #: The selection-mode combo's entries, in order (the combo saves its index).
     SELECTION_MODES = ("Selected Objects", "All Scene Materials", "Browse...")
 
     def __init__(self, switchboard):
         super().__init__(switchboard)
-        self.ui = self.sb.loaded_ui.mat_updater
-        self.engine = self.tk.MatUpdater()
+        self.ui = self.sb.loaded_ui.mat_converter
+        self.engine = self.tk.MatConverter()
         # The footer's Apply: holds the live call a dry run previewed. Built
         # here rather than at the end of init: its ``disarm`` is a signal
         # handler (the selection-mode combo restores its state during header
@@ -57,12 +57,12 @@ class MatUpdaterSlots(Slots):
         self._apply = self.sb.FooterApply(
             getattr(self.ui, "footer", None),
             self._apply_dry_run,
-            tooltip="Apply the update the last dry run previewed.",
+            tooltip="Apply the conversion the last dry run previewed.",
         )
         self._committing = None  # the armed call, handed to b001 for one dispatch
 
-        # Stream the engine's log into txt001. ``update_materials`` is a
-        # classmethod logging through MatUpdater's class logger, so that is the
+        # Stream the engine's log into txt001. ``convert_materials`` is a
+        # classmethod logging through MatConverter's class logger, so that is the
         # one mirrored (it sets its own level each run: INFO for this panel's
         # verbose runs).
         self.logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
@@ -101,7 +101,7 @@ class MatUpdaterSlots(Slots):
     def _apply_dry_run(self, commit) -> None:
         """Commit the plan the last dry run previewed (the footer Apply's click).
 
-        Routed back through the Update button rather than called straight,
+        Routed back through the Convert Materials button rather than called straight,
         because the commit is the run that actually writes: going through the
         dispatcher is what gives it the same ``@Cancelable`` treatment the
         preview got -- an activated cancel scope (so ``sb.progress``'s Esc and
@@ -114,7 +114,7 @@ class MatUpdaterSlots(Slots):
             self.ui.b001.click()
         finally:
             # Never leave the carrier set: a dispatch that did not reach b001
-            # would otherwise make the NEXT Update press commit a stale plan.
+            # would otherwise make the NEXT Convert Materials press commit a stale plan.
             self._committing = None
 
     def _report_failure(self, error) -> None:
@@ -131,7 +131,7 @@ class MatUpdaterSlots(Slots):
         """
         import traceback
 
-        self.logger.error(f"Material update failed: {error}\n{traceback.format_exc()}")
+        self.logger.error(f"Material conversion failed: {error}\n{traceback.format_exc()}")
 
     def _begin(self) -> None:
         """Start a new run: clear the report and drop any pending preview.
@@ -155,7 +155,7 @@ class MatUpdaterSlots(Slots):
                 "Maya, material nodes selected in the Hypershade or Outliner "
                 "count too).\n"
                 "• All Scene Materials: every supported material in the scene.\n"
-                "• Browse…: pick texture files; updates materials that reference them."
+                "• Browse…: pick texture files; converts the materials that reference them."
             ),
         )
         # A new mode stales any armed preview: the plan on screen was built
@@ -176,7 +176,7 @@ class MatUpdaterSlots(Slots):
             ),
         )
         # Shader Type — the material's NODE type, retyped before the textures
-        # are wired (``update_materials(shader_type=...)``). The engine names
+        # are wired (``convert_materials(shader_type=...)``). The engine names
         # its targets, so one added there appears here without a second list
         # to keep in step; the labels' prefix is this panel's business. "Keep
         # Current Type" leads and the targets follow in the engine's order —
@@ -193,7 +193,7 @@ class MatUpdaterSlots(Slots):
                     "Keep Current Type (default): only the textures change.\n"
                     "A target type: each material is rebuilt on that shader (its "
                     "textures, constants and geometry assignments carry across), "
-                    "then updated as usual. This is also what brings a legacy "
+                    "then converted as usual. This is also what brings a legacy "
                     "blinn/lambert/phong into the run at all: those have no "
                     "connector, so without a retype they are skipped."
                 ),
@@ -389,7 +389,7 @@ class MatUpdaterSlots(Slots):
                 start_dir = ""
             paths = self.sb.file_dialog(
                 file_types=[f"*.{ext}" for ext in ptk.ImgUtils.texture_file_types],
-                title="Select textures whose materials should be updated:",
+                title="Select textures whose materials should be converted:",
                 start_dir=start_dir,
                 allow_multiple=True,
             )
@@ -403,18 +403,18 @@ class MatUpdaterSlots(Slots):
                     "No supported materials reference the selected textures."
                 )
             return materials
-        return None  # All Scene Materials: update_materials' own default
+        return None  # All Scene Materials: convert_materials' own default
 
     @Slots.Cancelable(300)
     def b001(self):
-        """Update Materials"""
+        """Convert Materials"""
         # An armed plan, handed over by the footer's Apply button, IS the run:
         # it is the preview's own call with dry_run off, over the material set
         # and options as they were previewed.
         # Consumed on READ, not just in ``_apply_dry_run``'s finally: the
         # commit pumps the event loop (the progress bar, the stall dialog), so
         # a second press during it re-enters here -- and a carrier still set
-        # would commit the same plan again instead of running a fresh update.
+        # would commit the same plan again instead of running a fresh conversion.
         commit, self._committing = self._committing, None
         # Before the scope resolves: an abort ("Nothing selected.") is a new
         # run too, so it must not land under the previous run's report, and it
@@ -433,7 +433,7 @@ class MatUpdaterSlots(Slots):
         dry_run = menu.chk_dry_run.isChecked()
         shader_type = self.shader_type
 
-        # `None` means "let update_materials default to all scene materials".
+        # `None` means "let convert_materials default to all scene materials".
         materials = self._scope(self.selection_mode, shader_type)
         if materials is not None and not materials:
             return
@@ -443,7 +443,7 @@ class MatUpdaterSlots(Slots):
             # mask_map_scale, output_extension, old_files_folder) are
             # deliberately absent — the factory then leaves resolution, format
             # and bit depth alone, and the Map Converter's Optimize tool owns
-            # that pass. ``update_materials`` still accepts them, so a script
+            # that pass. ``convert_materials`` still accepts them, so a script
             # can drive both in one call; the panel does not offer them.
             config = {
                 "preset": config_name,
@@ -468,12 +468,12 @@ class MatUpdaterSlots(Slots):
             # ``dry_run`` differs between the two calls.
             #
             # No ``total=`` needed — :meth:`Switchboard.progress_adapter`
-            # auto-syncs the bar from ``update_materials``'s callback total
+            # auto-syncs the bar from ``convert_materials``'s callback total
             # on the first tick. Also avoids ``len(None)`` when materials
             # defaults to "all scene materials".
             def run(plan, mats):
-                with self.sb.progress(text="Updating Materials") as update:
-                    return self.engine.update_materials(
+                with self.sb.progress(text="Converting Materials") as update:
+                    return self.engine.convert_materials(
                         materials=mats,
                         config=dict(config, dry_run=plan),
                         verbose=True,
@@ -482,7 +482,7 @@ class MatUpdaterSlots(Slots):
                     )
 
             run(dry_run, materials)
-            # No completion line appended here — update_materials closes the
+            # No completion line appended here — convert_materials closes the
             # run with its own summary box (mirrors the scene exporter).
 
             # Arm only once the preview has actually reported: a run that

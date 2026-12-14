@@ -76,26 +76,6 @@ class TubeRigSlots(Slots):
 
         self._init_tooltips()
 
-        # Keep the window tall enough for the selected step. QToolBox wraps each
-        # page in a QScrollArea whose minimum under-reports its content height,
-        # so the window's show-time fit leaves a taller step clipped behind a
-        # scrollbar. Re-fit the height on page change to sizeHint, which DOES
-        # reflect the current page.
-        self.ui.toolbox_steps.currentChanged.connect(self._fit_window_to_step)
-
-    def _fit_window_to_step(self, *_) -> None:
-        """Fit the window's height to the newly selected toolbox page.
-
-        Resizes the height to ``sizeHint`` (which reflects the current page,
-        unlike the ``minimumSizeHint`` the show-time fit targets) and keeps the
-        width, so a user-widened panel stays wide. Deferred one event-loop tick
-        so the page switch has settled before the window re-measures.
-        """
-        win = self.ui.window()
-        self.sb.QtCore.QTimer.singleShot(
-            0, lambda: win.resize(win.width(), win.sizeHint().height())
-        )
-
     def txt000_init(self, widget):
         """Rig-name field — optional, so clearing back to auto-naming is a state."""
         widget.option_box.clear_option = True

@@ -104,9 +104,16 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
     # retired fourth row (Changed) reopens on Selected.
     _SCOPE_LABELS = ("Selected", "Visible", "Scene")
 
-    #: The page picker's rows (cmb_page), in stk_pages order: what a new
-    #: bake covers, and the maps the scene already reads.
-    _PAGES = ("Bake", "Manage")
+    #: The tab row's pages (tabs): ``(key, label, what the page is for)``.
+    _PAGES = (
+        ("bake", "Bake", "What a new bake covers and how it renders."),
+        (
+            "manage",
+            "Manage",
+            "The maps the scene already reads: which are out of date and why, "
+            "re-baked or reverted from one list.",
+        ),
+    )
 
     #: The Manage table's columns (tbl_maps).
     _MAP_COLUMNS = ("Map", "Objects", "State")
@@ -234,6 +241,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         self._tier: Optional[Dict[str, Any]] = None
         # One restartable single-shot timer per key (:meth:`_later`).
         self._timers: Dict[str, Any] = {}
+        # Which page's widgets show (uitk FieldVisibility; :meth:`tabs_init`).
+        self._pages = None
 
         # Deferred to the next tick: the switchboard builds this instance
         # mid-load, before child widgets (footer, combos) are wired onto self.ui.
@@ -318,21 +327,21 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             except Exception as error:  # noqa: BLE001 -- never block the panel
                 self.logger.debug(f"scene event {event!r} unavailable ({error})")
         jobs.connect_cleanup(self.ui, owner=self)
-        self._refresh_scene_sets(manage=False)  # the page refresh below reads it
+        self._refresh_scene_sets(manage=False)  # the Manage page reads its own
         # A session saved on the retired Changed scope restores an index the
         # combo no longer has.
         if self.ui.cmb_scope.currentIndex() < 0:
             self.ui.cmb_scope.setCurrentIndex(0)
-        self._manage_footer()
-        # The picker restored its page with signals blocked; every later show
-        # reads it again (``cmb_page_init``, refreshed on show).
-        self._refresh_page()
+        # A panel loaded and not yet shown has a page all the same: reading
+        # the tab row registers it, and its init slot shows the page.
+        self._page()
 
     def _manage_footer(self) -> None:
         """The Manage page's footer controls: **Select** (maps and their
         objects by state, :meth:`select_by_state`) and **Fix All**
         (:meth:`fix_all`), shown with the page (:meth:`_refresh_page`). Built
-        once per footer; a reloaded panel re-wires them to itself."""
+        once per footer, before the first page shows (:meth:`tabs_init`); a
+        reloaded panel re-wires them to itself."""
         footer, Qt = self.ui.footer, self.sb.QtCore.Qt
         controls = getattr(footer, "_lightmap_manage", None)
         if controls is None:
@@ -1459,29 +1468,42 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
     # Pages: Bake (what a new bake covers) and Manage (the maps it made)
     # ------------------------------------------------------------------
 
-    def cmb_page_init(self, widget) -> None:
-        """Populate the page picker (Bake first); it restores the last page.
+    def tabs_init(self, widget) -> None:
+        """The tab row: Bake first; it reopens on the page it was left on.
+
+        Built here, while the panel is still building, so the first show is
+        sized for the page it opens on: the pages are two sets of widgets in
+        one window (uitk ``FieldVisibility``), each with a height of its own.
+        The Bake page stands at its rows and the log under them; the Manage
+        page comes back as tall as its table was left, and the Bake page is
+        never stretched to that height.
 
         Re-run on every later show (``refresh_on_show``): the scene moves on
         while the panel is away, so the page shown is read again then
-        (:meth:`_refresh_page`). The first show's read is
-        :meth:`_initialize_ui`'s.
+        (:meth:`_refresh_page`).
         """
-        if widget.is_initialized:
-            self._refresh_page()
-            return
-        widget.clear()
-        widget.addItems(self._PAGES)
-        widget.setCurrentIndex(0)
-        widget.refresh_on_show = True
+        if not widget.is_initialized:
+            for key, label, tip in self._PAGES:
+                widget.add_tab(label, key, tip)
+            widget.refresh_on_show = True
+        if self._pages is None:
+            # This instance's first sight of the row (a reloaded panel keeps
+            # its widgets): the footer's controls, then the pages.
+            self._manage_footer()
+            self._pages = self.sb.FieldVisibility(own_heights=True)
+            self._pages.define("bake", [self.ui.page_bake])
+            self._pages.define("manage", [self.ui.page_manage])
+        # A first open shows Bake and reads nothing; the page the row
+        # restores next shows through its slot.
+        self._refresh_page()
 
-    def cmb_page(self, index) -> None:
+    def tabs(self, key) -> None:
         """Show the picked page (:meth:`_refresh_page`)."""
         self._refresh_page()
 
     def _page(self) -> str:
-        """``"bake"`` or ``"manage"``, from cmb_page."""
-        return (self.ui.cmb_page.currentText() or self._PAGES[0]).lower()
+        """``"bake"`` or ``"manage"``, from the tab row."""
+        return self.ui.tabs.current_key() or self._PAGES[0][0]
 
     def _refresh_page(self):
         """Show the picked page; the Manage page reads the dry run each time
@@ -1493,27 +1515,12 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         and the footer's Select and Fix All (:meth:`_manage_footer`). Neither
         shows a control that acts on the other.
         """
-        manage = self._page() == "manage"
-        self.ui.stk_pages.setCurrentIndex(int(manage))
-        self._share_height(manage)
+        page = self._page()
+        manage = page == "manage"
+        self._pages.mode = page
         for control in getattr(self.ui.footer, "_lightmap_manage", ()):
             control.setVisible(manage)
         return self._refresh_manage() if manage else None
-
-    def _share_height(self, manage: bool) -> None:
-        """Give the window's spare height to the Manage page's table, or, on
-        the Bake page, to the log: a stack takes all the height it is offered,
-        and the Bake page, where nothing grows, opened gaps between its rows."""
-        stack, Policy = self.ui.stk_pages, self.sb.QtWidgets.QSizePolicy
-        policy = stack.sizePolicy()
-        wanted = Policy.Expanding if manage else Policy.Fixed
-        if policy.verticalPolicy() == wanted:
-            return
-        policy.setVerticalPolicy(wanted)
-        stack.setSizePolicy(policy)
-        if not self.ui.logging_group.isChecked():
-            # Collapsed, the log takes none: the window fits the page.
-            self.sb.WindowHeight.fit_host_later(self.ui)
 
     def tbl_maps_init(self, widget) -> None:
         """The Manage table: one row per map the scene reads
@@ -1726,11 +1733,11 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         dry run, the page's own refresh (:meth:`_refresh_manage`).
         """
         if self._page() != "manage":
-            # Quietly: the picker's own slot would read the dry run again.
-            combo = self.ui.cmb_page
-            blocked = combo.blockSignals(True)
-            combo.setCurrentIndex(self._PAGES.index("Manage"))
-            combo.blockSignals(blocked)
+            # Quietly: the tab row's own slot would read the dry run again.
+            tabs = self.ui.tabs
+            blocked = tabs.blockSignals(True)
+            tabs.set_current_key("manage")
+            tabs.blockSignals(blocked)
         report = self._refresh_page()
         if report is None:
             return  # the footer says why

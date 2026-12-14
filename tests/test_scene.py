@@ -163,6 +163,7 @@ class TestListRows(_SlotsCase):
                 "Import Blender Scene",
                 "Import glTF",
                 "Import USD",
+                "Import CAD",
                 "FBX Import Presets",
                 "OBJ Import Presets",
             ],
@@ -258,6 +259,7 @@ class TestListInits(_SlotsCase):
 
     def test_import_rows_carry_their_action_and_one_host_rows_their_tag(self):
         widget = _FakeList(submenu=True)
+        self.slots.add_slot_widget = mock.MagicMock()
         self.slots.list001_init(widget)
         self.assertEqual(widget.preset, "expand_overlay")
         rows = widget.items[0].sublist.items
@@ -266,6 +268,37 @@ class TestListInits(_SlotsCase):
         self.sb.apply_visibility_policy.assert_any_call(fbx)
         usd = next(r for r in rows if r.text == "Import USD")
         self.assertEqual(usd.data, self.slots._import_usd)
+
+    def test_import_cad_is_a_button_row_where_its_plain_row_was(self):
+        """The one import row with settings: a tool button whose option box
+        opens them, in the row's place between USD and the presets."""
+        added = []
+        self.slots.add_slot_widget = lambda sublist, **kw: added.append((len(sublist.items), kw))
+        widget = _FakeList(submenu=True)
+        self.slots.list001_init(widget)
+        rows = widget.items[0].sublist.items
+        self.assertNotIn("Import CAD", [row.text for row in rows])
+        ((position, kwargs),) = added
+        self.assertEqual((kwargs["setObjectName"], kwargs["setText"]), ("tb004", "Import CAD"))
+        self.assertEqual(rows[position - 1].text, "Import USD")
+        self.assertEqual(rows[position].text, "FBX Import Presets")
+
+    def test_import_cads_option_box_opens_the_converter_on_its_cad_page(self):
+        widget = mock.MagicMock()
+        self.slots.tb004_init(widget)
+        action = widget.option_box.set_action.call_args.kwargs
+        self.assertEqual(action["icon"], "option_box")
+        widget.option_box.menu.add.assert_not_called()  # no settings of its own
+        action["callback"]()
+        ui = self.sb.handlers.external_app.launch.return_value
+        self.sb.handlers.external_app.launch.assert_called_once_with("mesh_convert", show=False)
+        ui.slots.show_page.assert_called_once_with("cad")
+        self.sb.handlers.marking_menu.show.assert_called_once_with(ui)
+
+    def test_the_import_cad_button_imports(self):
+        with mock.patch.object(self.slots, "_import_cad") as run:
+            self.slots.tb004(mock.MagicMock())
+        run.assert_called_once_with()
 
     def test_the_export_tools_sit_nearest_the_trigger_in_both_layouts(self):
         added = []
@@ -482,7 +515,60 @@ class TestToolsLaunchers(_SlotsCase):
         self.tk.ReferenceManager.selected_reference_paths.assert_called_once_with(
             (".fbx",)
         )
+        # A package it needs (OpenCascade) installs where this host imports from.
+        self.assertIs(ui.slots.install_package, self.tk.BridgeHost.install_package)
         self.sb.handlers.marking_menu.show.assert_called_once_with(ui)
+
+    # ------------------------------------------------------------ Import CAD
+    def _converter(self, ready=True):
+        slots = self.sb.handlers.external_app.launch.return_value.slots
+        slots.ensure_opencascade.return_value = ready
+        slots.cad_to_glb.return_value = "P:/cad/pump_cad/pump_standard.glb"
+        return slots
+
+    def test_import_cad_converts_through_the_mesh_converter_and_imports_its_glb(self):
+        """One conversion path: the row asks the Mesh Converter, opened by name and
+        not shown, for the GLB its CAD to GLB writes, then imports it as Import
+        glTF imports one."""
+        converter = self._converter()
+        self.sb.file_dialog.return_value = "P:/cad/pump.step"
+        engine = self.tk.EnvUtils.foreign_scene_import.return_value
+        engine.return_value.import_scene.return_value = ["housing", "rotor"]
+        self.slots._import_cad()
+        self.sb.handlers.external_app.launch.assert_called_once_with(
+            "mesh_convert", show=False
+        )
+        self.sb.handlers.marking_menu.show.assert_not_called()
+        self.assertEqual(
+            self.sb.file_dialog.call_args.kwargs["file_types"],
+            ["*.step", "*.stp", "*.iges", "*.igs"],
+        )
+        converter.cad_to_glb.assert_called_once_with("P:/cad/pump.step")
+        engine.return_value.import_scene.assert_called_once_with(
+            "P:/cad/pump_cad/pump_standard.glb", via=self.slots._transfer_carrier()
+        )
+        self.assertIn("Imported <hl>2</hl>", self._message())
+        self.assertIn("pump.step", self._message())
+
+    def test_import_cad_asks_for_no_file_where_opencascade_is_declined(self):
+        converter = self._converter(ready=False)
+        self.slots._import_cad()
+        self.sb.file_dialog.assert_not_called()
+        converter.cad_to_glb.assert_not_called()
+
+    def test_import_cad_stops_where_the_mesh_converter_will_not_open(self):
+        self.sb.handlers.external_app.launch.side_effect = RuntimeError("not installed")
+        self.slots._import_cad()
+        self.sb.file_dialog.assert_not_called()
+        self.assertIn("not installed", self._message())
+
+    def test_a_cad_file_that_will_not_convert_reaches_the_user_as_text(self):
+        converter = self._converter()
+        converter.cad_to_glb.side_effect = RuntimeError("no shape in <pump.step>")
+        self.sb.file_dialog.return_value = "P:/cad/pump.step"
+        self.slots._import_cad()
+        self.assertIn("CAD import failed", self._message())
+        self.assertIn("&lt;pump.step&gt;", self._message())
 
     def test_scene_metadata_shows_the_data_nodes(self):
         self.slots.b017()

@@ -847,7 +847,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         as the scene references them and arms neither.
 
         Names and tooltips from ``ptk.OutputTemplates.profile_choices()`` -- the
-        workflow profiles the Map Updater, game shader and converter panels
+        workflow profiles the Material Converter, game shader and converter panels
         render, in the registry's order (the combo persists by index).
         """
         if not widget.is_initialized:

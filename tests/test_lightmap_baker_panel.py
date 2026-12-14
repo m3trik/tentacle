@@ -587,13 +587,32 @@ class _Label:
         return f"{self._text} help."
 
 
-class _Stack:
-    def __init__(self):
-        self.index = 0
-        self.sizePolicy, self.setSizePolicy = mock.MagicMock(), mock.MagicMock()
+class _Tabs:
+    """The tab row: its tabs, and the key of the one that is current."""
 
-    def setCurrentIndex(self, index):
-        self.index = index
+    def __init__(self):
+        self.tabs, self._key = [], None
+        self.is_initialized = False
+        self.refresh_on_show = False
+        self._blocked = False
+
+    def add_tab(self, label, key=None, tooltip=""):
+        self.tabs.append((label, key, tooltip))
+        if self._key is None:
+            self._key = key
+
+    def keys(self):
+        return tuple(key for _label, key, _tip in self.tabs)
+
+    def current_key(self):
+        return self._key
+
+    def set_current_key(self, key):
+        self._key = key
+
+    def blockSignals(self, on):
+        was, self._blocked = self._blocked, bool(on)
+        return was
 
 
 class _Log:
@@ -628,12 +647,13 @@ class _Ui:
         self.footer = _Footer()
         self.cmb000 = mock.MagicMock(name="cmb000")
         self.cmb002, self.cmb_scope, self.cmb_device = _Combo(), _Combo(), _Combo()
-        self.cmb_resolution, self.cmb_page = _Combo(), _Combo()
+        self.cmb_resolution, self.tabs = _Combo(), _Tabs()
         self.spn_samples, self.spn_gi_samples, self.spn_bounces = _Spin(), _Spin(), _Spin()
         self.txt_output_dir = _Line(placeholder="(blank: sourceimages/lightmaps)")
         self.txt000 = _Line(placeholder="_Lightmap")
         self.lbl_exclude, self.lbl_isolate = _Label("Exclude:"), _Label("Isolate:")
-        self.stk_pages = _Stack()
+        self.page_bake = mock.MagicMock(name="page_bake")
+        self.page_manage = mock.MagicMock(name="page_manage")
         self.tbl_maps = mock.MagicMock(name="tbl_maps")
         self.txt003 = _Log()
         self.logging_group = mock.MagicMock(name="logging_group")
@@ -647,7 +667,7 @@ class _Ui:
 
 #: The widgets whose ``*_init`` builds them, in the order the switchboard meets them.
 _INITS = (
-    "cmb_page", "cmb_scope", "cmb002", "cmb_device", "cmb_resolution",
+    "tabs", "cmb_scope", "cmb002", "cmb_device", "cmb_resolution",
     "spn_samples", "spn_gi_samples", "spn_bounces", "txt_output_dir", "txt000",
 )
 
@@ -696,7 +716,7 @@ def _set(slots, res=None, samples=None, gi_samples=None, bounces=None, packing=N
             [value for _label, value in LightmapBakerSlots._DEVICES].index(device)
         )
     if page is not None:
-        ui.cmb_page.setCurrentIndex(LightmapBakerSlots._PAGES.index(page))
+        ui.tabs.set_current_key(page.lower())
     if output_dir is not None:
         ui.txt_output_dir.setText(output_dir)
     if affix is not None:
@@ -792,7 +812,7 @@ class TestLightmapBakerPanelSetup(_PanelCase):
         self.assertEqual(handlers["Undo"], slots._scene_undone)
         tk.jobs.connect_cleanup.assert_called_once_with(ui, owner=slots)
         self.assertEqual(ui.cmb_scope.currentIndex(), 0)
-        self.assertEqual(ui.stk_pages.index, 0)
+        self.assertEqual(slots._pages.mode, "bake")
         combo, fix = ui.footer._lightmap_manage
         fix.setVisible.assert_called_with(False)
 
@@ -826,31 +846,56 @@ class TestLightmapBakerPanelSetup(_PanelCase):
         doc = os.path.join(repo, "docs", "tools", "lightmap_baker.md")
         self.assertTrue(os.path.isfile(doc), doc)
 
-    def test_the_page_picker_lists_bake_then_manage_and_rereads_on_show(self):
+    def test_the_tab_row_lists_bake_then_manage_and_rereads_on_show(self):
         slots, sb, ui, tk = _panel()
-        self.assertEqual(ui.cmb_page.texts(), ["Bake", "Manage"])
-        self.assertTrue(ui.cmb_page.refresh_on_show, "re-read on every later show")
+        self.assertEqual(
+            [(label, key) for label, key, _tip in ui.tabs.tabs],
+            [("Bake", "bake"), ("Manage", "manage")],
+        )
+        self.assertTrue(all(tip for *_, tip in ui.tabs.tabs), "each tab says what it is for")
+        self.assertTrue(ui.tabs.refresh_on_show, "re-read on every later show")
         _set(slots, page="Manage")
-        slots.cmb_page_init(ui.cmb_page)  # the show's refresh: no repopulate
-        self.assertEqual(ui.cmb_page.currentText(), "Manage")
-        self.assertEqual(ui.stk_pages.index, 1)
+        slots.tabs_init(ui.tabs)  # the show's refresh: no tab added again
+        self.assertEqual(len(ui.tabs.tabs), 2)
+        self.assertEqual(ui.tabs.current_key(), "manage")
+        self.assertEqual(slots._pages.mode, "manage")
         self.assertEqual(tk.LightmapBaker.instances[-1].calls, [("stale_report",)])
+
+    def test_the_pages_are_two_sets_of_widgets_in_one_window(self):
+        """No stack: a stack is as tall as its tallest page. Each page has a
+        height of its own (uitk ``FieldVisibility``)."""
+        slots, sb, ui, tk = _panel()
+        sb.FieldVisibility.assert_called_once_with(own_heights=True)
+        defined = {c.args[0]: c.args[1] for c in slots._pages.define.call_args_list}
+        self.assertEqual(defined, {"bake": [ui.page_bake], "manage": [ui.page_manage]})
+        self.assertEqual(slots._pages.mode, "bake", "a first open shows Bake")
+        self.assertEqual(tk.LightmapBaker.instances, [], "and reads nothing")
+
+    def test_a_reloaded_panel_keeps_its_tabs_and_shows_its_page(self):
+        """The widgets outlive a reload; a new Slots instance shows them."""
+        slots, sb, ui, tk = _panel(page="Manage")
+        again = LightmapBakerSlots(sb)
+        again._fill_maps = lambda rows, report: None
+        again.tabs_init(ui.tabs)
+        self.assertEqual(len(ui.tabs.tabs), 2)
+        self.assertEqual(again._pages.mode, "manage")
+        self.assertEqual(ui.footer._lightmap_handlers["clicked"], again.fix_all)
 
     def test_scope_bakes_fresh_and_changed_is_the_manage_pages(self):
         self.assertEqual(LightmapBakerSlots._SCOPE_LABELS, ("Selected", "Visible", "Scene"))
-        self.assertEqual(LightmapBakerSlots._PAGES, ("Bake", "Manage"))
+        self.assertEqual([key for key, *_ in LightmapBakerSlots._PAGES], ["bake", "manage"])
 
     def test_only_the_manage_page_reads_the_scene(self):
         slots, sb, ui, tk = _panel(res=2048, output_dir=_abs("bakes", "lm"))
-        slots.cmb_page(0)
+        slots.tabs("bake")
         self.assertEqual(tk.LightmapBaker.instances, [], "the Bake page reads nothing")
         _set(slots, page="Manage")
         tk.LightmapBaker.report = ptk.StaleReport(
             targets=("|room|A",), stale={"|room|A": (ptk.BakeBaseline.Reason.MOVED,)}
         )
-        slots.cmb_page(1)
+        slots.tabs("manage")
         baker = tk.LightmapBaker.instances[-1]
-        self.assertEqual(ui.stk_pages.index, 1)
+        self.assertEqual(slots._pages.mode, "manage")
         self.assertEqual(ui.footer.text(), "1 changed", "the table's states, counted")
         self.assertEqual(baker.kwargs["resolution"], 2048, "the panel's dials")
         self.assertEqual(
@@ -1580,7 +1625,8 @@ class TestLightmapBakerPanelManage(_PanelCase):
         )
         slots, sb, ui, tk = _panel(tk=tk)
         slots.select_by_state("changed")
-        self.assertEqual(ui.cmb_page.currentText(), "Manage", "the page shows")
+        self.assertEqual(ui.tabs.current_key(), "manage", "the page shows")
+        self.assertEqual(slots._pages.mode, "manage")
         self.assertEqual(
             tk.LightmapBaker.selections[-1], ["|room|A"], "exactly what re-bakes"
         )
@@ -1980,18 +2026,18 @@ class TestLightmapBakerPanelUi(unittest.TestCase):
     def test_every_widget_the_panel_uses_exists(self):
         names = {w.get("name") for w in self.root.iter("widget")}
         for name in ("header", "footer", "cmb000", "cmb002", "cmb_scope", "cmb_device",
-                     "cmb_resolution", "cmb_page", "stk_pages", "page_bake", "page_manage",
+                     "cmb_resolution", "tabs", "page_bake", "page_manage",
                      "spn_samples", "spn_gi_samples", "spn_bounces", "txt_output_dir",
                      "txt000", "lbl_exclude", "lbl_isolate", "set_exclusions",
                      "set_isolation", "tbl_maps", "b000", "btn_reset_defaults"):
             self.assertIn(name, names)
-        for retired in ("lbl_bake_set", "select_bake_set"):
+        for retired in ("lbl_bake_set", "select_bake_set", "cmb_page", "stk_pages"):
             self.assertNotIn(retired, names)
 
     def test_the_sections_read_top_to_bottom(self):
         self.assertEqual(
             self._items("main_layout"),
-            ["header", "cmb_page", "stk_pages", "logging_group", "footer"],
+            ["header", "tabs", "page_bake", "page_manage", "logging_group", "footer"],
         )
         self.assertEqual(self._items("logging_layout"), ["txt003"])
         self.assertEqual(
@@ -2089,8 +2135,12 @@ class TestLightmapBakerPanelLoads(unittest.TestCase):
         cls.slots = cls.sb.get_slots_instance(cls.ui)
 
     def _show_page(self, index):
-        self.ui.cmb_page.setCurrentIndex(index)
-        self.slots.cmb_page(index)
+        """Show the page at *index*, read again even when it already shows."""
+        key = self.ui.tabs.keys()[index]
+        if self.ui.tabs.current_key() == key:
+            self.slots.tabs(key)
+        else:
+            self.ui.tabs.set_current_key(key)  # its slot shows the page
         self.app.processEvents()
 
     def _manage(self, rows, report):
@@ -2174,14 +2224,43 @@ class TestLightmapBakerPanelLoads(unittest.TestCase):
         self.assertEqual(ui.tbl_maps.height(), table + 200)
         self.assertEqual(ui.txt003.height(), log)
         (_, page), (group, end), (footer, _) = self._edges(
-            "stk_pages", "logging_group", "footer"
+            "page_manage", "logging_group", "footer"
         )
         self.assertLessEqual(group - page, 2, "no gap above the log")
         self.assertLessEqual(footer - end, 2, "no gap under it")
-        height = ui.height()
         self._show_page(0)
-        self.assertEqual(ui.height(), height, "a page switch keeps the window's size")
+        self._settle()
         self.assertEqual(self._tops(), tops)
+
+    def test_each_page_has_its_own_height(self):
+        """The Manage page dragged tall for its table, then left: the Bake
+        page stands at its own height, its rows and its log where they were,
+        never stretched over the Manage page's. The Manage page comes back as
+        tall as it was left."""
+        ui = self._opened()
+        bake, tops, log = ui.height(), self._tops(), ui.txt003.height()
+        self._manage([], ptk.StaleReport())
+        self._settle()
+        self._stretch(300)
+        manage = ui.height()
+        self._show_page(0)
+        self._settle()
+        self.assertEqual(ui.height(), bake)
+        self.assertEqual(self._tops(), tops, "no row moved")
+        self.assertEqual(ui.txt003.height(), log, "and the log took nothing")
+        self._manage([], ptk.StaleReport())
+        self._settle()
+        self.assertEqual(ui.height(), manage)
+
+    def test_a_first_visit_to_manage_keeps_the_windows_height(self):
+        """The table takes the room the Bake page stood in: a window that
+        shrank to the table's bare size had to be dragged back out."""
+        ui = self._opened()
+        bake = ui.height()
+        self._manage([], ptk.StaleReport())
+        self._settle()
+        self.assertEqual(ui.height(), bake)
+        self.assertGreater(ui.tbl_maps.height(), ui.tbl_maps.sizeHint().height())
 
     def test_with_the_log_collapsed_the_bake_page_takes_no_spare_height(self):
         """Nothing on it grows then, so the window holds its content's height
@@ -2317,8 +2396,9 @@ class TestLightmapBakerPanelLoads(unittest.TestCase):
             ["Selected", "Visible", "Scene"],
         )
         self.assertEqual(
-            [ui.cmb_page.itemText(i) for i in range(ui.cmb_page.count())], ["Bake", "Manage"]
+            [ui.tabs.tabText(i) for i in range(ui.tabs.count())], ["Bake", "Manage"]
         )
+        self.assertEqual(ui.tabs.keys(), ("bake", "manage"))
 
     def test_a_preset_snaps_the_dials_and_writes_the_real_toggles(self):
         """(From blendertk's handler suite, 2026-10.)"""
@@ -2355,7 +2435,8 @@ class TestLightmapBakerPanelLoads(unittest.TestCase):
         )
         self.assertIsNone(self._menu_item(self.ui.tbl_maps.menu, "show_bake_state"))
         self._show_page(0)
-        self.assertEqual(self.ui.stk_pages.currentWidget(), self.ui.page_bake)
+        self.assertFalse(self.ui.page_bake.isHidden())
+        self.assertTrue(self.ui.page_manage.isHidden())
         self.assertEqual(self.ui.b000.text(), "Bake Lightmaps")
         self.assertTrue(self.ui.b000.isEnabled())
 
@@ -2400,7 +2481,8 @@ class TestLightmapBakerPanelLoads(unittest.TestCase):
              "objects": ["RoomC"], "writer": None, "size": None}])
         self._manage(rows, report)
         table = self.ui.tbl_maps
-        self.assertEqual(self.ui.stk_pages.currentWidget(), self.ui.page_manage)
+        self.assertFalse(self.ui.page_manage.isHidden())
+        self.assertTrue(self.ui.page_bake.isHidden())
         cells = {table.item(r, 0).text(): (table.item(r, 1).text(), table.item(r, 2).text())
                  for r in range(table.rowCount())}
         self.assertEqual(cells, {"Room_LM.exr": ("2", "1 changed"), "Lost_LM.exr": ("1", "missing")})
@@ -2503,8 +2585,12 @@ class TestLightmapBakerPanelLoads(unittest.TestCase):
         finally:
             combo.hidePopup()
             self.app.processEvents()
-        self.slots._manage_footer()  # a reloaded panel re-wires its handler, once
-        self.assertEqual(fix.receivers("2clicked(bool)"), 1)
+        # A reloaded panel re-wires its handler, once: the count stands (the
+        # window's own listener on a registered button is the other one).
+        wired = fix.receivers("2clicked(bool)")
+        self.slots._manage_footer()
+        self.assertEqual(fix.receivers("2clicked(bool)"), wired)
+        self.assertLessEqual(wired, 2)
         self._manage([], ptk.StaleReport())
         self.assertTrue(combo.isVisibleTo(self.ui) and fix.isVisibleTo(self.ui))
         self._show_page(0)

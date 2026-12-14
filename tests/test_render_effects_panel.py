@@ -59,12 +59,11 @@ def _panel(tk=None, shown=1):
     sb.tooltip.fmt = lambda **_kwargs: "tip"
     ui = sb.loaded_ui.render_effects
     ui.header.menu.chk_last_selected.isChecked.return_value = False
-    stack = ui.stk_effects
-    stack.count.return_value = len(RenderEffectsSlots.PAGES)
-    stack.currentIndex.return_value = shown
-    # The stack shows what it is set to, as a QStackedWidget does.
-    stack.setCurrentIndex.side_effect = lambda index: setattr(
-        stack.currentIndex, "return_value", index
+    tabs = ui.tabs
+    tabs.current_key.return_value = RenderEffectsSlots.PAGES[shown][0]
+    # The row shows what it is set to, as a TabBar does.
+    tabs.set_current_key.side_effect = lambda key: setattr(
+        tabs.current_key, "return_value", key
     )
     ui.footer.statusText.return_value = ""
     slots = RenderEffectsSlots(sb)
@@ -159,15 +158,27 @@ class TestRenderEffectsPanelSetup(_PanelCase):
         ui.on_show.connect.assert_called_once_with(slots._refit)
         ui.destroyed.connect.assert_called_once()
 
-    def test_the_picker_lists_one_page_per_effect_in_order(self):
-        """The picker's index is the stack's: its order is the pages'."""
+    def test_the_tab_row_names_one_page_per_effect_and_shows_them(self):
+        """A tab's key is its page's channel; each page is a set of widgets
+        the row shows (uitk ``FieldVisibility``), bound as the panel builds."""
         slots, sb, ui = _panel()
-        widget = mock.MagicMock()
-        slots.cmb_effect_init(widget)
+        widget = mock.MagicMock(is_initialized=False)
+        with mock.patch.object(slots, "_build_fade_page"), mock.patch.object(
+            slots, "_build_pulse_page"
+        ), mock.patch.object(slots, "_on_recipe_changed"):
+            slots.tabs_init(widget)
         self.assertEqual(
-            [c.args for c in widget.addItem.call_args_list],
+            [c.args for c in widget.add_tab.call_args_list],
             [("Opacity Fade", "opacity"), ("Highlight Pulse", "highlight")],
         )
+        fields = sb.FieldVisibility.return_value
+        sb.FieldVisibility.assert_called_once_with(on_change=slots._on_page)
+        self.assertEqual(
+            [c.args for c in fields.define.call_args_list],
+            [("opacity", [ui.page_fade]), ("highlight", [ui.page_pulse])],
+        )
+        fields.bind.assert_called_once_with(widget)
+        self.assertEqual(set(slots._pages), {"opacity", "highlight"})
         self.assertEqual(
             [(p[0], p[2], p[3], p[4]) for p in RenderEffectsSlots.PAGES],
             [
@@ -384,7 +395,7 @@ class TestRenderEffectsPanelActionRow(_PanelCase):
         ui.b000.setText.assert_called_with("Key Opacity Fade")
         ui.btn_remove.setEnabled.assert_called_with(True)
 
-        ui.stk_effects.currentIndex.return_value = 1
+        ui.tabs.current_key.return_value = "highlight"
         slots._sync_actions()
         ui.b000.setText.assert_called_with("Key Highlight Pulse")
         ui.btn_remove.setEnabled.assert_called_with(False)
@@ -682,8 +693,8 @@ class TestRenderEffectsPanelFocus(_PanelCase):
         undo step (Maya: under undo_disabled; Blender: CoreUtils.select)."""
         slots, sb, ui, combo = self._focused()
         sb.tk.RenderEffects.select_objects.assert_called_once_with(["Red_Door"])
-        ui.cmb_effect.setCurrentIndex.assert_called_with(1)
-        ui.cmb_effect.setVisible.assert_called_with(False)
+        ui.tabs.set_current_key.assert_called_with("highlight")
+        ui.tabs.setVisible.assert_called_with(False)
         ui.header.setText.assert_called_with("HIGHLIGHT PULSE · RED_DOOR · S03")
         self.assertEqual(slots._focus["objects"], ["|Red_Door"])
 
@@ -732,7 +743,7 @@ class TestRenderEffectsPanelFocus(_PanelCase):
         slots, sb, ui, combo = self._focused()
         slots.unfocus()
         self.assertIsNone(slots._focus)
-        ui.cmb_effect.setVisible.assert_called_with(True)
+        ui.tabs.setVisible.assert_called_with(True)
         ui.header.setText.assert_called_with("RENDER EFFECTS")
         ui.header.setText.reset_mock()
         slots.unfocus()  # a second hide: nothing to end
@@ -933,7 +944,7 @@ class TestRenderEffectsPanelUi(unittest.TestCase):
 
     def test_every_widget_the_panel_uses_exists(self):
         for name in (
-            "header", "cmb_effect", "stk_effects", "page_fade", "page_pulse",
+            "header", "tabs", "page_fade", "page_pulse",
             "b000", "btn_webxr", "btn_remove", "footer",
         ):  # fmt: skip
             self.assertIn(name, self.widgets, name)
@@ -946,9 +957,9 @@ class TestRenderEffectsPanelUi(unittest.TestCase):
         self.assertEqual(header.findtext("header"), "uitk.widgets.header.Header.h")
 
     def test_key_is_twice_a_row_with_webxr_over_remove_beside_it(self):
-        """Key reads as the panel's one action: twice the picker's height, and
-        WebXR over Remove is exactly Key's height."""
-        self.assertEqual(self._height("b000"), 2 * self._height("cmb_effect"))
+        """Key reads as the panel's one action: twice the tab row's height,
+        and WebXR over Remove is exactly Key's height."""
+        self.assertEqual(self._height("b000"), 2 * self._height("tabs"))
         side = self.layouts["sideActionsLayout"]
         self.assertEqual(
             [w.get("name") for w in side.iter("widget")], ["btn_webxr", "btn_remove"]
@@ -1041,15 +1052,24 @@ class TestRenderEffectsPanelLoaded(unittest.TestCase):
 
     # -- the pages -----------------------------------------------------------
 
-    def test_the_picker_shows_one_page_per_effect(self):
+    def test_the_tab_row_shows_one_page_per_effect(self):
         self.assertIsInstance(self.slots, RenderEffectsSlots)
+        tabs = self.ui.tabs
         self.assertEqual(
-            [self.ui.cmb_effect.itemText(i) for i in range(self.ui.cmb_effect.count())],
+            [tabs.tabText(i) for i in range(tabs.count())],
             ["Opacity Fade", "Highlight Pulse"],
         )
-        self.ui.cmb_effect.setCurrentIndex(1)
-        self.addCleanup(self.ui.cmb_effect.setCurrentIndex, 0)
-        self.assertIs(self.ui.stk_effects.currentWidget(), self.ui.page_pulse)
+        self.assertEqual(tabs.keys(), ("opacity", "highlight"))
+        self.assertEqual(self._pages_shown(), ["page_fade"])
+        tabs.set_current_key("highlight")
+        self.addCleanup(tabs.set_current_key, "opacity")
+        self.assertEqual(self._pages_shown(), ["page_pulse"])
+
+    def _pages_shown(self):
+        return [
+            name for name in ("page_fade", "page_pulse")
+            if not getattr(self.ui, name).isHidden()
+        ]
 
     def test_each_page_opens_on_create(self):
         """The help promises each page opens on Create: a mode restored from
@@ -1217,8 +1237,8 @@ class TestRenderEffectsPanelLoaded(unittest.TestCase):
             apply_text="Apply to 'Red_Door' in S03",
         )
         self.addCleanup(self.slots.unfocus)
-        self.assertTrue(self.ui.cmb_effect.isHidden())
-        self.assertIs(self.ui.stk_effects.currentWidget(), self.ui.page_pulse)
+        self.assertTrue(self.ui.tabs.isHidden())
+        self.assertEqual(self._pages_shown(), ["page_pulse"])
         self.assertIn("RED_DOOR", self.ui.header.title())
         self.assertEqual(self.ui.b000.text(), "Apply to 'Red_Door' in S03")
 
@@ -1227,7 +1247,7 @@ class TestRenderEffectsPanelLoaded(unittest.TestCase):
         self.assertIn("Red_Door", self.ui.footer.statusText())
 
         self.slots.unfocus()
-        self.assertFalse(self.ui.cmb_effect.isHidden())
+        self.assertFalse(self.ui.tabs.isHidden())
         self.assertEqual(self.ui.b000.text(), "Key Highlight Pulse")
 
     def test_a_focused_highlights_key_says_what_each_mode_does(self):
@@ -1275,20 +1295,21 @@ class TestRenderEffectsPanelLoaded(unittest.TestCase):
         self.slots.focus("opacity", [], title="Lid · S01", apply=lambda: "")
         self.ui.on_hide.emit()
         self.assertIsNone(self.slots._focus)
-        self.assertFalse(self.ui.cmb_effect.isHidden())
+        self.assertFalse(self.ui.tabs.isHidden())
 
     # -- one action row, and only shared options in the header -------------------
 
     def test_one_action_row_serves_whichever_page_shows(self):
-        for index, text in ((0, "Key Opacity Fade"), (1, "Key Highlight Pulse")):
-            self.ui.cmb_effect.setCurrentIndex(index)
+        for key, page, text in (
+            ("opacity", "page_fade", "Key Opacity Fade"),
+            ("highlight", "page_pulse", "Key Highlight Pulse"),
+        ):
+            self.ui.tabs.set_current_key(key)
             self.assertEqual(self.ui.b000.text(), text)
             self.assertIsNone(
-                self.ui.stk_effects.currentWidget().findChild(
-                    self.QtWidgets.QPushButton, "b000"
-                )
+                getattr(self.ui, page).findChild(self.QtWidgets.QPushButton, "b000")
             )
-        self.ui.cmb_effect.setCurrentIndex(0)
+        self.ui.tabs.set_current_key("opacity")
         self.assertEqual(self.ui.btn_remove.text(), "Remove")
 
     def test_the_header_holds_only_options_every_effect_shares(self):
@@ -1305,8 +1326,8 @@ class TestRenderEffectsPanelLoaded(unittest.TestCase):
     def _shown(self, page=0):
         """The panel on screen at *page* (a hidden window is left to the fit
         its show makes)."""
-        self.ui.cmb_effect.setCurrentIndex(page)
-        self.addCleanup(self.ui.cmb_effect.setCurrentIndex, 0)
+        self.ui.tabs.set_current_key(self.ui.tabs.keys()[page])
+        self.addCleanup(self.ui.tabs.set_current_key, "opacity")
         self.ui.show()
         self.addCleanup(self.ui.hide)
         self._turn()
@@ -1324,10 +1345,10 @@ class TestRenderEffectsPanelLoaded(unittest.TestCase):
         window sized for the Pulse page, whichever was picked."""
         self._shown(page=0)
         fade = self.ui.height()
-        self.ui.cmb_effect.setCurrentIndex(1)
+        self.ui.tabs.set_current_key("highlight")
         self._turn()
         self.assertGreater(self.ui.height(), fade)
-        self.ui.cmb_effect.setCurrentIndex(0)
+        self.ui.tabs.set_current_key("opacity")
         self._turn()
         self.assertEqual(self.ui.height(), fade)
 
@@ -1427,7 +1448,7 @@ class TestRenderEffectsPanelLoaded(unittest.TestCase):
         self.assertEqual(
             self.ui.footer.statusText(), "Fade In: 2 object(s), frames 10-25"
         )
-        self.ui.cmb_effect.setCurrentIndex(1)
+        self.ui.tabs.set_current_key("highlight")
         self.assertEqual(self.ui.footer.statusText(), "")
         self.ui.footer.setText("Highlight pulse: 2 object(s)")
         self.ui.cmb_mode_highlight.setCurrentIndex(1)
@@ -1538,12 +1559,12 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
         mtk.RenderEffects.create([self.cube], mode="attribute", channel="opacity")
         cmds.select(self.cube, replace=True)
         self.slot._focus = None
-        self.slot.ui.stk_effects.currentIndex.return_value = 0
+        self.slot.ui.tabs.current_key.return_value = "opacity"
         self.slot._sync_actions()
         self.slot.ui.b000.setText.assert_called_with("Key Opacity Fade")
         self.slot.ui.btn_remove.setEnabled.assert_called_with(True)
 
-        self.slot.ui.stk_effects.currentIndex.return_value = 1
+        self.slot.ui.tabs.current_key.return_value = "highlight"
         self.slot._sync_actions()
         self.slot.ui.b000.setText.assert_called_with("Key Highlight Pulse")
         self.slot.ui.btn_remove.setEnabled.assert_called_with(False)
@@ -1878,7 +1899,7 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
         """Opacity's Revise rewrites keys and the highlight's does not; the
         verb says which. The difference is invisible until it has cost
         something."""
-        self.slot.ui.stk_effects.currentIndex.return_value = 0  # the Fade page
+        self.slot.ui.tabs.current_key.return_value = "opacity"  # the Fade page
         self._set_mode(REVISE)
         mtk.RenderEffects.create([self.cube], mode="attribute", channel="opacity")
         cmds.select(self.cube, replace=True)
@@ -1888,7 +1909,7 @@ class TestRenderEffectsPanelInMaya(_PanelCase):
         self.assertTrue(self._footer_said().startswith("Re-keys the fade"))
 
     def test_only_the_shown_page_writes_the_footer(self):
-        self.slot.ui.stk_effects.currentIndex.return_value = 0  # the Fade page
+        self.slot.ui.tabs.current_key.return_value = "opacity"  # the Fade page
         self.slot._update_apply_readout("highlight")
         self.slot.ui.footer.setDefaultStatusText.assert_not_called()
 

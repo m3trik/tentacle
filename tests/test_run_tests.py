@@ -77,9 +77,12 @@ class TestPointedRuns(unittest.TestCase):
         import types
 
         env_utils = mock.Mock()
-        mtk = types.SimpleNamespace(
-            EnvUtils=env_utils, FbxUtils=types.SimpleNamespace(PRESET_ROOT_ENV="TCL_TEST_FBX_ROOT")
-        )
+        # A module, not a namespace: inside Maya an import reads the module's
+        # ``__name__``, which a SimpleNamespace lacks (the sandbox then fails
+        # quietly and nothing is created).
+        mtk = types.ModuleType("mayatk")
+        mtk.EnvUtils = env_utils
+        mtk.FbxUtils = types.SimpleNamespace(PRESET_ROOT_ENV="TCL_TEST_FBX_ROOT")
         cmds = mock.Mock()
         maya = types.ModuleType("maya")
         maya.cmds = cmds

@@ -223,5 +223,132 @@ class TestTheMaterialTableInMaya(_MayaCase):
         self.assertEqual(cmds.ls(sl=True), ["wood_geo"], "the selection is kept")
 
 
+@unittest.skipUnless(_MAYA_AVAILABLE, "Requires maya.cmds")
+class TestColorSwapLimitedToTheSelection(_MayaCase):
+    """b036 end to end in Maya: the real Color Swap, opened by name, keeps its swaps to the selected mesh, or
+    faces, of two meshes that share one map, and the scene takes the result.
+
+    Each half is tested where it lives (the mask in pythontk, the panel in extapps, the selection's footprint in
+    mayatk); pinned here is that they meet. Added: 2026-12-13."""
+
+    SIZE = 64
+
+    def setUp(self):
+        super().setUp()
+        import numpy as np
+        from PIL import Image
+        from uitk import ExternalAppHandler, Switchboard
+
+        store = ptk.TempArtifacts.scoped("tentacle_color_swap")
+        self.addCleanup(store.cleanup, force=True)
+        self.source = os.path.join(store.dir_path(), "tools_BaseColor.png").replace("\\", "/")
+        green = np.zeros((self.SIZE, self.SIZE, 3), dtype=np.uint8)
+        green[...] = (46, 120, 52)  # one green over the whole map: no color tells the two meshes apart
+        Image.fromarray(green).save(self.source)
+        # Two meshes on the one map: the left half of it is one's, the right half the other's.
+        self.left = cmds.polyPlane(name="left_tool", subdivisionsX=2, subdivisionsY=2, constructionHistory=False)[0]
+        self.right = cmds.polyPlane(name="right_tool", subdivisionsX=2, subdivisionsY=2, constructionHistory=False)[0]
+        for plane in (self.left, self.right):
+            cmds.polyEditUV(f"{plane}.map[*]", pivotU=0, pivotV=0, scaleU=0.5, scaleV=1)
+        cmds.polyEditUV(f"{self.right}.map[*]", uValue=0.5, vValue=0, relative=True)
+        material = cmds.shadingNode("lambert", asShader=True, name="tools_MAT")
+        self.file = cmds.shadingNode("file", asTexture=True, name="tools_file")
+        cmds.setAttr(f"{self.file}.fileTextureName", self.source, type="string")
+        cmds.connectAttr(f"{self.file}.outColor", f"{material}.color")
+        mtk.MatUtils.assign_mat([self.left, self.right], material)
+        # The menu's own way in: the app handler opens the panel by its name.
+        self.sb.handlers.external_app = Switchboard(handlers={"external_app": ExternalAppHandler}).handlers.external_app
+
+    def _open(self):
+        """The panel as b036 opens it, the map open and one swap set: green to orange."""
+        from qtpy import QtWidgets
+
+        self.slots.b036()
+        self.assertFalse(self.sb.message_box.called, self.sb.message_box.call_args)
+        ui = self.sb.handlers.marking_menu.show.call_args.args[0]
+        self.addCleanup(ui.close)
+        ui.show()  # as the menu shows it: the panel sets itself up when first shown
+        QtWidgets.QApplication.processEvents()
+        ui.slots.open(self.source)
+        ui.slots.add_swap("#2E7834", "#F57C00", 25)
+        return ui.slots
+
+    def _changed(self, written):
+        import numpy as np
+        from PIL import Image
+
+        before = np.asarray(Image.open(self.source).convert("RGB")).astype(int)
+        after = np.asarray(Image.open(written).convert("RGB")).astype(int)
+        return (before != after).any(axis=-1)
+
+    def test_the_swaps_stop_at_the_selected_mesh_and_the_scene_takes_the_result(self):
+        swap = self._open()
+        cmds.select(self.left)
+        self.assertTrue(swap.limit_to_region(True))
+        with mock.patch.object(swap, "_say") as say:
+            written = swap.save_output()
+        said = f"use box on: {swap.ui.chk_use.isChecked()}; said: {[c.args[0] for c in say.call_args_list]}"
+        changed = self._changed(written)
+        half = self.SIZE // 2
+        self.assertTrue(changed[:, :half].all(), "every texel of the selected mesh's half")
+        self.assertFalse(changed[:, half:].any(), "none of the other mesh's, though it is the same green")
+        same = lambda p: os.path.normcase(os.path.normpath(p))  # noqa: E731
+        self.assertEqual(same(cmds.getAttr(f"{self.file}.fileTextureName")), same(written), f"the scene reads the result ({said})")
+        cmds.undo()
+        self.assertEqual(same(cmds.getAttr(f"{self.file}.fileTextureName")), same(self.source), "in one undo step")
+
+    def test_selected_faces_alone_take_the_swap(self):
+        import numpy as np
+
+        swap = self._open()
+        cmds.select(f"{self.left}.f[0]")
+        self.assertTrue(swap.limit_to_region(True))
+        part, _rest = mtk.UvUtils.get_texture_footprint(self.source)
+        (u0, v0), (u1, v1) = part.reshape(-1, 2).min(axis=0), part.reshape(-1, 2).max(axis=0)
+        box = np.zeros((self.SIZE, self.SIZE), dtype=bool)  # the face's UV box in the file: V runs down there
+        box[round((1 - v1) * self.SIZE) : round((1 - v0) * self.SIZE), round(u0 * self.SIZE) : round(u1 * self.SIZE)] = True
+        self.assertEqual(int(box.sum()), self.SIZE * self.SIZE // 8, "one quad of the mesh's four, on half the map")
+        changed = self._changed(swap.save_output())
+        self.assertTrue(np.array_equal(changed, box), f"{int(changed.sum())} texels changed, {int(box.sum())} are the face's")
+
+    def test_a_result_saved_over_its_source_is_read_again_by_the_scene(self):
+        """The output field disabled (its option box's action): Save writes over the source, limited to the
+        selection as before, and the scene's file node, its path as it was written, reads the file again with
+        no undo step. Added: 2026-12-13."""
+        import numpy as np
+        from PIL import Image
+
+        def color():
+            return [round(c, 2) for c in cmds.colorAtPoint(self.file, output="RGB", u=0.25, v=0.5)]
+
+        swap = self._open()
+        self.addCleanup(swap.overwrite_source, False)  # kept between sessions: the next panel starts without it
+        before = np.asarray(Image.open(self.source).convert("RGB")).astype(int)
+        seen = color()
+        cmds.select(self.left)
+        self.assertTrue(swap.limit_to_region(True))
+        swap.overwrite_source(True)
+        last = cmds.undoInfo(query=True, undoName=True)
+        with mock.patch.object(swap, "_say") as say:
+            written = swap.save_output()
+        self.assertEqual(os.path.normcase(os.path.normpath(written)), os.path.normcase(os.path.normpath(self.source)))
+        changed = (before != np.asarray(Image.open(self.source).convert("RGB")).astype(int)).any(axis=-1)
+        half = self.SIZE // 2
+        self.assertTrue(changed[:, :half].all(), "every texel of the selected mesh's half, in the source itself")
+        self.assertFalse(changed[:, half:].any(), "none of the other mesh's")
+        self.assertEqual(say.call_args.args[0], "Saved over tools_BaseColor.png; 1 texture(s) in the scene read it again.")
+        self.assertEqual(cmds.getAttr(f"{self.file}.fileTextureName"), self.source, "its path as it was written")
+        self.assertNotEqual(color(), seen, "the scene reads the file again")
+        self.assertEqual(cmds.undoInfo(query=True, undoName=True), last, "no undo step: undo would bring nothing back")
+
+    def test_a_selection_that_does_not_read_the_map_limits_nothing(self):
+        swap = self._open()
+        cube = cmds.polyCube(name="bare")[0]
+        cmds.select(cube)
+        with mock.patch.object(swap, "_say") as say:
+            self.assertFalse(swap.limit_to_region(True))
+        self.assertEqual(say.call_args.args[0], "No face of the selection reads this map.")
+
+
 if __name__ == "__main__":
     unittest.main()

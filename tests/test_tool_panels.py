@@ -165,6 +165,16 @@ class TestDuplicateGridPanel(_PanelCase):
         self.assertEqual(sb.message_box.call_count, 1)
         self.assertEqual(sb.tk.DuplicateGrid.duplicate_grid.call_count, 2)
 
+    def test_the_bulk_count_leaves_out_the_source(self):
+        """The source is the grid's first cell: 1,001 cells make 1,000 copies,
+        which is not over the confirmation threshold."""
+        slots, sb = _panel(
+            DuplicateGridSlots, "duplicate_grid", {"s000": 1001, "s001": 1, "s002": 1}
+        )
+        slots.perform_operation(["cube"])
+        sb.message_box.assert_not_called()
+        sb.tk.DuplicateGrid.duplicate_grid.assert_called_once()
+
     def test_mutates_selection_for_the_preview(self):
         self.assertTrue(getattr(DuplicateGridSlots, "MUTATES_SELECTION", False))
 

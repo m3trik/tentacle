@@ -9,8 +9,8 @@
 | Layer | What it measures | Result |
 |:--|:--|:--|
 | **1. Menu buttons** | category `.ui` widgets with a handler in the one Slots class | 243 across 27 categories; hidden by `requires` on Maya 6, on Blender 9 *(presence)*; 0 hollow handlers |
-| **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 381 chains at 473 sites; 21 one-host operations (hidden or guarded); **0 gap sites** |
-| **3. Tool panels** | the shared tools, per host | 49 tools: 49 both; 764 chains at 1113 sites; 42 one-host operations; **0 gap sites** |
+| **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 381 chains at 475 sites; 21 one-host operations (hidden or guarded); **0 gap sites** |
+| **3. Tool panels** | the shared tools, per host | 50 tools: 50 both; 779 chains at 1131 sites; 42 one-host operations; **0 gap sites** |
 | **4. Helper surface** | public names, Blender covers of mayatk | **64%** (1589/2484 names); 0 modules absent |
 
 **Bottom line:** the gate PASSES — 0 gap(s): a call one host cannot resolve, or a signature that does not take it. Helper library at 64% with 0 module(s) absent; a name blendertk lacks is a gap only where a shared panel calls it.
@@ -80,14 +80,15 @@ Each tool's one Slots class (`slots/tools/<tool>.py`, its helpers in `_<tool>/`)
 | key_stash | both | 6 | 6 | 0 | 0 |
 | light_rig | both | 27 | 38 | 0 | 0 |
 | lightmap_baker | both | 37 | 51 | 0 | 0 |
+| lod_groups | both | 14 | 17 | 0 | 0 |
 | marmoset_bridge | both | 2 | 2 | 0 | 0 |
-| mat_updater | both | 13 | 17 | 0 | 0 |
+| mat_converter | both | 13 | 17 | 0 | 0 |
 | mirror | both | 10 | 13 | 1 | 0 |
 | naming | both | 23 | 29 | 0 | 0 |
 | reference_manager | both | 30 | 38 | 1 | 0 |
 | render_effects | both | 22 | 28 | 0 | 0 |
 | rizom_bridge | both | 3 | 3 | 0 | 0 |
-| scene_exporter | both | 40 | 45 | 0 | 0 |
+| scene_exporter | both | 41 | 46 | 0 | 0 |
 | shader_templates | both | 19 | 24 | 0 | 0 |
 | shadow_rig | both | 47 | 80 | 0 | 0 |
 | shell_xform | both | 17 | 20 | 0 | 0 |
@@ -123,7 +124,7 @@ Each marking-menu category's one Slots class (`slots/<category>.py`) over its `u
 | hud | 0 | 0 / 0 | 0 | 0 | 2 | 3 | 0 | 0 |  |
 | lighting | 4 | 0 / 0 | 4 | 2 | 2 | 2 | 0 | 0 |  |
 | main | 1 | 0 / 0 | 11 | 0 | 10 | 14 | 0 | 0 |  |
-| materials | 5 | 0 / 0 | 25 | 5 | 39 | 51 | 3 | 0 |  |
+| materials | 5 | 0 / 0 | 25 | 5 | 40 | 52 | 3 | 0 |  |
 | normals | 8 | 0 / 0 | 6 | 6 | 7 | 8 | 0 | 0 |  |
 | nurbs | 6 | 0 / 0 | 23 | 4 | 3 | 3 | 0 | 0 |  |
 | pivot | 8 | 0 / 0 | 12 | 11 | 5 | 5 | 0 | 0 |  |
@@ -131,10 +132,10 @@ Each marking-menu category's one Slots class (`slots/<category>.py`) over its `u
 | preferences | 13 | 0 / 0 | 7 | 0 | 18 | 26 | 0 | 0 |  |
 | rendering | 6 | 0 / 0 | 19 | 4 | 30 | 42 | 2 | 0 |  |
 | rigging | 8 | 0 / 1 | 24 | 12 | 23 | 34 | 2 | 0 |  |
-| scene | 7 | 0 / 0 | 24 | 7 | 50 | 64 | 9 | 0 |  |
+| scene | 7 | 0 / 0 | 24 | 8 | 51 | 68 | 9 | 0 |  |
 | selection | 19 | 0 / 1 | 21 | 10 | 18 | 18 | 0 | 0 |  |
 | settings | 5 | 0 / 0 | 4 | 0 | 1 | 1 | 0 | 0 |  |
-| subdivision | 10 | 0 / 0 | 13 | 4 | 11 | 14 | 0 | 0 |  |
+| subdivision | 10 | 0 / 0 | 9 | 4 | 9 | 11 | 0 | 0 |  |
 | symmetry | 5 | 0 / 0 | 0 | 0 | 3 | 8 | 0 | 0 |  |
 | transform | 12 | 0 / 0 | 30 | 13 | 16 | 21 | 0 | 0 |  |
 | utilities | 4 | 0 / 0 | 0 | 0 | 2 | 2 | 0 | 0 |  |

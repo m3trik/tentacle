@@ -17,8 +17,10 @@ or stub ``host()``, and module stand-ins are real ``types.ModuleType`` objects (
 import contextlib
 import io
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import types
 import unittest
 import xml.etree.ElementTree as ET
@@ -225,7 +227,8 @@ class TestRenamedPanels(unittest.TestCase):
     """``register_shared`` hands the tools' ``slots.tools.RENAMED_FROM`` to uitk's
     ``PanelRenames.carry`` (its own suite pins the carry): the DCC Bridge keeps
     what users saved under the Blender and Maya Bridges, the Workspaces panel what
-    they saved under the Workspace Map and the Workspace Editor."""
+    they saved under the Workspace Map and the Workspace Editor, the Material
+    Converter what they saved under the Material Updater."""
 
     #: The former panels' widget names as the saved-names baseline froze them
     #: (their ``.ui`` files are gone). A root's name stores nothing: the window
@@ -240,6 +243,8 @@ class TestRenamedPanels(unittest.TestCase):
                           "workspace_map"],
         "workspace_editor": ["QtUi", "central_widget", "footer", "header", "tbl000",
                              "txt000"],
+        "mat_updater": ["QtUi", "b001", "central_widget", "cmb001", "footer", "header",
+                        "output_grp", "presets_grp", "txt001"],
     }
     ROOTS = {"QtUi", "workspace_map"}
 
@@ -286,6 +291,44 @@ class TestRenamedPanels(unittest.TestCase):
         for former, hosts in RENAMED_HOSTS.items():
             with self.subTest(former=former):
                 self.assertTrue(set(hosts) and set(hosts) <= set(Tcl.HOSTS), hosts)
+
+    def test_the_material_updaters_saved_values_open_in_the_material_converter(self):
+        """Each host's Material Updater values, and a shortcut override under its
+        Slots class, land in the Material Converter's store through tentacle's own
+        table (a real ``SettingsManager`` over a throwaway ini)."""
+        from qtpy import QtCore
+        from uitk import PanelRenames, SettingsManager
+
+        from tentacle.slots.tools import RENAMED_FROM
+
+        tmp = tempfile.mkdtemp(prefix="mat_converter_carry_")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        qsettings = QtCore.QSettings(os.path.join(tmp, "store.ini"), QtCore.QSettings.IniFormat)
+        settings = SettingsManager(qsettings=qsettings, namespace="switchboard")
+
+        def slot_class_names(panel):  # the Switchboard's pairing
+            base = "".join(part.title() for part in panel.split("_"))
+            return [f"{base}Slots", base]
+
+        settings.branch("mat_updater_maya").setValue("cmb001/currentIndexChanged", 2)
+        settings.branch("mat_updater_maya").setValue("shortcuts_maya.MatUpdaterSlots.b001", "Ctrl+U")
+        settings.branch("mat_updater_blender").setValue("cmb001/currentIndexChanged", 1)
+        for host in ("maya", "blender"):
+            sb = types.SimpleNamespace(
+                settings=settings,
+                configurable=settings.branch("configurable"),
+                context_tags={host},
+                get_slot_class_names=slot_class_names,
+                handlers=types.SimpleNamespace(ui=mock.Mock(persistence_override=lambda name: None)),
+                logger=mock.Mock(),
+            )
+            with self.subTest(host=host):
+                self.assertIn("mat_updater", PanelRenames.carry(sb, RENAMED_FROM))
+
+        maya = settings.branch("mat_converter_maya")
+        self.assertEqual(maya.value("cmb001/currentIndexChanged"), 2)
+        self.assertEqual(maya.value("shortcuts_maya.MatConverterSlots.b001"), "Ctrl+U")
+        self.assertEqual(settings.branch("mat_converter_blender").value("cmb001/currentIndexChanged"), 1)
 
     def test_registration_carries_the_former_panels_first(self):
         from uitk import PanelRenames

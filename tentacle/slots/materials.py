@@ -124,12 +124,13 @@ class MaterialsSlots(Slots):
         ],
         "Materials (scene)": [
             (
-                "Mat Updater",
+                "Material Converter",
                 "b018",
-                "Reprocess the textures on selected (or all) scene materials "
-                "and re-wire the results back into their shading networks. Works "
-                "in-scene: it modifies materials. For per-file work on the "
-                "textures themselves, use Map Converter under Texture Maps.",
+                "Convert the selected (or all) scene materials to a target "
+                "workflow (Unity URP Lit, Unreal Engine, glTF 2.0, ...): their "
+                "maps packed or unpacked to its layout, each material rewired "
+                "to the result. Works in-scene: it modifies materials. For the "
+                "texture files alone, use Map Converter under Texture Maps.",
             ),
             (
                 "Game Shader",
@@ -176,8 +177,9 @@ class MaterialsSlots(Slots):
                 "b036",
                 "Recolor a base color map by color pairs, picked on the map: "
                 "each keeps its wear and shading, grays stay. Its source list "
-                "offers the selection's color maps; the result can replace the "
-                "source in the scene (one undo step).",
+                "offers the selection's color maps; the swaps can be limited to "
+                "the selected mesh or faces; the result can replace the source "
+                "in the scene (one undo step).",
             ),
         ],
         "External": [
@@ -1576,8 +1578,8 @@ class MaterialsSlots(Slots):
         self.sb.handlers.marking_menu.show("shader_templates")
 
     def b018(self, widget=None):
-        """Mat Updater: reprocess scene materials' textures and re-wire them."""
-        self.sb.handlers.marking_menu.show("mat_updater")
+        """Material Converter: convert scene materials to a target workflow."""
+        self.sb.handlers.marking_menu.show("mat_converter")
 
     def b019(self, widget=None):
         """Marmoset Bridge."""
@@ -1618,11 +1620,14 @@ class MaterialsSlots(Slots):
 
     def _register_color_swap(self, slots):
         """What the host gives the Color Swap: the selections a color map can
-        come from (the panel keeps the color maps among their textures), and
-        the scene taking the result (``TexturePathEditor.repoint``: every file
-        node reading the source reads it, one undo step)."""
+        come from (the panel keeps the color maps among their textures), the
+        part of the map its selection reads (``UvUtils.get_texture_footprint``:
+        the swaps limited to a mesh, or to some of its faces), and the scene
+        taking the result (``TexturePathEditor.repoint``: every file node
+        reading the source reads it, one undo step)."""
         for label, provider in self.tk.MatUtils.get_texture_scopes().items():
             slots.register_source(label, provider)
+        slots.register_region("Selection", self.tk.UvUtils.get_texture_footprint)
         slots.register_repoint(self.tk.TexturePathEditor().repoint)
 
     def _register_texture_scopes(self, slots):

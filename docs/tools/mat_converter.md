@@ -1,20 +1,20 @@
-# Material Updater
+# Material Converter
 
-![The Material Updater panel: the workflow preset, the Update Materials button and the run's report](images/mat_updater.png)
+![The Material Converter panel: the workflow preset, the Convert Materials button and the run's report](images/mat_converter.png)
 
-<!-- help:mat_updater -->
+<!-- help:mat_converter -->
 <!-- Generated from the panel's HELP_SPEC by m3trik/scripts/sync_tool_help.py: change the panel, never this block. -->
 
-Reconfigure scene materials for a target workflow: resolve each material's texture set, generate the packed maps the preset calls for (ORM / MSAO), and rewire the shading network to the result. A preset that wants loose maps unpacks a packed one it does not call for; a loose map on disk always wins.<br>Image optimization is the **Map Converter**'s **Optimize** tool.
+Convert scene materials to a target workflow: resolve each material's texture set, generate the packed maps the preset calls for (ORM / MSAO), and rewire the shading network to the result. A preset that wants loose maps unpacks a packed one it does not call for; a loose map on disk always wins.<br>Image optimization is the **Map Converter**'s **Optimize** tool.
 
 1. Pick a **Selection Mode**: Selected Objects, All Scene Materials, or Browse... for texture files.
 2. Set the options in the header menu (▸): missing maps, fallbacks, discovering maps in the texture folder, the shader type (Maya) and where the files go.
-3. Press **Update Materials**; with **Dry Run** on it previews, and **Apply** in the footer commits.
+3. Press **Convert Materials**; with **Dry Run** on it previews, and **Apply** in the footer commits.
 
 > In Blender, it needs Pillow, installed into Blender's Python on first run.
-<!-- /help:mat_updater -->
+<!-- /help:mat_converter -->
 
-Opened from the Materials menu (**Mat Updater**), in Maya and Blender.
+Opened from the Materials menu (**Material Converter**), in Maya and Blender.
 
 ## What sets it apart
 
@@ -34,7 +34,7 @@ Opened from the Materials menu (**Mat Updater**), in Maya and Blender.
 ```python
 import mayatk as mtk
 
-mtk.MatUpdater.update_materials(["crate_MAT"], verbose=True)
+mtk.MatConverter.convert_materials(["crate_MAT"], verbose=True)
 ```
 
 ## Links

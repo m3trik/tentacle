@@ -103,6 +103,7 @@ class SceneSlots(Slots):
         ("Import {app} Scene", "_import_foreign_scene", None),
         ("Import glTF", "_import_gltf", None),
         ("Import USD", "_import_usd", None),
+        ("Import CAD", "_import_cad", None),
         ("Import Collada", None, None),
         ("Append from .blend", None, None),
         ("Link from .blend", None, None),
@@ -293,11 +294,21 @@ class SceneSlots(Slots):
         except (RuntimeError, ValueError) as error:
             self._report_error(error)
 
+    #: The rows that are a tool button with an option box: the label -> the
+    #: slot it is wired to (``Slots.add_slot_widget``: its own click runs the
+    #: slot, its ``*_init`` sets the option box).
+    _SLOT_ROWS = {"Import CAD": "tb004"}
+
     def _add_rows(self, sublist, rows):
         """Add *rows* to *sublist*: each item carries its action as its data, and a
-        row only one host serves is hidden on the other (uitk's ``requires`` policy)."""
+        row only one host serves is hidden on the other (uitk's ``requires`` policy).
+        A row :attr:`_SLOT_ROWS` names is added as its tool button instead."""
         for label, action, requires in rows:
-            item = sublist.add(label, data=action)
+            slot = self._SLOT_ROWS.get(label)
+            if slot:
+                item = self.add_slot_widget(sublist, setObjectName=slot, setText=label)
+            else:
+                item = sublist.add(label, data=action)
             self.requires(item, requires)
 
     @staticmethod
@@ -318,14 +329,19 @@ class SceneSlots(Slots):
         )
         root = widget.add(
             "Import",
-            setToolTip=f"Import a file: FBX, OBJ, glTF, USD, a {self._foreign_app()} "
-            "scene, or open the host's own import options.",
+            setToolTip=f"Import a file: FBX, OBJ, glTF, USD, CAD (STEP, IGES), a "
+            f"{self._foreign_app()} scene, or open the host's own import options.",
         )
         self._add_rows(root.sublist, self._list_rows(self._IMPORT_ROWS, "import"))
 
     @Slots.Signals("on_item_interacted")
     def list001(self, item):
-        """Import: run the picked row."""
+        """Import: run the picked row.
+
+        Import CAD (``tb004``) never arrives here: its option-box wrap swapped it
+        out of the list's item set, so its own clicked signal drives its slot
+        (``Slots.add_slot_widget``).
+        """
         self._run_item(item)
 
     def _pull_scene(self, file_types, title, filter_description, kind, importer=None):
@@ -396,6 +412,58 @@ class SceneSlots(Slots):
         prim, animation read as keys), never the stock importer's defaults."""
         self._pull_scene(
             [f"*{ext}" for ext in ptk.USD_EXTENSIONS], "Import USD", "USD Files", "USD"
+        )
+
+    def tb004_init(self, widget):
+        """Import CAD keeps no settings of its own: they are the Mesh Converter's
+        CAD to GLB page, which its option box opens."""
+        widget.setToolTip(
+            self.sb.tooltip.fmt(
+                title="Import CAD",
+                body="Import a STEP or IGES file: converted to GLB at the Mesh "
+                "Converter's CAD settings (deviation, angle, up axis), then imported.",
+                hint="Option box: those settings.",
+            )
+        )
+        widget.option_box.set_action(
+            callback=self._open_cad_settings,
+            icon="option_box",
+            tooltip=self.sb.tooltip.fmt(
+                title="Mesh Converter",
+                body="Open it on CAD to GLB: the deviation, angle and up axis "
+                "Import CAD converts with, and its detail presets.",
+            ),
+        )
+
+    def _open_cad_settings(self):
+        """Show the Mesh Converter on its CAD to GLB page."""
+        ui = self._mesh_converter()
+        if ui is not None:
+            ui.slots.show_page("cad")
+            self.sb.handlers.marking_menu.show(ui)
+
+    def tb004(self, widget):
+        """Import CAD (:meth:`_import_cad`)."""
+        self._import_cad()
+
+    def _import_cad(self):
+        """Import a STEP or IGES file (Import list row): the Mesh Converter's CAD to
+        GLB converts it, with that tool's settings (deviation, angle, up axis), and
+        the GLB it writes is imported as Import glTF imports one. OpenCascade, which
+        reads the file, is offered for install on first use, before any file is asked
+        for."""
+        converter = self._mesh_converter()
+        if converter is None or not converter.slots.ensure_opencascade():
+            return
+        engine = self.tk.EnvUtils.foreign_scene_import()
+        self._pull_scene(
+            [f"*{ext}" for ext in ptk.CadImport.EXTENSIONS],
+            "Import CAD",
+            "CAD Files",
+            "CAD",
+            importer=lambda src: engine().import_scene(
+                converter.slots.cad_to_glb(src), via=self._transfer_carrier()
+            ),
         )
 
     def _import_fbx(self):
@@ -1164,21 +1232,34 @@ class SceneSlots(Slots):
             call()
 
     # ------------------------------------------------------------------ Tools: bridges
-    def b013(self):
-        """Mesh Converter (FBX -> GLB): the DCC-agnostic standalone panel, its file
-        dialog starting beside the open scene, and its "From FBX references" toggle
-        reading the FBX files behind the selected references
-        (``ReferenceManager.selected_reference_paths``)."""
+    def _mesh_converter(self):
+        """The Mesh Converter (FBX and CAD -> GLB), the DCC-agnostic standalone
+        panel, opened by name and not shown, holding this host's half: its file
+        dialogs start beside the open scene, its "From FBX references" toggle reads
+        the FBX files behind the selected references
+        (``ReferenceManager.selected_reference_paths``), and a package it needs
+        installs where this session imports from (``BridgeHost.install_package``).
+
+        Returns:
+            Its window, or None where it will not open (said).
+        """
         ui = self.launch_app("mesh_convert", show=False)
         if ui is None:
-            return
+            return None
         scene = self._scene_path()
         if scene:
             ui.slots.source_dir = os.path.dirname(scene)
         ui.slots.fbx_provider = functools.partial(
             self.tk.ReferenceManager.selected_reference_paths, (".fbx",)
         )
-        self.sb.handlers.marking_menu.show(ui)
+        ui.slots.install_package = self.tk.BridgeHost.install_package
+        return ui
+
+    def b013(self):
+        """Mesh Converter: show it (:meth:`_mesh_converter`)."""
+        ui = self._mesh_converter()
+        if ui is not None:
+            self.sb.handlers.marking_menu.show(ui)
 
     def b010(self):
         """The other DCC's bridge: the shared DCC Bridge, over the host's bridge to

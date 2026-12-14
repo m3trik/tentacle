@@ -177,7 +177,7 @@
      </size>
     </property>
     <property name="toolTip">
-     <string>Halve the polygon count of the selected mesh(es) or components (Maya also preserves border, hard, crease and UV edges).</string>
+     <string>Reduce the selected meshes with Decimate's Reduce settings, in one click: to its Target, held to its Mesh Deviation (as installed: half the triangles). Selected faces: that region only.</string>
     </property>
     <property name="text">
      <string>Reduce</string>
@@ -325,7 +325,7 @@
      </size>
     </property>
     <property name="toolTip">
-     <string>Decimate the selected meshes. Choose the algorithm in the option box: Reduce (quadric-error %) or Planar (lossless coplanar dissolve for hard-surface).</string>
+     <string>Decimate the selected meshes. Its option box holds the algorithm: Reduce (to a Target, held to a Mesh Deviation) or Planar (dissolves near-coplanar faces, keeping the shape).</string>
     </property>
     <property name="text">
      <string>Decimate</string>

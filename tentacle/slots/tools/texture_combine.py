@@ -55,6 +55,19 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
     DOCS_URL = DOCS_BASE_URL + "docs/tools/texture_combine.md"
     MODE_COMBINE = "combine"
     MODE_TRANSFER = "transfer"
+    #: The tab row: (key, label, what the mode does).
+    MODES = (
+        (
+            MODE_COMBINE,
+            "Combine",
+            "The selected meshes' materials into one atlas and one material, in place.",
+        ),
+        (
+            MODE_TRANSFER,
+            "Transfer",
+            "UVs or textures from a source mesh onto targets.",
+        ),
+    )
     #: Material row data for Overwrite target (``TextureTransfer``'s
     #: ``assign_from="in_place"``).
     SHADER_IN_PLACE = "in_place"
@@ -100,25 +113,9 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
     def _initialize_ui(self) -> None:
         """Wire what reads several widgets at once, once all of them exist."""
         ui = self.ui
-        self._refresh_sets()
-        # on_change also fires for the first application, so binding the combo
-        # is what brings the panel up in its persisted mode.
-        self._fields = self.sb.FieldVisibility(
-            on_change=lambda mode: self._on_mode(mode)
-        )
-        shared = [ui.grp_output, ui.t_affix]
-        # The Material row: Transfer always reads it; a combine reads it only
-        # for a shader type to rebuild on. A host with none (Blender) shows it
-        # in Transfer alone, where in Combine it would offer choices that do
-        # nothing.
-        combine_material = [ui.cmb_shader] if self._shader_types else []
-        self._fields.define(
-            self.MODE_COMBINE,
-            [ui.cmb_set, ui.grp_sources, ui.grp_layout, *shared, *combine_material],
-        ).define(
-            self.MODE_TRANSFER,
-            [ui.grp_transfer, ui.grp_textures, ui.chk_assign, ui.cmb_shader, *shared],
-        ).group(ui.grp_material).bind(ui.cmb_mode)
+        # A panel loaded and not yet shown has a mode all the same: reading
+        # the tab row registers it, and its init slot binds the fields.
+        ui.tabs.current_key()
 
         # A debounced re-read: SelectionChanged fires per click of a drag.
         self._timer = self.sb.QtCore.QTimer(ui)
@@ -175,19 +172,38 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
         )
         widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL, terms={"uv": self.tk.TextureTransfer.TERMS["uv"]})
 
-    def cmb_mode_init(self, widget) -> None:
-        widget.setToolTip(
-            self.sb.tooltip.fmt(
-                title="Mode",
-                bullets=[
-                    "<b>Combine</b>: the selected meshes' materials into one atlas "
-                    "and one material, in place.",
-                    "<b>Transfer</b>: UVs or textures from a source mesh onto targets.",
-                ],
-            )
+    def tabs_init(self, widget) -> None:
+        if not widget.is_initialized:  # a reloaded panel keeps its tabs
+            for key, label, tip in self.MODES:
+                widget.add_tab(label, key, tip)
+        self._bind_modes(widget)
+
+    def _bind_modes(self, tabs) -> None:
+        """Show each mode's fields, driven by the tab row.
+
+        Bound from the row's init slot, while the panel is still building:
+        the first show then sizes the window for the mode it opens on.
+        """
+        ui = self.ui
+        self._refresh_sets()
+        # on_change also fires for the first application, and again when the
+        # row restores the mode it was left on.
+        self._fields = self.sb.FieldVisibility(
+            on_change=lambda mode: self._on_mode(mode)
         )
-        widget.addItem("Mode: Combine", self.MODE_COMBINE)
-        widget.addItem("Mode: Transfer", self.MODE_TRANSFER)
+        shared = [ui.grp_output, ui.t_affix]
+        # The Material row: Transfer always reads it; a combine reads it only
+        # for a shader type to rebuild on. A host with none (Blender) shows it
+        # in Transfer alone, where in Combine it would offer choices that do
+        # nothing.
+        combine_material = [ui.cmb_shader] if self._shader_types else []
+        self._fields.define(
+            self.MODE_COMBINE,
+            [ui.cmb_set, ui.grp_sources, ui.grp_layout, *shared, *combine_material],
+        ).define(
+            self.MODE_TRANSFER,
+            [ui.grp_transfer, ui.grp_textures, ui.chk_assign, ui.cmb_shader, *shared],
+        ).group(ui.grp_material).bind(tabs)
 
     def open_output_folder(self) -> None:
         entry = self.ui.t_output.text().strip()
