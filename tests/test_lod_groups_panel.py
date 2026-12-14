@@ -677,7 +677,10 @@ class TestLodGroupsPanelManage(_LoadedCase):
 
     def test_a_sorted_table_still_acts_on_the_row_it_shows(self):
         table = self.manage()
-        table.sortItems(0, self.Qt.DescendingOrder)  # a header click
+        # A header click. Ascending, because Qt sorts text by the system's collation: "LOD_Group_1"
+        # falls before "chair" in C order (Linux CI) and after "lamp" in a case-blind one (Windows),
+        # and only the ascending order moves "chair" off its row under both.
+        table.sortItems(0, self.Qt.AscendingOrder)
         shown = [table.item(r, 0).text() for r in range(4)]
         self.assertNotEqual(shown.index("chair"), CHAIR, shown)
         table.item(shown.index("chair"), 2).setText("70, 10")
