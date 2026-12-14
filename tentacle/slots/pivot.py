@@ -152,7 +152,7 @@ class PivotSlots(Slots):
                     title="Rotate",
                     body="Transfer the pivot ORIENTATION as well as its position.",
                     notes=[
-                        "Off by default — most transfers only want the pivot point.",
+                        "Off by default: most transfers only want the pivot point.",
                         "The object never moves: its geometry is pinned while the "
                         "pivot re-frames.",
                     ],
@@ -181,8 +181,8 @@ class PivotSlots(Slots):
                     body="Whether the transferred pivot is <b>permanent</b> or a "
                     "temporary manipulator pivot.",
                     notes=[
-                        "<b>On</b>: written into each target's own pivot attributes "
-                        "— saved with the scene.",
+                        "<b>On</b>: written into each target's own pivot attributes, "
+                        "saved with the scene.",
                         "<b>Off</b>: only the manipulator is moved. Transient, "
                         "shared by all targets, and cleared by Reset Pivot.",
                     ],

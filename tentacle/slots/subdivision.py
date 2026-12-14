@@ -13,16 +13,28 @@ Decimate's two algorithms honor different options in each host -- Maya's
 quadric-error reduce holds borders, hard edges and UV borders, Blender's
 planar dissolve does -- so the option box grays out what the host's
 ``EditUtils.DECIMATE_OPTIONS`` says the chosen algorithm ignores.
+
+Reduce is stated as LOD Groups states a level (``ptk.MeshReduction``): a
+Target (``50%`` of the triangles kept, ``5000`` triangles, blank for the
+lightest mesh) and the Mesh Deviation it is held to. The Reduce button runs
+the same settings in one click.
 """
+
+import html
+from typing import Any, Dict
+
+import pythontk as ptk
 
 from tentacle import Slots
 
 
 class SubdivisionSlots(Slots):
     #: The Decimate option box: widget -> (the ``DECIMATE_OPTIONS`` keyword it
-    #: sets, the reader of its value).
+    #: sets, the reader of its value). The two typed fields are read by
+    #: :meth:`reduce_options`.
     _DECIMATE_WIDGETS = {
-        "s010": ("percentage", "value"),
+        "txt010": ("target", "text"),
+        "txt011": ("deviation", "text"),
         "chk010": ("preserve_borders", "isChecked"),
         "chk011": ("preserve_hard_edges", "isChecked"),
         "chk012": ("preserve_uv_borders", "isChecked"),
@@ -31,14 +43,11 @@ class SubdivisionSlots(Slots):
         "s011": ("angle_tolerance", "value"),
     }
 
-    #: The Create LODs option box: widget -> (the ``LodUtils.generate``
-    #: keyword it sets, the reader of its value).
-    _LOD_WIDGETS = {
-        "s020": ("levels", "value"),
-        "s021": ("ratio", "value"),
-        "chk020": ("preserve_borders", "isChecked"),
-        "chk021": ("preserve_hard_edges", "isChecked"),
-        "chk022": ("preserve_uv_borders", "isChecked"),
+    #: Reduce's typed fields: the keyword each states -> (its widget, the
+    #: name a message calls it by).
+    _REDUCE_FIELDS = {
+        "target": ("txt010", "Target"),
+        "deviation": ("txt011", "Mesh Deviation"),
     }
 
     NO_MESH = (
@@ -108,13 +117,15 @@ class SubdivisionSlots(Slots):
         self._report(self.tk.EditUtils.triangulate(None))
 
     def b005(self):
-        """Reduce: halve the polygon count -- the one-click form of tb000's Reduce
-        (Maya keeps the polyReduce node, so it stays tweakable); whole meshes or,
-        given a component selection (Blender: in Edit Mode), only that region."""
+        """Reduce: the one-click form of Decimate's Reduce, run with its Target
+        and Mesh Deviation whichever algorithm Decimate is set to (as
+        installed, half the triangles; no Target and a Mesh Deviation, the
+        lightest mesh within it). History is kept, so Maya's reduce stays
+        tweakable. Whole meshes or, given a component selection (Blender: in
+        Edit Mode), only that region."""
         if self.require_selection() is None:
             return
-        if not self.tk.EditUtils.decimate(None, percentage=50.0, delete_history=False):
-            self.sb.message_box(self.NO_MESH)
+        self._reduce(self.ui.tb000.option_box.menu, delete_history=False)
 
     def b008(self):
         """Add Divisions: subdivide the selected mesh."""
@@ -147,25 +158,52 @@ class SubdivisionSlots(Slots):
         cmb = menu.add(
             "QComboBox",
             setObjectName="cmb000",
-            setToolTip="Decimation algorithm.\n"
-            "• Reduce: remove a percent of the faces (Maya: quadric-error polyReduce; "
-            "Blender: a Decimate collapse).\n"
-            "• Planar: dissolve the edges between near-coplanar faces; lossless on "
-            "hard-surface meshes.",
+            setToolTip=self.sb.tooltip.fmt(
+                title="Algorithm",
+                rows=[
+                    ("Reduce", "to a Target, held to a Mesh Deviation; changes the shape."),
+                    ("Planar", "dissolves the edges between near-coplanar faces; keeps the shape."),
+                ],
+            ),
         )
         for text, data in (
-            ("Reduce (Face %)", "reduce"),
+            ("Reduce", "reduce"),
             ("Planar (Coplanar Dissolve)", "planar"),
         ):
             cmb.addItem(text, data)
         menu.add(
-            "QDoubleSpinBox",
-            setPrefix="Reduce %: ",
-            setObjectName="s010",
-            set_limits=[0, 99, 1, 1],
-            setValue=50.0,
-            set_fixed_height=20,
-            setToolTip="Percent of faces to remove.",
+            self.sb.registered_widgets.LineEdit,
+            setObjectName="txt010",
+            setPrefix="Target:",
+            setText="50%",
+            setPlaceholderText="lightest within Mesh Deviation",
+            setToolTip=self.sb.tooltip.fmt(
+                title="Target",
+                body="What Reduce keeps of each mesh.",
+                rows=[
+                    ("50%", "half its triangles"),
+                    ("5000", "a triangle count"),
+                    ("blank", "the lightest mesh within Mesh Deviation"),
+                ],
+                notes=["Selected faces take a percent, of themselves."],
+            ),
+        )
+        menu.add(
+            self.sb.registered_widgets.LineEdit,
+            setObjectName="txt011",
+            setPrefix="Mesh Deviation %:",
+            setPlaceholderText="off",
+            setToolTip=self.sb.tooltip.fmt(
+                title="Mesh Deviation",
+                body="How far the reduced surface may stray from the mesh, as a "
+                "percent of the mesh's size. A Target that strays further is "
+                "raised to the lightest count that holds.",
+                rows=[
+                    ("1", "close: for what is seen near"),
+                    ("blank", "not held, not measured"),
+                ],
+                notes=["Whole meshes only."],
+            ),
         )
         menu.add(
             "QCheckBox",
@@ -222,8 +260,51 @@ class SubdivisionSlots(Slots):
         menu.cmb000.currentIndexChanged.connect(_sync)
         _sync()
 
+    def reduce_options(self, menu) -> Dict[str, Any]:
+        """Reduce's settings as ``EditUtils.decimate`` keywords: the Target
+        as typed (a ``%`` in it: a percent of the triangles kept; a bare
+        number: a triangle count; blank: ``None``, the lightest mesh within
+        the deviation), the Mesh Deviation (blank: ``None``, not held) and
+        the switches the host's reduce honors.
+
+        Raises:
+            ValueError: Saying which field holds something other than one
+                number.
+        """
+        options: Dict[str, Any] = {}
+        for option, (name, label) in self._REDUCE_FIELDS.items():
+            typed, unit = ptk.MeshReduction.typed_targets(getattr(menu, name).text())
+            if len(typed) > 1:
+                raise ValueError(f"{label} takes one number, not {len(typed)}.")
+            options[option] = typed[0] if typed else None
+            if option == "target" and typed:
+                options["unit"] = unit
+        honored = self.tk.EditUtils.DECIMATE_OPTIONS["reduce"]
+        for name, (option, reader) in self._DECIMATE_WIDGETS.items():
+            if option in honored and option not in self._REDUCE_FIELDS:
+                options[option] = getattr(getattr(menu, name), reader)()
+        return options
+
+    def _reduce(self, menu, **keywords) -> None:
+        """Run Reduce with the option box's settings and say what is not as
+        asked: a field that holds no one number, what the host refuses (a
+        deviation asked of selected faces), no mesh in the selection, and
+        each mesh that came out other than as asked."""
+        said = []
+        try:
+            options = self.reduce_options(menu)
+            processed = self.tk.EditUtils.decimate(None, **options, **keywords, note=said.append)
+        except ValueError as error:
+            self.sb.message_box(f"<strong>Not reduced</strong>.<br>Decimate, Reduce: {html.escape(str(error))}")
+            return
+        if not processed:
+            self.sb.message_box(self.NO_MESH)
+        elif said:
+            self.sb.message_box(self.noted_lines(said, lead=False))
+
     def tb000(self, widget):
-        """Decimate: reduce the face count by percentage, or dissolve coplanar faces.
+        """Decimate: reduce to a Target held to a Mesh Deviation, or dissolve
+        coplanar faces.
 
         Acts on the selection as-is: whole meshes, or a component selection
         (Blender: in Edit Mode) to decimate only that region.
@@ -237,103 +318,49 @@ class SubdivisionSlots(Slots):
         ):
             return
         menu = widget.option_box.menu
-        algorithm = self._algorithm(menu)
-        honored = self.tk.EditUtils.DECIMATE_OPTIONS[algorithm]
+        if self._algorithm(menu) != "planar":
+            self._reduce(menu)
+            return
+        honored = self.tk.EditUtils.DECIMATE_OPTIONS["planar"]
         options = {
             option: getattr(getattr(menu, name), reader)()
             for name, (option, reader) in self._DECIMATE_WIDGETS.items()
             if option in honored
         }
-        if algorithm == "planar":
-            processed = self.tk.EditUtils.dissolve_coplanar(None, **options)
-        else:
-            processed = self.tk.EditUtils.decimate(None, **options)
-        if not processed:
+        if not self.tk.EditUtils.dissolve_coplanar(None, **options):
             self.sb.message_box(self.NO_MESH)
-
 
     # ------------------------------------------------------------------ tb001  Create LODs
     def tb001_init(self, widget):
-        """Initialize Create LODs."""
-        menu = widget.option_box.menu
-        menu.setTitle("Create LODs")
-        menu.add(
-            "QSpinBox",
-            setPrefix="Levels: ",
-            setObjectName="s020",
-            set_limits=[2, 8, 1],
-            setValue=3,
-            set_fixed_height=20,
-            setToolTip="Levels in all, LOD0 included (Unity reads at most 8). "
-            "Fewer are made where a level would fall below the triangle floor.",
+        """Create LODs keeps no settings of its own: they are the LOD Groups
+        panel's Create page, which its option box opens."""
+        widget.option_box.set_action(
+            callback=self._open_lod_groups,
+            icon="option_box",
+            tooltip=self.sb.tooltip.fmt(
+                title="LOD Groups",
+                body="Open the panel: the settings Create LODs runs with, and "
+                "the LOD groups the scene holds.",
+            ),
         )
-        menu.add(
-            "QDoubleSpinBox",
-            setPrefix="Keep: ",
-            setSuffix=" of the last",
-            setObjectName="s021",
-            set_limits=[0.05, 0.95, 0.05, 2],
-            setValue=0.5,
-            set_fixed_height=20,
-            setToolTip="Each level's share of the level above's triangles "
-            "(0.5 halves them, as Unity's own Mesh LOD does).",
-        )
-        menu.add(
-            "QCheckBox",
-            setText="Preserve Borders",
-            setObjectName="chk020",
-            setChecked=True,
-            setToolTip="Hold open mesh borders fixed.",
-        )
-        menu.add(
-            "QCheckBox",
-            setText="Preserve Hard/Crease Edges",
-            setObjectName="chk021",
-            setChecked=True,
-            setToolTip="Hold hard and crease edges.",
-        )
-        menu.add(
-            "QCheckBox",
-            setText="Preserve UV Borders",
-            setObjectName="chk022",
-            setChecked=True,
-            setToolTip="Hold UV borders, so a level keeps its texture layout.",
-        )
-        honored = self.tk.LodUtils.GENERATE_OPTIONS
-        for name, (option, _reader) in self._LOD_WIDGETS.items():
-            getattr(menu, name).setEnabled(option in honored)
+
+    def _open_lod_groups(self):
+        """Open the LOD Groups panel on its Create page."""
+        self.sb.handlers.marking_menu.show("lod_groups")
+        slots = self.sb.get_slots_instance("lod_groups")
+        if slots is not None:
+            slots.show_page("create")
 
     def tb001(self, widget):
         """Create LODs: make a LOD group of each selected mesh -- the mesh as
         ``<name>_LOD0`` and reduced copies beside it as ``_LOD1``, ``_LOD2`` ...
         (the names Unity reads), under a group ``<name>`` (Maya: a LOD Group
-        node). One undo step."""
-        if (
-            self.require_selection(
-                "<strong>Nothing selected</strong>.<br>Select one or more meshes "
-                "to make LOD groups of."
-            )
-            is None
-        ):
-            return
-        menu = widget.option_box.menu
-        honored = self.tk.LodUtils.GENERATE_OPTIONS
-        options = {
-            option: getattr(getattr(menu, name), reader)()
-            for name, (option, reader) in self._LOD_WIDGETS.items()
-            if option in honored
-        }
-        made = self.tk.LodUtils.generate(None, **options)
-        if not made:
-            self.sb.message_box(
-                "<strong>No LOD group made</strong>.<br>Select mesh objects (not "
-                "components) that are not already LOD levels, hold no other "
-                "objects, are static (not skinned, blend-shaped, animated or "
-                "instanced: a level is a static copy), and have enough triangles "
-                "for a lower level. The log says why each was left."
-            )
-            return
-        self.sb.message_box(f"Created <hl>{len(made)}</hl> LOD group(s).")
+        node) -- with the LOD Groups panel's settings
+        (``LodGroupsSlots.create_lods``, which says what was made). One undo
+        step."""
+        slots = self.sb.get_slots_instance("lod_groups")
+        if slots is not None:
+            slots.create_lods()
 
 # --------------------------------------------------------------------------------------------
 # Notes

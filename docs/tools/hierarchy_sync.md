@@ -14,9 +14,9 @@ Compare the scene's hierarchy against a reference file, then bring in what is mi
 
 **Header menu**
 
-- **Dry Run** — preview changes without modifying the scene.
-- **Log Level** — control verbosity of the output panel.
-- **Hide Ignored** — hide ignored items from the trees instead of dimming them.
+- **Dry Run**: preview changes without modifying the scene.
+- **Log Level**: control verbosity of the output panel.
+- **Hide Ignored**: hide ignored items from the trees instead of dimming them.
 
 > **Right-click** either tree for more: refresh, show differences, ignore items, select, rename or delete objects.
 <!-- /help:hierarchy_sync -->

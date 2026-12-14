@@ -1361,6 +1361,70 @@ try:
         f"{blender_only}",
     )
 
+    # ---- materials: what Blender hands the Color Swap (extapps' panel, which calls these back) ------------------
+    # The panel itself cannot load in a background Blender; its half is extapps' tests, and the pair meeting in a
+    # real window is test_materials.py's (Maya). Here: tentacle's registration over the real btk. Added: 2026-12-13.
+    from tentacle.slots.materials import MaterialsSlots  # composed: both hosts, over sb.tk
+    import numpy as np
+    import pythontk as ptk
+
+    reset()
+    handed = NS(sources={}, region=None, repoint=None)
+    panel = NS(
+        register_source=lambda label, provider: handed.sources.__setitem__(label, provider),
+        register_region=lambda label, provider: setattr(handed, "region", (label, provider)),
+        register_repoint=lambda repoint: setattr(handed, "repoint", repoint),
+    )
+    make_slot(MaterialsSlots, sb=NS(message_box=lambda *a, **k: None, tk=btk))._register_color_swap(panel)
+    check(
+        "color swap: Blender hands it the selection's region, its sources and the scene's repoint",
+        bool(handed.region) and handed.region[0] == "Selection" and bool(handed.sources) and callable(handed.repoint),
+        f"{handed.region and handed.region[0]} {sorted(handed.sources)}",
+    )
+    store = ptk.TempArtifacts.scoped("tentacle_color_swap_blender")
+    try:
+        source = os.path.join(store.dir_path(), "tools_BaseColor.png")
+        with open(source, "wb") as fh:
+            fh.write(b"PNG")
+        image = bpy.data.images.new("tools_BaseColor.png", 4, 4)
+        image.source, image.filepath_raw = "FILE", source
+        material = btk.create_mat("standard", name="tools_MAT")
+        material.node_tree.nodes.new("ShaderNodeTexImage").image = image
+
+        def tool(name, u0, v0, u1, v1):
+            """A 2 x 2 grid of quads whose UVs fill the box, wearing the material."""
+            verts = [(x / 2.0, y / 2.0, 0.0) for y in range(3) for x in range(3)]
+            quads = [(r * 3 + c, r * 3 + c + 1, r * 3 + c + 4, r * 3 + c + 3) for r in range(2) for c in range(2)]
+            mesh = bpy.data.meshes.new(name)
+            mesh.from_pydata(verts, [], quads)
+            layer = mesh.uv_layers.new(name="UVMap")
+            for loop in mesh.loops:
+                x, y, _z = verts[loop.vertex_index]
+                layer.data[loop.index].uv = (u0 + x * (u1 - u0), v0 + y * (v1 - v0))
+            mesh.materials.append(material)
+            obj = bpy.data.objects.new(name, mesh)
+            bpy.context.scene.collection.objects.link(obj)
+            return obj
+
+        left, right = tool("left_tool", 0.0, 0.0, 0.5, 0.5), tool("right_tool", 0.5, 0.0, 1.0, 1.0)
+        for obj in (left, right):
+            obj.select_set(obj is left)
+        bpy.context.view_layer.objects.active = left
+        part, rest = handed.region[1](source)  # as the panel asks: the open map's path
+        mask = ptk.ImgUtils.uv_region_mask(part, 8, rest, padding=0)
+        quarter = np.zeros((8, 8), dtype=bool)
+        quarter[4:, :4] = True  # the lower left quarter of the layout: V runs down in the file
+        check(
+            "color swap: the region is the selected mesh's texels of the map, the other mesh's left out",
+            (len(part), len(rest)) == (8, 8) and bool(np.array_equal(mask, quarter)),
+            f"{len(part)} {len(rest)} {mask.astype(int).tolist()}",
+        )
+        left.select_set(False)
+        part, _rest = handed.region[1](source)
+        check("color swap: nothing selected is no region", len(part) == 0, f"{len(part)}")
+    finally:
+        store.cleanup(force=True)
+
 except Exception as e:
     lines.append(f"FAIL setup: {e!r}")
     lines.append(traceback.format_exc())

@@ -657,7 +657,7 @@ Blender: the save versions kept (.blend1 ...).</string>
             </size>
            </property>
            <property name="toolTip">
-            <string>Warn in the HUD when the scene's frame rate matches Maya's default — a common sign the scene's FPS was never explicitly set.</string>
+            <string>Warn in the HUD when the scene's frame rate matches Maya's default: a common sign the scene's FPS was never explicitly set.</string>
            </property>
            <property name="text">
             <string>Default Frame Rate</string>
@@ -689,7 +689,7 @@ Blender: the save versions kept (.blend1 ...).</string>
             </size>
            </property>
            <property name="toolTip">
-            <string>Warn in the HUD when the currently open scene file lives in the autosave folder — easy to forget to re-save to the main file after a crash recovery.</string>
+            <string>Warn in the HUD when the currently open scene file lives in the autosave folder: easy to forget to re-save to the main file after a crash recovery.</string>
            </property>
            <property name="text">
             <string>Autosave Scene Open</string>

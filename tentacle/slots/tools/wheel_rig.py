@@ -83,10 +83,10 @@ class WheelRigSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Space",
                 bullets=[
-                    "<b>Local</b> (default) — reads the driver's own translate "
+                    "<b>Local</b> (default): reads the driver's own translate "
                     "channel. Simpler, and sufficient when the driver itself is "
                     "animated.",
-                    "<b>World Space</b> — reads the driver's world-space "
+                    "<b>World Space</b> reads the driver's world-space "
                     "position, so movement inherited from parent transforms is "
                     "captured (Maya: a decomposeMatrix node on its "
                     "<i>worldMatrix</i>; Blender: the driver variable's World "
@@ -154,7 +154,7 @@ class WheelRigSlots(Slots):
             self.sb.tooltip.fmt(
                 title="Wheel Height",
                 body="Wheel diameter, used to convert the driver's travel into "
-                "rotation — a larger wheel turns slower over the same distance.",
+                "rotation: a larger wheel turns slower over the same distance.",
                 notes=[
                     "Use the <b>Get Wheel Size</b> option box to measure this "
                     "from the selected object's bounding box.",
@@ -197,7 +197,7 @@ class WheelRigSlots(Slots):
                 notes=[
                     "Freeze or correctly set transforms first (or tick "
                     "<b>Freeze Transforms</b>).",
-                    "Re-running on the same driver updates its rig in place — "
+                    "Re-running on the same driver updates its rig in place: "
                     "no duplicates.",
                 ],
             )

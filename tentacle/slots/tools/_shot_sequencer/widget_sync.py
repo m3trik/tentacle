@@ -653,7 +653,7 @@ class WidgetSyncMixin:
                     # the span clip already covers that time.
                     if any(m["start"] <= t <= m["end"] for m in merged):
                         self.logger.debug(
-                            "[SYNC]   stepped key at %s inside span -- skipped",
+                            "[SYNC]   stepped key at %s inside span: skipped",
                             t,
                         )
                         continue

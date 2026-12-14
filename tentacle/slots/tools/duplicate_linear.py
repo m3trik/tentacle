@@ -32,7 +32,7 @@ class DuplicateLinearSlots(Slots):
         ),
         "steps": [
             "Select one or more objects.",
-            "Set <b>Copies</b> and the end-state <b>Translate</b> / <b>Rotate</b> / <b>Scale</b> offsets — "
+            "Set <b>Copies</b> and the end-state <b>Translate</b> / <b>Rotate</b> / <b>Scale</b> offsets: "
             "each copy interpolates from source to that final offset.",
             "Pick an interpolation <b>Mode</b> (linear, ease in/out, weighted, sine, bounce, elastic, …).",
             "Pick a <b>Pivot</b>.",

@@ -24,15 +24,11 @@ Opened from the Scene menu (**Reference Manager**), in Maya and Blender.
 
 - **Reference across apps.** A .blend shows up in Maya's list, and a .ma in Blender's, beside .fbx and .usd: the file
   is converted once, kept in the project, and followed when its source changes.
-- **The whole project in one list.** Open, save, rename, annotate, reference and delete scene files from the panel,
-  with no file dialogs.
 
 ## How it behaves
 
-- **A workspace** is a folder with a `workspace.mel`, the project format Maya uses and Blender reads here too.
 - **The filter** takes wildcards, and can read the name, the suffix or the folder structure.
-- **Save To Workspace** names the file by the header's **Naming** rule.
-- **Unlink and Import** makes a reference local; **Convert to Assembly** is Maya's alone.
+- **Convert to Assembly** is Maya's alone.
 
 ## Scripting
 

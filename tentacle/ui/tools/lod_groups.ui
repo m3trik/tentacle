@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>QtUi</class>
+ <widget class="QMainWindow" name="QtUi">
+  <property name="enabled">
+   <bool>true</bool>
+  </property>
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>240</width>
+    <height>190</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>LOD Groups</string>
+  </property>
+  <property name="accessibleDescription">
+   <string>Make LOD groups from meshes and manage the ones the scene holds, in the names and switch heights game engines read.</string>
+  </property>
+  <widget class="QWidget" name="central_widget">
+   <property name="minimumSize">
+    <size>
+     <width>240</width>
+     <height>0</height>
+    </size>
+   </property>
+   <layout class="QVBoxLayout" name="verticalLayout">
+    <property name="spacing">
+     <number>1</number>
+    </property>
+    <property name="leftMargin">
+     <number>2</number>
+    </property>
+    <property name="topMargin">
+     <number>2</number>
+    </property>
+    <property name="rightMargin">
+     <number>2</number>
+    </property>
+    <property name="bottomMargin">
+     <number>2</number>
+    </property>
+    <item>
+     <widget class="Header" name="header">
+      <property name="minimumSize">
+       <size>
+        <width>0</width>
+        <height>19</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>16777215</width>
+        <height>19</height>
+       </size>
+      </property>
+      <property name="font">
+       <font>
+        <weight>75</weight>
+        <bold>true</bold>
+       </font>
+      </property>
+      <property name="text">
+       <string>LOD GROUPS</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="TabBar" name="tabs">
+      <property name="minimumSize">
+       <size>
+        <width>0</width>
+        <height>19</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>16777215</width>
+        <height>19</height>
+       </size>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QWidget" name="page_create" native="true">
+      <layout class="QVBoxLayout" name="create_layout">
+       <property name="spacing">
+        <number>1</number>
+       </property>
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <widget class="LineEdit" name="txt000">
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="toolTip">
+          <string>Each level under LOD0, one number a level, each lower than the last (7 levels at most).
+
+50%, 25%: percents of LOD0's triangles (a % anywhere makes the list percents).
+5000, 1000: triangle counts.
+
+Blank: each level gets the fewest triangles that stay within its Mesh Deviation, one level per value there.</string>
+         </property>
+         <property name="text">
+          <string>50%, 25%</string>
+         </property>
+         <property name="placeholderText">
+          <string>lightest within Mesh Deviation</string>
+         </property>
+         <property name="prefix" stdset="0">
+          <string>Targets:</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="LineEdit" name="txt003">
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="toolTip">
+          <string>How far a level may stray from LOD0's surface, in percent of the mesh's size (default 2). A level that strays further is made again with the fewest triangles that hold, and so is a large part of a combined mesh that strays further of its own size.
+
+One number: every level. Several (0.5, 1, 2): one per level, the last for the levels after it. Blank: no check, and levels are made as typed (faster).</string>
+         </property>
+         <property name="text">
+          <string>2</string>
+         </property>
+         <property name="placeholderText">
+          <string>off</string>
+         </property>
+         <property name="prefix" stdset="0">
+          <string>Mesh Deviation %:</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="LineEdit" name="txt004">
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="toolTip">
+          <string>How far a small part of a combined mesh (a wiper, a bolt) may stray from its own shape, in percent of the part's size (default 8), before a level is left without it. A large part is held to Mesh Deviation instead.
+
+Blank: every part stays.</string>
+         </property>
+         <property name="text">
+          <string>8</string>
+         </property>
+         <property name="placeholderText">
+          <string>off</string>
+         </property>
+         <property name="prefix" stdset="0">
+          <string>Part Deviation %:</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QCheckBox" name="chk000">
+         <property name="toolTip">
+          <string>Hold the outline of open mesh borders.</string>
+         </property>
+         <property name="text">
+          <string>Preserve Borders</string>
+         </property>
+         <property name="checked">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QCheckBox" name="chk001">
+         <property name="toolTip">
+          <string>Hold hard edges. Off by default: a level strays further from LOD0 at the same count, most on a mesh whose every edge is hard.</string>
+         </property>
+         <property name="text">
+          <string>Preserve Hard Edges</string>
+         </property>
+         <property name="checked">
+          <bool>false</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QCheckBox" name="chk002">
+         <property name="toolTip">
+          <string>Hold UV borders, so textures slip less at their seams. Off by default: on a mesh cut into many UV pieces a level strays further from LOD0.</string>
+         </property>
+         <property name="text">
+          <string>Preserve UV Borders</string>
+         </property>
+         <property name="checked">
+          <bool>false</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="b000">
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>30</height>
+          </size>
+         </property>
+         <property name="toolTip">
+          <string>Make a LOD group of each selected mesh: the mesh becomes &amp;lt;name&amp;gt;_LOD0 and reduced copies sit beside it, under a group &amp;lt;name&amp;gt;. A level that strays past its Mesh Deviation is made again with the fewest triangles that hold, and the message says so. Skinned, animated or instanced meshes are left alone (the log says which). One undo step.</string>
+         </property>
+         <property name="text">
+          <string>Create LODs</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="b001">
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="toolTip">
+          <string>Group meshes you made yourself as the levels of one LOD group, most detailed first: renamed &amp;lt;name&amp;gt;_LOD0, _LOD1 ... under a group named for the first. Nothing is reduced. One undo step.</string>
+         </property>
+         <property name="text">
+          <string>Group Selected as Levels</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <widget class="QWidget" name="page_manage" native="true">
+      <layout class="QVBoxLayout" name="manage_layout">
+       <property name="spacing">
+        <number>1</number>
+       </property>
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
+       <item>
+        <widget class="TableWidget" name="tbl_groups">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+           <horstretch>0</horstretch>
+           <verstretch>1</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>140</height>
+          </size>
+         </property>
+         <property name="toolTip">
+          <string>Every LOD group in the scene. Hover a row for each level's triangles and what its state means; select rows to select their groups; double-click Switch % to edit it; right-click for more.</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <widget class="Footer" name="footer" native="true">
+      <property name="minimumSize">
+       <size>
+        <width>0</width>
+        <height>19</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>16777215</width>
+        <height>19</height>
+       </size>
+      </property>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+ </widget>
+ <customwidgets>
+  <customwidget>
+   <class>Footer</class>
+   <extends>QWidget</extends>
+   <header>uitk.widgets.footer</header>
+  </customwidget>
+  <customwidget>
+   <class>Header</class>
+   <extends>QLabel</extends>
+   <header>uitk.widgets.header.Header.h</header>
+  </customwidget>
+  <customwidget>
+   <class>TabBar</class>
+   <extends>QTabBar</extends>
+   <header>uitk.widgets.tab_bar</header>
+  </customwidget>
+  <customwidget>
+   <class>LineEdit</class>
+   <extends>QLineEdit</extends>
+   <header>uitk.widgets.lineEdit.LineEdit.h</header>
+  </customwidget>
+  <customwidget>
+   <class>TableWidget</class>
+   <extends>QTableWidget</extends>
+   <header>uitk.widgets.tableWidget.TableWidget.h</header>
+  </customwidget>
+ </customwidgets>
+ <resources/>
+ <connections/>
+</ui>

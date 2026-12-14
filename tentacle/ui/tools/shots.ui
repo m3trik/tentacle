@@ -98,10 +98,10 @@
          </property>
          <property name="toolTip">
           <string>How to generate shot boundaries from animation.
-• Auto-Detect – scan scene animation and cluster by gap.
-• All Keys – every selected key is a boundary (contiguous shots).
-• Skip Zero-Value – ignore keys with value 0.
-• Zero = Shot End – non-zero keys start shots, zero keys end them.</string>
+• Auto-Detect: scan scene animation and cluster by gap.
+• All Keys: every selected key is a boundary (contiguous shots).
+• Skip Zero-Value: ignore keys with value 0.
+• Zero = Shot End: non-zero keys start shots, zero keys end them.</string>
          </property>
          <item>
           <property name="text">
@@ -498,7 +498,7 @@ Shrink &amp; Extend: resize to fit contents exactly.</string>
           </size>
          </property>
          <property name="toolTip">
-          <string>Trade timeline places with another shot, keys and all -- or copy
+          <string>Trade timeline places with another shot, keys and all, or copy
 this shot's animation over it.
 Option box ▸ for the mode, the shot, and what stays in place.</string>
          </property>
@@ -730,7 +730,7 @@ Option box ▸ to trim only the leading or only the trailing end.</string>
          </property>
          <property name="toolTip">
           <string>Delete shots by scope (option box ▸): Stale, Empty or All.
-Their records only -- no keyframe is touched and no other shot moves.</string>
+Their records only: no keyframe is touched and no other shot moves.</string>
          </property>
          <property name="text">
           <string>Delete Stale Shots</string>

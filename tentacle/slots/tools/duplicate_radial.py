@@ -17,7 +17,7 @@ class DuplicateRadialSlots(Slots):
         "steps": [
             "Select one or more objects.",
             "Set <b>Copies</b>, <b>Start Angle</b>, <b>End Angle</b>, and the <b>Rotate Axis</b> (X / Y / Z).",
-            "Pick the <b>Pivot</b> — Object or World.",
+            "Pick the <b>Pivot</b>: Object or World.",
             "Optionally set per-copy <b>Translate</b> / <b>Rotate</b> / <b>Scale</b> offsets and a <b>Pivot "
             "Offset</b>.",
             "Toggle <b>Preview</b>, then <b>Duplicate</b> to commit.",
@@ -26,11 +26,11 @@ class DuplicateRadialSlots(Slots):
             (
                 "Options",
                 [
-                    "<b>Instance</b> — copies share one mesh; cheaper, and edits propagate.",
-                    "<b>Keep Original</b> — leave the source object in place (off discards it after the "
+                    "<b>Instance</b>: copies share one mesh; cheaper, and edits propagate.",
+                    "<b>Keep Original</b>: leave the source object in place (off discards it after the "
                     "pattern is built).",
-                    "<b>Combine</b> — merge the result into a single mesh.",
-                    "<b>Suffix</b> — append a location-based alphabetical suffix to the copy names.",
+                    "<b>Combine</b>: merge the result into a single mesh.",
+                    "<b>Suffix</b>: append a location-based alphabetical suffix to the copy names.",
                 ],
             ),
         ],
@@ -89,16 +89,16 @@ class DuplicateRadialSlots(Slots):
         widget.setToolTip(
             self.sb.tooltip.fmt(
                 title="Weight Bias",
-                body="Controls the direction and strength of the bias — how far "
+                body="Controls the direction and strength of the bias: how far "
                 "the spacing departs from linear, and toward which end.",
                 bullets=[
-                    "<code>0</code> — bias completely towards the start.",
-                    "<code>0.5</code> (default) — no bias, linear distribution.",
-                    "<code>1</code> — bias completely towards the end.",
+                    "<code>0</code>: bias completely towards the start.",
+                    "<code>0.5</code> (default): no bias, linear distribution.",
+                    "<code>1</code>: bias completely towards the end.",
                 ],
                 notes=[
                     "At the default 0.5, spacing is exactly linear and "
-                    "<b>Weight Curve</b> has no visible effect — move this away "
+                    "<b>Weight Curve</b> has no visible effect: move this away "
                     "from 0.5 first.",
                 ],
             )
@@ -111,13 +111,13 @@ class DuplicateRadialSlots(Slots):
                 title="Weight Curve",
                 body="Shapes the curvature of the bias set by Weight Bias.",
                 bullets=[
-                    "<code>0</code> — no curvature; a linear effect.",
-                    "<code>0.5</code> (default) — moderate curvature.",
-                    "<code>1</code> — maximum curvature, sharply eased toward one end.",
+                    "<code>0</code>: no curvature; a linear effect.",
+                    "<code>0.5</code> (default): moderate curvature.",
+                    "<code>1</code>: maximum curvature, sharply eased toward one end.",
                 ],
                 notes=[
                     "Has no visible effect while <b>Weight Bias</b> is at its "
-                    "default (0.5) — the two ends of the sweep are then already "
+                    "default (0.5): the two ends of the sweep are then already "
                     "spaced identically regardless of this value.",
                 ],
             )

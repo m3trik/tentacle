@@ -489,7 +489,7 @@ class TestDccBridgeBlocking(unittest.TestCase):
         slots.b000()
         self.assertEqual(
             slots._bridge.logger.said("error"),
-            ["bake_lightmaps produced no file -- see the log above."],
+            ["bake_lightmaps produced no file: see the log above."],
         )
 
     def test_a_mode_the_run_spec_does_not_serve_launches_interactively(self):

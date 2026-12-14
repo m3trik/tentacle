@@ -20,11 +20,11 @@ class ExplodedViewSlots(Slots):
             (
                 "Actions",
                 [
-                    "<b>Explode</b> — push the selected objects apart from the group's center (a selected "
+                    "<b>Explode</b>: push the selected objects apart from the group's center (a selected "
                     "group explodes its children).",
-                    "<b>Un-Explode</b> — return selected objects to their stored positions.",
-                    "<b>Un-Explode All</b> — reset every exploded object in the scene (regardless of selection).",
-                    "<b>Toggle Explode</b> — alternate between exploded and original views on the current "
+                    "<b>Un-Explode</b>: return selected objects to their stored positions.",
+                    "<b>Un-Explode All</b>: reset every exploded object in the scene (regardless of selection).",
+                    "<b>Toggle Explode</b>: alternate between exploded and original views on the current "
                     "selection.",
                 ],
             ),

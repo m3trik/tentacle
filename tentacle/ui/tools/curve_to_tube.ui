@@ -232,7 +232,7 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>Sections around the profile circle — the smoothness for NURBS, the exact number of sides for polygon.</string>
+            <string>Sections around the profile circle: the smoothness for NURBS, the exact number of sides for polygon.</string>
            </property>
            <property name="buttonSymbols">
             <enum>QAbstractSpinBox::NoButtons</enum>
@@ -399,7 +399,7 @@
               </size>
              </property>
              <property name="toolTip">
-              <string>Keep the curve driving the tube — edit the curve and the tube updates. The topology is the same on or off. (Blender bakes a polygon tube either way.)</string>
+              <string>Keep the curve driving the tube: edit the curve and the tube updates. The topology is the same on or off. (Blender bakes a polygon tube either way.)</string>
              </property>
              <property name="text">
               <string>Keep History</string>

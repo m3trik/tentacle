@@ -448,7 +448,7 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>Edit the global shortcut triggers — the marking-menu activation key, repeat-last, and reopen-last UI.</string>
+            <string>Edit the global shortcut triggers: the marking-menu activation key, repeat-last, and reopen-last UI.</string>
            </property>
            <property name="text">
             <string>Global Shortcuts</string>

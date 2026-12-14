@@ -58,8 +58,8 @@ class ManifestEditor:
             "Keep All Edits",
             "keep",
             "Your local edits apply, and Build keeps a shot edited by hand\n"
-            "since its last Build -- renamed, resized, its members or\n"
-            "description changed -- as it is, its behaviors not re-keyed.",
+            "since its last Build (renamed, resized, its members or\n"
+            "description changed) as it is, its behaviors not re-keyed.",
         ),
         (
             "Rebuild Hand-Edited Shots",
@@ -524,7 +524,7 @@ class ManifestEditor:
         built = self.host._step_is_built(step.step_id)
         self._commit(
             f"Renamed '{old}' to '{name}'"
-            + (" -- Build renames its shot." if built else ".")
+            + (". Build renames its shot." if built else ".")
         )
         return True
 
@@ -546,9 +546,9 @@ class ManifestEditor:
         store = self.host._active_store()
         state = store.resolve_member(name)[1] if store is not None else "found"
         if state == "missing":
-            return " -- not in the scene"
+            return ": not in the scene"
         if state == "ambiguous":
-            return " -- several scene objects have that name"
+            return ": several scene objects have that name"
         return ""
 
     def set_behaviors(self, step_id: str, obj, behaviors: List[str], settings=None) -> bool:
@@ -715,12 +715,12 @@ class ManifestEditor:
         elif to:
             act.setToolTip(
                 "Give the step a shot: Build places one, though the sheet names no\n"
-                "animation clip for it -- a Local Edit (a redline on its Start cell)."
+                "animation clip for it. A Local Edit (a redline on its Start cell)."
             )
         else:
             act.setToolTip(
                 "The step plays no animation: Build makes no shot for it and places\n"
-                "nothing -- a Local Edit (a redline on its Start cell)."
+                "nothing. A Local Edit (a redline on its Start cell)."
             )
 
     def mark_shots(self, step_ids: List[str], animated: bool) -> None:
@@ -858,7 +858,7 @@ class ManifestEditor:
         built = self.host._step_is_built(step.step_id)
         self._commit(
             f"Removed step '{step.shot_name}'"
-            + ("; its shot stays -- remove it from the list below." if built else ".")
+            + ("; its shot stays: remove it from the list below." if built else ".")
         )
 
     def hide_steps(self, step_ids: List[str], hidden: bool = True) -> None:
@@ -1001,7 +1001,7 @@ class ManifestEditor:
     def _step_notes(self, step) -> List[Tuple[int, str]]:
         notes = []
         if self.edits.is_added(step.step_id):
-            notes.append((COL_STEP, "Added in Local Edits -- not in the sheet."))
+            notes.append((COL_STEP, "Added in Local Edits, not in the sheet."))
         if "name" in step.sheet:
             notes.append((COL_STEP, f"Sheet: {step.sheet['name']}"))
         if "title" in step.sheet:

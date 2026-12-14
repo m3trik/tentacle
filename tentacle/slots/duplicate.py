@@ -80,7 +80,7 @@ class DuplicateSlots(Slots):
             setToolTip=(
                 "On: compare and instance entire group/assembly hierarchies.\n"
                 "Off: compare and instance individual mesh objects only (leaf mode).\n"
-                "Ignored (grayed out) when Separate Combined Meshes is enabled — "
+                "Ignored (grayed out) when Separate Combined Meshes is enabled: "
                 "that mode determines hierarchy vs. leaf matching itself."
             ),
         )
@@ -99,7 +99,7 @@ class DuplicateSlots(Slots):
             setEnabled=False,
             setToolTip=(
                 "Merge each reassembled assembly into a single combined mesh "
-                "before instancing — assembly-level instances instead of many "
+                "before instancing: assembly-level instances instead of many "
                 "micro part instances. Uncheck to keep parts separate and "
                 "instance assemblies as hierarchies."
             ),
@@ -120,7 +120,7 @@ class DuplicateSlots(Slots):
             setToolTip=(
                 "After instancing, merge everything that did not become an "
                 "instance (unique leftovers, one-off assemblies) into combined "
-                "meshes — fewer draw calls for a game-ready result.\n"
+                "meshes: fewer draw calls for a game-ready result.\n"
                 "Skipped automatically for non-static setups."
             ),
         )

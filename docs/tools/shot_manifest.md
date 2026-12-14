@@ -20,7 +20,7 @@ Check the scene's shots against a build sheet, or review the shots the scene alr
 > **Export** previews the table as CSV, JSON or Markdown.
 <!-- /help:shot_manifest -->
 
-Opened from the Animation menu (**Shot Manifest**), in Maya and Blender, over one engine: pythontk's `ShotManifest`.
+Opened from the Animation menu (**Shot Manifest**), in Maya and Blender.
 [Watch the whole demo](https://github.com/m3trik/mayatk/blob/main/docs/images/shot_manifest.mp4): a five-step sheet
 loaded, assessed and built, its behaviors set, the scene and the sheet moving on, Local Edits and Export.
 
@@ -70,8 +70,7 @@ python -m pythontk ops run sheet.check sheet=service.csv delivery=scene.fbx  # a
 
 The engine is pythontk's `ShotManifest`, bound to the host as `mtk.ManifestHost.manifest_cls()`; its `sync` is
 Build, and from code it removes a shot no step pairs with unless `remove_missing=False`. `sheet.check` is unitytk's
-(`pip install unitytk`). `api.describe` gives every
-call.
+(`pip install unitytk`). `api.describe` gives every call.
 
 ## Links
 

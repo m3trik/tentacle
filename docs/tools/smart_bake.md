@@ -30,7 +30,6 @@ Opened from the Animation menu (**Smart Bake**), in Maya and Blender.
 - **Override Layer** (the default) keeps the original and its drivers connected underneath: Maya bakes onto an
   override animation layer, Blender into a fresh action over the muted rig.
 - **Mute Drivers** switches the drivers off instead of deleting them, and wins over **Delete Inputs**.
-- **Delete Inputs** is the one bake Unbake cannot reverse; the scene is backed up first unless **Backup** is Never.
 - **Preserve Outside Keys** keeps the keys outside the baked range.
 
 ## Scripting

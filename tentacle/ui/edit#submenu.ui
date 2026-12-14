@@ -425,7 +425,7 @@ Blender: in Edit Mode, the selected components of the active select mode.</strin
      </size>
     </property>
     <property name="toolTip">
-     <string>Open the Cut On Axis tool — slice objects along an axis plane.</string>
+     <string>Open the Cut On Axis tool: slice objects along an axis plane.</string>
     </property>
     <property name="text">
      <string>Cut On Axis</string>

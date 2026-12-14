@@ -53,9 +53,9 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
             (
                 "Header menu",
                 [
-                    "<b>Dry Run</b> — preview changes without modifying the scene.",
-                    "<b>Log Level</b> — control verbosity of the output panel.",
-                    "<b>Hide Ignored</b> — hide ignored items from the trees instead of dimming them.",
+                    "<b>Dry Run</b>: preview changes without modifying the scene.",
+                    "<b>Log Level</b>: control verbosity of the output panel.",
+                    "<b>Hide Ignored</b>: hide ignored items from the trees instead of dimming them.",
                 ],
             ),
         ],
@@ -169,9 +169,9 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
             "<b>Workflow:</b><br>"
             "&nbsp;&nbsp;1. Browse for a reference scene (folder icon in the source tree header).<br>"
             "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Open or switch scenes via the folder/history icons on the current scene tree header.<br>"
-            "&nbsp;&nbsp;2. <b>Diff</b> &mdash; compare the current scene against the reference<br>"
-            "&nbsp;&nbsp;3. <b>Pull</b> &mdash; select objects in the reference tree and bring them in<br>"
-            "&nbsp;&nbsp;4. <b>Fix</b> &mdash; auto-repair: stubs, quarantine extras, fix reparented and renamed<br><br>"
+            "&nbsp;&nbsp;2. <b>Diff</b>: compare the current scene against the reference<br>"
+            "&nbsp;&nbsp;3. <b>Pull</b>: select objects in the reference tree and bring them in<br>"
+            "&nbsp;&nbsp;4. <b>Fix</b>: auto-repair: stubs, quarantine extras, fix reparented and renamed<br><br>"
             "Right-click the trees for more options. "
             "Enable <i>Dry Run</i> in the header menu to preview without changes."
             "</span>"
@@ -435,7 +435,7 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
                 parent = parent_item.data(0, role)
                 if not self.session.node_alive(parent):
                     self.logger.warning(
-                        "Drop target has no scene object — reparent skipped."
+                        "Drop target has no scene object: reparent skipped."
                     )
                     continue
             resolved.append((node, parent))
@@ -545,7 +545,7 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
                 "Filter Cameras",
                 False,
                 "Exclude all camera objects from the comparison (Maya's default "
-                "cameras -- persp, top, front, side -- are always excluded).",
+                "cameras (persp, top, front, side) are always excluded).",
             ),
             (
                 "chk_filter_lights",
@@ -821,7 +821,7 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
         )
         if success and not dry_run:
             self.controller.refresh_trees(restore_selection=False)
-            self.logger.info("Scene modified — re-run Diff to see updated differences.")
+            self.logger.info("Scene modified: re-run Diff to see updated differences.")
         if self.ui.footer:
             if not success:
                 self.ui.footer.setText("Fix: nothing to repair")
@@ -865,7 +865,7 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
         """Refresh the reference tree."""
         reference_path = self.controller.reference_path
         if not reference_path:
-            self.logger.notice("No reference scene set — browse for one first.")
+            self.logger.notice("No reference scene set: browse for one first.")
             return
         self.controller.populate_reference_tree(self.ui.tree000, reference_path)
 
@@ -1085,5 +1085,5 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
             self.logger.info(f"Unignored {removed} items.")
         if inherited:
             self.logger.warning(
-                f"{inherited} item(s) ignored via a parent — unignore the parent to remove."
+                f"{inherited} item(s) ignored via a parent: unignore the parent to remove."
             )

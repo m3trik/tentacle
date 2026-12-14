@@ -168,7 +168,7 @@ class TestLightRigPanelRefresh(_PanelCase):
         combo = mock.MagicMock()
         combo.currentData.return_value = "B"
         slots.cmb000(1, combo)
-        sb.loaded_ui.light_rig.footer.setText.assert_called_with("B: 2 lights in RIG — warm")
+        sb.loaded_ui.light_rig.footer.setText.assert_called_with("B: 2 lights in RIG, warm")
         slots.engine.apply.assert_not_called()
 
 

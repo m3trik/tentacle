@@ -1332,7 +1332,7 @@ class TentacleInstaller:
                 "add-on, so a package there may predate tentacle or belong to another "
                 "tool, and removing it could break that tool. The Qt this add-on "
                 "installs on demand goes in by a route that records no pin, so it "
-                "will be in this list -- remove by hand if nothing else needs it."
+                "will be in this list: remove by hand if nothing else needs it."
             )
         if outside:
             where = "; ".join(

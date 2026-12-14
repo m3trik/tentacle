@@ -2,7 +2,7 @@
 # coding=utf-8
 """Render Effects: key per-object opacity fades and highlight pulses for export.
 
-One page per render-effect channel, chosen in the effect picker: **Opacity
+One page per render-effect channel, chosen on a row of tabs: **Opacity
 Fade** and **Highlight Pulse**. Each page is the whole of its tool's
 settings -- a **Create / Revise** selector over a **Settings** fold holding
 the fields the chosen mode writes -- and one row of actions under the pages
@@ -20,7 +20,7 @@ Manifest's build keys with. Editing one changes the recipe, never a key; a
 length typed for one keying and End at Playhead stay with the panel.
 
 The Shot Manifest opens a page FOCUSED (:meth:`RenderEffectsSlots.focus`): the
-picker hides, the header names the object and shot, and Key re-keys that
+tab row hides, the header names the object and shot, and Key re-keys that
 object's behaviors where the build places them. Hiding the panel leaves focus.
 
 One Slots class for both hosts. The host library's ``RenderEffects``
@@ -55,10 +55,11 @@ class RenderEffectsSlots(Slots):
     - **Header**: Title bar; its menu holds Last Selected Only -- the one
       option every effect's actions share. An option one effect reads lives
       on that effect's page.
-    - **Effect picker** (``cmb_effect``): which page shows. Hidden while the
+    - **Effect tabs** (``tabs``): which page shows. Hidden while the
       panel is focused on one object's effect.
-    - **Pages** (``stk_effects``): Opacity Fade and Highlight Pulse; each = the
-      tool's mode over a **Settings** fold holding the fields it writes.
+    - **Pages** (``page_fade``, ``page_pulse``): Opacity Fade and Highlight
+      Pulse; each = the tool's mode over a **Settings** fold holding the
+      fields it writes.
     - **Actions**: Key (``b000``), remove-channel (``btn_remove``) and
       ``btn_webxr`` -- one row for whichever page shows.
     - **Footer**: What Key will do; an action's report.
@@ -88,7 +89,7 @@ class RenderEffectsSlots(Slots):
     }
     DOCS_URL = DOCS_BASE_URL + "docs/tools/render_effects.md"
 
-    #: The pages, in picker order: ``(channel, label, page, keyer, Key text)``
+    #: The pages, in tab order: ``(channel, label, page, keyer, Key text)``
     #: -- the keyer is the method Key (``b000``) runs while the page shows. The
     #: channel is the name both hosts' ``RenderEffects`` take.
     PAGES = (
@@ -148,6 +149,7 @@ class RenderEffectsSlots(Slots):
         super().__init__(switchboard)
         self.ui = self.sb.loaded_ui.render_effects
         self._pages = {}  # channel -> its FormRows page
+        self._page_fields = None  # uitk FieldVisibility: which page shows
         self._mode_combos = {}  # channel -> its Create/Revise combo
         self._mode_fields = {}  # channel -> uitk FieldVisibility
         self._mode_hooks = {}  # channel -> callable run on mode/selection
@@ -204,27 +206,17 @@ class RenderEffectsSlots(Slots):
     # Pages and the scene's recipe
     # ------------------------------------------------------------------
 
-    def cmb_effect_init(self, widget):
-        """The effect picker: one entry per page."""
-        widget.clear()
-        for channel, label, *_rest in self.PAGES:
-            widget.addItem(label, channel)
+    def tabs_init(self, widget):
+        """The effect tabs, one per page: build every page, bind the recipe,
+        register the rows, then show the picked effect's.
 
-    def cmb_effect(self, index, widget=None):
-        """Show the picked effect's page."""
-        stack = getattr(self.ui, "stk_effects", None)
-        if stack is None or not 0 <= index < stack.count():
-            return
-        stack.setCurrentIndex(index)
-        self._fit_stack()
-        self._clear_report()
-        self._sync_actions()
-        channel = self.PAGES[index][0]
-        if channel in self._mode_combos:
-            self._sync_mode(channel, deep=True)
-
-    def stk_effects_init(self, widget):
-        """Build every page into the stack, bind the recipe, register the rows."""
+        The pages are two sets of widgets in one window (uitk
+        ``FieldVisibility``), bound here while the panel is still building,
+        so the window is as tall as the page it shows from its first show on.
+        """
+        if not widget.is_initialized:  # a reloaded panel keeps its tabs
+            for channel, label, *_rest in self.PAGES:
+                widget.add_tab(label, channel)
         # Refreshed as applied FOR the user: the linked leads re-baseline
         # rather than shove a delta into each other, and nothing persists.
         self._recipe = self.sb.ModelBinding(
@@ -232,12 +224,14 @@ class RenderEffectsSlots(Slots):
             write=self._write_recipe,
             applying=self.ui.state.suppress_save,
         )
+        fields = self.sb.FieldVisibility(on_change=self._on_page)
         for channel, _label, page_name, *_rest in self.PAGES:
             page = getattr(self.ui, page_name)
             rows = self.sb.FormRows(page)
             page.layout().addWidget(rows)
             self._pages[channel] = rows
             getattr(self, self.BUILDERS[channel])(rows)
+            fields.define(channel, [page])
         for field, name, scale in self.RECIPE_FIELDS:
             spin = self.ui_field(name)
             if spin is None:
@@ -251,12 +245,22 @@ class RenderEffectsSlots(Slots):
                 ),
             )
         # The rows join the window: state restore for the panel's own fields.
-        self.ui.register_children(widget)
+        for rows in self._pages.values():
+            self.ui.register_children(rows)
         self._on_recipe_changed()
         store = self._store_cls()
         if store is not None:
             self._unwatch_recipe = store.watch_settings(self._on_recipe_changed)
-        self.cmb_effect(widget.currentIndex())
+        self._page_fields = fields
+        fields.bind(widget)
+
+    def _on_page(self, channel) -> None:
+        """A page shows: the last report goes, and the action row and the
+        page's mode are read for it."""
+        self._clear_report()
+        self._sync_actions()
+        if channel in self._mode_combos:
+            self._sync_mode(channel, deep=True)
 
     @staticmethod
     def _spin_value(spin, value):
@@ -333,28 +337,12 @@ class RenderEffectsSlots(Slots):
             self._unwatch_recipe()
             self._unwatch_recipe = None
 
-    def _fit_stack(self) -> None:
-        """Size the stack to the page it shows, then the window to the stack.
-
-        A ``QStackedWidget`` is as tall as its TALLEST page: its
-        height-for-width asks every page, shown or not, and no size policy
-        opts one out. One word-wrapped row on either page sat the Fade page in
-        a window sized for the Pulse page. The pages not shown hold their rows
-        hidden, which leaves them nothing to report.
-        """
-        stack = getattr(self.ui, "stk_effects", None)
-        if stack is None:
-            return
-        for rows in self._pages.values():
-            rows.setVisible(rows.parentWidget() is stack.currentWidget())
-        self._refit()
-
     def _refit(self) -> None:
         """Fit the window to its content once the layouts settle, whenever the
-        panel changes that content itself: a page, the focus (the mode's
-        fields fit through ``FieldVisibility``). Every show fits
-        too -- the window fits itself only on its first, and a hide (which
-        ends the focus) changes the content it comes back to."""
+        panel changes that content itself: the focus, which hides the tab row
+        (a page and a mode's fields fit through ``FieldVisibility``). Every
+        show fits too -- the window fits itself only on its first, and a hide
+        (which ends the focus) changes the content it comes back to."""
         self.sb.WindowHeight.fit_host_later(self.ui)
 
     # ------------------------------------------------------------------
@@ -364,7 +352,7 @@ class RenderEffectsSlots(Slots):
     def focus(self, channel, objects, title="", apply=None, apply_text=""):
         """Open on one effect for *objects*, as the manifest's row actions do.
 
-        The picker hides and the header names the effect and *title* (the
+        The tab row hides and the header names the effect and *title* (the
         object and its shot), so the panel reads as that object's effect alone.
         The objects are selected without an undo step (a view of them, not an
         edit). The page opens in Revise when every object already carries the
@@ -396,10 +384,10 @@ class RenderEffectsSlots(Slots):
             "apply_text": apply_text,
             "title": title,
         }
-        picker = self.ui.cmb_effect
-        picker.setCurrentIndex(index)
-        self.cmb_effect(index)
-        picker.setVisible(False)
+        tabs = self.ui.tabs
+        tabs.set_current_key(channel)
+        self._on_page(channel)  # read for the focus, the page new or not
+        tabs.setVisible(False)
         self.ui.header.setText(f"{label} · {title}".upper() if title else label.upper())
         self._mark_scene_fields(True)
         carrying = self._carrying(channel, objects)
@@ -407,17 +395,18 @@ class RenderEffectsSlots(Slots):
             channel, REVISE if objects and len(carrying) == len(objects) else CREATE
         )
         self._on_selection_changed()
+        self._refit()
 
     def unfocus(self, *_args) -> None:
-        """Back to the standalone panel: the picker, its title, the Key texts
+        """Back to the standalone panel: the tab row, its title, the Key texts
         and the footer's resting line."""
         if self._focus is None:
             return
         self._focus = None
         self._mark_scene_fields(False)
-        picker = getattr(self.ui, "cmb_effect", None)
-        if picker is not None:
-            picker.setVisible(True)
+        tabs = getattr(self.ui, "tabs", None)
+        if tabs is not None:
+            tabs.setVisible(True)
         self.ui.header.setText("RENDER EFFECTS")
         self._sync_actions()
         # Directly, not through the selection job: a hide ends the focus, and
@@ -513,10 +502,10 @@ class RenderEffectsSlots(Slots):
             self.sb.tooltip.fmt(
                 title="Preview in WebXR",
                 body="Push the selection to the WebXR preview with this page's "
-                "effect at the settings above -- the page as it stands, not the "
+                "effect at the settings above: the page as it stands, not the "
                 "objects' own keys.",
                 bullets=[
-                    "Nothing in the scene is written -- no channel, key or "
+                    "Nothing in the scene is written: no channel, key or "
                     "colour. The effect exists only in the pushed GLB.",
                     "Whatever the objects already carry is left out, so the "
                     "page plays this effect alone. To see what they ARE keyed "
@@ -641,7 +630,7 @@ class RenderEffectsSlots(Slots):
             self.sb.message_box(f"Error: {e}")
             return
         if not result:
-            self.ui.footer.setText("WebXR preview failed -- see the log for details.")
+            self.ui.footer.setText("WebXR preview failed: see the log for details.")
             return
         if ptk.SceneRecords.VISIBILITY.key not in (result.get("data_export") or ()):
             # Published, but what it published is the scene, not the page: a
@@ -706,7 +695,7 @@ class RenderEffectsSlots(Slots):
                 bullets=[
                     "<b>Create:</b> set this effect up on the selection, "
                     "making the channel on objects that lack it.",
-                    f"<b>Revise:</b> change it where it already is — "
+                    f"<b>Revise:</b> change it where it already is: "
                     f"{self.REVISE_NOTE.get(channel, '')}. With nothing "
                     f"selected this reaches every {channel} object in the "
                     "scene, after confirming.",
@@ -805,13 +794,13 @@ class RenderEffectsSlots(Slots):
         self._update_apply_readout(channel, snapshot)
 
     def _shown_page(self):
-        """The ``PAGES`` row of the page the stack shows, or ``None``."""
-        stack = getattr(self.ui, "stk_effects", None)
-        index = stack.currentIndex() if stack is not None else -1
-        return self.PAGES[index] if 0 <= index < len(self.PAGES) else None
+        """The ``PAGES`` row of the page the tab row shows, or ``None``."""
+        tabs = getattr(self.ui, "tabs", None)
+        channel = tabs.current_key() if tabs is not None else None
+        return next((page for page in self.PAGES if page[0] == channel), None)
 
     def _shown_channel(self):
-        """The channel of the page the stack shows, or ``None``."""
+        """The channel of the page the tab row shows, or ``None``."""
         page = self._shown_page()
         return page[0] if page is not None else None
 
@@ -1003,7 +992,7 @@ class RenderEffectsSlots(Slots):
                     # '<' must be escaped: Qt auto-detects this string as rich
                     # text, so a bare '<' opens a tag and swallows the rest of
                     # the bullet up to the next '>'.
-                    "<b>Auto:</b> Detect from the previous key — if last value "
+                    "<b>Auto:</b> Detect from the previous key. If last value "
                     "≥ 0.5 → fade out; if &lt; 0.5 or no key → fade in.",
                 ],
             ),
@@ -1052,7 +1041,7 @@ class RenderEffectsSlots(Slots):
                 body="What the fade does to the object, at the length set above.",
                 bullets=[
                     "The fill is the object's albedo at the alpha this channel "
-                    "writes, over a transparency board -- the EXPORTER's own "
+                    "writes, over a transparency board: the EXPORTER's own "
                     "arithmetic, so it is the deliverable's value rather than "
                     "a lookalike.",
                     "The holds either side are not padding: a curve holds its "
@@ -1182,7 +1171,7 @@ class RenderEffectsSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 body="One bright/dim cycle, in seconds (2.86 s measured on the "
                 "WebXR reference).",
-                bullets=["The scene's effect recipe -- the manifest keys it too."],
+                bullets=["The scene's effect recipe: the manifest keys it too."],
             ),
         )
         # "Duty", not "Bright": it is a share of TIME, and the page also
@@ -1197,7 +1186,7 @@ class RenderEffectsSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 body="Share of each cycle spent at the bright end "
                 "(59% measured on the WebXR reference).",
-                bullets=["The scene's effect recipe -- the manifest keys it too."],
+                bullets=["The scene's effect recipe: the manifest keys it too."],
             ),
         )
         settings.add(
@@ -1212,7 +1201,7 @@ class RenderEffectsSlots(Slots):
                 bullets=[
                     "<b>No limit</b> (-1): it pulses as long as it shows.",
                     "A sheet row's <b>pulses</b> sets its own.",
-                    "The scene's effect recipe -- the manifest keys it too.",
+                    "The scene's effect recipe: the manifest keys it too.",
                 ],
             ),
         )
@@ -1227,7 +1216,7 @@ class RenderEffectsSlots(Slots):
                     "A train that is not a whole multiple of the period ends "
                     "MID-CYCLE: it is cut and the tail holds whatever value it "
                     "was interrupted at.",
-                    "Nothing is wrong with that -- it is just invisible "
+                    "Nothing is wrong with that: it is just invisible "
                     "without a number, so here is the number.",
                 ],
             ),
@@ -1245,15 +1234,15 @@ class RenderEffectsSlots(Slots):
                 setToolTip=self.sb.tooltip.fmt(
                     body=tip,
                     bullets=[
-                        "The pulse starts and ends UNHIGHLIGHTED -- a curve "
+                        "The pulse starts and ends UNHIGHLIGHTED: a curve "
                         "holds its first value backwards and its last forwards, "
                         "so a pulse that opened bright glowed for the whole "
                         "timeline before it.",
                         "The default matches one cycle's own transition, so the "
                         "ends read like every beat in between.",
-                        "<b>0</b> cuts as hard as the frame grid allows -- one frame.",
+                        "<b>0</b> cuts as hard as the frame grid allows: one frame.",
                         "Unlock a field to set the two ends apart.",
-                        "The scene's effect recipe -- the manifest keys it too.",
+                        "The scene's effect recipe: the manifest keys it too.",
                     ],
                 ),
             )
@@ -1319,9 +1308,9 @@ class RenderEffectsSlots(Slots):
                     "the next pulse is keyed with, and what a channel the Shot "
                     "Manifest's Build creates is coloured with.",
                     "In <b>Revise</b> they are the targets' own colours, written "
-                    "to them by Key -- the look being replaced is shown beside "
+                    "to them by Key: the look being replaced is shown beside "
                     "it, whenever the targets agree on one.",
-                    "A dim end at nothing -- the board showing through -- is "
+                    "A dim end at nothing (the board showing through) is "
                     "the classic look: the glow fades away.",
                     "Colours are linear light, as the channel and the GLB "
                     "factor are; the swatches show them display-encoded, which "
@@ -1532,7 +1521,7 @@ class RenderEffectsSlots(Slots):
                 "unchanged" if c is None else ", ".join(f"{v:.2f}" for v in c)
                 for c in colors
             )
-            + f" — set on {len(written)} object(s)"
+            + f", set on {len(written)} object(s)"
         )
         # deep: a scene-wide revision has no selection to re-read, and the
         # before/after should now show what was just written.

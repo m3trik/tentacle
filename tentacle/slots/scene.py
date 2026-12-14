@@ -103,6 +103,7 @@ class SceneSlots(Slots):
         ("Import {app} Scene", "_import_foreign_scene", None),
         ("Import glTF", "_import_gltf", None),
         ("Import USD", "_import_usd", None),
+        ("Import CAD", "_import_cad", None),
         ("Import Collada", None, None),
         ("Append from .blend", None, None),
         ("Link from .blend", None, None),
@@ -293,11 +294,21 @@ class SceneSlots(Slots):
         except (RuntimeError, ValueError) as error:
             self._report_error(error)
 
+    #: The rows that are a tool button with an option box: the label -> the
+    #: slot it is wired to (``Slots.add_slot_widget``: its own click runs the
+    #: slot, its ``*_init`` sets the option box).
+    _SLOT_ROWS = {"Import CAD": "tb004"}
+
     def _add_rows(self, sublist, rows):
         """Add *rows* to *sublist*: each item carries its action as its data, and a
-        row only one host serves is hidden on the other (uitk's ``requires`` policy)."""
+        row only one host serves is hidden on the other (uitk's ``requires`` policy).
+        A row :attr:`_SLOT_ROWS` names is added as its tool button instead."""
         for label, action, requires in rows:
-            item = sublist.add(label, data=action)
+            slot = self._SLOT_ROWS.get(label)
+            if slot:
+                item = self.add_slot_widget(sublist, setObjectName=slot, setText=label)
+            else:
+                item = sublist.add(label, data=action)
             self.requires(item, requires)
 
     @staticmethod
@@ -318,14 +329,19 @@ class SceneSlots(Slots):
         )
         root = widget.add(
             "Import",
-            setToolTip=f"Import a file: FBX, OBJ, glTF, USD, a {self._foreign_app()} "
-            "scene -- or open the host's own import options.",
+            setToolTip=f"Import a file: FBX, OBJ, glTF, USD, CAD (STEP, IGES), a "
+            f"{self._foreign_app()} scene, or open the host's own import options.",
         )
         self._add_rows(root.sublist, self._list_rows(self._IMPORT_ROWS, "import"))
 
     @Slots.Signals("on_item_interacted")
     def list001(self, item):
-        """Import: run the picked row."""
+        """Import: run the picked row.
+
+        Import CAD (``tb004``) never arrives here: its option-box wrap swapped it
+        out of the list's item set, so its own clicked signal drives its slot
+        (``Slots.add_slot_widget``).
+        """
         self._run_item(item)
 
     def _pull_scene(self, file_types, title, filter_description, kind, importer=None):
@@ -398,6 +414,58 @@ class SceneSlots(Slots):
             [f"*{ext}" for ext in ptk.USD_EXTENSIONS], "Import USD", "USD Files", "USD"
         )
 
+    def tb004_init(self, widget):
+        """Import CAD keeps no settings of its own: they are the Mesh Converter's
+        CAD to GLB page, which its option box opens."""
+        widget.setToolTip(
+            self.sb.tooltip.fmt(
+                title="Import CAD",
+                body="Import a STEP or IGES file: converted to GLB at the Mesh "
+                "Converter's CAD settings (deviation, angle, up axis), then imported.",
+                hint="Option box: those settings.",
+            )
+        )
+        widget.option_box.set_action(
+            callback=self._open_cad_settings,
+            icon="option_box",
+            tooltip=self.sb.tooltip.fmt(
+                title="Mesh Converter",
+                body="Open it on CAD to GLB: the deviation, angle and up axis "
+                "Import CAD converts with, and its detail presets.",
+            ),
+        )
+
+    def _open_cad_settings(self):
+        """Show the Mesh Converter on its CAD to GLB page."""
+        ui = self._mesh_converter()
+        if ui is not None:
+            ui.slots.show_page("cad")
+            self.sb.handlers.marking_menu.show(ui)
+
+    def tb004(self, widget):
+        """Import CAD (:meth:`_import_cad`)."""
+        self._import_cad()
+
+    def _import_cad(self):
+        """Import a STEP or IGES file (Import list row): the Mesh Converter's CAD to
+        GLB converts it, with that tool's settings (deviation, angle, up axis), and
+        the GLB it writes is imported as Import glTF imports one. OpenCascade, which
+        reads the file, is offered for install on first use, before any file is asked
+        for."""
+        converter = self._mesh_converter()
+        if converter is None or not converter.slots.ensure_opencascade():
+            return
+        engine = self.tk.EnvUtils.foreign_scene_import()
+        self._pull_scene(
+            [f"*{ext}" for ext in ptk.CadImport.EXTENSIONS],
+            "Import CAD",
+            "CAD Files",
+            "CAD",
+            importer=lambda src: engine().import_scene(
+                converter.slots.cad_to_glb(src), via=self._transfer_carrier()
+            ),
+        )
+
     def _import_fbx(self):
         """Import an FBX with ALL its animation (Blender's row): the takes that agree
         play as one, the alternatives are parked in Key Stash."""
@@ -442,7 +510,7 @@ class SceneSlots(Slots):
             # Placeholder only -- tb003_init's wiring relabels it from the options.
             setText=self._default_export_button_text(),
             setToolTip=(
-                "Export the scene or the selection -- the entry's own label says\n"
+                "Export the scene or the selection: the entry's own label says\n"
                 "which, in what format, and whether it writes straight into the\n"
                 "project (Quick) or prompts for a location.\n"
                 "Click the gear icon to configure scope, format, included types,\n"
@@ -533,8 +601,8 @@ class SceneSlots(Slots):
             setObjectName="cmb_scope",
             setToolTip=(
                 "What to export:\n"
-                "• Selected Only — export only the current selection\n"
-                "• Entire Scene — export the full scene"
+                "• Selected Only: export only the current selection\n"
+                "• Entire Scene: export the full scene"
             ),
         )
         # By DATA, not index: Selected Only leads now, so an index persisted against
@@ -549,10 +617,10 @@ class SceneSlots(Slots):
             setObjectName="cmb_save",
             setToolTip=(
                 "Where to write the exported file(s):\n"
-                "• Project Export Folder — the export folder of the scene's "
-                "workspace: its project, else the scene's own folder (the FBX "
-                "export rule, else data/), under the scene's name\n"
-                "• Prompt for File — choose the name and location each time "
+                "• Project Export Folder: the export folder (the FBX export "
+                "rule, else data/) of the scene's workspace (its project, else "
+                "the scene's own folder), under the scene's name\n"
+                "• Prompt for File: choose the name and location each time "
                 "(filename pre-filled from the scene, editable)"
             ),
         )
@@ -588,7 +656,7 @@ class SceneSlots(Slots):
             setChecked=False,
             setToolTip=(
                 "Include skinning: skin clusters (Maya) or armatures (Blender) and "
-                "their weights.\nAvailable in both scopes — the weights travel with "
+                "their weights.\nAvailable in both scopes: the weights travel with "
                 "the selected mesh."
             ),
         )
@@ -598,7 +666,7 @@ class SceneSlots(Slots):
             setObjectName="chk_tangents",
             setChecked=True,
             setToolTip=(
-                "Export per-vertex tangents and binormals — needed for correct "
+                "Export per-vertex tangents and binormals: needed for correct "
                 "normal mapping on game assets.\n"
                 "On dense meshes this roughly doubles export time and file size; "
                 "untick for a faster export when tangents aren't needed (e.g. "
@@ -612,7 +680,7 @@ class SceneSlots(Slots):
             setChecked=True,
             setToolTip=(
                 "Copy texture files into the FBX so it is self-contained.\n"
-                "Untick to keep textures as external references — far "
+                "Untick to keep textures as external references: far "
                 "smaller/faster when maps are large (e.g. an 8K photogrammetry "
                 "texture already sitting beside the mesh)."
             ),
@@ -622,13 +690,13 @@ class SceneSlots(Slots):
             setObjectName=self.EXPORT_FORMAT_COMBO,
             setToolTip=(
                 "Output format:\n"
-                "• FBX — the interchange default\n"
-                "• OBJ — geometry only (no hierarchy, skinning or animation)\n"
-                "• GLB — glTF binary (Maya: FBX through FBX2glTF, the intermediate\n"
+                "• FBX: the interchange default\n"
+                "• OBJ: geometry only (no hierarchy, skinning or animation)\n"
+                "• GLB: glTF binary (Maya: FBX through FBX2glTF, the intermediate\n"
                 "  discarded; Blender: its own glTF exporter)\n"
-                "• USD — a .usd layer through the interchange export\n"
+                "• USD: a .usd layer through the interchange export\n"
                 "  (UsdPreviewSurface materials; animation sampled where it moves)\n"
-                f"• {foreign} — a real {app} scene, via a fresh headless {app}\n"
+                f"• {foreign}: a real {app} scene, via a fresh headless {app}\n"
                 f"  (slower; a local {app} install is required)"
             ),
         )
@@ -638,9 +706,9 @@ class SceneSlots(Slots):
             "QComboBox",
             setObjectName=self.EXPORT_TRANSFER_COMBO,
             setToolTip=(
-                "Transfer via — the intermediate a scene hand-off travels as:\n"
-                "• FBX — the default; carries instancing natively\n"
-                "• USD — native materials, typed scene graph, sampled animation;\n"
+                "Transfer via: the intermediate a scene hand-off travels as:\n"
+                "• FBX: the default; carries instancing natively\n"
+                "• USD: native materials, typed scene graph, sampled animation;\n"
                 "  an instanced / linked-duplicate selection is refused (use FBX)\n"
                 f"Applies to the {foreign} export and to Import {app} Scene; the\n"
                 "native formats ignore it."
@@ -1036,9 +1104,9 @@ class SceneSlots(Slots):
                 (
                     "Fix Mangled Names",
                     "b018",
-                    "Repair scratch/mangled node names — accumulated "
+                    "Repair scratch/mangled node names (accumulated "
                     "'__uninst_tmp' tokens, '__RZTMP' Rizom suffixes, 'FBXASC###' "
-                    "import escapes, underscore runs — on transforms AND shapes, "
+                    "import escapes, underscore runs) on transforms AND shapes, "
                     "then conform shapes to '<transform>Shape'.\nScope: selection, "
                     "or the whole scene when nothing is selected.\nSame repair the "
                     "Scene Exporter's 'Fix Mangled Names' task runs.",
@@ -1050,13 +1118,13 @@ class SceneSlots(Slots):
                     self.sb.tooltip.fmt(
                         title="Fix Non-Orthogonal Axes",
                         body="Fix the objects behind FBX's <i>Non-orthogonal matrix "
-                        "support</i> warning — axes that aren't perpendicular don't "
+                        "support</i> warning: axes that aren't perpendicular don't "
                         "survive import / export.",
                         bullets=[
                             "Shear on the object itself (Maya; a Blender object "
                             "cannot carry its own).",
                             "Shear inherited from a non-uniformly scaled, rotated "
-                            "parent — which reads as zero shear on the object.",
+                            "parent, which reads as zero shear on the object.",
                         ],
                         notes=[
                             "Scope and a report-only dry run are set in the option box.",
@@ -1081,7 +1149,7 @@ class SceneSlots(Slots):
                     "Scene Metadata",
                     "b017",
                     "Show the tool-authored metadata stored on the scene's data nodes "
-                    "(data_internal + data_export) as JSON — shot metadata, audio "
+                    "(data_internal + data_export) as JSON: shot metadata, audio "
                     "manifests, bake sessions, etc.\nUse Save in the viewer to write "
                     "it to a .json file.",
                     None,
@@ -1090,7 +1158,7 @@ class SceneSlots(Slots):
                     "Check GLB / FBX",
                     "b019",
                     "Run the Scene Exporter's post-write gates (Verify The Written "
-                    "File) over .glb / .fbx files already on disk — a truncated "
+                    "File) over .glb / .fbx files already on disk: a truncated "
                     "container, a dropped take, a NaN in an accessor, a clip that "
                     "disagrees with its take.\nA .glb and .fbx sharing a name are "
                     "checked together. Report only.",
@@ -1164,21 +1232,34 @@ class SceneSlots(Slots):
             call()
 
     # ------------------------------------------------------------------ Tools: bridges
-    def b013(self):
-        """Mesh Converter (FBX -> GLB): the DCC-agnostic standalone panel, its file
-        dialog starting beside the open scene, and its "From FBX references" toggle
-        reading the FBX files behind the selected references
-        (``ReferenceManager.selected_reference_paths``)."""
+    def _mesh_converter(self):
+        """The Mesh Converter (FBX and CAD -> GLB), the DCC-agnostic standalone
+        panel, opened by name and not shown, holding this host's half: its file
+        dialogs start beside the open scene, its "From FBX references" toggle reads
+        the FBX files behind the selected references
+        (``ReferenceManager.selected_reference_paths``), and a package it needs
+        installs where this session imports from (``BridgeHost.install_package``).
+
+        Returns:
+            Its window, or None where it will not open (said).
+        """
         ui = self.launch_app("mesh_convert", show=False)
         if ui is None:
-            return
+            return None
         scene = self._scene_path()
         if scene:
             ui.slots.source_dir = os.path.dirname(scene)
         ui.slots.fbx_provider = functools.partial(
             self.tk.ReferenceManager.selected_reference_paths, (".fbx",)
         )
-        self.sb.handlers.marking_menu.show(ui)
+        ui.slots.install_package = self.tk.BridgeHost.install_package
+        return ui
+
+    def b013(self):
+        """Mesh Converter: show it (:meth:`_mesh_converter`)."""
+        ui = self._mesh_converter()
+        if ui is not None:
+            self.sb.handlers.marking_menu.show(ui)
 
     def b010(self):
         """The other DCC's bridge: the shared DCC Bridge, over the host's bridge to
@@ -1415,7 +1496,7 @@ class SceneSlots(Slots):
             self.tk.DataNodes.dump(),
             title="Scene Metadata",
             save_path=self.tk.EnvUtils.scene_artifact_path("_scene_metadata.json"),
-            empty_message="<hl>No scene metadata</hl> is stored — this scene has no "
+            empty_message="<hl>No scene metadata</hl> is stored: this scene has no "
             "<b>data_internal</b> / <b>data_export</b> channels yet.",
         )
 
@@ -1541,11 +1622,11 @@ class SceneSlots(Slots):
         "vertices, draw calls, materials, texture memory against its budget.",
         "fix_first": "The prioritized to-do list: missing textures, texture memory, "
         "broken geometry, budgets, meshes without a material, leftover UV snapshots "
-        "(Maya), missing libraries (Blender) -- most severe first.",
+        "(Maya), missing libraries (Blender), most severe first.",
         "pareto": "The meshes that carry the most rendered triangles (instances "
         "counted), and multi-material meshes by draw calls.",
-        "offenders": "Meshes with their own issues -- over-budget triangles, "
-        "n-gons, UV sets, slots, oversized unique textures -- worst first.",
+        "offenders": "Meshes with their own issues (over-budget triangles, "
+        "n-gons, UV sets, slots, oversized unique textures), worst first.",
         "materials": "Every material in scope: who wears it, its maps, max "
         "resolution and GPU memory, transparency and missing files.",
         "textures": "Texture memory (GPU estimate, uncompressed, on disk), the "
@@ -1566,8 +1647,8 @@ class SceneSlots(Slots):
             "QComboBox",
             setObjectName="cmb_scope1",  # NOT cmb_scope -- tb003's scope combo
             setToolTip=(
-                "Selected Objects: audit only what is selected — fastest.\n"
-                "Entire Scene: audit every mesh in the scene — can take "
+                "Selected Objects: audit only what is selected (fastest).\n"
+                "Entire Scene: audit every mesh in the scene. Can take "
                 "several seconds on heavy scenes."
             ),
         )
@@ -1579,7 +1660,7 @@ class SceneSlots(Slots):
             setObjectName="cmb_profile",
             setToolTip=(
                 "Adaptive (Game Ready): adaptive triangle budgeting based on "
-                "object size — the recommended profile for game-ready scenes.\n"
+                "object size, the recommended profile for game-ready scenes.\n"
                 "Generic: a flat triangle budget across all objects."
             ),
         )
@@ -1673,7 +1754,7 @@ class SceneSlots(Slots):
             setObjectName="cmb_scope2",
             setToolTip=(
                 "Selected Objects: check only what is selected.\n"
-                "Entire Scene: check every object — this is what FBX export "
+                "Entire Scene: check every object. This is what FBX export "
                 "sees, so use it when chasing the export warning."
             ),
         )
@@ -1686,7 +1767,7 @@ class SceneSlots(Slots):
             setChecked=False,
             setToolTip=(
                 "Objects whose transform is DRIVEN (constraints, animation, "
-                "expressions) are skipped by default — the fix and the driver "
+                "expressions) are skipped by default: the fix and the driver "
                 "would fight over the same channels, so there is no accurate "
                 "way to keep both.\n"
                 "Tick to permanently remove those drivers and fix the objects "
@@ -1722,7 +1803,7 @@ class SceneSlots(Slots):
         objects = diagnostics.transforms_in_scope(scope)
         if not objects:
             self.sb.message_box(
-                "<hl>Empty scene</hl> — nothing to check."
+                "<hl>Empty scene</hl>: nothing to check."
                 if scope == "all"
                 else "<hl>Nothing selected</hl>. Select objects, or pick "
                 "'Entire Scene' from the option menu."
@@ -1735,7 +1816,7 @@ class SceneSlots(Slots):
 
         if not found:
             self.sb.message_box(
-                "No <hl>non-orthogonal axes</hl> found — nothing to fix."
+                "No <hl>non-orthogonal axes</hl> found: nothing to fix."
             )
             return
 
@@ -1763,7 +1844,7 @@ class SceneSlots(Slots):
                 + (
                     "fixed by removing their drivers."
                     if break_connections
-                    else "skipped — enable <hl>Break Driving Connections</hl> "
+                    else "skipped: enable <hl>Break Driving Connections</hl> "
                     "to include them."
                 )
             )
@@ -1789,7 +1870,7 @@ class SceneSlots(Slots):
         message = f"Fixed <hl>{len(fixed)}</hl> of <hl>{len(found)}</hl> object(s)."
         if remaining:
             message += (
-                f"<br><br><hl>{len(remaining)}</hl> could not be fixed — see "
+                f"<br><br><hl>{len(remaining)}</hl> could not be fixed: see "
                 "the script output. Driven objects need <hl>Break Driving "
                 "Connections</hl> (or bake the animation first); referenced "
                 "objects must be fixed in their source file."

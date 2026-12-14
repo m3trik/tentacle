@@ -24,7 +24,7 @@ from unittest import mock
 import pythontk as ptk
 
 import tentacle
-from _host import MAYA_AVAILABLE, maya_module
+from _host import MAYA_AVAILABLE, maya_module, qt_widgets_available
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools._texture_combine.transfer_mode import TransferMode
 from tentacle.slots.tools.texture_combine import TextureCombineSlots
@@ -178,7 +178,7 @@ class TestTextureCombineSetup(_PanelCase):
 
     def _modes(self, host):
         slots, sb, ui = _panel(host=host)
-        slots._initialize_ui()
+        slots.tabs_init(mock.MagicMock(is_initialized=False))
         fields = sb.FieldVisibility.return_value
         combine = fields.define.call_args.args
         transfer = fields.define.return_value.define.call_args.args
@@ -235,11 +235,37 @@ class TestTextureCombineSetup(_PanelCase):
                 all(label.startswith("Material: ") for label, _ in _items(combo))
             )
 
-    def test_the_mode_combo_saves_its_index(self):
+    def test_the_tab_row_names_each_mode_and_binds_its_fields(self):
+        """Bound from the row's init slot, while the panel is still building:
+        the first show is then sized for the mode it opens on."""
         slots, sb, ui = _panel()
-        combo = mock.MagicMock()
-        slots.cmb_mode_init(combo)
-        self.assertEqual([d for _, d in _items(combo)], ["combine", "transfer"])
+        tabs = mock.MagicMock(is_initialized=False)
+        slots.tabs_init(tabs)
+        added = [c.args for c in tabs.add_tab.call_args_list]
+        self.assertEqual(
+            [(label, key) for label, key, _ in added],
+            [("Combine", "combine"), ("Transfer", "transfer")],
+        )
+        self.assertTrue(all(tip for *_, tip in added))
+        fields = sb.FieldVisibility.return_value
+        bound = fields.define.return_value.define.return_value.group.return_value
+        bound.bind.assert_called_once_with(tabs)
+
+    def test_a_reloaded_panel_keeps_its_tabs_and_binds_them_again(self):
+        """The widgets outlive a reload; a new Slots instance shows them."""
+        slots, sb, ui = _panel()
+        tabs = mock.MagicMock(is_initialized=True)
+        slots.tabs_init(tabs)
+        tabs.add_tab.assert_not_called()
+        self.assertIs(slots._fields, sb.FieldVisibility.return_value)
+
+    def test_a_panel_never_shown_still_binds_its_modes(self):
+        """The deferred wiring names the tab row, whose init slot binds."""
+        slots, sb, ui = _panel()
+        row = mock.PropertyMock()
+        type(ui).tabs = row
+        slots._initialize_ui()
+        row.assert_called_once_with()
 
     def test_help_speaks_the_hosts_uv_word_and_links_the_docs(self):
         import pythontk as ptk
@@ -360,8 +386,8 @@ class TestCombineMode(_PanelCase):
         slots, sb, ui = _panel(mode="combine")
         slots._inputs = None
         for unbaked, said in (
-            (["|a"], "1 combined object has no lightmap -- the next bake gives it one"),
-            (["|a", "|b"], "2 combined objects have no lightmap -- the next bake gives them one"),
+            (["|a"], "1 combined object has no lightmap: the next bake gives it one"),
+            (["|a", "|b"], "2 combined objects have no lightmap: the next bake gives them one"),
         ):
             with self.subTest(unbaked=len(unbaked)):
                 result = self._result()
@@ -714,7 +740,7 @@ class TestTextureCombineUi(unittest.TestCase):
 
     def test_every_widget_the_panel_uses_exists(self):
         for name in (
-            "header", "cmb_mode", "cmb_set", "grp_sources", "tbl_sources", "b001",
+            "header", "tabs", "cmb_set", "grp_sources", "tbl_sources", "b001",
             "b002", "grp_layout", "cmb_sizing", "cmb_normalize", "cmb_atlas",
             "s_spacing", "chk_rotate", "chk_lightmaps", "grp_transfer",
             "cmb_tt_transfer", "cmb_tt_source", "cmb_tt_targets", "grp_textures",
@@ -725,11 +751,106 @@ class TestTextureCombineUi(unittest.TestCase):
         ):  # fmt: skip
             self.assertIn(name, self.widgets, name)
         self.assertEqual(self.widgets["tbl_sources"].get("class"), "TableWidget")
+        self.assertEqual(self.widgets["tabs"].get("class"), "TabBar")
 
     def test_no_host_specific_words(self):
         text = ET.tostring(self.root, encoding="unicode")
         for word in ("sourceimages", "UV Set:", "UV Map:", ".blend"):
             self.assertNotIn(word, text)
+
+
+@unittest.skipIf(MAYA_AVAILABLE, "plain Python over a fake toolkit")
+@unittest.skipUnless(qt_widgets_available(), "builds real widgets")
+class TestTextureCombinePanelLoaded(unittest.TestCase):
+    """The panel loaded the way a host opens it -- a real Switchboard with
+    tentacle's shared roots, offscreen Qt -- over the fake toolkit: what only
+    real widgets answer, the tab row and the fields each mode shows. The
+    class logger stays real: a signal connected to a method of an object
+    whose class holds a ``MagicMock`` crashes PySide."""
+
+    COMBINE = ("cmb_set", "grp_sources", "grp_layout")
+    TRANSFER = ("grp_transfer", "grp_textures", "chk_assign")
+    SHARED = ("grp_output", "grp_material", "b000")
+
+    def setUp(self):
+        migrated = Slots._legacy_repeat_last_migrated
+        Slots._legacy_repeat_last_migrated = True  # no migration under test
+        self.addCleanup(setattr, Slots, "_legacy_repeat_last_migrated", migrated)
+
+    def _open(self, host=MAYA):
+        """``(ui, slots)`` on a new Switchboard, never shown: the deferred
+        wiring has run, which binds the modes without a show."""
+        from qtpy import QtWidgets
+        from uitk import Switchboard
+
+        from tentacle.tcl import Tcl
+
+        self.app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        sb = Switchboard()
+        Tcl.register_shared(sb)
+        sb.tk = _fake_tk(host)
+        ui = sb.get_ui("texture_combine")
+        self.addCleanup(ui.close)
+        # Each test leaves the saved mode as a first open finds it.
+        self.addCleanup(lambda: ui.tabs.set_current_key("combine"))
+        slots = sb.get_slots_instance(ui)
+        self._settle()
+        return ui, slots
+
+    def _settle(self):
+        for _ in range(6):
+            self.app.processEvents()
+
+    def _showing(self, ui):
+        names = (*self.COMBINE, *self.TRANSFER, *self.SHARED)
+        return {name for name in names if not getattr(ui, name).isHidden()}
+
+    def test_the_tab_row_lists_both_modes_and_opens_on_combine(self):
+        ui, slots = self._open()
+        self.assertEqual(slots._fields.mode, "combine")
+        self.assertEqual(ui.tabs.keys(), ("combine", "transfer"))
+        self.assertEqual(
+            [ui.tabs.tabText(i) for i in range(ui.tabs.count())],
+            ["Combine", "Transfer"],
+        )
+        self.assertEqual(ui.tabs.current_key(), "combine")
+        self.assertEqual(self._showing(ui), {*self.COMBINE, *self.SHARED})
+        self.assertEqual(ui.b000.text(), "Combine")
+
+    def test_a_tab_shows_its_modes_fields_and_names_the_run_button(self):
+        ui, slots = self._open()
+        ui.tabs.set_current_key("transfer")
+        self.assertEqual(self._showing(ui), {*self.TRANSFER, *self.SHARED})
+        self.assertEqual(ui.b000.text(), "Transfer")
+        ui.tabs.set_current_key("combine")
+        self.assertEqual(self._showing(ui), {*self.COMBINE, *self.SHARED})
+        self.assertEqual(ui.b000.text(), "Combine")
+
+    def test_the_window_opens_at_the_height_of_the_mode_it_shows(self):
+        """Fields bound after the first show left the window the height of
+        both modes together."""
+        ui, slots = self._open()
+        ui.show()
+        self._settle()
+        self.assertEqual(ui.height(), ui.sizeHint().height())
+        combine = ui.height()
+        ui.tabs.set_current_key("transfer")
+        self._settle()
+        self.assertEqual(ui.height(), ui.sizeHint().height())
+        self.assertLess(ui.height(), combine)
+
+    def test_the_panel_reopens_on_the_mode_it_was_left_on(self):
+        ui, slots = self._open()
+        ui.tabs.set_current_key("transfer")
+        again, slots = self._open()
+        self.assertEqual(again.tabs.current_key(), "transfer")
+        self.assertEqual(self._showing(again), {*self.TRANSFER, *self.SHARED})
+
+    def test_a_host_without_shader_types_keeps_the_material_row_for_transfer(self):
+        ui, slots = self._open(BLENDER)
+        self.assertTrue(ui.cmb_shader.isHidden())
+        ui.tabs.set_current_key("transfer")
+        self.assertFalse(ui.cmb_shader.isHidden())
 
 
 @unittest.skipUnless(MAYA_AVAILABLE, "drives the real mtk; runs in a fresh Maya")

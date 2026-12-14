@@ -47,7 +47,7 @@ class MappingPickerMixin:
             setObjectName="cmb_csv_mapping",
             setToolTip=(
                 "Select a CSV mapping. Built-in mappings ship with the tool;\n"
-                "your own live in the mappings folder — open it to add or edit\n"
+                "your own live in the mappings folder: open it to add or edit\n"
                 "files, then click Refresh."
             ),
         )

@@ -180,7 +180,7 @@ class TestTb000MeshCleanup(_SlotsCase):
         self.slots.tb000(_widget(**CLEANUP_DEFAULTS))
         self.assertIn("Mesh Cleanup failed", self._message())
         self.assertIn("boom", self._message())
-        self.assertIn("# Mesh Cleanup — Select — FAILED", self._console())
+        self.assertIn("# Mesh Cleanup: Select FAILED", self._console())
 
     def test_the_options_one_host_serves_are_tagged(self):
         made = {}

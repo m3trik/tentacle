@@ -173,7 +173,7 @@ Option box: paste at the playhead, or back at the frame the copy was taken from.
      </size>
     </property>
     <property name="toolTip">
-     <string>Move keyframes to the current frame — the selected keys, or all keys on the selected objects.
+     <string>Move keyframes to the current frame: the selected keys, or all keys on the selected objects.
 
 Option box: keep or collapse the spacing between objects, and choose which end of the key range lands on the playhead.</string>
     </property>
@@ -316,7 +316,7 @@ Option box: choose which keys are affected and which type they get.</string>
     <property name="toolTip">
      <string>Delete every keyframe on the selected object(s).
 
-Option box: restrict the deletion to a time range instead — the current frame, or everything before or after it.</string>
+Option box: restrict the deletion to a time range instead (the current frame, or everything before or after it).</string>
     </property>
     <property name="text">
      <string>Delete Keys</string>
@@ -355,7 +355,7 @@ Option box: restrict the deletion to a time range instead — the current frame,
     <property name="toolTip">
      <string>Copy the current keyframe/attribute values of the selected object(s) for later paste.
 
-Option box: choose what gets captured — or pick Copy + Paste to capture and apply in a single click.</string>
+Option box: choose what gets captured, or pick Copy + Paste to capture and apply in a single click.</string>
     </property>
     <property name="text">
      <string>Copy Keys</string>

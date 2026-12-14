@@ -35,7 +35,7 @@ CATEGORIES = {
         "emissive_groups",
         "game_shader",
         "shader_templates",
-        "mat_updater",
+        "mat_converter",
         "color_id",
         "substance_bridge",
         "marmoset_bridge",
@@ -48,6 +48,7 @@ CATEGORIES = {
     ),
     "Scene and export": (
         "scene_exporter",
+        "lod_groups",
         "hierarchy_sync",
         "reference_manager",
         (
@@ -114,6 +115,9 @@ RENAMED_FROM = {
     # map keeps its Root Directory field's name, so the editor's Project Root
     # field moved.
     "workspaces": {"workspace_map": {}, "workspace_editor": {"txt000": "txt002"}},
+    # The Material Updater, renamed for what it does: it converts the scene's
+    # materials to a target workflow. Every widget keeps its name.
+    "mat_converter": {"mat_updater": {}},
 }
 
 #: ``{former panel: hosts it served}`` (:data:`HOSTS`' shape) for the panels in
@@ -126,4 +130,5 @@ RENAMED_HOSTS = {
     "maya_bridge": ("blender",),
     "workspace_map": ("maya",),
     "workspace_editor": ("blender",),
+    "mat_updater": ("maya", "blender"),
 }

@@ -18,7 +18,7 @@ class ImageToPlaneSlots(Slots):
     HELP_SPEC = {
         "title": "Image to Plane",
         "body": (
-            "Creates textured planes from image files — one plane per image, sized to its aspect ratio, with the "
+            "Creates textured planes from image files: one plane per image, sized to its aspect ratio, with the "
             "image as a new material's Base Color (and opacity when the image has alpha)."
         ),
         "steps": [
@@ -34,7 +34,7 @@ class ImageToPlaneSlots(Slots):
             (
                 "Menu options",
                 [
-                    "<b>Group Result</b> — parent all created planes under a single group (an Empty in Blender).",
+                    "<b>Group Result</b>: parent all created planes under a single group (an Empty in Blender).",
                 ],
             ),
         ],

@@ -3,7 +3,7 @@
 from pythontk.core_utils.module_resolver import bootstrap_package
 
 __package__ = "tentacle"
-__version__ = "0.20.3"
+__version__ = "0.21.0"
 
 #: Base of every panel's guide link (its Slots class's ``DOCS_URL``, shown at the foot of its help card): the public
 #: repo at ``main``, so a panel appends only its guide's repo-relative path, one place to repoint at a fork or a tag.
@@ -185,6 +185,17 @@ MOVED_NAMES = {
     "EmissiveGroupsSlots.make_weights_keyable": ("tentacle.slots.tools.emissive_groups.EmissiveGroupsSlots.key_weights", "0.18.0"),
     "EmissiveGroupsSlots.remove_keyable_weights": ("tentacle.slots.tools.emissive_groups.EmissiveGroupsSlots.remove_keys", "0.18.0"),
     "EmissiveGroupsSlots.republish_export": ("tentacle.slots.tools.emissive_groups.EmissiveGroupsSlots.tb000", "0.18.0"),
+    # The Material Updater is the Material Converter (2026-12-12): the panel,
+    # its module and its Slots class renamed (its saved values carry, RENAMED_FROM).
+    "MatUpdaterSlots": ("tentacle.slots.tools.mat_converter.MatConverterSlots", "0.21.0"),
+    # Pages picked on a tab row (2026-12-12): each panel's page combo box is a
+    # uitk TabBar named `tabs`, its stacked pages field modes.
+    "LightmapBakerSlots.cmb_page": ("tentacle.slots.tools.lightmap_baker.LightmapBakerSlots.tabs", "0.21.0"),
+    "LightmapBakerSlots.cmb_page_init": ("tentacle.slots.tools.lightmap_baker.LightmapBakerSlots.tabs_init", "0.21.0"),
+    "RenderEffectsSlots.cmb_effect": ("tentacle.slots.tools.render_effects.RenderEffectsSlots.tabs_init", "0.21.0"),
+    "RenderEffectsSlots.cmb_effect_init": ("tentacle.slots.tools.render_effects.RenderEffectsSlots.tabs_init", "0.21.0"),
+    "RenderEffectsSlots.stk_effects_init": ("tentacle.slots.tools.render_effects.RenderEffectsSlots.tabs_init", "0.21.0"),
+    "TextureCombineSlots.cmb_mode_init": ("tentacle.slots.tools.texture_combine.TextureCombineSlots.tabs_init", "0.21.0"),
 }
 
 

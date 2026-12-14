@@ -284,7 +284,7 @@ If the entire object is selected, all of its edges are used.</string>
             </size>
            </property>
            <property name="toolTip">
-            <string>Set edge hardness by angle — edges sharper than the threshold become hard, others soft.
+            <string>Set edge hardness by angle: edges sharper than the threshold become hard, others soft.
 
 Use the option box to configure the angle threshold, hardness percentages, and whether to unlock normals first.</string>
            </property>

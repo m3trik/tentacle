@@ -36,8 +36,8 @@ from .manifest_data import (
 #: Tooltip line for an object the sheet's asset column did not list
 #: (``BuilderObject.origin``).
 _ORIGIN_NOTES = {
-    "description": "Named in the step's description -- the asset column lists none.",
-    "shot": "Auto-filled from the scene -- not listed in the sheet.",
+    "description": "Named in the step's description: the asset column lists none.",
+    "shot": "Auto-filled from the scene, not listed in the sheet.",
     # The members of a shot shown under its row (``_add_member_rows``).
     "member": "In the step's shot, not listed in the manifest.",
 }
@@ -600,7 +600,7 @@ class ManifestTableMixin:
             store = self._active_store()
             shot = self._pairing().shots.get(step_id)
             if store is None or shot is None:
-                problem = f"No shot pairs with '{step_id}' yet -- build first."
+                problem = f"No shot pairs with '{step_id}' yet: build first."
             else:
                 with store.scene_edit("manifest_reapply"):
                     applied = self._manifest(store).reapply_object(shot, obj)
@@ -1048,7 +1048,7 @@ class ManifestTableMixin:
             issues.append(
                 (
                     "dropped_behavior",
-                    f"Keys of dropped behaviors -- Build removes them: {dropped}",
+                    f"Keys of dropped behaviors (Build removes them): {dropped}",
                 )
             )
         if r.additional_objects:
@@ -1072,7 +1072,7 @@ class ManifestTableMixin:
                     desc = self.behaviors.load_behavior(b).get("description", "")
                 except Exception:
                     desc = ""
-                lines.append(f"{entry} \u2014 {desc}" if desc else entry)
+                lines.append(f"{entry}: {desc}" if desc else entry)
             return [(status, "Not verified:\n" + "\n".join(lines))]
         if status == "user_animated" and obj_st.key_range:
             lo, hi = obj_st.key_range

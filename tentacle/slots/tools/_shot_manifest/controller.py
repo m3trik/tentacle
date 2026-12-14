@@ -413,15 +413,15 @@ class ShotManifestController(
             if self._source != "csv":
                 reason = (
                     "The sheet in the field did not load (see the field) and "
-                    "the scene has no shots -- nothing to assess."
+                    "the scene has no shots: nothing to assess."
                 )
             elif self._sheet_steps:  # Local Edits hide what the sheet has
                 reason = (
                     "Every step of the sheet is hidden (Local Edits: Show "
-                    "Hidden) -- nothing to assess."
+                    "Hidden): nothing to assess."
                 )
             else:
-                reason = "Every step of the sheet is excluded -- nothing to assess."
+                reason = "Every step of the sheet is excluded: nothing to assess."
             self._set_footer(reason, color=ERROR_COLOR)
             return False
 
@@ -534,7 +534,7 @@ class ShotManifestController(
                     initial_shot_length=self._initial_shot_length,
                 )
                 if inserts and not self._confirm_inserts(inserts, store):
-                    self._set_footer("Build canceled -- no shot moved.")
+                    self._set_footer("Build canceled: no shot moved.")
                     return
 
             ranges_before = (dict(self._user_ranges), dict(self._seeded_ranges))
@@ -631,7 +631,7 @@ class ShotManifestController(
             "Select keyframes in the Graph Editor before building.",
         )
         self._set_footer(
-            "No selected keys found \u2014 select keyframes first.",
+            "No selected keys found: select keyframes first.",
             color=ERROR_COLOR,
         )
         return False
@@ -648,7 +648,7 @@ class ShotManifestController(
         resolved = self._resolve_ranges()
         placement = self._placement_on_regions()
         if placement is None:
-            self._set_footer("Build canceled -- set the steps' ranges first.")
+            self._set_footer("Build canceled: set the steps' ranges first.")
             return False, None
         if not placement:
             resolved = self._resolve_ranges(regions=False)
@@ -895,7 +895,7 @@ class ShotManifestController(
                     "Select keyframes in the Graph Editor before assessing.",
                 )
                 self._set_footer(
-                    "No selected keys found \u2014 select keyframes first.",
+                    "No selected keys found: select keyframes first.",
                     color=ERROR_COLOR,
                 )
                 return

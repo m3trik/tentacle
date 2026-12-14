@@ -211,7 +211,7 @@ Option box: pick the range (all keys, at/before/after the playhead, or an explic
             </size>
            </property>
            <property name="toolTip">
-            <string>Retime the keys on the selected object(s) — either a uniform time scale about a pivot, or a motion-aware speed normalization.
+            <string>Retime the keys on the selected object(s), either a uniform time scale about a pivot, or a motion-aware speed normalization.
 
 Option box: choose Uniform or Speed mode, whether Factor is a multiplier or an absolute target, how objects are grouped for pivots, and how scaled key times are snapped back to whole frames.</string>
            </property>
@@ -238,7 +238,7 @@ Option box: choose Uniform or Speed mode, whether Factor is a multiplier or an a
             </size>
            </property>
            <property name="toolTip">
-            <string>Reverse the selected keyframes in time — by default, mirrored in place.
+            <string>Reverse the selected keyframes in time: by default, mirrored in place.
 
 Option box: mirror key times (X), values about a pivot (Y), or both; or leave the source alone and place a reversed copy at another start time.</string>
            </property>
@@ -319,7 +319,7 @@ Option box: set the start frame and amount, choose which keys are in scope, and 
             </size>
            </property>
            <property name="toolTip">
-            <string>Sample extra keys between existing keyframes — for baking curves before export, locking timing down, or thinning an over-keyed curve back out.
+            <string>Sample extra keys between existing keyframes, for baking curves before export, locking timing down, or thinning an over-keyed curve back out.
 
 Option box: set the frame window and the sampling density (Percent), leave visibility curves alone, or flip to Remove Intermediate Keys to strip a range back to its two end keys.</string>
            </property>
@@ -346,7 +346,7 @@ Option box: set the frame window and the sampling density (Percent), leave visib
             </size>
            </property>
            <property name="toolTip">
-            <string>Move keyframes to the current frame — the selected keys, or all keys on the selected objects.
+            <string>Move keyframes to the current frame: the selected keys, or all keys on the selected objects.
 
 Option box: keep or collapse the spacing between objects, and choose which end of the key range lands on the playhead.</string>
            </property>
@@ -430,7 +430,7 @@ Option box: offset the transferred animation onto each target's own current pose
             </size>
            </property>
            <property name="toolTip">
-            <string>Snap keyframes sitting on fractional times onto whole frames — or onto clean round numbers.
+            <string>Snap keyframes sitting on fractional times onto whole frames, or onto clean round numbers.
 
 Option box: choose the rounding method, and limit the snap to selected keys or to the scene's playback range.</string>
            </property>
@@ -521,7 +521,7 @@ Option box: align to the earliest or the latest selected key, or to an explicit 
              <property name="toolTip">
               <string>Copy the current keyframe/attribute values of the selected object(s) for later paste.
 
-Option box: choose what gets captured — or pick Copy + Paste to capture and apply in a single click.</string>
+Option box: choose what gets captured, or pick Copy + Paste to capture and apply in a single click.</string>
              </property>
              <property name="text">
               <string>Copy</string>
@@ -578,7 +578,7 @@ Option box: paste at the playhead, or back at the frame the copy was taken from.
              <property name="toolTip">
               <string>Delete every keyframe on the selected object(s).
 
-Option box: restrict the deletion to a time range instead — the current frame, or everything before or after it.</string>
+Option box: restrict the deletion to a time range instead (the current frame, or everything before or after it).</string>
              </property>
              <property name="text">
               <string>Delete</string>
@@ -662,7 +662,7 @@ Option box: choose which keys are affected and which type they get.</string>
             </size>
            </property>
            <property name="toolTip">
-            <string>Strip out animation data that does nothing: curves that never actually change, redundant keys inside a hold, and — optionally — keys the curve's shape does not need.
+            <string>Strip out animation data that does nothing: curves that never actually change, redundant keys inside a hold, and (optionally) keys the curve's shape does not need.
 
 Option box: pick which of those passes run, and how much value drift is acceptable.</string>
            </property>

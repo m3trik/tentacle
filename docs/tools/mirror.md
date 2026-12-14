@@ -25,12 +25,9 @@ Opened from the Duplicate menu (**Mirror**), in Maya and Blender.
 
 ## How it behaves
 
-- **Center and Border need no measuring.** Center keeps one half of the mesh and rebuilds the other from it; Border
-  mirrors across the mesh's outer face. The **-** toggle picks the other side.
 - **A shared mesh is made its own first.** Mirroring an instance's geometry breaks its link, so its copies are not
   changed with it.
-- **Instance** is the reverse: the mirrored half shares the mesh, held by a negative scale. Engines handle a negative
-  scale unevenly: un-instance it and freeze the scale before exporting.
+- **Instance** is the reverse: the mirrored half shares the mesh.
 - **Preview** shows the result and takes it back when you turn it off; **Create** leaves one undo step.
 
 ## Scripting

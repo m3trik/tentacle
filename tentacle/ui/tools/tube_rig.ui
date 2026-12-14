@@ -165,7 +165,7 @@
      </widget>
     </item>
     <item>
-     <widget class="QToolBox" name="toolbox_steps">
+     <widget class="ToolBox" name="toolbox_steps">
       <property name="currentIndex">
        <number>3</number>
       </property>
@@ -757,6 +757,12 @@
   </widget>
  </widget>
  <customwidgets>
+  <customwidget>
+   <class>ToolBox</class>
+   <extends>QToolBox</extends>
+   <header>uitk.widgets.toolBox</header>
+   <container>1</container>
+  </customwidget>
   <customwidget>
    <class>Footer</class>
    <extends>QWidget</extends>

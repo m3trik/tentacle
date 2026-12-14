@@ -13,12 +13,13 @@ from tentacle import DOCS_BASE_URL, Slots
 class DuplicateGridSlots(Slots):
     HELP_SPEC = {
         "title": "Duplicate Grid",
-        "body": "Duplicate selected objects into a 3D grid layout.",
+        "body": "Duplicate selected objects into a 3D grid layout. The selection is the grid's first cell: "
+        "copies fill the others.",
         "steps": [
             "Select one or more objects.",
-            "Set per-axis counts <b>Dimensions X/Y/Z</b> (minimum 1) and the per-axis <b>Spacing X/Y/Z</b> gap "
-            "added between copies.",
-            "Each field has a reset button; each spacing field also has a <b>lock</b> — lock two or more to "
+            "Set per-axis counts <b>Dimensions X/Y/Z</b> (minimum 1; the cells, the selection's own included) and "
+            "the per-axis <b>Spacing X/Y/Z</b> gap added between copies.",
+            "Each field has a reset button; each spacing field also has a <b>lock</b>: lock two or more to "
             "move them together by the same amount. Resetting a field clears its lock.",
             "Toggle <b>Preview</b> to iterate, or press <b>Create</b> to commit.",
         ],
@@ -26,10 +27,10 @@ class DuplicateGridSlots(Slots):
             (
                 "Output",
                 [
-                    "<b>Combine</b> — merge every copy into a single mesh.",
-                    "<b>Instance</b> — copies that share one mesh (cheaper; editing any copy updates the "
+                    "<b>Combine</b>: merge every copy into a single mesh.",
+                    "<b>Instance</b>: copies that share one mesh (cheaper; editing any copy updates the "
                     "rest), grouped.",
-                    "<b>Unique</b> — independent copies, grouped.",
+                    "<b>Unique</b>: independent copies, grouped.",
                 ],
             ),
         ],
@@ -133,7 +134,8 @@ class DuplicateGridSlots(Slots):
         we're inside a refresh and Maya's ``disable`` no-ops there.
         """
         x, y, z = dimensions
-        total = abs(x) * abs(y) * abs(z) * max(len(objects), 1)
+        # The source is the grid's first cell: the others are the copies made.
+        total = (abs(x) * abs(y) * abs(z) - 1) * max(len(objects), 1)
         if total <= self.BULK_THRESHOLD or total <= self._confirmed_count:
             return True
 

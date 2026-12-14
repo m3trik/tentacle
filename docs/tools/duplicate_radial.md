@@ -9,16 +9,16 @@ Duplicate selected objects in a radial / circular pattern around a chosen pivot.
 
 1. Select one or more objects.
 2. Set **Copies**, **Start Angle**, **End Angle**, and the **Rotate Axis** (X / Y / Z).
-3. Pick the **Pivot** — Object or World.
+3. Pick the **Pivot**: Object or World.
 4. Optionally set per-copy **Translate** / **Rotate** / **Scale** offsets and a **Pivot Offset**.
 5. Toggle **Preview**, then **Duplicate** to commit.
 
 **Options**
 
-- **Instance** — copies share one mesh; cheaper, and edits propagate.
-- **Keep Original** — leave the source object in place (off discards it after the pattern is built).
-- **Combine** — merge the result into a single mesh.
-- **Suffix** — append a location-based alphabetical suffix to the copy names.
+- **Instance**: copies share one mesh; cheaper, and edits propagate.
+- **Keep Original**: leave the source object in place (off discards it after the pattern is built).
+- **Combine**: merge the result into a single mesh.
+- **Suffix**: append a location-based alphabetical suffix to the copy names.
 
 > **Weight Bias** and **Weight Curve** control non-uniform angular spacing between start and end angle.
 <!-- /help:duplicate_radial -->

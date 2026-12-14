@@ -132,10 +132,10 @@ class ViewCombosMixin:
                 said += " <span style='opacity:0.7'>(%s)</span>" % html.escape(
                     "; ".join(f"{k}={v}" for k, v in settings.items())
                 )
-            line = f"• {said} &mdash; <i>{html.escape(words)}</i>"
+            line = f"• {said}: <i>{html.escape(words)}</i>"
             notes = str(row.get("text") or "").strip()
             if notes:  # the row's own Notes, for people: beside the row they were written on
-                line += " <span style='opacity:0.7'>&mdash; Notes: %s</span>" % html.escape(notes)
+                line += " <span style='opacity:0.7'>· Notes: %s</span>" % html.escape(notes)
             out.append(line if here else f"<span style='color:{ELSEWHERE_COLOR}'>{line}</span>")
         if out:
             out.insert(0, "<b>Rows</b>")

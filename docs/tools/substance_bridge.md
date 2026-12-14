@@ -25,7 +25,6 @@ Opened from the Materials menu (**Substance Bridge**), in Maya and Blender.
   back to this panel, so a bake or an export never needs a trip to its menus.
 - **Send an update, keep the paint.** **Update Mesh** reloads the changed model into the project made from it, and
   the paint stays wherever the UVs still match.
-- **Your own scripts run the same way.** **Copy to My Scripts** copies a built-in one to edit.
 
 ## How it behaves
 
@@ -37,8 +36,7 @@ Opened from the Materials menu (**Substance Bridge**), in Maya and Blender.
 | **Bake Lighting to Diffuse** | lays baked occlusion over Base Color as a Multiply layer |
 | **Export Textures** | writes every texture set's maps through an export preset |
 
-- **A Painter you opened is used only if you allow it**: **Install in Painter** puts the plugin there, and each step a
-  script takes is an undo entry in Painter. Otherwise a Painter is launched.
+- **A Painter you opened is used only if you allow it** with **Install in Painter**; otherwise a Painter is launched.
 
 ## Scripting
 

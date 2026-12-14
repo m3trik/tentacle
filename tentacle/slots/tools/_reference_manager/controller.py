@@ -179,7 +179,7 @@ class ReferenceManagerController(ptk.LoggingMixin):
             if set(exts) & set(self.engine.NATIVE_EXTENSIONS)
             else "baked to a cached scene, then referenced"
         )
-        return f"List the workspace's {self._INCLUDE_TYPE_NAMES[include_type]} — {how}."
+        return f"List the workspace's {self._INCLUDE_TYPE_NAMES[include_type]}: {how}."
 
     def included_extensions(self):
         """The extensions whose Include Types checkbox is checked; the engine's
@@ -264,7 +264,7 @@ class ReferenceManagerController(ptk.LoggingMixin):
             msg = f"Cannot save the note to {store or path}: {e}"
             if isinstance(e, PermissionError):
                 msg += (
-                    " -- the file or folder may be read-only (a shared team folder "
+                    ". The file or folder may be read-only (a shared team folder "
                     "on a synced drive with restricted permissions)."
                 )
             self.logger.warning(msg)

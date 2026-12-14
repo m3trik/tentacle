@@ -139,10 +139,10 @@ class UvSlots(Slots):
                 title="Pack Method",
                 body="Which packing engine runs.",
                 bullets=[
-                    "<b>Standard</b> -- the host's own packer: Maya's "
+                    "<b>Standard</b> is the host's own packer: Maya's "
                     "<code>u3dLayout</code> (Unfold3D, the full option set below), "
                     "Blender's Pack Islands.",
-                    "<b>xatlas</b> -- open-source external engine "
+                    "<b>xatlas</b>: open-source external engine "
                     "(<code>pip install xatlas</code>). Scale-searches the "
                     "shells to fill the target region edge-to-edge; adds shell "
                     "rotation and a brute-force placement search.",
@@ -165,10 +165,10 @@ class UvSlots(Slots):
                 title="Rotate Shells",
                 body="Let the packer re-orient shells wherever that packs tighter.",
                 bullets=[
-                    "<b>On</b> -- xatlas tries 90° steps plus an arbitrary-angle "
+                    "<b>On</b>: xatlas tries 90° steps plus an arbitrary-angle "
                     "turn onto each shell's own axis and keeps the tighter result; "
                     "Blender's packer turns islands as it fits them.",
-                    "<b>Off</b> -- shells keep their orientation.",
+                    "<b>Off</b>: shells keep their orientation.",
                 ],
                 notes=[
                     "Maya: the xatlas method's; Standard searches with Rotate "
@@ -184,7 +184,7 @@ class UvSlots(Slots):
             setChecked=False,
             setToolTip=self.sb.tooltip.fmt(
                 title="Brute Force (xatlas)",
-                body="Exhaustive placement search -- xatlas' main density lever. "
+                body="Exhaustive placement search: xatlas' main density lever. "
                 "It competes with normal placement rather than replacing it, so "
                 "turning it on can only hold or improve the result.",
                 rows=[
@@ -199,7 +199,7 @@ class UvSlots(Slots):
                     "Measured at 1024 into a full tile; Standard packs the same "
                     "cube to 0.65.",
                     "A cube cut into 6 equal squares cannot exceed 0.67 in a "
-                    "square tile no matter the packer -- low fill there is the "
+                    "square tile no matter the packer: low fill there is the "
                     "shape of the shells, not the engine.",
                 ],
             ),
@@ -215,9 +215,9 @@ class UvSlots(Slots):
                 title="Pre-Scale Mode",
                 body="How shells are sized relative to each other before packing.",
                 bullets=[
-                    "<b>Preserve UV</b> -- keep each shell's current UV size "
+                    "<b>Preserve UV</b>: keep each shell's current UV size "
                     "relative to the others.",
-                    "<b>Preserve 3D</b> -- rescale so UV area follows 3D surface "
+                    "<b>Preserve 3D</b>: rescale so UV area follows 3D surface "
                     "area, giving every packed shell the same texel density.",
                 ],
             ),
@@ -278,8 +278,8 @@ class UvSlots(Slots):
                 body="Increment, in degrees, between the shell orientations tried "
                 "while packing.",
                 bullets=[
-                    "<b>90</b> -- keeps every shell axis-aligned.",
-                    "<b>Smaller</b> -- tries more orientations, at more cost.",
+                    "<b>90</b>: keeps every shell axis-aligned.",
+                    "<b>Smaller</b>: tries more orientations, at more cost.",
                 ],
                 notes=["Active only while Rotate Max &gt; Rotate Min."],
             ),
@@ -305,12 +305,12 @@ class UvSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Rotate Max",
                 body="Upper bound, in degrees, of the packing-time rotation search. "
-                "<b>0</b> (the default) disables rotation -- raise it above Rotate "
+                "<b>0</b> (the default) disables rotation: raise it above Rotate "
                 "Min to opt in.",
                 notes=[
                     "A shell is only re-oriented where that tightens the pack.",
                     "0–180 with a 90° step is the usual choice.",
-                    "Measurably helps fractional Tile Coverage regions -- a "
+                    "Measurably helps fractional Tile Coverage regions: a "
                     "half-tile box packed 0.55 → 0.71 fill on test content.",
                 ],
             ),
@@ -342,9 +342,9 @@ class UvSlots(Slots):
                 title="UDIM",
                 body="The tile the shells are packed into (1001–1200).",
                 rows=[
-                    ("1001", "first tile -- UV 0–1, 0–1"),
-                    ("1002", "second tile -- UV 1–2, 0–1"),
-                    ("1011", "start of the next row -- UV 0–1, 1–2"),
+                    ("1001", "first tile: UV 0–1, 0–1"),
+                    ("1002", "second tile: UV 1–2, 0–1"),
+                    ("1011", "start of the next row: UV 0–1, 1–2"),
                 ],
                 notes=[
                     "Blender's packer has no target tile: the map is moved into "
@@ -384,12 +384,12 @@ class UvSlots(Slots):
                 title="Scale Mode",
                 body="How shells are scaled to the pack region once they are placed.",
                 bullets=[
-                    "<b>Fill (uniform)</b> -- scale all shells together to fill "
+                    "<b>Fill (uniform)</b>: scale all shells together to fill "
                     "the region. Maya's default.",
-                    "<b>Off (keep density)</b> -- shells keep their exact UV scale. "
+                    "<b>Off (keep density)</b>: shells keep their exact UV scale. "
                     "Anything that doesn't fit spills into the neighboring tile "
                     "rather than overlapping.",
-                    "<b>Stretch (non-uniform)</b> -- scale U and V independently "
+                    "<b>Stretch (non-uniform)</b>: scale U and V independently "
                     "to fill the region. Distorts.",
                 ],
                 notes=[
@@ -423,7 +423,7 @@ class UvSlots(Slots):
                 notes=[
                     "The grid anchors at the target UDIM and extends right / up.",
                     "Clamped so it never runs past the end of the UDIM row "
-                    "(a row is 10 tiles wide) -- the completion message says when.",
+                    "(a row is 10 tiles wide): the completion message says when.",
                 ],
             ),
         )
@@ -454,7 +454,7 @@ class UvSlots(Slots):
                 body="Pack one representative transform per instance group.",
                 notes=[
                     "Instances share a single shape and UV set, so packing every "
-                    "copy just reserves tile space for identical shells -- the "
+                    "copy just reserves tile space for identical shells: the "
                     "result already applies to all of them.",
                     "Ignored for component (face / UV) selections.",
                 ],
@@ -576,7 +576,7 @@ class UvSlots(Slots):
         )
         if tiles_u < tiles_u_requested:
             stats += (
-                f"<br><i>Tiles U clamped to {tiles_u} -- the grid can't extend "
+                f"<br><i>Tiles U clamped to {tiles_u}: the grid can't extend "
                 f"past the end of the UDIM row.</i>"
             )
         packed = len(result.objects)
@@ -620,12 +620,12 @@ class UvSlots(Slots):
                 title="Unwrap Method",
                 body="Which algorithm generates the UVs.",
                 bullets=[
-                    "<b>Standard</b> -- the host's own auto projection: Maya's best "
+                    "<b>Standard</b> is the host's own auto projection: Maya's best "
                     "fit from several planar projections, Blender's Smart UV Project.",
-                    "<b>Hard Surface</b> -- Ministry of Flat, an external unwrapper "
+                    "<b>Hard Surface</b>: Ministry of Flat, an external unwrapper "
                     "that classifies topology and places seams the way an artist "
                     "would. Best for mechanical / architectural models.",
-                    "<b>Organic</b> -- Boundary First Flattening, an external "
+                    "<b>Organic</b>: Boundary First Flattening, an external "
                     "unwrapper using conformal flattening with automatic cone "
                     "singularities. Best for sculpted, scanned and character models.",
                 ],
@@ -647,9 +647,9 @@ class UvSlots(Slots):
                 body="How the projected shells are scaled afterwards "
                 "(<code>polyAutoProjection -scaleMode</code>).",
                 bullets=[
-                    "<b>None</b> -- keep the projected scale.",
-                    "<b>Uniform</b> -- scale uniformly to fit the unit square.",
-                    "<b>Stretch to Square</b> -- scale U and V independently to "
+                    "<b>None</b>: keep the projected scale.",
+                    "<b>Uniform</b>: scale uniformly to fit the unit square.",
+                    "<b>Stretch to Square</b>: scale U and V independently to "
                     "fill the unit square. Distorts.",
                 ],
                 notes=["<b>Standard</b> method only."],
@@ -874,7 +874,7 @@ class UvSlots(Slots):
         elif result.repaired:
             fixed = result.repaired["fixed"]
             detail = (
-                f" -- <b>{fixed}</b> {'component' if fixed == 1 else 'components'} fixed"
+                f", <b>{fixed}</b> {'component' if fixed == 1 else 'components'} fixed"
                 if fixed
                 else ""
             )
@@ -894,7 +894,7 @@ class UvSlots(Slots):
                 "in UV mode.<br><br>"
             )
             cause = (
-                "Unfold can't flatten a mesh with <b>non-manifold UVs</b> -- "
+                "Unfold can't flatten a mesh with <b>non-manifold UVs</b>: "
                 "corrupt UV topology (usually from an import) that Maya's own "
                 "tools can't author.<br><br>"
             )
@@ -908,12 +908,12 @@ class UvSlots(Slots):
                 else ""
             )
             cause = (
-                "Unfold can't flatten a mesh with <b>non-manifold vertices</b> -- "
+                "Unfold can't flatten a mesh with <b>non-manifold vertices</b>: "
                 "points where the surface branches or folds back on itself.<br><br>"
             )
             manual = "• run <b>Mesh &gt; Cleanup</b> / <b>Merge</b> doubled verts manually.<br><br>"
         self.sb.message_box(
-            f"<b>⚠ Unfold stopped -- non-manifold {kind}</b><br><br>"
+            f"<b>⚠ Unfold stopped: non-manifold {kind}</b><br><br>"
             f"{cause}"
             f"{selected}"
             "<b>To fix:</b><br>"
@@ -1303,11 +1303,11 @@ class UvSlots(Slots):
                 body="How the selected shells are stacked. Click again to "
                 "Unstack (restore the pre-stack positions).",
                 bullets=[
-                    "<b>Similar</b> -- shells with the same topology and shape "
+                    "<b>Similar</b>: shells with the same topology and shape "
                     "stack onto the first matching shell, rotated (and scaled) "
                     "to overlap exactly. Shells with no match stay put. Use "
                     "this to share texture space between identical parts.",
-                    "<b>All shells</b> -- the basic stack: every selected shell "
+                    "<b>All shells</b> is the basic stack: every selected shell "
                     "is translated onto one shared center regardless of shape "
                     "(no rotation).",
                 ],
@@ -1346,7 +1346,7 @@ class UvSlots(Slots):
                 "Unfold / Optimize / Layout leaves them in place. Unstack "
                 "puts the pins back as they were.",
                 notes=[
-                    "Pins are DCC-side only -- they do not travel through the "
+                    "Pins are DCC-side only: they do not travel through the "
                     "RizomUV bridge. To keep a stack together in a Rizom pack, "
                     "turn on <b>Keep Stacked</b> in the bridge's pack options "
                     "instead (it detects the overlapping shells itself).",
@@ -1411,7 +1411,7 @@ class UvSlots(Slots):
         self.sb.message_box(
             "<b>No similar shells found.</b><br>"
             "Similar mode stacks shells that share topology and shape (within "
-            "the tolerance) -- raise the tolerance, or switch to <b>All shells</b> to "
+            "the tolerance): raise the tolerance, or switch to <b>All shells</b> to "
             "stack regardless of shape."
         )
 
@@ -1443,11 +1443,11 @@ class UvSlots(Slots):
                 title="Texture Combine",
                 body="Open the Texture Combine panel.",
                 bullets=[
-                    "<b>Combine</b> -- merge the selected meshes' materials into "
-                    "one atlas and one material, in place: nothing duplicated, "
+                    "<b>Combine</b>: merge the selected meshes' materials into "
+                    "one atlas and one material, in place, nothing duplicated, "
                     "the originals recorded so they can be restored or "
                     "re-combined when a source map is revised.",
-                    "<b>Transfer</b> -- UVs or textures from a source mesh onto "
+                    "<b>Transfer</b>: UVs or textures from a source mesh onto "
                     "targets (exact texel correspondence, no rays).",
                 ],
             )

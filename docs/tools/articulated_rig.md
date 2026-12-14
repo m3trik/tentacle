@@ -24,7 +24,7 @@ Rig a prop of rigid parts on hinges, swivels, balls and slides (a desk lamp, a m
 > Every build and edit is one undo step; an edit carries the animation across.
 <!-- /help:articulated_rig -->
 
-Opened from the Rigging menu's **Quick Rig** list (**Articulated Rig**), in Maya and Blender.
+Opened from the Rigging menu (**Quick Rig ▸ Articulated Rig**), in Maya and Blender.
 
 ## What sets it apart
 

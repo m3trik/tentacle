@@ -76,6 +76,7 @@ class TestImportList(_BlenderCase):
                 ("Import Maya Scene", None),
                 ("Import glTF", None),
                 ("Import USD", None),
+                ("Import CAD", None),
                 ("Import Collada", None),
                 ("Append from .blend", None),
                 ("Link from .blend", None),

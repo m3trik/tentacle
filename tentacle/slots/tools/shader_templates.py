@@ -310,7 +310,7 @@ class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
 
         if self._store.exists(name):
             self.logger.error(
-                f"Template '{name}' already exists — pick another name, or "
+                f"Template '{name}' already exists: pick another name, or "
                 "rename/delete the existing one from the template dropdown's menu."
             )
             return

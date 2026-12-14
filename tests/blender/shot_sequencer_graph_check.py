@@ -216,6 +216,40 @@ def run():
     )
     c.close()
 
+    # A key the Shot Manifest keyed is placed by its build: moved in time it
+    # was carried off its take, and the next build put it back (mayatk's twin).
+    def looked():
+        c = Case()
+        key = btk.BlenderShotsHost.curve_key("ctlA", "location", 0)
+        c.ctrl.sequencer.ledger.record_authored(
+            key, 40.0, c.shot("S0").shot_id, "hide", "ctlA"
+        )
+        said = []
+        c.ctrl._set_footer = lambda text, *a, **k: said.append(text)
+        return c, said
+
+    c, said = looked()
+    c.g.keys_edited.emit([(c.crv, [(40.0, 15.0, 0.0)])])
+    check(
+        "a look's key moved in the graph stays, and the footer says why",
+        points(c.a) == [(0.0, 0.0), (40.0, 5.0)]
+        and c.shot("S0").end == 50.0
+        and said[-1:] == ["Nothing moved: hide stays where the Shot Manifest keyed it"],
+        (points(c.a), c.shot("S0").end, said),
+    )
+    c.close()
+
+    c, said = looked()
+    c.g.keys_edited.emit([(c.crv, [(0.0, 5.0, 0.0), (40.0, 5.0, 0.0)])])
+    check(
+        "keys moved in the graph with a look's leave it and name it",
+        [t for t, _v in points(c.a)] == [5.0, 40.0]
+        and said[-1:]
+        == ["Moved 1 key in the graph · hide stays where the Shot Manifest keyed it"],
+        (points(c.a), said),
+    )
+    c.close()
+
     # A key on a seam two flush shots share moved right is the LATER shot's:
     # edited as the earlier one's, it grew that shot over it and rippled the
     # later one away (mayatk's twin, 2026-10-12).

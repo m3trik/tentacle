@@ -105,7 +105,7 @@ class LightingSlots(Slots):
             setObjectName="cmb000",
             setToolTip=(
                 "How a face selection becomes emitters.\n"
-                "Shell: connected face islands each get their own light — right for a\n"
+                "Shell: connected face islands each get their own light, right for a\n"
                 "merged environment mesh with many fixtures.\n"
                 "Object: one light per shape. Face: one light per face."
             ),

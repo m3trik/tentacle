@@ -84,7 +84,7 @@ class TelescopeRigSlots(Slots, ptk.LoggingMixin):
         ui.cmb_axis.setToolTip(
             self.sb.tooltip.fmt(
                 title="Aim Axis",
-                body="The segments' long axis — the local axis that points "
+                body="The segments' long axis: the local axis that points "
                 "from the base toward the end handle. The rig aims every "
                 "segment along it and drives that axis' scale.",
                 notes=[
@@ -103,13 +103,13 @@ class TelescopeRigSlots(Slots, ptk.LoggingMixin):
                 "this, the segments slide apart to bridge the gap.",
                 notes=[
                     "<b>Auto</b> (0) measures the longest segment along the "
-                    "aim axis — fully nested, the strut is as long as its "
+                    "aim axis: fully nested, the strut is as long as its "
                     "longest tube.",
                     "Must be greater than 0 and less than the current "
                     "base-to-end distance.",
                     "Pushing closer than this distance clamps the segments "
                     "at their fully-nested size.",
-                    "Ignored for a two-segment strut — there is no interior "
+                    "Ignored for a two-segment strut: there is no interior "
                     "segment to scale.",
                 ],
             )
@@ -123,7 +123,7 @@ class TelescopeRigSlots(Slots, ptk.LoggingMixin):
                     "Select the <b>segments</b> <i>(min 2)</i>: in extension "
                     "order in Maya; in Blender with the base end <b>active</b>.",
                     "Optionally add your own <b>base</b>/<b>end</b> handles "
-                    "(locators in Maya, Empties in Blender) — either one you "
+                    "(locators in Maya, Empties in Blender). Either one you "
                     "omit is created at the outer end of the strut.",
                     "Press <b>Build Telescope Rig</b>.",
                 ],
@@ -141,7 +141,7 @@ class TelescopeRigSlots(Slots, ptk.LoggingMixin):
                 "distance-driven scaling), restores the channel locks it "
                 "changed, and puts the segments back on their build pose.",
                 steps=[
-                    "Select any part of the rig — a handle or a segment.",
+                    "Select any part of the rig: a handle or a segment.",
                     "Press <b>Remove Telescope Rig</b>.",
                 ],
                 notes=[
@@ -168,9 +168,9 @@ class TelescopeRigSlots(Slots, ptk.LoggingMixin):
             self.sb.message_box(
                 "Selection Error:\n"
                 "Select at least 2 segments:\n"
-                "1. Segments (min 2) — in selection order (Maya), or ordered "
+                "1. Segments (min 2), in selection order (Maya), or ordered "
                 "by distance from the active object (Blender)\n"
-                "2. Base/End handles (optional — locators in Maya, Empties in "
+                "2. Base/End handles (optional: locators in Maya, Empties in "
                 "Blender; created if omitted)"
             )
             return

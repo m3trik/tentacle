@@ -33,8 +33,6 @@ Opened from the Materials menu (**Texture Path Editor**), in Maya and Blender.
 ## How it behaves
 
 - **A missing file's path is red**; a path too long for the system is amber.
-- **Nothing is lost in a move**: an original is removed only once its copy matches byte for byte, and a different
-  file of the same name is never overwritten.
 - **Collect Textures…** gathers every texture into one folder and repoints the scene, after a **Dry Run** if you like.
 
 ## Scripting

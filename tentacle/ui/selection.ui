@@ -322,7 +322,7 @@ Use the option box to choose the mode and step count.</string>
            <property name="toolTip">
             <string>How object picking treats rigged parts.
 
-Rig Aware: as the rigs author it -- rigged meshes are locked so a click or marquee grabs their controls.
+Rig Aware: as the rigs author it. Rigged meshes are locked so a click or marquee grabs their controls.
 Normal: rigged meshes select like any other mesh.
 Meshes Only: as Normal, and control curves and joints are not pickable.</string>
            </property>

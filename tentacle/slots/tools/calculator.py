@@ -45,9 +45,9 @@ class CalculatorSlots(Slots):
             (
                 "Animation helpers",
                 [
-                    "<b>Get FPS</b> — read the scene's frame rate.",
-                    "<b>Get Time</b> — read the current frame.",
-                    "<b>Frames → Sec</b> / <b>Sec → Frames</b> — convert the display value using the scene FPS.",
+                    "<b>Get FPS</b>: read the scene's frame rate.",
+                    "<b>Get Time</b>: read the current frame.",
+                    "<b>Frames → Sec</b> / <b>Sec → Frames</b>: convert the display value using the scene FPS.",
                 ],
             ),
         ],

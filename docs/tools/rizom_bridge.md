@@ -39,8 +39,6 @@ Opened from the UV menu (**RizomUV Bridge**), in Maya and Blender.
 | **pack_into_existing** | fits the shells into the free space of their material's layout |
 | **send** | opens the meshes in RizomUV to work there |
 
-- **Select faces or UVs** for the two packs and only the shells they touch move.
-
 ## Scripting
 
 ```python

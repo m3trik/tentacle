@@ -737,7 +737,7 @@ Use the option box to split along U, V, or both.</string>
             </size>
            </property>
            <property name="toolTip">
-            <string>Toggle the selected faces' hole state — assigns them as holes (invisible), or restores them to normal if already holes.</string>
+            <string>Toggle the selected faces' hole state: assigns them as holes (invisible), or restores them to normal if already holes.</string>
            </property>
            <property name="text">
             <string>Assign Hole</string>

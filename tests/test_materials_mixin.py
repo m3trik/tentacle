@@ -363,9 +363,10 @@ class TestOneHostOnlyControls(_NoMigration):
         self.assertEqual(labels, ["Selected Objects", "Choose Materials..."])
         sb.handlers.marking_menu.show.assert_called_once_with(ui)
 
-    def test_color_swap_gets_the_hosts_folder_selections_and_repoint(self):
-        """The host hands Color Swap its texture folder, the selections a color map comes from, and how the scene
-        takes the result (``TexturePathEditor.repoint``)."""
+    def test_color_swap_gets_the_hosts_folder_selections_region_and_repoint(self):
+        """The host hands Color Swap its texture folder, the selections a color map comes from, the part of the
+        map its selection reads (``UvUtils.get_texture_footprint``: Limit to Selection) and how the scene takes
+        the result (``TexturePathEditor.repoint``)."""
         slots, sb = _mock_slots()
         ui = mock.MagicMock()
         sb.handlers.external_app.launch.return_value = ui
@@ -376,6 +377,7 @@ class TestOneHostOnlyControls(_NoMigration):
         sb.handlers.external_app.launch.assert_called_once_with("color_swap", show=False)
         self.assertEqual(ui.slots.source_dir, "C:/proj/sourceimages")
         ui.slots.register_source.assert_called_once_with("Selected Objects", provider)
+        ui.slots.register_region.assert_called_once_with("Selection", sb.tk.UvUtils.get_texture_footprint)
         ui.slots.register_repoint.assert_called_once_with(sb.tk.TexturePathEditor.return_value.repoint)
         sb.handlers.marking_menu.show.assert_called_once_with(ui)
 

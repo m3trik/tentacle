@@ -14,14 +14,11 @@ Build a pipe-style mesh through a chain of handles: each handle drives one cross
 > Requires at least two handles.
 <!-- /help:dynamic_pipe -->
 
-Opened from the UI Browser (**Settings**, then **UI Browser**), in Maya and Blender.
+Opened from the UI Browser (**Settings ▸ UI Browser**), in Maya and Blender.
 
 ## How it behaves
 
-- **Each handle is one cross-section.** Move a handle and the pipe bends there. In Maya, turning or scaling one turns
-  or scales its section too.
-- **The order decides the path.** Maya follows the order you select the locators in. Blender keeps no such order and
-  follows the Empties' names (`handle_01`, `handle_02`).
+- **In Maya, turning or scaling a handle** turns or scales its section too.
 
 ## Scripting
 

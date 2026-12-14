@@ -290,6 +290,29 @@ class Slots(QtCore.QObject):
             )
             return None
 
+    def noted_lines(self, sentences, shown: int = 3, lead: bool = True) -> str:
+        """Log the sentences an operation's ``note`` collected (what came out
+        other than as asked: the panel's own logger where it has one) and
+        give them as lines for a message: the first *shown*, the rest
+        counted.
+
+        Parameters:
+            sentences (list): The sentences, plain text.
+            shown (int): How many are written out.
+            lead (bool): Each line led by a ``<br>``, to end a message with;
+                ``False`` for the lines alone, a message of their own.
+
+        Returns:
+            str: HTML; ``""`` for none.
+        """
+        logger = getattr(self, "logger", None) or self.sb.logger
+        for sentence in sentences:
+            logger.warning(sentence)
+        lines = [html.escape(sentence) for sentence in sentences[:shown]]
+        if len(sentences) > shown:
+            lines.append(f"And {len(sentences) - shown} more: see the log.")
+        return "".join(f"<br>{line}" for line in lines) if lead else "<br>".join(lines)
+
     def run_operation(self, call, *args, empty=None, **kwargs):
         """Call a host operation and report it: a refusal (``ValueError`` for a
         state the user can fix, ``RuntimeError`` for the host's own) as the host

@@ -104,9 +104,16 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
     # retired fourth row (Changed) reopens on Selected.
     _SCOPE_LABELS = ("Selected", "Visible", "Scene")
 
-    #: The page picker's rows (cmb_page), in stk_pages order: what a new
-    #: bake covers, and the maps the scene already reads.
-    _PAGES = ("Bake", "Manage")
+    #: The tab row's pages (tabs): ``(key, label, what the page is for)``.
+    _PAGES = (
+        ("bake", "Bake", "What a new bake covers and how it renders."),
+        (
+            "manage",
+            "Manage",
+            "The maps the scene already reads: which are out of date and why, "
+            "re-baked or reverted from one list.",
+        ),
+    )
 
     #: The Manage table's columns (tbl_maps).
     _MAP_COLUMNS = ("Map", "Objects", "State")
@@ -191,7 +198,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             effect="they still light the rest.",
             clear_tip="Clear the Exclude set: every object in Scope bakes again. "
             "The objects themselves are untouched.",
-            cleared="Exclude set cleared — every object in Scope bakes.",
+            cleared="Exclude set cleared: every object in Scope bakes.",
         ),
         "set_isolation": dict(
             scene_set="LightmapIsolateSet",
@@ -201,7 +208,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             effect="each bakes alone, out of every other object's render.",
             clear_tip="Clear the Isolate set: every object bakes in one pass, "
             "each in the others' render. The objects themselves are untouched.",
-            cleared="Isolate set cleared — every object bakes in one pass.",
+            cleared="Isolate set cleared: every object bakes in one pass.",
         ),
     }
 
@@ -234,6 +241,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         self._tier: Optional[Dict[str, Any]] = None
         # One restartable single-shot timer per key (:meth:`_later`).
         self._timers: Dict[str, Any] = {}
+        # Which page's widgets show (uitk FieldVisibility; :meth:`tabs_init`).
+        self._pages = None
 
         # Deferred to the next tick: the switchboard builds this instance
         # mid-load, before child widgets (footer, combos) are wired onto self.ui.
@@ -318,21 +327,21 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             except Exception as error:  # noqa: BLE001 -- never block the panel
                 self.logger.debug(f"scene event {event!r} unavailable ({error})")
         jobs.connect_cleanup(self.ui, owner=self)
-        self._refresh_scene_sets(manage=False)  # the page refresh below reads it
+        self._refresh_scene_sets(manage=False)  # the Manage page reads its own
         # A session saved on the retired Changed scope restores an index the
         # combo no longer has.
         if self.ui.cmb_scope.currentIndex() < 0:
             self.ui.cmb_scope.setCurrentIndex(0)
-        self._manage_footer()
-        # The picker restored its page with signals blocked; every later show
-        # reads it again (``cmb_page_init``, refreshed on show).
-        self._refresh_page()
+        # A panel loaded and not yet shown has a page all the same: reading
+        # the tab row registers it, and its init slot shows the page.
+        self._page()
 
     def _manage_footer(self) -> None:
         """The Manage page's footer controls: **Select** (maps and their
         objects by state, :meth:`select_by_state`) and **Fix All**
         (:meth:`fix_all`), shown with the page (:meth:`_refresh_page`). Built
-        once per footer; a reloaded panel re-wires them to itself."""
+        once per footer, before the first page shows (:meth:`tabs_init`); a
+        reloaded panel re-wires them to itself."""
         footer, Qt = self.ui.footer, self.sb.QtCore.Qt
         controls = getattr(footer, "_lightmap_manage", None)
         if controls is None:
@@ -345,7 +354,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 combo.addItem(kind)
                 combo.setItemData(combo.count() - 1, tip, Qt.ToolTipRole)
             combo.setToolTip(
-                "Highlight the maps in a state and select their objects -- then "
+                "Highlight the maps in a state and select their objects, then "
                 "right-click a highlighted row."
             )
             # Sized by its items: uitk's sizes to none by default (5 px here).
@@ -768,9 +777,9 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             on="Include Scene Lighting: every light in the scene lights the "
             "bake, wherever it sits. Click to bake with only the lights the "
             "Scope holds.",
-            off="Scope lighting only: the lights the Scope holds -- selected or "
+            off="Scope lighting only: the lights the Scope holds (selected or "
             "under the selection, every visible one (Visible), every one "
-            "(Scene) -- light the bake; every other scene light is left out of "
+            "(Scene)) light the bake; every other scene light is left out of "
             "it and handed back after. The environment has its own button. "
             "Click to bake with every scene light.",
         )
@@ -794,8 +803,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             icon="eye",
             icon_off="eye_off",
             on="Include Hidden Lights: the hidden lights the bake uses are "
-            "switched on for it -- one a hidden parent or collection hides too, "
-            "without revealing anything else it hides -- and hidden again "
+            "switched on for it (one a hidden parent or collection hides too, "
+            "without revealing anything else it hides), and hidden again "
             "after. Click to leave hidden lights off.",
             off="Hidden lights stay off: a light hidden by its own flag, a "
             "parent's or a collection's does not light the bake. Click to "
@@ -882,14 +891,14 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         self._refresh_set_row(row)
         if not members:
             self.ui.footer.setText(
-                f"Nothing selected — the {spec['title']} set is cleared."
+                f"Nothing selected: the {spec['title']} set is cleared."
             )
             return
         count = len(scene_set.meshes())
         self.ui.footer.setText(
             f"{count} mesh{'es' if count != 1 else ''} {spec['verb']}; {spec['effect']}"
             if count
-            else f"{spec['title']} set stored, but it holds no meshes -- nothing "
+            else f"{spec['title']} set stored, but it holds no meshes: nothing "
             f"is {spec['verb']}.",
             None if count else "warning",
         )
@@ -989,8 +998,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             "denoise",
             icon="filter",
             on="Denoise: every map is cleaned once it is baked (Maya: at the size "
-            "it ships at -- the object's own map, or the atlas cell it is shrunk "
-            "into -- edge-preserving, so falloff and shadow edges survive and "
+            "it ships at, the object's own map, or the atlas cell it is shrunk "
+            "into, edge-preserving, so falloff and shadow edges survive and "
             "lone fireflies are clamped; Blender: by OpenImageDenoise). Click to "
             "ship the bake as rendered.",
             off="Not denoising. Neither renderer denoises a bake by itself, so "
@@ -1029,7 +1038,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             widget,
             "adaptive",
             icon="activity",
-            on="Adaptive Sampling: the budget goes where the noise is -- the "
+            on="Adaptive Sampling: the budget goes where the noise is. The "
             "flat, lit texels finish early and the shadows take the rest (Maya: "
             "GPU bakes, up to Samples × GI Samples; Blender: CPU and GPU). "
             "Measured on production floors: 73s where the full budget took 381s "
@@ -1284,7 +1293,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         out_dir = self._output_dir()
         if out_dir is None:
             self.ui.footer.setText(
-                "No project to bake into — save the scene or set a project.",
+                "No project to bake into: save the scene or set a project.",
                 level="error",
             )
             return None
@@ -1353,7 +1362,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             )
             if elsewhere:
                 answer = self.sb.message_box(
-                    f"<b>{title}</b> -- the maps it rewrites are in "
+                    f"<b>{title}</b>: the maps it rewrites are in "
                     + ", ".join(f"<hl>{folder}</hl>" for folder in elsewhere)
                     + f", not the Output Directory (<hl>{src}</hl>).<br><br>"
                     "<b>Keep</b> writes each back where it is, changed cells in "
@@ -1381,7 +1390,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 atlases = len(report.repack)
                 why.append(
                     f"{atlases} atlas{'es' if atlases != 1 else ''} re-pack"
-                    f"{'' if atlases != 1 else 's'} whole -- every member "
+                    f"{'' if atlases != 1 else 's'} whole: every member "
                     "renders again:<br>"
                     + "<br>".join(
                         f"<hl>{atlas}</hl>: {reason}"
@@ -1389,7 +1398,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                     )
                 )
             answer = self.sb.message_box(
-                f"<b>{title}</b> -- {n + more} objects"
+                f"<b>{title}</b>: {n + more} objects"
                 + (f" ({n} to re-bake, {more} more with their atlases)" if more else "")
                 + ".<br><br>"
                 + "<br><br>".join(why)
@@ -1459,29 +1468,42 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
     # Pages: Bake (what a new bake covers) and Manage (the maps it made)
     # ------------------------------------------------------------------
 
-    def cmb_page_init(self, widget) -> None:
-        """Populate the page picker (Bake first); it restores the last page.
+    def tabs_init(self, widget) -> None:
+        """The tab row: Bake first; it reopens on the page it was left on.
+
+        Built here, while the panel is still building, so the first show is
+        sized for the page it opens on: the pages are two sets of widgets in
+        one window (uitk ``FieldVisibility``), each with a height of its own.
+        The Bake page stands at its rows and the log under them; the Manage
+        page comes back as tall as its table was left, and the Bake page is
+        never stretched to that height.
 
         Re-run on every later show (``refresh_on_show``): the scene moves on
         while the panel is away, so the page shown is read again then
-        (:meth:`_refresh_page`). The first show's read is
-        :meth:`_initialize_ui`'s.
+        (:meth:`_refresh_page`).
         """
-        if widget.is_initialized:
-            self._refresh_page()
-            return
-        widget.clear()
-        widget.addItems(self._PAGES)
-        widget.setCurrentIndex(0)
-        widget.refresh_on_show = True
+        if not widget.is_initialized:
+            for key, label, tip in self._PAGES:
+                widget.add_tab(label, key, tip)
+            widget.refresh_on_show = True
+        if self._pages is None:
+            # This instance's first sight of the row (a reloaded panel keeps
+            # its widgets): the footer's controls, then the pages.
+            self._manage_footer()
+            self._pages = self.sb.FieldVisibility(own_heights=True)
+            self._pages.define("bake", [self.ui.page_bake])
+            self._pages.define("manage", [self.ui.page_manage])
+        # A first open shows Bake and reads nothing; the page the row
+        # restores next shows through its slot.
+        self._refresh_page()
 
-    def cmb_page(self, index) -> None:
+    def tabs(self, key) -> None:
         """Show the picked page (:meth:`_refresh_page`)."""
         self._refresh_page()
 
     def _page(self) -> str:
-        """``"bake"`` or ``"manage"``, from cmb_page."""
-        return (self.ui.cmb_page.currentText() or self._PAGES[0]).lower()
+        """``"bake"`` or ``"manage"``, from the tab row."""
+        return self.ui.tabs.current_key() or self._PAGES[0][0]
 
     def _refresh_page(self):
         """Show the picked page; the Manage page reads the dry run each time
@@ -1493,27 +1515,12 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         and the footer's Select and Fix All (:meth:`_manage_footer`). Neither
         shows a control that acts on the other.
         """
-        manage = self._page() == "manage"
-        self.ui.stk_pages.setCurrentIndex(int(manage))
-        self._share_height(manage)
+        page = self._page()
+        manage = page == "manage"
+        self._pages.mode = page
         for control in getattr(self.ui.footer, "_lightmap_manage", ()):
             control.setVisible(manage)
         return self._refresh_manage() if manage else None
-
-    def _share_height(self, manage: bool) -> None:
-        """Give the window's spare height to the Manage page's table, or, on
-        the Bake page, to the log: a stack takes all the height it is offered,
-        and the Bake page, where nothing grows, opened gaps between its rows."""
-        stack, Policy = self.ui.stk_pages, self.sb.QtWidgets.QSizePolicy
-        policy = stack.sizePolicy()
-        wanted = Policy.Expanding if manage else Policy.Fixed
-        if policy.verticalPolicy() == wanted:
-            return
-        policy.setVerticalPolicy(wanted)
-        stack.setSizePolicy(policy)
-        if not self.ui.logging_group.isChecked():
-            # Collapsed, the log takes none: the window fits the page.
-            self.sb.WindowHeight.fit_host_later(self.ui)
 
     def tbl_maps_init(self, widget) -> None:
         """The Manage table: one row per map the scene reads
@@ -1540,8 +1547,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 "QPushButton",
                 setText="Re-Bake",
                 setObjectName="rebake_selected",
-                setToolTip="Re-bake the selected objects -- the highlighted maps' "
-                "objects, or what the footer's Select picked -- the way "
+                setToolTip="Re-bake the selected objects (the highlighted maps' "
+                "objects, or what the footer's Select picked) the way "
                 "each was baked, changed or not: an atlas member back into its own "
                 "cell where it fits. Uses the Bake page's Quality.",
             )
@@ -1550,7 +1557,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 setText="Combine…",
                 setObjectName="combine_selected",
                 setToolTip="Pack a split material's maps into one atlas from the "
-                "lighting they hold -- no render -- and merge its duplicate "
+                "lighting they hold (no render) and merge its duplicate "
                 "materials. Asks the atlas size.",
             )
             widget.menu.add(
@@ -1558,7 +1565,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 setText="Start Tracking",
                 setObjectName="track_selected",
                 setToolTip="Record the selected untracked objects as baked, as they "
-                "stand -- no render -- so their changes from here on are detected. "
+                "stand (no render), so their changes from here on are detected. "
                 "For maps that match the scene; Re-Bake one that may not.",
             )
             widget.menu.add(
@@ -1726,11 +1733,11 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         dry run, the page's own refresh (:meth:`_refresh_manage`).
         """
         if self._page() != "manage":
-            # Quietly: the picker's own slot would read the dry run again.
-            combo = self.ui.cmb_page
-            blocked = combo.blockSignals(True)
-            combo.setCurrentIndex(self._PAGES.index("Manage"))
-            combo.blockSignals(blocked)
+            # Quietly: the tab row's own slot would read the dry run again.
+            tabs = self.ui.tabs
+            blocked = tabs.blockSignals(True)
+            tabs.set_current_key("manage")
+            tabs.blockSignals(blocked)
         report = self._refresh_page()
         if report is None:
             return  # the footer says why
@@ -1824,7 +1831,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             full = kept >= self._baker.COMBINE_KEEP
             labels[f"{size} px: {'all' if full else f'{kept:.0%}'} detail"] = size
         answer = self.sb.message_box(
-            "<b>Combine</b> -- "
+            "<b>Combine</b> "
             + ", ".join(f"<hl>{f}</hl>" for f in files)
             + " into one atlas, from the lighting they hold: no render."
             + (
@@ -2041,7 +2048,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             return
         count = len(targets)
         confirmed = self.sb.confirm(
-            f"<b>Revert</b> &mdash; {count} selected "
+            f"<b>Revert</b> {count} selected "
             f"object{'s' if count != 1 else ''}"
             + "<br><br>Removes their lightmap wiring: each object's lightmap "
             "record and its entry in the scene's lightmap export data. Their "
@@ -2191,6 +2198,6 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         # The shared opener, not os.startfile: that exists on Windows only.
         if not (src and ptk.FileUtils.open_explorer(src, logger=self.logger)):
             self.ui.footer.setText(
-                "No folder to open yet — set a project, or bake first.",
+                "No folder to open yet: set a project, or bake first.",
                 level="warning",
             )

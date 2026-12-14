@@ -54,7 +54,7 @@ class GameShaderSlots(Slots, ptk.LoggingMixin):
         self.ui = self.sb.loaded_ui.game_shader
         # The engine logs through this panel's own logger, as the panel's
         # subclass did: GameShader's class logger is shared with every other
-        # caller (bridges, the material updater), which this panel must neither
+        # caller (bridges, the material converter), which this panel must neither
         # stream into its log nor have its level set by.
         self.engine = self.tk.GameShader()
         self.engine.use_logger(self.logger)
@@ -189,7 +189,7 @@ class GameShaderSlots(Slots, ptk.LoggingMixin):
         """Initialize Presets"""
         if not widget.is_initialized:
             # Names + tooltips come from the OutputTemplates SSoT, shared with the
-            # converter / compositor / mat_updater / scene exporter, so none of
+            # converter / compositor / mat_converter / scene exporter, so none of
             # them depends on the preset dict's internal shape.
             widget.clear()
             for name, description in ptk.OutputTemplates.profile_choices():

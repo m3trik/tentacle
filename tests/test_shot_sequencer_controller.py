@@ -1200,8 +1200,12 @@ class TestBoundHandleGrammar(unittest.TestCase):
             def _gap_edit_epilogue(self):
                 pass
 
+            def _set_footer(self, text, *a, **k):
+                self.footers.append(text)
+
         ctl = _Ctl()
         ctl.widget = widget
+        ctl.footers = []
         return ctl
 
     def _keys(self, obj):
@@ -1327,6 +1331,32 @@ class TestBoundHandleGrammar(unittest.TestCase):
         self.assertEqual(self._keys(c), [130.0])
         self.ctl.on_gap_resized(70, 100)  # asked past C: clamped against it
         self.assertEqual(self._bounds()[1], (80.0, 120.0))
+
+    @unittest.skipUnless(HAS_MAYA, "requires Maya")
+    def test_a_gap_edge_drag_a_neighbour_holds_says_so(self):
+        """A drag with no room snapped back and said nothing (scripts-6a's
+        review of the demo): the release says how far the shot went and which
+        shot held it."""
+        c = cmds.spaceLocator(name="grammar_c")[0]
+        cmds.setKeyframe(c, at="translateX", t=130, v=1)
+        self.seq.store.define_shot("C", 120, 150, objects=[c])
+        self._hold()
+        self.ctl.on_gap_resized(60, 70)  # room for it: nothing to say
+        self.assertEqual(self.ctl.footers, [])
+        self.ctl.on_gap_resized(70, 100)  # asked 30 on, C in the way after 10
+        self.assertEqual(self._bounds()[1], (80.0, 120.0))
+        self.assertEqual(self.ctl.footers[-1], "“B” slid 10 of 30 frames: “C” is in the way.")
+        self.ctl.on_gap_resized(80, 95)
+        self.assertEqual(self._bounds()[1], (80.0, 120.0))
+        self.assertEqual(self.ctl.footers[-1], "“B” has no room to slide: “C” is in the way.")
+
+    @unittest.skipUnless(HAS_MAYA, "requires Maya")
+    def test_a_gaps_other_edge_says_it_too(self):
+        """The gap's left edge slides the shot before it, held by the shot after."""
+        self._hold()
+        self.ctl.on_gap_left_resized(50, 80)  # A asked 30 on, B in the way after 10
+        self.assertEqual(self._bounds(), [(10.0, 60.0), (60.0, 100.0)])
+        self.assertEqual(self.ctl.footers[-1], "“A” slid 10 of 30 frames: “B” is in the way.")
 
     @unittest.skipUnless(HAS_MAYA, "requires Maya")
     def test_a_retime_scales_content_the_list_never_named(self):
@@ -2576,6 +2606,330 @@ class TestARefusedDragIsAnswered(unittest.TestCase):
         ctl.on_gap_resized(20.0, 15.0)
         self.assertEqual([(s.start, s.end) for s in seq.sorted_shots()][1], (15.0, 25.0))
         self.assertNotIn("warning", [h[0] for h in ctl.heard])
+
+
+class TestADeferredRebuildWaitsForALiveDrag(unittest.TestCase):
+    """A debounced refresh does not rebuild the widget under a live drag.
+
+    Bug: a rebuild landing between a drag's press and its release retired the
+    clip under the pointer, which cancels its drag: the clip went back to its
+    size, the release wrote nothing, and nothing was said (seen 2026-11-28, an
+    undo's refresh landing in the next edge drag). Both debounced refreshes
+    now wait out the gesture, and an edge drag that scaled nothing says so.
+    Fixed: 2026-12-12
+    """
+
+    def _controller(self, sequencer=None):
+        heard = []
+        dragging = [True]
+
+        class _Widget:
+            def has_active_drag(self):
+                return dragging[0]
+
+            def get_clip(self, clip_id):
+                return None  # redrawn since the press: the id is retired
+
+        class _Ctl(ShotSequencerController):
+            def __init__(self):  # bypass the panel's __init__
+                self._syncing = False
+                self._segment_cache = {}
+                self._sub_row_cache = {}
+                self._edited_items = {"cube"}
+                self._audio_segments_cache = None
+                self._reconcile_needed = False
+
+            active_shot_id = None
+
+            def _get_sequencer_widget(self):
+                return _Widget()
+
+            def _sync_to_widget(self):
+                heard.append("rebuilt")
+
+            def _arm_keyframe_debounce(self):
+                heard.append("key refresh re-armed")
+
+            def _arm_rebuild_debounce(self):
+                heard.append("rebuild re-armed")
+
+            def _set_footer(self, text, **kw):
+                heard.append(("footer", text))
+
+        _Ctl.sequencer = sequencer
+        ctl = _Ctl()
+        return ctl, heard, dragging
+
+    def test_a_plain_rebuild_waits_and_lands_after_the_release(self):
+        ctl, heard, dragging = self._controller()
+        ctl._on_rebuild_debounce_fire()
+        self.assertEqual(heard, ["rebuild re-armed"], "held, to try again")
+        dragging[0] = False
+        ctl._on_rebuild_debounce_fire()
+        self.assertEqual(heard, ["rebuild re-armed", "rebuilt"])
+
+    def test_a_key_refresh_waits_with_what_it_banked(self):
+        ctl, heard, dragging = self._controller()
+        ctl._on_keyframe_debounce_fire()
+        self.assertEqual(heard, ["key refresh re-armed"])
+        self.assertEqual(ctl._edited_items, {"cube"}, "its edits stay banked")
+        dragging[0] = False
+        ctl._on_keyframe_debounce_fire()
+        self.assertEqual(heard[-1], "rebuilt")
+
+    def test_an_edge_drag_whose_clip_was_redrawn_says_it_wrote_nothing(self):
+        _pure_host(self.addCleanup)
+        seq = ptk.ShotSequencer(store=ptk.ShotStore())
+        seq.define_shot("A", 0, 10)
+        ctl, heard, _dragging = self._controller(seq)
+        ctl.on_clip_resized(7, 0.0, 5.0)
+        footers = [h[1] for h in heard if isinstance(h, tuple)]
+        self.assertEqual(len(footers), 1, heard)
+        self.assertIn("Nothing resized", footers[0])
+        self.assertIn("redrawn during the drag", footers[0])
+
+
+class TestAnObjectsEditSaysWhichLookStayed(unittest.TestCase):
+    """An edit of one object's own keys over a look the Shot Manifest keyed
+    names the look in the footer, and one with nothing else to edit says so.
+
+    A clip scaled or moved, an attribute's row, a key dragged: each leaves a
+    behavior's keys where their build put them (``ShotSequencer.looks_on``),
+    so the clip can split in two at the look. Unsaid, the split reads as a
+    fault, and a drag that moved nothing as a dead one.
+    """
+
+    NOTE = "hide stays where the Shot Manifest keyed it"
+
+    def _panel(self, looks=("hide",), animator=((100.0, "translateZ"), (140.0, "translateZ"))):
+        """A controller over SCREW's clip [100, 150] in B01 [100, 300]: *looks*
+        keyed on ``visibility`` from 135 on, a frame apart, the animator's keys
+        *animator* (``(time, attr)``). Returns ``(ctl, calls, footers, clip)``."""
+        _pure_host(self.addCleanup)
+        calls, footers = [], []
+        keyed = {}
+        for t, attr in animator:
+            keyed.setdefault(f"SCREW_{attr}", []).append(t)
+
+        class _Seq(ptk.ShotSequencer):
+            def _ledger_curves(self, obj, attr=None):
+                return [f"SCREW_{a}" for a in ("translateZ", "visibility") if attr in (None, a)]
+
+            def _animator_times_in(self, obj, attr, window):
+                return [
+                    t
+                    for crv in self._ledger_curves(obj, attr)
+                    for t in keyed.get(crv, ())
+                    if window[0] <= t <= window[1]
+                ]
+
+            def scale_object_keys(self, obj, *span):
+                calls.append(("scale", obj) + span)
+
+            def move_attribute_keys(self, obj, attr, delta, times=None, window=None):
+                calls.append(("move", obj, attr, delta, window))
+                return 1
+
+        seq = _Seq(store=ptk.ShotStore())
+        shot = seq.define_shot("B01", 100, 300, objects=["|rig|SCREW"])
+        for i, name in enumerate(looks):
+            seq.ledger.record_authored(
+                "SCREW_visibility", 135.0 + i, shot.shot_id, name, "SCREW"
+            )
+            keyed.setdefault("SCREW_visibility", []).append(135.0 + i)
+
+        class _Clip:
+            data = {
+                "shot_id": shot.shot_id,
+                "obj": "|rig|SCREW",
+                "orig_start": 100.0,
+                "orig_end": 150.0,
+            }
+
+        clip = _Clip()
+
+        class _Widget:
+            shift_held_in_drag = False
+
+            def get_clip(self, clip_id):
+                return clip
+
+        class _Host:
+            @staticmethod
+            def leaf_name(name):
+                return name.split("|")[-1]
+
+            @staticmethod
+            def object_exists(name):
+                return True
+
+            @staticmethod
+            def curves_for_attr(obj, attr):
+                return [f"SCREW_{attr}"]
+
+            @staticmethod
+            def curve_id(curve):
+                return curve
+
+            @staticmethod
+            def first_key(curves):
+                return 100.0
+
+            @staticmethod
+            def keyed_at(curve, times, eps=1e-3):
+                return [any(abs(t - k) <= eps for k in keyed.get(curve, ())) for t in times]
+
+            @staticmethod
+            def scale_attribute_keys(obj, attr, *span, ledger=None):
+                calls.append(("scale row", attr) + span)
+                return True
+
+            @staticmethod
+            def commit_curve_moves(curve_moves, ledger=None, eps=1e-3):
+                calls.append(
+                    ("keys", sorted((o, n) for e in curve_moves.values() for o, n, _s in e["pairs"]))
+                )
+
+        class _Ctl(ShotSequencerController):
+            def __init__(self):  # bypass the panel's __init__
+                self._syncing = False
+                self._segment_cache, self._sub_row_cache = {}, {}
+                self._shifted_out_keys = {}
+                self.logger = logging.getLogger("test.look_footers")
+
+            sequencer = seq
+            host = _Host()
+
+            def _get_sequencer_widget(self):
+                return _Widget()
+
+            def _set_footer(self, text, **kw):
+                footers.append(text)
+
+            def _after_shot_change(self, shot_id=None):
+                calls.append("redrawn")
+
+            def _sync_to_widget(self, shot_id=None, **kw):
+                calls.append("redrawn")
+
+            def _sync_combobox(self):
+                pass
+
+        return _Ctl(), calls, footers, clip
+
+    # ---- an edge drag ---------------------------------------------------------------
+    def test_a_scaled_clip_names_the_look_that_stayed(self):
+        ctl, _calls, footers, _clip = self._panel()
+        ctl.on_clip_resized(7, 100.0, 100.0)
+        self.assertEqual(footers, [f"Resized SCREW · 100–200 (100f) · {self.NOTE}"])
+
+    def test_several_looks_are_named_together(self):
+        ctl, _calls, footers, _clip = self._panel(looks=("show", "highlight"))
+        ctl.on_clip_resized(7, 100.0, 100.0)
+        self.assertEqual(
+            footers,
+            [
+                "Resized SCREW · 100–200 (100f)"
+                " · highlight, show stay where the Shot Manifest keyed them"
+            ],
+        )
+
+    def test_a_clip_with_no_look_says_only_its_span(self):
+        ctl, _calls, footers, _clip = self._panel(looks=())
+        ctl.on_clip_resized(7, 100.0, 100.0)
+        self.assertEqual(footers, ["Resized SCREW · 100–200 (100f)"])
+
+    def test_a_clip_of_a_look_alone_scales_nothing_and_says_why(self):
+        ctl, calls, footers, _clip = self._panel(animator=())
+        ctl.on_clip_resized(7, 100.0, 100.0)
+        self.assertEqual(footers, [f"Nothing resized: {self.NOTE}"])
+        self.assertEqual(calls, ["redrawn"], "nothing scaled; the dragged clip drawn back")
+
+    def test_the_looks_own_row_scaled_scales_nothing_and_says_why(self):
+        ctl, calls, footers, clip = self._panel()
+        clip.data.update(attr_name="visibility", orig_start=135.0, orig_end=150.0)
+        ctl.on_clip_resized(7, 135.0, 45.0)
+        self.assertEqual(footers, [f"Nothing resized: {self.NOTE}"])
+        self.assertEqual(calls, ["redrawn"])
+
+    def test_a_row_the_animator_keyed_too_scales_and_names_the_look(self):
+        ctl, calls, footers, clip = self._panel(
+            animator=((100.0, "translateZ"), (138.0, "visibility"))
+        )
+        clip.data.update(attr_name="visibility", orig_start=135.0, orig_end=150.0)
+        ctl.on_clip_resized(7, 135.0, 45.0)
+        self.assertEqual(calls[0], ("scale row", "visibility", 135.0, 150.0, 135.0, 180.0))
+        self.assertEqual(
+            footers, [f"Resized SCREW.visibility · 135–180 (45f) · {self.NOTE}"]
+        )
+
+    # ---- a clip drag ----------------------------------------------------------------
+    def test_a_moved_clip_names_the_look_that_stayed(self):
+        ctl, calls, footers, _clip = self._panel()
+        ctl.on_clip_moved(7, 120.0)
+        self.assertEqual(calls[0], ("move", "|rig|SCREW", None, 20.0, (100.0, 150.0)))
+        self.assertEqual(footers, [f"Moved SCREW → 120 · {self.NOTE}"])
+
+    def test_a_moved_clip_with_no_look_says_only_where_it_went(self):
+        ctl, _calls, footers, _clip = self._panel(looks=())
+        ctl.on_clip_moved(7, 120.0)
+        self.assertEqual(footers, ["Moved SCREW → 120"])
+
+    def test_a_clip_of_a_look_alone_moves_nothing_and_says_why(self):
+        ctl, calls, footers, _clip = self._panel(animator=())
+        ctl.on_clip_moved(7, 290.0)
+        self.assertEqual(footers, [f"Nothing moved: {self.NOTE}"])
+        self.assertEqual(calls, ["redrawn"], "no key moved; the dragged clip drawn back")
+        shot = ctl.sequencer.sorted_shots()[0]
+        self.assertEqual((shot.start, shot.end), (100, 300), "and no room was made")
+
+    def test_a_group_drag_counts_the_clips_that_moved(self):
+        ctl, _calls, footers, _clip = self._panel()
+        ctl.on_clips_batch_moved([(7, 120.0)])
+        self.assertEqual(footers, [f"Moved 1 clip · {self.NOTE}"])
+        ctl, calls, footers, _clip = self._panel(animator=())
+        ctl.on_clips_batch_moved([(7, 120.0)])
+        self.assertEqual(footers, [f"Nothing moved: {self.NOTE}"])
+        self.assertEqual(calls, ["redrawn"])
+
+    # ---- Move to Shot ---------------------------------------------------------------
+    def _send(self, ctl, **run):
+        dest = ctl.sequencer.define_shot("B02", 400, 500)
+        seq = dict({"kind": "anim", "obj": "|rig|SCREW", "start": 100.0, "end": 150.0}, **run)
+        sent = []
+        ctl.sequencer._send_sequences_to_shot = lambda seqs, sid, copy: sent.append(
+            [(s["start"], s["end"]) for s in seqs]
+        )
+        ctl.sequencer.source_shot_id = lambda sq: 0
+        ctl._send_to_shot([seq], dest.shot_id)
+        return sent
+
+    def test_move_to_shot_names_the_look_that_stayed(self):
+        ctl, _calls, footers, _clip = self._panel()
+        self.assertEqual(self._send(ctl), [[(100.0, 150.0)]])
+        self.assertEqual(footers, [f"Moved 1 clip to B02 · {self.NOTE}"])
+
+    def test_move_to_shot_of_a_look_alone_sends_nothing_and_says_why(self):
+        ctl, _calls, footers, _clip = self._panel(animator=())
+        self.assertEqual(self._send(ctl), [])
+        self.assertEqual(footers, [f"Move to Shot: {self.NOTE}."])
+
+    # ---- a key drag -----------------------------------------------------------------
+    def test_a_looks_key_dragged_moves_nothing_and_says_why(self):
+        ctl, calls, footers, clip = self._panel()
+        clip.data.update(attr_name="visibility")
+        ctl.on_keys_moved(7, [(135.0, 160.0)])
+        self.assertEqual(footers, [f"Nothing moved: {self.NOTE}"])
+        self.assertEqual(calls, ["redrawn"])
+
+    def test_keys_dragged_with_a_looks_leave_it_and_name_it(self):
+        ctl, calls, footers, clip = self._panel(
+            animator=((100.0, "translateZ"), (138.0, "visibility"))
+        )
+        clip.data.update(attr_name="visibility")
+        ctl.on_keys_moved(7, [(135.0, 145.0), (138.0, 148.0)])
+        self.assertEqual(calls[0], ("keys", [(138.0, 148.0)]))
+        self.assertEqual(footers, [f"Moved 1 key on SCREW.visibility · {self.NOTE}"])
 
 
 class TestEveryRefusableBracketAnswersTheRefusal(unittest.TestCase):
@@ -3892,6 +4246,69 @@ class TestAnEditDrawsOnce(_ControllerCase):
         with patch.object(self.ctrl, "_sync_to_widget") as draw:
             self.ctrl._on_store_event(ShotsEdited(label="trim"))
         draw.assert_not_called()
+
+
+class TestARefreshDueInADragLeavesItWhole(_ControllerCase):
+    """In Maya, end to end: a key refresh that comes due between an edge
+    drag's press and its release waits, so the clip pressed is the clip
+    released and its keys scale. The hold's host-free twin is
+    ``TestADeferredRebuildWaitsForALiveDrag``."""
+
+    class _Mouse:
+        """What a clip asks a mouse event for."""
+
+        def __init__(self, scene_x, local_x=0.0):
+            from qtpy import QtCore
+
+            self._qt = QtCore
+            self._scene = QtCore.QPointF(scene_x, 5.0)
+            self._local = QtCore.QPointF(local_x, 5.0)
+
+        def scenePos(self):
+            return self._scene
+
+        def screenPos(self):
+            return self._qt.QPoint(int(self._scene.x()), 5)
+
+        def pos(self):
+            return self._local
+
+        def modifiers(self):
+            return self._qt.Qt.NoModifier
+
+        def button(self):
+            return self._qt.Qt.LeftButton
+
+        def accept(self):
+            pass
+
+        def ignore(self):
+            pass
+
+    def test_the_clip_pressed_is_the_clip_released(self):
+        self.widget.clip_resized.connect(self.ctrl.on_clip_resized)
+        self.ctrl._sync_to_widget()
+        _process_events()
+        item = next(
+            i
+            for i in self.widget._clip_items.values()
+            if str(i._data.data.get("obj", "")).endswith("ctlA")
+            and not i._data.sub_row
+        )
+        clip_id, tl = item._data.clip_id, self.widget._timeline
+        end = item._data.start + item._data.duration
+        item.mousePressEvent(self._Mouse(tl.time_to_x(end), item.rect().width() - 1))
+        item.mouseMoveEvent(self._Mouse(tl.time_to_x(end - 10)))
+
+        self.ctrl._arm_keyframe_debounce()  # a scene edit from outside the gesture
+        self.ctrl._keyframe_debounce.stop()
+        self.ctrl._on_keyframe_debounce_fire()  # ...comes due mid-drag
+
+        self.assertIs(self.widget._clip_items.get(clip_id), item, "not retired")
+        self.assertTrue(self.ctrl._keyframe_debounce.isActive(), "it tries again")
+        item.mouseReleaseEvent(self._Mouse(tl.time_to_x(end - 10)))
+        _process_events()
+        self.assertEqual(self._keys(self.a), [0.0, 30.0])
 
 
 class TestAnExportCreditsNoKeyToTheActiveShot(_ControllerCase):
@@ -5544,6 +5961,36 @@ class TestGraphSync(_ControllerCase):
         self.g.keys_edited.emit([(crv_b, [(50.0, 5.0, 0.0)])])
         self.assertIn(55.0, cmds.keyframe(crv_b, q=True, timeChange=True))
         self.assertEqual((self._shot("S0").end, self._shot("S1").start), (50.0, 50.0))
+
+    def _a_look_at_40(self):
+        """ctlA's key at 40 claimed by a ``hide``; returns the footers said."""
+        sid = self._shot("S0").shot_id
+        self.ctrl.sequencer.ledger.record_authored(self.crv, 40.0, sid, "hide", "ctlA")
+        said = []
+        self.ctrl._set_footer = lambda text, *a, **k: said.append(text)
+        return said
+
+    def test_a_looks_key_moved_in_the_graph_stays_and_the_footer_says_why(self):
+        """A key the Shot Manifest keyed is placed by its build: moved in
+        time it was carried off its take, and the next build put it back."""
+        said = self._a_look_at_40()
+        self.g.keys_edited.emit([(self.crv, [(40.0, 15.0, 0.0)])])
+        self.assertEqual(self._times(), [0.0, 40.0])
+        self.assertEqual(self._shot("S0").end, 50.0, "no room was made for it")
+        # The redraw says its own line first; the reason is what stays.
+        self.assertEqual(
+            said[-1], "Nothing moved: hide stays where the Shot Manifest keyed it"
+        )
+        self.assertEqual(self.g.curve(self.crv).times(), [0.0, 40.0], "graph re-read")
+
+    def test_keys_moved_in_the_graph_with_a_looks_leave_it_and_name_it(self):
+        said = self._a_look_at_40()
+        self.g.keys_edited.emit([(self.crv, [(0.0, 5.0, 0.0), (40.0, 5.0, 0.0)])])
+        self.assertEqual(self._times(), [5.0, 40.0])
+        self.assertEqual(
+            said[-1],
+            "Moved 1 key in the graph · hide stays where the Shot Manifest keyed it",
+        )
 
     def test_a_graph_edit_drops_every_shots_cached_segments(self):
         """Bug: a graph edit dropped the cached segments only when a key

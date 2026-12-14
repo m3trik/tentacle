@@ -23,7 +23,7 @@ A key is the row's name, as Save writes it. Its value depends on the row's kind:
 | Row | Value | Example |
 |---|---|---|
 | A checkbox (most tasks and checks) | `true` or `false` | `"check_hidden_geometry": true` |
-| FBX Preset (`cmb000`) | the FBX preset's name, without its extension | `"cmb000": "unity_animation"` |
+| FBX Preset (`cmb000`) | the FBX preset's name, without its extension; a saved `None` loads as `game_asset`, the default | `"cmb000": "unity_animation"` |
 | Exclude ▸ Groups (`ignore_groups`) | comma-separated name patterns | `"ignore_groups": "temp, proxy"` |
 | A number (`check_texture_file_size` in MB, `floor_depth` in scene units) | a number; `0` turns the check off | `"floor_depth": 0.5` |
 | A list built from a registry: Texture File Type, Optimize Textures, Secondary Map Size, KTX2 RDO, GLB Key Tolerance | the option's label, as the panel shows it | `"texture_optimize": "Optimize + Max 2048"` |

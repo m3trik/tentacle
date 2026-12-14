@@ -685,7 +685,7 @@ class SelectionSlots(Slots):
                 "any of the bounding box values.\n"
                 "UV shells (a UV-shell selection; Blender: the UV editor in Island "
                 "select mode): how much two shells' shapes may differ and still "
-                "count as the same shell -- 0 = identical, 1 also absorbs the drift "
+                "count as the same shell. 0 = identical, 1 also absorbs the drift "
                 "of two separately unfolded copies.\n"
                 "Other components in Blender: the native Select Similar threshold, "
                 "normalized 0-1 (larger values count as 1)."

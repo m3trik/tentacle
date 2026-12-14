@@ -9,10 +9,10 @@ Spread selected objects outward from their shared center to inspect interior par
 
 **Actions**
 
-- **Explode** — push the selected objects apart from the group's center (a selected group explodes its children).
-- **Un-Explode** — return selected objects to their stored positions.
-- **Un-Explode All** — reset every exploded object in the scene (regardless of selection).
-- **Toggle Explode** — alternate between exploded and original views on the current selection.
+- **Explode**: push the selected objects apart from the group's center (a selected group explodes its children).
+- **Un-Explode**: return selected objects to their stored positions.
+- **Un-Explode All**: reset every exploded object in the scene (regardless of selection).
+- **Toggle Explode**: alternate between exploded and original views on the current selection.
 <!-- /help:exploded_view -->
 
 Opened from the Display menu (**Exploded View**), in Maya and Blender.

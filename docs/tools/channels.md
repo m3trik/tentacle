@@ -23,16 +23,8 @@ Inspect, edit, lock and key the selected objects' attributes in a spreadsheet-st
 
 Opened from the Edit menu (**Channels**), in Maya and Blender.
 
-## What sets it apart
-
-- **Edit many objects as one.** Each row is an attribute the whole selection shares, and an edit reaches every
-  object in it.
-- **Drag down a column.** Lock, unlock or key a run of attributes in one stroke.
-- **The scroll wheel is a dial.** Hover a value and scrub it, with modifier keys for coarse and fine steps.
-
 ## How it behaves
 
 - **The key column is color-coded** by what drives the attribute, and says so on hover.
-- **The filter combo and the name field** narrow the list. The field takes `*` and `?` wildcards.
+- **The name field** takes `*` and `?` wildcards.
 - **Single-object mode** edits only the last selected; **Compact View** shrinks the rows and moves the name below.
-- **Blender shows** the transform channels and the object's custom properties.

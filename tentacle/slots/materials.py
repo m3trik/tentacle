@@ -124,12 +124,13 @@ class MaterialsSlots(Slots):
         ],
         "Materials (scene)": [
             (
-                "Mat Updater",
+                "Material Converter",
                 "b018",
-                "Reprocess the textures on selected (or all) scene materials "
-                "and re-wire the results back into their shading networks. Works "
-                "in-scene: it modifies materials. For per-file work on the "
-                "textures themselves, use Map Converter under Texture Maps.",
+                "Convert the selected (or all) scene materials to a target "
+                "workflow (Unity URP Lit, Unreal Engine, glTF 2.0, ...): their "
+                "maps packed or unpacked to its layout, each material rewired "
+                "to the result. Works in-scene: it modifies materials. For the "
+                "texture files alone, use Map Converter under Texture Maps.",
             ),
             (
                 "Game Shader",
@@ -176,8 +177,9 @@ class MaterialsSlots(Slots):
                 "b036",
                 "Recolor a base color map by color pairs, picked on the map: "
                 "each keeps its wear and shading, grays stay. Its source list "
-                "offers the selection's color maps; the result can replace the "
-                "source in the scene (one undo step).",
+                "offers the selection's color maps; the swaps can be limited to "
+                "the selected mesh or faces; the result can replace the source "
+                "in the scene (one undo step).",
             ),
         ],
         "External": [
@@ -199,7 +201,7 @@ class MaterialsSlots(Slots):
                 "Collect Textures…",
                 "b034",
                 "Gather every scene texture (and baked lightmap) into one "
-                "folder and repoint the scene at it -- the Texture Path "
+                "folder and repoint the scene at it: the Texture Path "
                 "Editor's Find & Copy over the whole scene. Names are kept; "
                 "two different files of one name each keep their own parent "
                 "folder; a Dry Run shows the plan first.",
@@ -1443,7 +1445,7 @@ class MaterialsSlots(Slots):
                 return
             # One material, picked: the scope-wide filters would only drop it.
             scoped, filters = {"materials": [mat]}, {}
-            title = f"Material Info — {mat}"
+            title = f"Material Info: {mat}"
         elif scope == "selected":
             selection = self.tk.CoreUtils.selected_objects()
             if not selection:
@@ -1453,14 +1455,14 @@ class MaterialsSlots(Slots):
                 )
                 return
             scoped = {"objects": selection}
-            title = f"Material Info — {len(selection)} selected object(s)"
+            title = f"Material Info: {len(selection)} selected object(s)"
 
         mat_utils = self.tk.MatUtils
         with self.sb.progress(text=f"Working: Get Material Info ({scope_label})") as update:
             if scope == "textures":
                 info = mat_utils.get_texture_info(**filters)
                 html = mat_utils.format_texture_info_html(info) if info else None
-                title = f"Texture Info — {len(info)} texture(s)"
+                title = f"Texture Info: {len(info)} texture(s)"
             else:
                 records = mat_utils.get_mat_info(
                     optimize_check=menu.chk_include_optimization.isChecked(),
@@ -1472,7 +1474,7 @@ class MaterialsSlots(Slots):
                     **scoped,
                 )
                 if scope == "all":
-                    title = f"Material Info — all ({len(records)} material(s))"
+                    title = f"Material Info: all ({len(records)} material(s))"
                 html = mat_utils.format_mat_info_html(records) if records else None
 
         if html is None:
@@ -1549,7 +1551,7 @@ class MaterialsSlots(Slots):
         failed = {m: s for m, s in results.items() if s.startswith("unsupported")}
 
         lines = [
-            f"<hl>Viewport opacity</hl> — {scope_label}<br>",
+            f"<hl>Viewport opacity</hl>: {scope_label}<br>",
             f"Enabled: <strong>{len(enabled)}</strong><br>",
             f"Already enabled: <strong>{len(already)}</strong><br>",
             f"No opacity map: <strong>{len(skipped)}</strong>",
@@ -1576,8 +1578,8 @@ class MaterialsSlots(Slots):
         self.sb.handlers.marking_menu.show("shader_templates")
 
     def b018(self, widget=None):
-        """Mat Updater: reprocess scene materials' textures and re-wire them."""
-        self.sb.handlers.marking_menu.show("mat_updater")
+        """Material Converter: convert scene materials to a target workflow."""
+        self.sb.handlers.marking_menu.show("mat_converter")
 
     def b019(self, widget=None):
         """Marmoset Bridge."""
@@ -1618,11 +1620,14 @@ class MaterialsSlots(Slots):
 
     def _register_color_swap(self, slots):
         """What the host gives the Color Swap: the selections a color map can
-        come from (the panel keeps the color maps among their textures), and
-        the scene taking the result (``TexturePathEditor.repoint``: every file
-        node reading the source reads it, one undo step)."""
+        come from (the panel keeps the color maps among their textures), the
+        part of the map its selection reads (``UvUtils.get_texture_footprint``:
+        the swaps limited to a mesh, or to some of its faces), and the scene
+        taking the result (``TexturePathEditor.repoint``: every file node
+        reading the source reads it, one undo step)."""
         for label, provider in self.tk.MatUtils.get_texture_scopes().items():
             slots.register_source(label, provider)
+        slots.register_region("Selection", self.tk.UvUtils.get_texture_footprint)
         slots.register_repoint(self.tk.TexturePathEditor().repoint)
 
     def _register_texture_scopes(self, slots):

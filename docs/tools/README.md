@@ -40,7 +40,7 @@ tool at work, how it runs, and what sets it apart. The logic behind each is a li
 - [Emissive Groups](emissive_groups.md): Group faces into regions whose glow plays on its own, keyed like any channel and carried into the engine.
 - [Game Shader](game_shader.md): Build a complete PBR material from a set of texture maps.
 - [Shader Templates](shader_templates.md): Save and restore shader networks as reusable templates.
-- [Material Updater](mat_updater.md): Reconfigure scene materials for a target workflow: resolve each material's texture set, generate the packed maps the preset calls for (ORM / MSAO), and rewire the shading network to the result.
+- [Material Converter](mat_converter.md): Convert scene materials to a target workflow: resolve each material's texture set, generate the packed maps the preset calls for (ORM / MSAO), and rewire the shading network to the result.
 - [Color ID](color_id.md): Color-code objects through any combination of four channels: the outliner text color, a wireframe tint, vertex colors and an ID material.
 - [Substance Bridge](substance_bridge.md): Run a Substance Painter script, built-in or your own, on the selection (exported first: FBX, or USD per **Format**) or on a project: the one in **Project**, else the one open in Painter.
 - [Marmoset Bridge](marmoset_bridge.md): Send the selected objects to Marmoset Toolbag.
@@ -55,6 +55,7 @@ tool at work, how it runs, and what sets it apart. The logic behind each is a li
 ## Scene and export
 
 - [Scene Exporter](scene_exporter.md): Batch-export scene objects to FBX, GLB or USD through configurable task pipelines and saved presets.
+- [LOD Groups](lod_groups.md): Makes and manages LOD groups, in the names (*name\_LOD0*, *\_LOD1* ...) and switch heights game engines read.
 - [Hierarchy Sync](hierarchy_sync.md): Compare the scene's hierarchy against a reference file, then bring in what is missing or repair what drifted.
 - [Reference Manager](reference_manager.md): A workspace scene-file manager: browse a project's scene files, open / save / rename / delete them, and reference them into the current scene (Blender: linked libraries).
 - [Workspaces](workspaces.md): Browse a directory tree of workspaces and switch between them, or define a project's file rules, in the *workspace.mel* format Maya and Blender share.
@@ -77,6 +78,6 @@ tool at work, how it runs, and what sets it apart. The logic behind each is a li
 - [Dynamic Pipe](dynamic_pipe.md): Build a pipe-style mesh through a chain of handles: each handle drives one cross-section, and moving a handle in the viewport reshapes the pipe live.
 - [Curtain](curtain.md): Drape a pleated cloth curtain from a **rail**: a selected curve, a mesh edge loop (in Blender: edges selected in Edit Mode) or two or more objects in a row, or a generated straight rail when nothing usable is selected.
 - [Image Tracer](image_tracer.md): Trace the contours of a raster image into editable curves, then optionally fill them into a mesh.
-- [Image to Plane](image_to_plane.md): Creates textured planes from image files — one plane per image, sized to its aspect ratio, with the image as a new material's Base Color (and opacity when the image has alpha).
+- [Image to Plane](image_to_plane.md): Creates textured planes from image files: one plane per image, sized to its aspect ratio, with the image as a new material's Base Color (and opacity when the image has alpha).
 - [Exploded View](exploded_view.md): Spread selected objects outward from their shared center to inspect interior parts.
 <!-- /help:index -->

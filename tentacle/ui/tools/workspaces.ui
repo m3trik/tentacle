@@ -284,7 +284,7 @@ The ▸ buttons browse for the root and open it in the file browser.</string>
           </size>
          </property>
          <property name="toolTip">
-          <string>Project file rules: a rule mapped to a location (project-relative unless absolute). Double-click a location cell to edit — changes save to workspace.mel immediately.
+          <string>Project file rules: a rule mapped to a location (project-relative unless absolute). Double-click a location cell to edit: changes save to workspace.mel immediately.
 
 The row icons reset a rule to its template default or remove it; the header menu adds rules and switches Nice Names ↔ File Rules.</string>
          </property>

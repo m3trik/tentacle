@@ -265,37 +265,37 @@ class HierarchyTreeRenderer(ptk.LoggingMixin):
         try:
             if tree_type == "current":
                 for path in diff.get("extra", []):
-                    mark(path, "extra", f"Extra — not in reference\n{path}")
+                    mark(path, "extra", f"Extra: not in reference\n{path}")
                 for entry in diff.get("reparented", []):
                     if entry.get("current_path"):
                         mark(
                             entry["current_path"],
                             "reparented",
-                            f"Reparented — was at:\n{entry.get('reference_path', '')}",
+                            f"Reparented: was at:\n{entry.get('reference_path', '')}",
                         )
                 for entry in diff.get("fuzzy_matches", []):
                     if entry.get("current_name"):
                         mark(
                             entry["current_name"],
                             "fuzzy",
-                            f"Fuzzy match — reference name:\n{entry.get('target_name', '')}",
+                            f"Fuzzy match: reference name:\n{entry.get('target_name', '')}",
                         )
             else:
                 for path in diff.get("missing", []):
-                    mark(path, "missing", f"Missing — not in current scene\n{path}")
+                    mark(path, "missing", f"Missing: not in current scene\n{path}")
                 for entry in diff.get("reparented", []):
                     if entry.get("reference_path"):
                         mark(
                             entry["reference_path"],
                             "reparented",
-                            f"Reparented — now at:\n{entry.get('current_path', '')}",
+                            f"Reparented: now at:\n{entry.get('current_path', '')}",
                         )
                 for entry in diff.get("fuzzy_matches", []):
                     if entry.get("target_name"):
                         mark(
                             entry["target_name"],
                             "fuzzy",
-                            f"Fuzzy match — current name:\n{entry.get('current_name', '')}",
+                            f"Fuzzy match: current name:\n{entry.get('current_name', '')}",
                         )
         except Exception as e:
             self.logger.error(f"Error formatting tree differences: {e}")

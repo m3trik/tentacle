@@ -169,7 +169,7 @@ class SubstanceBridgeSlots(HostBridge):
     # ----------------------------------------------------------- texture affix
     #: Why ``Texture Affix`` grays out: one string, not one per call site.
     _AFFIX_DISABLED_REASON = (
-        "Only applies to textures the send stages — turn <b>Include Textures</b> on."
+        "Only applies to textures the send stages: turn <b>Include Textures</b> on."
     )
 
     def _wire_texture_affix_dependency(self) -> None:

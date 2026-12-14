@@ -20,17 +20,9 @@ Drive wheel rotation from a control's linear movement. Wheel diameter (Wheel Hei
 
 Opened from the Rigging menu (**Quick Rig ▸ Wheel Rig**), in Maya and Blender.
 
-## What sets it apart
-
-- **Run it again to change it.** The driver remembers its rig, so a second run updates the rig in place instead of
-  stacking another on top.
-- **Animatable on the driver.** Rotation can be switched off, reversed or resized by a key on the driver itself.
-
 ## How it behaves
 
 - **Get Wheel Size** (the Wheel Height option box) measures the selected wheel across the axes it turns in.
-- **World Space** reads the driver's world position, for a vehicle moved by a parent; **Local** reads its own
-  translate.
 
 ## Scripting
 

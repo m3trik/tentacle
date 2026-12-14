@@ -44,8 +44,8 @@ class ExportPreviewMixin:
             (
                 "A Row Each",
                 "rows",
-                "Each object on a row of its own, its step's cells on the first "
-                "-- as a sheet lists them.",
+                "Each object on a row of its own, its step's cells on the first, "
+                "as a sheet lists them.",
             ),
             ("One Cell", "cell", "One row per step, its objects a line each."),
         ),
@@ -296,7 +296,7 @@ class ExportPreviewMixin:
             return
         fmt = options["format"]
         self._export_to_clipboard(records, fmt, options["columns"], options["objects"])
-        paste = " -- paste it into a spreadsheet" if fmt == "csv" else ""
+        paste = ": paste it into a spreadsheet" if fmt == "csv" else ""
         self._export_done(
             f"Copied {len(records)} rows as {self._export_label(fmt)}{paste}."
         )
@@ -359,8 +359,8 @@ class ExportPreviewMixin:
             os.path.abspath(sheet)
         ):
             self._export_done(
-                "That is the loaded sheet: the manifest never writes it -- "
-                "export under another name.",
+                "That is the loaded sheet: the manifest never writes it. "
+                "Export under another name.",
                 error=True,
             )
             return ""

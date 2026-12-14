@@ -55,6 +55,19 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
     DOCS_URL = DOCS_BASE_URL + "docs/tools/texture_combine.md"
     MODE_COMBINE = "combine"
     MODE_TRANSFER = "transfer"
+    #: The tab row: (key, label, what the mode does).
+    MODES = (
+        (
+            MODE_COMBINE,
+            "Combine",
+            "The selected meshes' materials into one atlas and one material, in place.",
+        ),
+        (
+            MODE_TRANSFER,
+            "Transfer",
+            "UVs or textures from a source mesh onto targets.",
+        ),
+    )
     #: Material row data for Overwrite target (``TextureTransfer``'s
     #: ``assign_from="in_place"``).
     SHADER_IN_PLACE = "in_place"
@@ -100,25 +113,9 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
     def _initialize_ui(self) -> None:
         """Wire what reads several widgets at once, once all of them exist."""
         ui = self.ui
-        self._refresh_sets()
-        # on_change also fires for the first application, so binding the combo
-        # is what brings the panel up in its persisted mode.
-        self._fields = self.sb.FieldVisibility(
-            on_change=lambda mode: self._on_mode(mode)
-        )
-        shared = [ui.grp_output, ui.t_affix]
-        # The Material row: Transfer always reads it; a combine reads it only
-        # for a shader type to rebuild on. A host with none (Blender) shows it
-        # in Transfer alone, where in Combine it would offer choices that do
-        # nothing.
-        combine_material = [ui.cmb_shader] if self._shader_types else []
-        self._fields.define(
-            self.MODE_COMBINE,
-            [ui.cmb_set, ui.grp_sources, ui.grp_layout, *shared, *combine_material],
-        ).define(
-            self.MODE_TRANSFER,
-            [ui.grp_transfer, ui.grp_textures, ui.chk_assign, ui.cmb_shader, *shared],
-        ).group(ui.grp_material).bind(ui.cmb_mode)
+        # A panel loaded and not yet shown has a mode all the same: reading
+        # the tab row registers it, and its init slot binds the fields.
+        ui.tabs.current_key()
 
         # A debounced re-read: SelectionChanged fires per click of a drag.
         self._timer = self.sb.QtCore.QTimer(ui)
@@ -175,19 +172,38 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
         )
         widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL, terms={"uv": self.tk.TextureTransfer.TERMS["uv"]})
 
-    def cmb_mode_init(self, widget) -> None:
-        widget.setToolTip(
-            self.sb.tooltip.fmt(
-                title="Mode",
-                bullets=[
-                    "<b>Combine</b> -- the selected meshes' materials into one atlas "
-                    "and one material, in place.",
-                    "<b>Transfer</b> -- UVs or textures from a source mesh onto targets.",
-                ],
-            )
+    def tabs_init(self, widget) -> None:
+        if not widget.is_initialized:  # a reloaded panel keeps its tabs
+            for key, label, tip in self.MODES:
+                widget.add_tab(label, key, tip)
+        self._bind_modes(widget)
+
+    def _bind_modes(self, tabs) -> None:
+        """Show each mode's fields, driven by the tab row.
+
+        Bound from the row's init slot, while the panel is still building:
+        the first show then sizes the window for the mode it opens on.
+        """
+        ui = self.ui
+        self._refresh_sets()
+        # on_change also fires for the first application, and again when the
+        # row restores the mode it was left on.
+        self._fields = self.sb.FieldVisibility(
+            on_change=lambda mode: self._on_mode(mode)
         )
-        widget.addItem("Mode: Combine", self.MODE_COMBINE)
-        widget.addItem("Mode: Transfer", self.MODE_TRANSFER)
+        shared = [ui.grp_output, ui.t_affix]
+        # The Material row: Transfer always reads it; a combine reads it only
+        # for a shader type to rebuild on. A host with none (Blender) shows it
+        # in Transfer alone, where in Combine it would offer choices that do
+        # nothing.
+        combine_material = [ui.cmb_shader] if self._shader_types else []
+        self._fields.define(
+            self.MODE_COMBINE,
+            [ui.cmb_set, ui.grp_sources, ui.grp_layout, *shared, *combine_material],
+        ).define(
+            self.MODE_TRANSFER,
+            [ui.grp_transfer, ui.grp_textures, ui.chk_assign, ui.cmb_shader, *shared],
+        ).group(ui.grp_material).bind(tabs)
 
     def open_output_folder(self) -> None:
         entry = self.ui.t_output.text().strip()
@@ -211,11 +227,11 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
                 body="<b>New Combine</b> follows the selection; a stored combine "
                 "re-opens its settings and overrides (<b>Update</b> re-packs it).",
                 bullets=[
-                    "<b>Select</b> -- its meshes.",
-                    "<b>Re-combine</b> -- re-read revised source maps into the SAME "
+                    "<b>Select</b>: its meshes.",
+                    "<b>Re-combine</b>: re-read revised source maps into the SAME "
                     "layout (no re-pack).",
-                    "<b>Restore</b> -- the original UVs and materials, exactly.",
-                    "<b>Forget</b> -- drop the record, keeping the scene as it is.",
+                    "<b>Restore</b>: the original UVs and materials, exactly.",
+                    "<b>Forget</b>: drop the record, keeping the scene as it is.",
                 ],
             )
         )
@@ -508,7 +524,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             if count > self.AUTO_FOLLOW_MAX:
                 self._inputs = None
                 self._error = (
-                    f"{count} meshes selected -- too many to follow live; Combine "
+                    f"{count} meshes selected: too many to follow live; Combine "
                     "reads them when it runs."
                 )
                 return self._replan()
@@ -637,11 +653,11 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             revised = self.tk.TextureCombine.stale(name)
             if revised:
                 maps = counted(len(revised), "source map")
-                text = f"{maps} revised -- Re-combine. " + text
+                text = f"{maps} revised: Re-combine. " + text
         else:
             owner = self.tk.TextureCombine.owner(self._inputs.transforms)
             if owner:
-                text = f"Already in '{owner}' -- pick it to update. " + text
+                text = f"Already in '{owner}': pick it to update. " + text
         self.status(text)
 
     def select_row_members(self) -> None:
@@ -695,11 +711,11 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             self.sb.tooltip.fmt(
                 title="Sizing",
                 bullets=[
-                    "<b>Keep Map Proportions</b> (default) -- each source map's "
+                    "<b>Keep Map Proportions</b> (default): each source map's "
                     "islands keep the sizes they have relative to each other in "
-                    "that map: the texel-density choices made there survive. The "
+                    "that map, so the texel-density choices made there survive. The "
                     "maps are then sized against each other by <b>Normalize</b>.",
-                    "<b>Texel Density</b> -- every island at the same world texel "
+                    "<b>Texel Density</b>: every island at the same world texel "
                     "density (times its Scale). A small prop that owned a whole "
                     "map then gets a small share of the atlas.",
                 ],
@@ -718,11 +734,11 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
                 title="Normalize",
                 body="How <b>Keep Map Proportions</b> sizes the maps against each other.",
                 bullets=[
-                    "<b>Map Resolution</b> (default) -- by source map size: every "
+                    "<b>Map Resolution</b> (default), by source map size: every "
                     "map shrinks by the same factor, a 4K map's islands twice the "
-                    "linear size of a 2K map's -- each map's authored texel budget "
+                    "linear size of a 2K map's, each map's authored texel budget "
                     "kept.",
-                    "<b>Texel Density</b> -- each map at the same AVERAGE world texel "
+                    "<b>Texel Density</b>: each map at the same AVERAGE world texel "
                     "density; its islands keep their ratios around it.",
                 ],
             )
@@ -760,7 +776,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             self.sb.tooltip.fmt(
                 title="Spacing",
                 body="Gutter between islands in the atlas, in texels.",
-                bullets=["<b>Auto</b> -- scaled to the atlas size (8 px at 2K)."],
+                bullets=["<b>Auto</b>: scaled to the atlas size (8 px at 2K)."],
             )
         )
 
@@ -813,7 +829,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
                 body="Names the result: the material and every map wired to it "
                 "(<i>&lt;name&gt;_&lt;Channel&gt;.png</i>). In Combine it is also the "
                 "combine's name.",
-                bullets=["<b>Blank</b> -- the meshes' (or source's) common name."],
+                bullets=["<b>Blank</b>: the meshes' (or source's) common name."],
                 notes=[
                     "Never restored from the last session: it names one deliverable."
                 ],
@@ -836,10 +852,10 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
                 title="Output Folder",
                 body="Where the maps are written.",
                 bullets=[
-                    "<b>Blank</b> -- <i>uv_transfer</i> in the project's texture "
+                    "<b>Blank</b>: <i>uv_transfer</i> in the project's texture "
                     "folder (Maya: sourceimages; Blender: //textures).",
-                    "<b>Relative</b> -- under the project's texture folder (portable).",
-                    "<b>Full path</b> -- used as-is.",
+                    "<b>Relative</b>: under the project's texture folder (portable).",
+                    "<b>Full path</b>: used as-is.",
                 ],
             )
         )
@@ -868,10 +884,10 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
                 title="Quality",
                 body="Sub-samples per texel axis.",
                 bullets=[
-                    "<b>Fast</b> (1) -- point sampling; exact for 1:1 layouts.",
-                    "<b>Standard</b> (2) -- anti-aliased edges and a box filter for "
+                    "<b>Fast</b> (1): point sampling; exact for 1:1 layouts.",
+                    "<b>Standard</b> (2): anti-aliased edges and a box filter for "
                     "islands packed smaller than their source.",
-                    "<b>High</b> (3) -- for heavy downscaling.",
+                    "<b>High</b> (3): for heavy downscaling.",
                 ],
                 notes=[
                     "Memory: 8 bytes x quality² x resolution². 4K Standard ~ 540 MB."
@@ -897,7 +913,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
                 body="How far each island's edge texels are extended into the empty "
                 "map around it, in texels.",
                 bullets=[
-                    "<b>All</b> -- every empty texel (mip-safe, the usual choice)."
+                    "<b>All</b>: every empty texel (mip-safe, the usual choice)."
                 ],
             )
         )
@@ -913,7 +929,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
                 body="Affixes the ASSIGNED MATERIAL's name; the maps keep the "
                 "Output Name.",
                 bullets=[
-                    "<b>_MAT</b> -- <i>hero_MAT</i>; <b>MAT_</b> -- <i>MAT_hero</i>.",
+                    "<b>_MAT</b>: <i>hero_MAT</i>; <b>MAT_</b>: <i>MAT_hero</i>.",
                     "The icon pins the side: Auto -> Suffix -> Prefix.",
                 ],
             )
@@ -935,14 +951,14 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
 
     def cmb_shader_init(self, widget) -> None:
         bullets = [
-            "<b>Same as source</b> -- the source material covering most of "
+            "<b>Same as source</b>: the source material covering most of "
             "the layout, pointed at the new maps.",
-            "<b>Same as target</b> -- the target's own material (Transfer).",
+            "<b>Same as target</b>: the target's own material (Transfer).",
         ]
         if self._shader_types:
-            bullets.append("<b>A named type</b> -- rebuilt on that shader.")
+            bullets.append("<b>A named type</b>: rebuilt on that shader.")
         bullets.append(
-            "<b>Overwrite target</b> -- no copy (Transfer): each target "
+            "<b>Overwrite target</b>, no copy (Transfer): each target "
             "material is re-used and keeps its name, and the maps it "
             "reads are overwritten where they are, in their own format. "
             "A channel it has no map for is written fresh and wired in."
@@ -1106,7 +1122,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             objects = ptk.StrUtils.counted(len(unbaked), "combined object")
             them = "it" if len(unbaked) == 1 else "them"
             lines.append(
-                f"{objects} {has} no lightmap "
-                f"-- the next bake gives {them} one in the same atlas."
+                f"{objects} {has} no lightmap: "
+                f"the next bake gives {them} one in the same atlas."
             )
         return "<br><br>".join(lines) + self._folder_link(result["maps"])

@@ -14,7 +14,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Material Updater</string>
+   <string>Material Converter</string>
   </property>
   <property name="accessibleDescription">
    <string>Rework scene materials for a target workflow, packing or unpacking texture maps.</string>
@@ -57,7 +57,7 @@
        </font>
       </property>
       <property name="text">
-       <string>MATERIAL UPDATER</string>
+       <string>MATERIAL CONVERTER</string>
       </property>
      </widget>
     </item>
@@ -111,7 +111,7 @@
          </size>
         </property>
         <property name="text">
-         <string>Update Materials</string>
+         <string>Convert Materials</string>
         </property>
        </widget>
       </item>

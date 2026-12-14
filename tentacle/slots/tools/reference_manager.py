@@ -182,7 +182,7 @@ class ReferenceManagerSlots(Slots):
             setObjectName="txt_suffix",
             setPlaceholderText="Suffix (e.g. _v01)…",
             setToolTip="Suffix appended to the file name on Save and Rename (excluded "
-            "from case formatting) — also what Filter by Suffix and Hide Suffix match.",
+            "from case formatting), also what Filter by Suffix and Hide Suffix match.",
         )
         menu.add(
             "QLineEdit",
@@ -243,7 +243,7 @@ class ReferenceManagerSlots(Slots):
                 "scene.\n"
                 "FBX (default): instancing is carried by the format itself, so a "
                 "scene keeps its shared geometry without a rebuild step.\n"
-                "USD: richer materials, plus animation arrives natively — but "
+                "USD: richer materials, plus animation arrives natively, but "
                 "instances are rebuilt from a sidecar. Prefer it for look-heavy "
                 "scenes, and check instancing survived."
             ),
@@ -350,7 +350,7 @@ class ReferenceManagerSlots(Slots):
                 (
                     "btn_open_scene",
                     "Open",
-                    "Open this scene file — reads it back from disk when it is already\n"
+                    "Open this scene file: reads it back from disk when it is already\n"
                     "the open scene (the action reads 'Reopen' then).",
                 ),
                 ("btn_rename_scene", "Rename", "Rename this scene file."),
@@ -396,13 +396,13 @@ class ReferenceManagerSlots(Slots):
                 "unreferenced": {
                     "icon": "link",
                     "color": "#555555",
-                    "tooltip": "Not referenced — click to add reference",
+                    "tooltip": "Not referenced: click to add reference",
                     "action": c.references.toggle_reference_at_row,
                 },
                 "referenced": {
                     "icon": "link",
                     "color": "#6b8fa3",
-                    "tooltip": "Referenced — click to remove reference",
+                    "tooltip": "Referenced: click to remove reference",
                     "action": c.references.toggle_reference_at_row,
                 },
             },
@@ -430,20 +430,20 @@ class ReferenceManagerSlots(Slots):
                 "off": {
                     "icon": "grid",
                     "color": "#555555",
-                    "tooltip": "Display: Normal — click to lock (Reference)",
+                    "tooltip": "Display: Normal. Click to lock (Reference)",
                     "action": c.references.cycle_display_mode_at_row,
                 },
                 "reference": {
                     "icon": "lock",
                     "color": "#d4a84a",
-                    "tooltip": "Display: Reference (locked, normal shading) — click for "
+                    "tooltip": "Display: Reference (locked, normal shading). Click for "
                     "Template (wireframe + locked)",
                     "action": c.references.cycle_display_mode_at_row,
                 },
                 "template": {
                     "icon": "grid",
                     "color": "#6b8fa3",
-                    "tooltip": "Display: Template (wireframe + locked) — click to restore Normal",
+                    "tooltip": "Display: Template (wireframe + locked). Click to restore Normal",
                     "action": c.references.cycle_display_mode_at_row,
                 },
                 "unavailable": {

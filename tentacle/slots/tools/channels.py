@@ -115,7 +115,7 @@ class ChannelsSlots(Slots):
         ("keyframe_active", "Key set at current time"),
         (
             "keyframe_changed",
-            "Value changed but not keyed — the next frame change discards it",
+            "Value changed but not keyed: the next frame change discards it",
         ),
         ("connected", "Connected"),
         ("expression", "Expression"),
@@ -262,7 +262,7 @@ class ChannelsSlots(Slots):
         "the operation can be reversed with Unfreeze Transforms."
     )
     _FREEZE_TIP_DISABLED = (
-        "Freeze unavailable — a freeze applies whole groups (move, rotate, "
+        "Freeze unavailable: a freeze applies whole groups (move, rotate, "
         "scale).\nSelect either nothing (to freeze everything) or every axis of "
         "the group(s) to freeze. Other attributes in the selection also "
         "disable this."
@@ -272,12 +272,12 @@ class ChannelsSlots(Slots):
         "transforms.\nWith no row selection, every transform channel is restored."
     )
     _UNFREEZE_TIP_BAD_SELECTION = (
-        "Unfreeze unavailable — restore follows the same group rules as "
+        "Unfreeze unavailable: restore follows the same group rules as "
         "Freeze.\nSelect either nothing (to restore everything) or every axis "
         "of the group(s) to restore."
     )
     _UNFREEZE_TIP_NO_STORED = (
-        "Unfreeze unavailable — no stored freeze data on the selected "
+        "Unfreeze unavailable: no stored freeze data on the selected "
         "object(s). Use Freeze Transforms first."
     )
 
@@ -366,13 +366,13 @@ class ChannelsSlots(Slots):
             states=[
                 {
                     "icon": "filter",
-                    "tooltip": "Filter ON — click to disable",
+                    "tooltip": "Filter ON: click to disable",
                     "color": clr["active"],
                     "callback": lambda: self._set_filter_enabled(False),
                 },
                 {
                     "icon": "filter",
-                    "tooltip": "Filter OFF — click to enable",
+                    "tooltip": "Filter OFF: click to enable",
                     "color": clr["off"],
                     "callback": lambda: self._set_filter_enabled(True),
                 },
@@ -431,7 +431,7 @@ class ChannelsSlots(Slots):
                 self.ui.cmb000.setCurrentText(filter)
             else:
                 _log.warning(
-                    "launch(filter=%r) ignored — not a FILTER_MAP key. Valid: %s",
+                    "launch(filter=%r) ignored: not a FILTER_MAP key. Valid: %s",
                     filter,
                     sorted(self.controller.FILTER_MAP),
                 )
@@ -631,14 +631,14 @@ class ChannelsSlots(Slots):
         return [
             {
                 "icon": "target",
-                "tooltip": "Multi-object mode — click to switch to single-object.\n"
+                "tooltip": "Multi-object mode: click to switch to single-object.\n"
                 "Edits apply to every selected object.",
                 "color": clr["off"],
                 "callback": lambda: self._on_toggle_single_object(True),
             },
             {
                 "icon": "target",
-                "tooltip": "Single-object mode — click to switch to multi-object.\n"
+                "tooltip": "Single-object mode: click to switch to multi-object.\n"
                 "Only the active (last selected) object is shown and edited.",
                 "color": clr["active"],
                 "callback": lambda: self._on_toggle_single_object(False),
@@ -810,14 +810,14 @@ class ChannelsSlots(Slots):
             states=[
                 {
                     "icon": "invert",
-                    "tooltip": "Invert OFF — click to show the complement of "
+                    "tooltip": "Invert OFF: click to show the complement of "
                     "the filter",
                     "color": clr["off"],
                     "callback": lambda: self._set_filter_invert(True),
                 },
                 {
                     "icon": "invert",
-                    "tooltip": "Invert ON — click to show the normal filter set",
+                    "tooltip": "Invert ON: click to show the normal filter set",
                     "color": clr["active"],
                     "callback": lambda: self._set_filter_invert(False),
                 },
@@ -928,13 +928,13 @@ class ChannelsSlots(Slots):
                 "locked": {
                     "icon": "lock",
                     "color": clr["locked"],
-                    "tooltip": f"Locked — click to unlock.\n{drag_tip}",
+                    "tooltip": f"Locked: click to unlock.\n{drag_tip}",
                     "action": self._on_icon_cell_clicked,
                 },
                 "unlocked": {
                     "icon": "lock_open",
                     "color": clr["off"],
-                    "tooltip": f"Unlocked — click to lock.\n{drag_tip}",
+                    "tooltip": f"Unlocked: click to lock.\n{drag_tip}",
                     "action": self._on_icon_cell_clicked,
                 },
             },
@@ -957,7 +957,7 @@ class ChannelsSlots(Slots):
     def _conn_tooltip(state, label, keyable):
         """A Key-column state's tooltip: what a click, a drag and Ctrl do there."""
         if not keyable:
-            return f"{label} — Ctrl+click to break the connection."
+            return f"{label}: Ctrl+click to break the connection."
         if state == "keyframe_active":
             click = "click to remove it."
         elif state == "keyframe_changed":
@@ -965,7 +965,7 @@ class ChannelsSlots(Slots):
         else:
             click = "click to key the current time."
         lines = [
-            f"{label} — {click}",
+            f"{label}: {click}",
             "Drag: key a range · Alt+drag: remove those keys.",
         ]
         if state != "none":
@@ -1662,7 +1662,7 @@ class ChannelsSlots(Slots):
         if not self.controller.freeze_transforms(nodes, attrs=names or None):
             # Only a programmatic trigger reaches this: the item is disabled.
             self.sb.message_box(
-                "Warning: Selection is not a valid freeze target — select "
+                "Warning: Selection is not a valid freeze target. Select "
                 "complete transform group(s) or nothing."
             )
             return

@@ -1,17 +1,17 @@
 #!/usr/bin/python
 # coding=utf-8
-"""The Material Updater panel's one Slots class, shared by both hosts.
+"""The Material Converter panel's one Slots class, shared by both hosts.
 
 It reaches its host only through ``self.tk`` (the toolkit the entry point set)
-and composes the host's ``MatUpdater`` engine, so a fake toolkit stands in for
+and composes the host's ``MatConverter`` engine, so a fake toolkit stands in for
 ``mtk`` / ``btk`` here and records what the panel asks of it: plain pytest, no
 DCC, no widgets loaded. In Maya, the same class drives the real ``mtk``. The
 scope resolvers and choices it calls (``selected_materials``,
 ``materials_using_textures``, ``shader_type_choices``, ``TRANSFER_MODES``,
-``texture_root``) are tested in mayatk's ``test_mat_updater.py`` and
+``texture_root``) are tested in mayatk's ``test_mat_converter.py`` and
 blendertk's ``test_mat_anim_utils.py``.
 
-The dry run / Apply suite moved here from mayatk's ``test_mat_updater.py``
+The dry run / Apply suite moved here from mayatk's ``test_mat_converter.py``
 with the panel.
 """
 
@@ -23,7 +23,7 @@ from uitk import FooterApply
 
 from _host import MAYA_AVAILABLE, maya_module
 from tentacle.slots._slots import Slots
-from tentacle.slots.tools.mat_updater import MatUpdaterSlots
+from tentacle.slots.tools.mat_converter import MatConverterSlots
 
 #: mayatk's retype targets; Blender's engine has none.
 MAYA_TARGETS = [
@@ -79,19 +79,19 @@ def _panel(
 ):
     """A Slots instance over a mock ui and a mock toolkit (or *tk*, handed over
     before the panel is built, as ``Slots.tk`` is); returns it and the
-    switchboard. ``slots.calls`` records each ``update_materials`` call."""
+    switchboard. ``slots.calls`` records each ``convert_materials`` call."""
     sb = mock.MagicMock()
     sb.FooterApply = FooterApply  # the real affordance over the fake footer
     if tk is not None:
         sb.tk = tk
     else:
-        engine = sb.tk.MatUpdater.return_value
+        engine = sb.tk.MatConverter.return_value
         engine.shader_type_choices.return_value = list(shader_types)
         engine.TRANSFER_MODES = tuple(transfer_modes)
         engine.texture_root.return_value = "C:/proj/sourceimages"
         engine.selected_materials.return_value = list(scope)
         engine.materials_using_textures.return_value = list(scope)
-    ui = sb.loaded_ui.mat_updater
+    ui = sb.loaded_ui.mat_converter
     ui.footer = _FakeFooter()
     ui.b001 = _FakeButton()
     ui.cmb001.currentText.return_value = "PBR Metallic/Roughness"
@@ -106,7 +106,7 @@ def _panel(
     menu.chk_output_fallbacks.isChecked.return_value = True
     menu.chk_discover_sourceimages.isChecked.return_value = False
 
-    slots = MatUpdaterSlots(sb)
+    slots = MatConverterSlots(sb)
     ui.b001.callback = slots.b001  # what the dispatcher runs on a click
     slots.calls = []
 
@@ -117,7 +117,7 @@ def _panel(
         return {}
 
     # An instance attribute: shadows the real engine's classmethod too.
-    slots.engine.update_materials = _update
+    slots.engine.convert_materials = _update
     return slots, sb
 
 
@@ -152,36 +152,36 @@ class _PanelCase(unittest.TestCase):
         self.addCleanup(setattr, Slots, "_legacy_repeat_last_migrated", migrated)
 
 
-class TestMatUpdaterComposition(_PanelCase):
+class TestMatConverterComposition(_PanelCase):
     def test_the_engine_is_composed_and_its_log_streams_into_the_panel(self):
-        """Composed, not inherited. ``update_materials`` is a classmethod that
+        """Composed, not inherited. ``convert_materials`` is a classmethod that
         logs through the engine's class logger, so that is the one mirrored."""
         slots, sb = _panel()
-        sb.tk.MatUpdater.assert_called_once_with()
+        sb.tk.MatConverter.assert_called_once_with()
         self.assertIs(slots.logger, slots.engine.logger)
         slots.logger.setup_logging_redirect.assert_called_once_with(
-            sb.loaded_ui.mat_updater.txt001
+            sb.loaded_ui.mat_converter.txt001
         )
-        self.assertFalse(hasattr(MatUpdaterSlots, "update_materials"))
+        self.assertFalse(hasattr(MatConverterSlots, "convert_materials"))
 
     def test_the_intro_names_the_texture_folder(self):
         slots, sb = _panel()
-        intro = sb.loaded_ui.mat_updater.txt001.setText.call_args.args[0]
-        self.assertTrue(intro.startswith(MatUpdaterSlots.msg_intro))
+        intro = sb.loaded_ui.mat_converter.txt001.setText.call_args.args[0]
+        self.assertTrue(intro.startswith(MatConverterSlots.msg_intro))
         self.assertIn("C:/proj/sourceimages", intro)
 
     def test_no_texture_folder_is_just_the_intro(self):
         for answer in ("", RuntimeError("no project")):
             with self.subTest(answer=answer):
                 sb = mock.MagicMock()
-                engine = sb.tk.MatUpdater.return_value
+                engine = sb.tk.MatConverter.return_value
                 if isinstance(answer, Exception):
                     engine.texture_root.side_effect = answer
                 else:
                     engine.texture_root.return_value = answer
-                MatUpdaterSlots(sb)
-                sb.loaded_ui.mat_updater.txt001.setText.assert_called_with(
-                    MatUpdaterSlots.msg_intro
+                MatConverterSlots(sb)
+                sb.loaded_ui.mat_converter.txt001.setText.assert_called_with(
+                    MatConverterSlots.msg_intro
                 )
 
     def test_log_links_dispatch_through_the_host(self):
@@ -192,7 +192,7 @@ class TestMatUpdaterComposition(_PanelCase):
         )
 
 
-class TestMatUpdaterRun(_PanelCase):
+class TestMatConverterRun(_PanelCase):
     def test_the_config_carries_the_panels_options(self):
         slots, sb = _panel(dry_run=False, transfer="copy", move_to="optimized")
         slots.b001()
@@ -237,7 +237,7 @@ class TestMatUpdaterRun(_PanelCase):
     def test_selected_objects_is_the_engines_scope(self):
         slots, sb = _panel(mode="Selected Objects", shader_type="stingray")
         slots.b001()
-        engine = sb.tk.MatUpdater.return_value
+        engine = sb.tk.MatConverter.return_value
         engine.selected_materials.assert_called_once_with(shader_type="stingray")
         self.assertEqual(slots.calls[0]["materials"], ["mat_a"])
         self.assertEqual(slots.calls[0]["shader_type"], "stingray")
@@ -255,7 +255,7 @@ class TestMatUpdaterRun(_PanelCase):
         kwargs = sb.file_dialog.call_args.kwargs
         self.assertEqual(kwargs["start_dir"], "C:/proj/sourceimages")
         self.assertIs(kwargs["allow_multiple"], True)
-        sb.tk.MatUpdater.return_value.materials_using_textures.assert_called_once_with(
+        sb.tk.MatConverter.return_value.materials_using_textures.assert_called_once_with(
             ["C:/textures/wall_Base_Color.png"], shader_type=None
         )
         self.assertEqual(slots.calls[0]["materials"], ["mat_a"])
@@ -265,7 +265,7 @@ class TestMatUpdaterRun(_PanelCase):
         sb.file_dialog.return_value = []
         slots.b001()
         self.assertEqual(slots.calls, [])
-        sb.tk.MatUpdater.return_value.materials_using_textures.assert_not_called()
+        sb.tk.MatConverter.return_value.materials_using_textures.assert_not_called()
 
         slots, sb = _panel(mode="Browse...", scope=())
         sb.file_dialog.return_value = ["C:/textures/ghost.png"]
@@ -279,7 +279,7 @@ class TestMatUpdaterRun(_PanelCase):
             mode="Selected Objects", shader_types=[], shader_type="stingray"
         )
         slots.b001()
-        sb.tk.MatUpdater.return_value.selected_materials.assert_called_once_with(
+        sb.tk.MatConverter.return_value.selected_materials.assert_called_once_with(
             shader_type=None
         )
         self.assertIsNone(slots.calls[0]["shader_type"])
@@ -287,14 +287,14 @@ class TestMatUpdaterRun(_PanelCase):
     def test_a_failed_run_is_reported_not_raised(self):
         slots, _ = _panel(dry_run=False, raises=True)
         slots.b001()
-        self.assertIn("Material update failed", slots.logger.error.call_args.args[0])
+        self.assertIn("Material conversion failed", slots.logger.error.call_args.args[0])
 
     def test_update_is_cancelable(self):
         """Its own Esc / stall dialog: the dispatcher reads this mark."""
-        self.assertEqual(MatUpdaterSlots.b001._cancelable_meta["timeout"], 300)
+        self.assertEqual(MatConverterSlots.b001._cancelable_meta["timeout"], 300)
 
 
-class TestMatUpdaterDryRunArmsApply(_PanelCase):
+class TestMatConverterDryRunArmsApply(_PanelCase):
     """The footer's Apply button: what arms it, and what it commits.
 
     The value the button carries is that the applied run is the *preview's own
@@ -365,7 +365,7 @@ class TestMatUpdaterDryRunArmsApply(_PanelCase):
                 slots.b001()
             return {}
 
-        slots.engine.update_materials = _reenter
+        slots.engine.convert_materials = _reenter
         slots._apply.apply()
 
         self.assertTrue(reentered, "the probe never re-entered b001")
@@ -378,7 +378,7 @@ class TestMatUpdaterDryRunArmsApply(_PanelCase):
     def test_apply_commits_the_selection_as_it_was_previewed(self):
         """The frozen list, not a re-read -- the selection may have moved on."""
         slots, sb = _panel(mode="Selected Objects", dry_run=True)
-        engine = sb.tk.MatUpdater.return_value
+        engine = sb.tk.MatConverter.return_value
         engine.selected_materials.side_effect = [["previewed_mat"], ["other_mat"]]
         slots.b001()
         self.assertEqual(slots.calls[0]["materials"], ["previewed_mat"])
@@ -415,12 +415,12 @@ class TestMatUpdaterDryRunArmsApply(_PanelCase):
         last preview."""
         slots, sb = _panel(dry_run=True)
         slots.b001()
-        txt001 = sb.loaded_ui.mat_updater.txt001
+        txt001 = sb.loaded_ui.mat_converter.txt001
         cleared_after_preview = txt001.clear.call_count
 
         menu = slots.ui.header.menu
         menu.cmb_selection_mode.currentText.return_value = "Selected Objects"
-        sb.tk.MatUpdater.return_value.selected_materials.return_value = []
+        sb.tk.MatConverter.return_value.selected_materials.return_value = []
         slots.b001()  # aborts before the engine runs
 
         self.assertEqual(len(slots.calls), 1)  # nothing ran
@@ -445,7 +445,7 @@ class TestMatUpdaterDryRunArmsApply(_PanelCase):
         self.assertEqual(slots.calls, [])
 
 
-class TestMatUpdaterHeader(_PanelCase):
+class TestMatConverterHeader(_PanelCase):
     def test_the_selection_modes_in_order_and_a_change_disarms(self):
         """The combo saves its index; a new mode stales an armed preview."""
         slots, _ = _panel()
@@ -509,7 +509,7 @@ class TestMatUpdaterHeader(_PanelCase):
 
 
 @unittest.skipUnless(MAYA_AVAILABLE, "drives the real mtk; runs in a fresh Maya")
-class TestMatUpdaterPanelInMaya(_PanelCase):
+class TestMatConverterPanelInMaya(_PanelCase):
     def setUp(self):
         super().setUp()
         self.cmds = maya_module("maya.cmds")
@@ -530,8 +530,8 @@ class TestMatUpdaterPanelInMaya(_PanelCase):
 
     def test_the_real_engine_is_composed(self):
         slots, _ = _panel(tk=self.mtk)
-        self.assertIsInstance(slots.engine, self.mtk.MatUpdater)
-        self.assertIs(slots.logger, self.mtk.MatUpdater.logger)
+        self.assertIsInstance(slots.engine, self.mtk.MatConverter)
+        self.assertIs(slots.logger, self.mtk.MatConverter.logger)
 
     def test_the_header_offers_the_converters_targets_and_the_transfer(self):
         slots, _ = _panel(tk=self.mtk)
@@ -562,7 +562,7 @@ class TestMatUpdaterPanelInMaya(_PanelCase):
     def test_nothing_selected_aborts_before_the_engine_runs(self):
         slots, _ = _panel(mode="Selected Objects", dry_run=False, tk=self.mtk)
         self.cmds.select(clear=True)
-        with self.assertLogs(self.mtk.MatUpdater.logger, level="WARNING") as logs:
+        with self.assertLogs(self.mtk.MatConverter.logger, level="WARNING") as logs:
             slots.b001()
         self.assertEqual(slots.calls, [])
         self.assertIn("Nothing selected", logs.output[0])

@@ -28,11 +28,10 @@ Opened from the Lighting menu (**Lightmap Baker**), in Maya and Blender.
 
 ## What sets it apart
 
-- **Real lightmaps, the material untouched.** Each mesh keeps its full material and its texture UVs; the light
-  lands in a half-float EXR on a second UV set, which the engine multiplies with the albedo. Swap a texture
-  afterwards and the bake still holds.
-- **Instances stay instances.** Each copy (a linked duplicate in Blender) is lit where it stands, in an atlas cell
-  of its own, while all of them go on sharing one mesh and one UV layout.
+- **Real lightmaps, the material untouched.** The light lands in a half-float EXR on a UV set of its own: swap a
+  texture afterwards and the bake still holds.
+- **Instances stay instances.** Each copy is lit where it stands, in an atlas cell of its own, while all of them
+  share one mesh and one UV layout.
 - **Bounce from the real scene, one map for any albedo.** Each mesh renders under a true-white card while its
   neighbors keep their own materials, so color bleeds from what stands beside it, while the map does not change
   when its own albedo does. A test holds both: a dark and a bright plane bake to the same map, and a red wall
@@ -66,8 +65,8 @@ Opened from the Lighting menu (**Lightmap Baker**), in Maya and Blender.
 - **Maps reach their folder when the scene is saved.** Until then they wait in a session folder that the panel, the
   Scene Exporter and the WebXR preview read; unsaved, the folder stays as it was.
 - **Nothing is deleted or written over that another reads.** A map nothing reads any more is set aside at the save
-  (the Recycle Bin, or a `_superseded` folder). One another scene file wrote or a referenced file
-  reads is never overwritten: the new map takes the next free name.
+  (the Recycle Bin, else a temp store kept 30 days). One another scene file wrote or a referenced file reads is
+  never overwritten: the new map takes the next free name.
 - **A map is named after its material's texture set**, with the Name affix (`Crate_Wood_01_Lightmap.exr`).
 - **A preset holds the quality dials and the switches**; a built-in (preview, mobile, desktop, hero) moves only the
   dials. Scope, Exclude, Processor, Output Directory and Name are never saved.

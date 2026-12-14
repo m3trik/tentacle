@@ -25,7 +25,7 @@ Opened from the Materials menu (**Game Shader**), in Maya and Blender.
 - **Pick the files, get the material.** Every map's role is read from its file name, so a whole folder of textures
   becomes one finished material per set, with nothing wired by hand.
 - **Built for where it ships.** The output template (Unity URP or HDRP, Unreal, glTF, Godot) decides which packed
-  maps are made and how they are wired, and the same templates drive the Material Updater and the Map Converter.
+  maps are made and how they are wired, and the same templates drive the Material Converter and the Map Converter.
 
 ## How it behaves
 
@@ -47,5 +47,5 @@ mtk.GameShader().create_network(
 
 ## Links
 
-- [Material Updater](mat_updater.md), which moves materials you already have to another template.
+- [Material Converter](mat_converter.md), which moves materials you already have to another template.
 - [Map Converter](https://github.com/m3trik/extapps/blob/main/docs/tools/map_converter.md), for the texture files alone.
