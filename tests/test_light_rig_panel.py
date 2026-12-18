@@ -272,6 +272,19 @@ class TestLightRigPanelVerbs(_PanelCase):
         slots._ask.assert_called_once()
         slots.engine.save.assert_not_called()
 
+    def test_what_cannot_be_undone_takes_more_than_enter(self):
+        """Replacing and deleting a file are named on the button, and Enter and
+        Esc leave it; a rig's name is text, never a tag."""
+        slots, sb = _panel()
+        slots.engine.store.exists.return_value = True
+        slots._form = lambda *a, **k: _Form({"name": "<A>", "description": "", "group": ""})
+        sb.confirm.return_value = False
+        slots.prompt_save()
+        sb.confirm.assert_called_once_with(
+            "Replace the saved rig &lt;A&gt;?", yes="Replace", no="Cancel", default="Cancel"
+        )
+        slots.engine.save.assert_not_called()
+
     def test_a_locked_rig_is_not_saved_over(self):
         slots, sb = _panel()
         slots.engine.save.side_effect = PermissionError("locked")

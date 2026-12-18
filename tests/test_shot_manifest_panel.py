@@ -564,13 +564,6 @@ class TestDetectController(unittest.TestCase, _ControllerHarness):
         spn_mock.value.return_value = 5.0
         self.ui.spn_gap = spn_mock
         self.ui.txt_csv_path = MagicMock()
-        # Patch QMessageBox so confirmation dialog auto-confirms
-        patcher = patch(
-            "qtpy.QtWidgets.QMessageBox",
-        )
-        self._mock_msgbox = patcher.start()
-        self._mock_msgbox.question.return_value = self._mock_msgbox.Yes
-        self.addCleanup(patcher.stop)
 
     @patch(
         "mayatk.anim_utils.shots.shot_manifest.manifest_host.Detection.detect_shot_regions"
@@ -852,7 +845,7 @@ class TestLocalEditsCells(unittest.TestCase, _ControllerHarness):
         for _ in range(2):
             chips.plus.click()  # opens the add menu; nothing ticked
             menus = chips.findChildren(Menu)
-            self.assertEqual(len(menus), 1)
+            self.assertEqual(len(menus), 1, [(m.isVisible(), m.parent()) for m in menus])
             menus[0].hide()
             QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
         self.assertEqual(chips.findChildren(Menu), [])
@@ -1377,14 +1370,10 @@ class TestBuildDetectionMode(unittest.TestCase, _ControllerHarness):
     )
     @patch("mayatk.anim_utils.shots.shot_manifest.manifest_host.ShotManifest")
     @patch("mayatk.anim_utils.shots._shots.ShotStore.active")
-    @patch("qtpy.QtWidgets.QMessageBox")
     def test_build_after_detect_uses_detection_ranges(
-        self, mock_msgbox, mock_active, mock_manifest_cls, mock_regions
+        self, mock_active, mock_manifest_cls, mock_regions
     ):
         """build() after detect() uses pre-filled ranges and remove_missing=False."""
-        # Make QMessageBox.question return Yes so detect() proceeds
-        mock_msgbox.question.return_value = mock_msgbox.Yes
-
         # During detect(), ShotStore.active() must return a real-ish store
         # so _detect_regions reads use_selected_keys=False correctly.
         detect_store = _fresh_store()

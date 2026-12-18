@@ -359,7 +359,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             )
             # Sized by its items: uitk's sizes to none by default (5 px here).
             combo.setSizeAdjustPolicy(self.sb.QtWidgets.QComboBox.AdjustToContents)
-            height = max(footer.height() - 2, 1)
+            height = footer.height()  # what it fills: its own hint would grow it
             combo.setFixedHeight(height)
             footer.add_widget(combo, background=True)
             # A button, styled as one: an action button is a footer icon,
@@ -643,10 +643,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
     def _wire_toggle(self, widget, key: str, icon: str, on: str, off: str, **kwargs):
         """Hang the *key* switch off *widget*'s option box as a toggle button.
 
-        One shape for every entry in :attr:`_TOGGLES`. Off takes the neutral
-        "locked" tint rather than a toggle's default error red: none of these
-        switches stops the panel working, and red would read as a fault that
-        isn't there. The settings key is explicit and panel-scoped -- the
+        One shape for every entry in :attr:`_TOGGLES`, in the look every
+        switch shares. The settings key is explicit and panel-scoped -- the
         auto-derived one is the field's own objectName, and ``spn_samples`` /
         ``cmb_scope`` are names another panel in the same host would share.
 
@@ -666,7 +664,6 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             tooltip_on=on,
             tooltip_off=off,
             initial=self._TOGGLES[key][1],
-            disabled_color=ptk.Palette.status()["locked"][0],
             settings_key=f"lightmap_baker_{key}",
             **kwargs,
         )

@@ -29,8 +29,12 @@ class ReferenceManagerController(ptk.LoggingMixin):
 
     # Table columns: FILES | reference toggle | open | display mode | NOTES.
     COL_NAME, COL_REF, COL_OPEN, COL_DISPLAY, COL_NOTES = range(5)
-    #: On-screen order (logical indices): FILES, NOTES, Display, Reference, Open.
+    #: On-screen order (logical indices) until the user drags their own in the
+    #: header's column menu: FILES, NOTES, Display, Reference, Open.
     VISUAL_COLUMN_ORDER = (COL_NAME, COL_NOTES, COL_DISPLAY, COL_REF, COL_OPEN)
+    #: The icon columns' names: their header tooltips, which the header's column
+    #: menu lists them by.
+    ICON_HEADERS = {COL_REF: "Reference", COL_OPEN: "Open", COL_DISPLAY: "Display"}
     #: Row data roles on the name cell: the path, the full file name (what an inline
     #: rename edits) and the label shown.
     ROLE_PATH, ROLE_FILE_NAME, ROLE_LABEL = 0, 1, 2
@@ -51,6 +55,14 @@ class ReferenceManagerController(ptk.LoggingMixin):
     #: The Naming case styles: exactly the tokens ``ptk.StrUtils.set_case`` honors
     #: (the combo saves its index, so the order is append-only).
     CASE_STYLES = ("None", "camel", "pascal", "title", "upper", "lower", "capitalize")
+
+    #: The on/off buttons in the header menu's Naming fields, by name, and the field
+    #: each stands in and reads.
+    NAMING_SWITCHES = {
+        "chk_filter_suffix": "txt_suffix",
+        "chk_hide_suffix": "txt_suffix",
+        "chk_filter_folder_structure": "txt_subfolder_structure",
+    }
 
     def __init__(self, slots, log_level="WARNING"):
         super().__init__()
@@ -77,6 +89,7 @@ class ReferenceManagerController(ptk.LoggingMixin):
         self.context_menu_row = None  # the right-clicked row the menu acts on
         self.editing_item = None  # the name cell an inline rename is editing
         self._prefiltered = 0  # files the suffix / structure filters left out
+        self.listing_summary = ""  # the last listing's counts, as the footer says them
         self._active_filter = ("", True, True, True)
         self._scene_notes = None
 
@@ -123,11 +136,19 @@ class ReferenceManagerController(ptk.LoggingMixin):
             f"{lead} <hl>{html.escape(name, quote=False)}</hl>:<br>{html.escape(str(error), quote=False)}"
         )
 
-    def footer_status(self, text, level="warning"):
-        """Leave *text* in the footer's status label (no-op without a footer)."""
+    def footer_status(self, text, level="warning", detail=None):
+        """Leave *text* (rich: :meth:`bold` a name, escape the rest) in the footer's
+        status label, *detail* on its hover (no-op without a footer)."""
         footer = getattr(self.ui, "footer", None)
         if footer is not None:
-            footer.setText(text, level=level)
+            footer.setText(text, level=level, detail=detail)
+
+    @staticmethod
+    def bold(name, color=None) -> str:
+        """*name* (a file's, a workspace's) as the footer shows one: bold, in *color*
+        where given."""
+        style = f' style="color:{color}"' if color else ""
+        return f"<b{style}>{html.escape(str(name), quote=False)}</b>"
 
     # ------------------------------------------------------------------ header menu reads
     def header_menu(self):
@@ -140,6 +161,15 @@ class ReferenceManagerController(ptk.LoggingMixin):
         menu = menu if menu is not None else self.header_menu()
         widget = getattr(menu, name, None) if menu is not None else None
         return widget.isChecked() if widget is not None else default
+
+    def naming_switch(self, name) -> bool:
+        """Whether the on/off button *name* (:attr:`NAMING_SWITCHES`) is on; off until
+        its field is built."""
+        field = getattr(self.header_menu(), self.NAMING_SWITCHES[name], None)
+        if field is None:
+            return False
+        switch = field.option_box.find_option(self.sb.ToggleOption, name=name)
+        return bool(switch is not None and switch.is_on)
 
     def naming_options(self):
         """``(case_style, suffix, structure_pattern)`` from the header menu's Naming
@@ -177,7 +207,7 @@ class ReferenceManagerController(ptk.LoggingMixin):
         how = (
             "referenced natively"
             if set(exts) & set(self.engine.NATIVE_EXTENSIONS)
-            else "baked to a cached scene, then referenced"
+            else "converted once to a scene of this application, kept in the project, then referenced"
         )
         return f"List the workspace's {self._INCLUDE_TYPE_NAMES[include_type]}: {how}."
 
@@ -201,18 +231,6 @@ class ReferenceManagerController(ptk.LoggingMixin):
             bool(path)
             and os.path.splitext(path)[1].lower() in self.engine.IMPORT_EXTENSIONS
         )
-
-    def foreign_route(self):
-        """The conversion route from the header menu: ``"fbx"`` (default) / ``"usd"``.
-        USD only when explicitly selected, so an unbuilt menu falls back to the route
-        the engine defaults to."""
-        menu = self.header_menu()
-        combo = (
-            getattr(menu, "cmb_conversion_route", None) if menu is not None else None
-        )
-        if combo is not None and "USD" in combo.currentText():
-            return "usd"
-        return "fbx"
 
     def filter_menu(self):
         """The Filter field's option menu (ignore case, target); None until built."""
@@ -268,7 +286,7 @@ class ReferenceManagerController(ptk.LoggingMixin):
                     "on a synced drive with restricted permissions)."
                 )
             self.logger.warning(msg)
-            self.footer_status(msg)
+            self.footer_status(html.escape(msg, quote=False))
 
     # ------------------------------------------------------------------ workspace
 
@@ -318,7 +336,7 @@ class ReferenceManagerController(ptk.LoggingMixin):
         included = self.included_extensions()
         _case, suffix, structure = self.naming_options()
         menu = self.header_menu()
-        if not self._checked("chk_filter_folder_structure", menu=menu):
+        if not self.naming_switch("chk_filter_folder_structure"):
             structure = ""
 
         fmenu = self.filter_menu()
@@ -353,13 +371,13 @@ class ReferenceManagerController(ptk.LoggingMixin):
             workspace_path,
             included,
             suffix=suffix,
-            filter_suffix=self._checked("chk_filter_suffix", menu=menu),
+            filter_suffix=self.naming_switch("chk_filter_suffix"),
             structure=self.files.normalize_structure_pattern(structure),
             references=ref_rows,
             foreign=foreign_found,
             foreign_extensions=foreign_ext,
             hide_extension=self._checked("chk_hide_extension", menu=menu),
-            hide_suffix=self._checked("chk_hide_suffix", menu=menu),
+            hide_suffix=self.naming_switch("chk_hide_suffix"),
         )
         self._prefiltered = rows.filtered
         if not rows.paths:
@@ -463,19 +481,19 @@ class ReferenceManagerController(ptk.LoggingMixin):
     def update_listing_footer(self, listed: int, referenced: int):
         """The footer's listing summary -- files shown, rows referenced, files the
         filters hid -- so a filter (or a restored preset) that hides everything never
-        reads as an empty workspace."""
-        footer = getattr(self.ui, "footer", None)
-        if footer is None:
-            return
+        reads as an empty workspace. It follows the workspace's name there
+        (:meth:`~.workspaces.WorkspaceBrowser.update_workspace_footer`)."""
         table = self.ui.tbl000
         hidden_rows = sum(
             1 for row in range(table.rowCount()) if table.isRowHidden(row)
         )
         hidden = hidden_rows + self._prefiltered
-        msg = f"{listed - hidden_rows} file(s); {referenced} referenced."
+        shown = ptk.StrUtils.counted(listed - hidden_rows, "file")
+        parts = [shown, f"{referenced} referenced"]
         if hidden:
-            msg += f" ({hidden} hidden by the filters)"
-        footer.setText(msg)
+            parts.append(f"{hidden} hidden by the filters")
+        self.listing_summary = ", ".join(parts)
+        self.workspaces.update_workspace_footer()
 
     def format_table_item(self, item, file_path, is_current):
         """The current scene's name cell: enabled (rename / delete / open) but not
@@ -603,24 +621,10 @@ class ReferenceManagerController(ptk.LoggingMixin):
                 item.setSelected(False)
         self.sync_reference_icons()
 
-    def apply_notes_column_visibility(self):
-        """Show the Notes column only while Show Notes Column is checked (view-only:
-        the notes are still read and filterable while it is hidden)."""
-        self.ui.tbl000.setColumnHidden(
-            self.COL_NOTES, not self._checked("chk_show_notes_column")
-        )
-
     def refilter_on_naming_change(self):
-        """Re-filter when a naming field changes while a filter / display option
-        that reads it is on."""
-        for name in (
-            "chk_hide_suffix",
-            "chk_filter_suffix",
-            "chk_filter_folder_structure",
-        ):
-            if self._checked(name):
-                self.refresh_file_list(invalidate=False)
-                return
+        """Re-filter when a naming field changes while a button that reads one is on."""
+        if any(map(self.naming_switch, self.NAMING_SWITCHES)):
+            self.refresh_file_list(invalidate=False)
 
     # ------------------------------------------------------------------ rows
     def row_path(self, row):

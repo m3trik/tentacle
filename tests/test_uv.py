@@ -18,6 +18,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+import pythontk as ptk
+
 from _host import MAYA_AVAILABLE, maya_module
 from tentacle.slots._slots import Slots
 from tentacle.slots.uv import UvSlots
@@ -370,12 +372,25 @@ class TestAutoUnwrap(_SlotsCase):
         )
         self.tk.UvUtils.auto_project.assert_not_called()
 
-    def test_a_missing_engine_is_reported_not_raised(self):
-        self.tk.UvUtils.auto_unwrap.side_effect = FileNotFoundError(
-            "not installed: https://example/download"
-        )
+    def test_a_missing_engine_is_offered_before_anything_runs(self):
+        """Each mode's own engine, by the name its spec gives it; declined, the
+        meshes are left alone and nothing more is said."""
+        offer = self.slots.sb.tool_offer
+        offer.return_value.settle.return_value = None
+        for mode, engine in (("organic", "bff"), ("hard", "mof")):
+            with self.subTest(mode=mode):
+                self.slots.tb001(_widget(cmb011=mode))
+                spec = ptk.UvUnwrap.ENGINES[engine]
+                offer.assert_called_with(spec.label, page=spec.download_url)
+                resolve = offer.return_value.settle.call_args.args[0]
+                self.assertEqual((resolve.func, resolve.args), (ptk.UvUnwrap.resolve_engine, (engine,)))
+        self.tk.UvUtils.auto_unwrap.assert_not_called()
+        self.assertEqual(self.messages(), [])
+
+    def test_an_engine_that_fails_is_reported_not_raised(self):
+        self.tk.UvUtils.auto_unwrap.side_effect = RuntimeError("no <uvs>")
         self.slots.tb001(_widget(cmb011="organic"))
-        self.assertIn("https://", self.messages()[0])
+        self.assertIn("no &lt;uvs&gt;", self.messages()[0])
 
     def test_standard_runs_the_hosts_projection(self):
         self.tk.UvUtils.auto_project.return_value = SimpleNamespace(
@@ -964,6 +979,10 @@ class TestAutoUnwrapInMaya(_MayaCase):
     def setUp(self):
         super().setUp()
         self.calls = []
+        # The engine is there, whatever this machine holds.
+        self.instance.sb.tool_offer = lambda name, page="": SimpleNamespace(
+            settle=lambda resolve: "engine"
+        )
 
         def fake(objects, method=None, map_size=None, **kwargs):
             self.calls.append((objects, method, map_size))

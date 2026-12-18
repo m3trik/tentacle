@@ -303,7 +303,8 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         )
 
     def confirm(self, question: str) -> bool:
-        """The engine's consent seam as the panel's modal Yes/No.
+        """The engine's consent seam -- a tool to download, KTX2's encoder --
+        as the panel's modal Download / Not Now.
 
         ``message_box`` takes HTML and hands it to Qt's rich-text engine, which
         collapses a newline to a space -- so the seam's plain text (documented
@@ -312,7 +313,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         rather than making every caller author HTML.
         """
         body = html.escape(question).replace("\n", "<br>")
-        return self.sb.message_box(body, "Yes", "No") == "Yes"
+        return self.sb.confirm(body, yes="Download", no="Not Now", default="Download")
 
     def decide_check_failure(
         self, check: str, messages: List[str], remaining: List[str]
@@ -758,12 +759,6 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             tooltip_on="Case-sensitive: names must match exactly. Click to ignore case.",
             tooltip_off="Ignoring case. Click to match case exactly.",
             initial=False,
-            # ToggleOption tints its off state the project error red, which suits
-            # a toggle whose off state STOPS something; here "off" is the
-            # ordinary, default match mode, so it takes the neutral "locked"
-            # token. The on state keeps the auto theme color, so the button
-            # reads like every sibling in the option box.
-            disabled_color=ptk.Palette.status()["locked"][0],
             # Explicit namespace, and the toggle's ONLY persistence: its button
             # is registered by objectName (``register_children`` sweeps the
             # option box) but carries ``restore_state=False``, so the preset

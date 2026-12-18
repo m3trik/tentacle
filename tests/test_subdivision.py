@@ -13,16 +13,19 @@ the real ``mtk``. What's worth pinning at this layer:
   ``attributeQuery(node=<transform>)``, always False for a shape attribute, so
   both spinboxes were silently inert on every mesh. A locked plug is reported,
   and the init mirrors the live level without persisting it.
-- tb000 (Decimate) / b005 (Reduce): pass the selection through AS-IS, so a
-  component selection scopes the reduce / dissolve to that region, and pass
-  only the options the host's chosen algorithm honors
-  (``EditUtils.DECIMATE_OPTIONS``), graying out the rest. Reduce is stated as
-  LOD Groups states a level: a Target (``50%`` kept, ``5000`` triangles, blank
-  for the lightest) and a Mesh Deviation it is held to; the Reduce button runs
-  the same settings, and what a mesh came out as, other than as asked, is said.
+- tb000 (Reduce): one click reduces the selection AS-IS (a component
+  selection scopes it to that region) in the mode its option box's combobox
+  holds, each mode showing only its own fields and the switches its host
+  algorithm honors (``EditUtils.DECIMATE_OPTIONS``): Deviation (the lightest
+  mesh within a Mesh Deviation, 1 percent as installed), Target (``50%`` kept
+  or ``5000`` triangles, held to a Mesh Deviation where one is typed) and
+  Planar (a coplanar dissolve). A blank field runs what its placeholder shows,
+  and what a mesh came out as, other than as asked, is said.
 """
 import types
 import unittest
+import xml.etree.ElementTree as ElementTree
+from pathlib import Path
 from unittest import mock
 
 from _host import MAYA_AVAILABLE, maya_module
@@ -74,18 +77,22 @@ class _FakeOption:
         self.enabled = state
 
 
-def _decimate_widget(algorithm="reduce", target="50%", deviation="", angle=1.0):
-    """A stand-in for tb000's option-box widget with the menu controls it reads."""
+def _reduce_widget(mode="deviation", deviation="1", target="50%", held="", angle=1.0, symmetry=None):
+    """A stand-in for tb000's option-box widget with the menu controls it reads:
+    the mode, Deviation's Mesh Deviation, Target's Target and the Mesh
+    Deviation it is held to, Planar's angle, the switches and the symmetry
+    axis."""
     menu = types.SimpleNamespace(
-        cmb000=_FakeOption(algorithm),
+        cmb000=_FakeOption(mode),
         txt010=_FakeOption(target),
         txt011=_FakeOption(deviation),
+        txt012=_FakeOption(held),
         s011=_FakeOption(angle),
         chk010=_FakeOption(True),
         chk011=_FakeOption(True),
         chk012=_FakeOption(True),
         chk013=_FakeOption(True),
-        chk014=_FakeOption(False),
+        cmb001=_FakeOption(symmetry),
     )
     return types.SimpleNamespace(option_box=types.SimpleNamespace(menu=menu))
 
@@ -156,45 +163,8 @@ class TestButtons(_SlotsCase):
         self.slots.b028()
         self.sb.tk.UiUtils.set_tool.assert_called_once_with("Quad Draw")
 
-    def test_reduce_keeps_history_and_needs_a_selection(self):
-        self.slots.ui.tb000 = _decimate_widget()
-        self.sb.tk.CoreUtils.selected_objects.return_value = ["pSphere1.f[0:9]"]
-        self.slots.b005()
-        self.edit.decimate.assert_called_once_with(
-            None,
-            target=50.0,
-            unit="percent",
-            deviation=None,
-            preserve_borders=True,
-            preserve_hard_edges=True,
-            preserve_uv_borders=True,
-            preserve_quads=True,
-            symmetry=False,
-            delete_history=False,
-            note=mock.ANY,
-        )
-        self.sb.tk.CoreUtils.selected_objects.return_value = []
-        self.edit.decimate.reset_mock()
-        self.slots.b005()
-        self.edit.decimate.assert_not_called()
-
-    def test_reduce_runs_decimates_reduce_settings_whatever_algorithm_is_chosen(self):
-        """One click to the lightest mesh within a deviation: the button reads
-        the option box's Target and Mesh Deviation, Planar chosen or not."""
-        self.slots.ui.tb000 = _decimate_widget("planar", target="", deviation="1")
-        self.edit.DECIMATE_OPTIONS = BLENDER_OPTIONS
-        self.sb.tk.CoreUtils.selected_objects.return_value = ["Cube"]
-        self.slots.b005()
-        self.edit.decimate.assert_called_once_with(
-            None,
-            target=None,
-            deviation=1.0,
-            preserve_quads=True,
-            symmetry=False,
-            delete_history=False,
-            note=mock.ANY,
-        )
-        self.edit.dissolve_coplanar.assert_not_called()
+    def test_there_is_one_reduce_button(self):
+        self.assertFalse(hasattr(SubdivisionSlots, "b005"))
 
 
 class TestSmoothLevel(_SlotsCase):
@@ -231,63 +201,108 @@ class TestSmoothLevel(_SlotsCase):
         self.assertFalse(widget.restore_state)
 
 
-class TestDecimateOptions(_SlotsCase):
+class TestReduce(_SlotsCase):
     def setUp(self):
         super().setUp()
         self.sb.tk.CoreUtils.selected_objects.return_value = ["pSphere1"]
 
+    def asked(self):
+        return self.edit.decimate.call_args.kwargs
+
+    def test_one_click_is_the_lightest_mesh_within_the_deviation_history_kept(self):
+        self.slots.tb000(_reduce_widget())
+        self.edit.decimate.assert_called_once_with(
+            None,
+            target=None,
+            deviation=1.0,
+            preserve_borders=True,
+            preserve_hard_edges=True,
+            preserve_uv_borders=True,
+            preserve_quads=True,
+            symmetry=None,
+            delete_history=False,
+            note=mock.ANY,
+        )
+        self.edit.dissolve_coplanar.assert_not_called()
+
+    def test_a_blank_field_runs_what_its_placeholder_shows(self):
+        for widget, target, deviation in (
+            (_reduce_widget(deviation=""), None, 1.0),
+            (_reduce_widget("target", target="", held=""), 50.0, None),
+        ):
+            with self.subTest(mode=widget.option_box.menu.cmb000.currentData()):
+                self.edit.decimate.reset_mock()
+                self.slots.tb000(widget)
+                self.assertEqual((self.asked()["target"], self.asked()["deviation"]), (target, deviation))
+
+    def test_deviation_ignores_the_target_and_target_its_own_deviation(self):
+        """Each mode reads its own fields only: a Target left typed does not
+        cap the Deviation mode, nor its Mesh Deviation the Target mode."""
+        self.slots.tb000(_reduce_widget("deviation", deviation="2", target="10%", held="0.5"))
+        self.assertEqual((self.asked()["target"], self.asked()["deviation"]), (None, 2.0))
+        self.assertNotIn("unit", self.asked())
+        self.edit.decimate.reset_mock()
+        self.slots.tb000(_reduce_widget("target", deviation="2", target="40%", held=""))
+        self.assertEqual(
+            (self.asked()["target"], self.asked()["unit"], self.asked()["deviation"]), (40.0, "percent", None)
+        )
+
+    def test_a_target_is_a_percent_kept_or_a_triangle_count_held_where_typed(self):
+        for typed, held, target, unit, deviation in (
+            ("50%", "", 50.0, "percent", None),
+            ("50 %", "2", 50.0, "percent", 2.0),
+            ("5000", "1.5", 5000.0, "triangles", 1.5),
+        ):
+            with self.subTest(typed=typed):
+                self.edit.decimate.reset_mock()
+                self.slots.tb000(_reduce_widget("target", target=typed, held=held))
+                asked = self.asked()
+                self.assertEqual((asked["target"], asked["unit"], asked["deviation"]), (target, unit, deviation))
+
     def test_reduce_passes_what_the_host_honors(self):
         self.edit.DECIMATE_OPTIONS = BLENDER_OPTIONS
-        self.slots.tb000(_decimate_widget("reduce", "40%"))
+        self.slots.tb000(_reduce_widget("target", target="40%"))
         self.edit.decimate.assert_called_once_with(
             None,
             target=40.0,
             unit="percent",
             deviation=None,
             preserve_quads=True,
-            symmetry=False,
+            symmetry=None,
+            delete_history=False,
             note=mock.ANY,
         )
 
-    def test_a_target_is_a_percent_kept_or_a_triangle_count(self):
-        for typed, target, unit in (
-            ("50%", 50.0, "percent"),
-            ("50 %", 50.0, "percent"),
-            ("5000", 5000.0, "triangles"),
-        ):
-            with self.subTest(typed=typed):
-                self.edit.decimate.reset_mock()
-                self.slots.tb000(_decimate_widget("reduce", typed, "2"))
-                asked = self.edit.decimate.call_args.kwargs
-                self.assertEqual((asked["target"], asked["unit"], asked["deviation"]), (target, unit, 2.0))
-
-    def test_no_target_asks_for_the_lightest_within_the_deviation(self):
-        self.slots.tb000(_decimate_widget("reduce", "", "1.5"))
-        asked = self.edit.decimate.call_args.kwargs
-        self.assertIsNone(asked["target"])
-        self.assertEqual(asked["deviation"], 1.5)
-        self.assertNotIn("unit", asked)  # nothing typed to read a unit from
+    def test_the_symmetry_is_the_object_axis_the_combobox_holds(self):
+        for held in ("x", "y", "z", None):
+            for host in (MAYA_OPTIONS, BLENDER_OPTIONS):
+                with self.subTest(symmetry=held, host="maya" if host is MAYA_OPTIONS else "blender"):
+                    self.edit.DECIMATE_OPTIONS = host
+                    self.edit.decimate.reset_mock()
+                    self.slots.tb000(_reduce_widget("target", target="40%", symmetry=held))
+                    self.assertEqual(self.asked()["symmetry"], held)
 
     def test_a_field_that_holds_no_one_number_is_said_and_nothing_runs(self):
-        for target, deviation, said in (
-            ("50%, 25%", "", "Target takes one number, not 2."),
-            ("half", "", "&#x27;half&#x27; is not a number."),
-            ("50%", "1 2", "Mesh Deviation takes one number, not 2."),
+        for widget, said in (
+            (_reduce_widget("target", target="50%, 25%"), "Target takes one number, not 2."),
+            (_reduce_widget("target", target="half"), "&#x27;half&#x27; is not a number."),
+            (_reduce_widget("target", held="1 2"), "Mesh Deviation takes one number, not 2."),
+            (_reduce_widget("deviation", deviation="1 2"), "Mesh Deviation takes one number, not 2."),
         ):
-            with self.subTest(target=target, deviation=deviation):
+            with self.subTest(said=said):
                 self.sb.message_box.reset_mock()
-                self.slots.tb000(_decimate_widget("reduce", target, deviation))
+                self.slots.tb000(widget)
                 self.edit.decimate.assert_not_called()
                 message = self.sb.message_box.call_args.args[0]
                 self.assertIn("Not reduced", message)
                 self.assertIn(said, message)
 
     def test_what_the_host_refuses_is_said_in_its_words(self):
-        self.edit.decimate.side_effect = ValueError("State a target or a max deviation; none given.")
-        self.slots.tb000(_decimate_widget("reduce", "", ""))
+        self.edit.decimate.side_effect = ValueError("Selected faces are reduced by a percent of themselves.")
+        self.slots.tb000(_reduce_widget())
         message = self.sb.message_box.call_args.args[0]
         self.assertIn("Not reduced", message)
-        self.assertIn("State a target or a max deviation; none given.", message)
+        self.assertIn("Selected faces are reduced by a percent of themselves.", message)
 
     def test_a_mesh_that_came_out_other_than_as_asked_is_said(self):
         sentences = [f"mesh{n}: 900 triangles, not the 500 asked: fewer strays past 1% of its size." for n in range(5)]
@@ -298,7 +313,7 @@ class TestDecimateOptions(_SlotsCase):
             return ["mesh0"]
 
         self.edit.decimate.side_effect = decimate
-        self.slots.tb000(_decimate_widget("reduce", "500", "1"))
+        self.slots.tb000(_reduce_widget("target", target="500", held="1"))
         message = self.sb.message_box.call_args.args[0]
         self.assertIn(sentences[0], message)
         self.assertIn(sentences[2], message)
@@ -308,14 +323,14 @@ class TestDecimateOptions(_SlotsCase):
 
     def test_a_reduce_as_asked_says_nothing(self):
         self.edit.decimate.return_value = ["pSphere1"]
-        self.slots.tb000(_decimate_widget())
+        self.slots.tb000(_reduce_widget())
         self.sb.message_box.assert_not_called()
 
     def test_planar_passes_what_the_host_honors(self):
-        self.slots.tb000(_decimate_widget("planar", angle=2.0))
+        self.slots.tb000(_reduce_widget("planar", angle=2.0))
         self.edit.dissolve_coplanar.assert_called_once_with(None, angle_tolerance=2.0)
         self.edit.DECIMATE_OPTIONS = BLENDER_OPTIONS
-        self.slots.tb000(_decimate_widget("planar", angle=2.0))
+        self.slots.tb000(_reduce_widget("planar", angle=2.0))
         self.edit.dissolve_coplanar.assert_called_with(
             None,
             angle_tolerance=2.0,
@@ -323,72 +338,111 @@ class TestDecimateOptions(_SlotsCase):
             preserve_hard_edges=True,
             preserve_uv_borders=True,
         )
+        self.edit.decimate.assert_not_called()
 
     def test_nothing_selected_and_no_mesh_are_said(self):
         self.sb.tk.CoreUtils.selected_objects.return_value = []
-        self.slots.tb000(_decimate_widget())
+        self.slots.tb000(_reduce_widget())
         self.assertIn("Nothing selected", self.sb.message_box.call_args.args[0])
         self.edit.decimate.assert_not_called()
         self.sb.tk.CoreUtils.selected_objects.return_value = ["curve1"]
         self.edit.decimate.return_value = []
-        self.slots.tb000(_decimate_widget())
+        self.slots.tb000(_reduce_widget())
         self.assertIn("No mesh in the selection", self.sb.message_box.call_args.args[0])
 
-    def test_the_option_box_greys_out_what_the_algorithm_ignores(self):
+
+class TestReduceOptionBox(_SlotsCase):
+    def _init(self, options=MAYA_OPTIONS):
+        """Build the option box; each add made (``self.made``, by its name)
+        is a widget of its own."""
+        self.edit.DECIMATE_OPTIONS = options
         widget = mock.MagicMock()
         menu = widget.option_box.menu
-        menu.cmb000.currentData.return_value = "planar"
-        self.edit.DECIMATE_OPTIONS = BLENDER_OPTIONS
+        self.made = {}
+        menu.add.side_effect = lambda *args, **kwargs: self.made.setdefault(
+            kwargs.get("setObjectName"), mock.MagicMock()
+        )
         self.slots.tb000_init(widget)
-        menu.s011.setEnabled.assert_called_with(True)
-        menu.chk010.setEnabled.assert_called_with(True)
-        menu.txt010.setEnabled.assert_called_with(False)
-        menu.txt011.setEnabled.assert_called_with(False)
-        menu.chk013.setEnabled.assert_called_with(False)
+        added = {call.kwargs.get("setObjectName"): call for call in menu.add.call_args_list}
+        return menu, added
 
-    def test_reduce_is_stated_in_two_self_labeled_fields(self):
-        """A Target and a Mesh Deviation, named as LOD Groups names a level's,
-        each one field whose blank is said in its placeholder."""
-        widget = mock.MagicMock()
-        self.slots.tb000_init(widget)
-        added = {call.kwargs.get("setObjectName"): call for call in widget.option_box.menu.add.call_args_list}
+    def test_a_mode_combobox_leads_it(self):
+        menu, added = self._init()
+        menu.setTitle.assert_called_once_with("Reduce")
+        self.assertEqual(next(iter(added)), "cmb000")
+        self.assertEqual(added["cmb000"].kwargs.get("setCurrentTextPrefix"), "Mode:  ")
+        self.assertEqual(
+            [call.args for call in self.made["cmb000"].addItem.call_args_list],
+            [("Deviation", "deviation"), ("Target", "target"), ("Planar", "planar")],
+        )
+
+    def test_the_symmetry_is_one_combobox_off_or_an_object_axis(self):
+        _menu, added = self._init()
+        self.assertNotIn("chk014", added)  # the Symmetry (X) checkbox: gone
+        self.assertEqual(added["cmb001"].kwargs.get("setCurrentTextPrefix"), "Symmetry:  ")
+        self.assertEqual(
+            [call.args for call in self.made["cmb001"].addItem.call_args_list],
+            [("Off", None), ("Object X", "x"), ("Object Y", "y"), ("Object Z", "z")],
+        )
+
+    def test_each_mode_shows_its_fields_and_the_switches_its_algorithm_honors(self):
+        for options, switches in (
+            (MAYA_OPTIONS, {"reduce": {"chk010", "chk011", "chk012", "chk013", "cmb001"}, "planar": set()}),
+            (BLENDER_OPTIONS, {"reduce": {"chk013", "cmb001"}, "planar": {"chk010", "chk011", "chk012"}}),
+        ):
+            with self.subTest(host="maya" if options is MAYA_OPTIONS else "blender"):
+                self.sb.FieldVisibility.reset_mock()
+                menu, _added = self._init(options)
+                fields = self.sb.FieldVisibility.return_value
+                names = {id(getattr(menu, name)): name for name in (
+                    "txt010", "txt011", "txt012", "s011", "chk010", "chk011", "chk012", "chk013", "cmb001")}
+                shown = {
+                    call.args[0]: {names[id(widget)] for widget in call.args[1]}
+                    for call in fields.define.call_args_list
+                }
+                self.assertEqual(shown, {
+                    "deviation": {"txt011"} | switches["reduce"],
+                    "target": {"txt010", "txt012"} | switches["reduce"],
+                    "planar": {"s011"} | switches["planar"],
+                })
+                fields.bind.assert_called_once_with(menu.cmb000)
+
+    def test_each_typed_field_is_self_labeled_its_blank_in_its_placeholder(self):
+        _menu, added = self._init()
         self.assertNotIn("s010", added)  # the Reduce % spinner: gone
-        target, deviation = added["txt010"], added["txt011"]
-        for field in (target, deviation):
-            self.assertIs(field.args[0], self.sb.registered_widgets.LineEdit)
-        self.assertEqual(target.kwargs["setPrefix"], "Target:")
-        self.assertEqual(target.kwargs["setText"], "50%")
-        self.assertEqual(target.kwargs["setPlaceholderText"], "lightest within Mesh Deviation")
-        self.assertEqual(deviation.kwargs["setPrefix"], "Mesh Deviation %:")
-        self.assertEqual(deviation.kwargs["setPlaceholderText"], "off")
-        self.assertNotIn("setText", deviation.kwargs)
+        for name, prefix, text, placeholder in (
+            ("txt011", "Mesh Deviation %:", "1", "1"),
+            ("txt010", "Target:", "50%", "50%"),
+            ("txt012", "Mesh Deviation %:", None, "off"),
+        ):
+            with self.subTest(field=name):
+                field = added[name]
+                self.assertIs(field.args[0], self.sb.registered_widgets.LineEdit)
+                self.assertEqual(field.kwargs["setPrefix"], prefix)
+                self.assertEqual(field.kwargs.get("setText"), text)
+                self.assertEqual(field.kwargs["setPlaceholderText"], placeholder)
 
 
-class TestCreateLods(_SlotsCase):
-    """tb001 Create LODs keeps no settings of its own: it runs the LOD Groups
-    panel's ``create_lods`` (the panel's Create page holds the settings and
-    says what was made: ``test_lod_groups_panel.py``), and its option box
-    opens that panel."""
+class TestLodGroupsLauncher(_SlotsCase):
+    """b029 LOD Groups opens the LOD Groups panel and does nothing else: the
+    panel holds the settings and both ways to make a group (generate from LOD0,
+    or group the selected levels), so the menu carries its launcher alone."""
 
-    def test_create_lods_runs_with_the_panels_settings(self):
-        self.slots.tb001(mock.MagicMock())
-        self.sb.get_slots_instance.assert_called_once_with("lod_groups")
-        self.sb.get_slots_instance.return_value.create_lods.assert_called_once_with()
-        self.sb.handlers.marking_menu.show.assert_not_called()  # one click: no panel opens
+    UI = Path(__file__).resolve().parents[1] / "tentacle" / "ui" / "subdivision.ui"
 
-    def test_a_host_without_the_panel_does_nothing(self):
-        self.sb.get_slots_instance.return_value = None
-        self.slots.tb001(mock.MagicMock())  # no raise
-
-    def test_the_option_box_opens_the_panel_on_create(self):
-        widget = mock.MagicMock()
-        self.slots.tb001_init(widget)
-        action = widget.option_box.set_action.call_args.kwargs
-        self.assertEqual(action["icon"], "option_box")
-        widget.option_box.menu.add.assert_not_called()  # no settings of its own
-        action["callback"]()
+    def test_the_launcher_opens_the_panel_and_makes_nothing(self):
+        self.slots.b029()
         self.sb.handlers.marking_menu.show.assert_called_once_with("lod_groups")
-        self.sb.get_slots_instance.return_value.show_page.assert_called_once_with("create")
+        self.sb.get_slots_instance.assert_not_called()
+
+    def test_the_menu_carries_the_launcher_and_no_create_button(self):
+        names = {
+            w.get("name"): w for w in ElementTree.parse(self.UI).iter("widget")
+        }
+        self.assertNotIn("tb001", names)
+        texts = [p.findtext("string") for p in names["b029"].iter("property") if p.get("name") == "text"]
+        self.assertEqual(texts, ["LOD Groups"])
+        self.assertFalse(hasattr(self.slots, "tb001"))
 
 
 @unittest.skipUnless(MAYA_AVAILABLE, "drives the real mtk; runs in a fresh Maya")
@@ -460,8 +514,8 @@ class TestSmoothPreviewInMaya(_MayaCase):
         self.assertTrue(widget.blocked_during_seed)
 
 
-class TestDecimateInMaya(_MayaCase):
-    """tb000 / b005 act on the selection as-is: whole meshes, or a component
+class TestReduceInMaya(_MayaCase):
+    """tb000 acts on the selection as-is: whole meshes, or a component
     selection to reduce / dissolve only that region."""
 
     def _faces_where(self, obj, predicate):
@@ -490,7 +544,7 @@ class TestDecimateInMaya(_MayaCase):
         upper = self._faces_where(sphere, lambda c: c[1] > 0.0)
         lower_before = self._positions(sphere, lambda p: p[1] < -0.05)
         self.cmds.select(upper)
-        self.slots.tb000(_decimate_widget("reduce", "50%"))
+        self.slots.tb000(_reduce_widget("target", target="50%"))
         self.assertEqual(self.messages(), [])
         after = self.cmds.polyEvaluate(sphere, face=True)
         self.assertLess(after, before)
@@ -500,28 +554,26 @@ class TestDecimateInMaya(_MayaCase):
     def test_planar_face_selection_dissolves_within_the_region(self):
         cube = self.cmds.polyCube(name="sub_dec_cube", sx=5, sy=5, sz=5, ch=False)[0]
         self.cmds.select(self._faces_where(cube, lambda c: c[1] > 0.49))
-        self.slots.tb000(_decimate_widget("planar", angle=1.0))
+        self.slots.tb000(_reduce_widget("planar", angle=1.0))
         self.assertEqual(self.messages(), [])
         self.assertEqual(self.cmds.polyEvaluate(cube, face=True), 126)
 
-    def test_b005_reduce_keeps_history(self):
-        self.slots.ui.tb000 = _decimate_widget()
+    def test_a_reduce_to_a_target_keeps_history(self):
         sphere = self.cmds.polySphere(name="sub_reduce", sx=40, sy=40, ch=False)[0]
         before = self.cmds.polyEvaluate(sphere, face=True)
         self.cmds.select(sphere)
-        self.slots.b005()
+        self.slots.tb000(_reduce_widget("target", target="50%"))
         self.assertLess(self.cmds.polyEvaluate(sphere, face=True), before)
         self.assertIn("polyReduce", str(self.cmds.listHistory(sphere) or []))
         self.assertEqual(self.messages(), [])
 
-    def test_b005_reduces_to_the_lightest_mesh_within_the_deviation(self):
-        """One click: no Target, a Mesh Deviation of 1 percent."""
-        self.slots.ui.tb000 = _decimate_widget(target="", deviation="1")
+    def test_one_click_reduces_to_the_lightest_mesh_within_the_deviation(self):
+        """As installed: Deviation, a Mesh Deviation of 1 percent."""
         sphere = self.cmds.polySphere(name="sub_held", sx=40, sy=40, ch=False)[0]
         reference = self.cmds.duplicate(sphere, name="sub_held_reference")[0]
         before = self.cmds.polyEvaluate(sphere, triangle=True)
         self.cmds.select(sphere)
-        self.slots.b005()
+        self.slots.tb000(_reduce_widget())
         after = self.cmds.polyEvaluate(sphere, triangle=True)
         self.assertLess(after, before / 2)  # a sphere this dense gives up most of itself within 1%
         strays = self.sb.tk.Components.get_surface_deviation(sphere, reference)
@@ -532,7 +584,7 @@ class TestDecimateInMaya(_MayaCase):
         sphere = self.cmds.polySphere(name="sub_faces", sx=20, sy=20, ch=False)[0]
         before = self.cmds.polyEvaluate(sphere, face=True)
         self.cmds.select(self._faces_where(sphere, lambda c: c[1] > 0.0))
-        self.slots.tb000(_decimate_widget("reduce", "50%", "1"))
+        self.slots.tb000(_reduce_widget("target", target="50%", held="1"))
         self.assertEqual(self.cmds.polyEvaluate(sphere, face=True), before)
         self.assertEqual(len(self.messages()), 1)
         self.assertIn("Selected faces are reduced by a percent of themselves", self.messages()[0])
@@ -540,13 +592,13 @@ class TestDecimateInMaya(_MayaCase):
     def test_non_mesh_selection_reports(self):
         curve = self.cmds.curve(name="sub_dec_curve", degree=1, point=[(0, 0, 0), (1, 0, 0)])
         self.cmds.select(curve)
-        self.slots.tb000(_decimate_widget("reduce", "50%"))
+        self.slots.tb000(_reduce_widget())
         self.assertEqual(len(self.messages()), 1)
         self.assertIn("No mesh in the selection", self.messages()[0])
 
     def test_empty_selection_reports_nothing_selected(self):
         self.cmds.select(clear=True)
-        self.slots.tb000(_decimate_widget("reduce", "50%"))
+        self.slots.tb000(_reduce_widget())
         self.assertEqual(len(self.messages()), 1)
         self.assertIn("Nothing selected", self.messages()[0])
 

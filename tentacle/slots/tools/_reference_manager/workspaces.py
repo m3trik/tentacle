@@ -26,20 +26,23 @@ class WorkspaceBrowser:
         self.c = controller
         self.updating_directory = False  # guards cascading combo / dir events
         self._last_dir_valid = None
+        self._footer_session = None  # the workspace the footer last named
 
     def root_dir(self) -> str:
         """The Root Directory field's text."""
         field = getattr(self.c.ui, "txt000", None)
         return field.text().strip() if field is not None else ""
 
-    def workspace_dir(self) -> str:
-        """The workspace being browsed: the combo's selection, else the root."""
+    def listed_workspace(self) -> str:
+        """The workspace whose files are listed: the combo's selection, or ''."""
         combo = getattr(self.c.ui, "cmb000", None)
         if combo is not None and combo.count() and combo.currentIndex() >= 0:
-            data = combo.itemData(combo.currentIndex())
-            if data:
-                return data
-        return self.root_dir()
+            return combo.itemData(combo.currentIndex()) or ""
+        return ""
+
+    def workspace_dir(self) -> str:
+        """The workspace being browsed: the one listed, else the root."""
+        return self.listed_workspace() or self.root_dir()
 
     def _workspace_history(self) -> dict:
         settings = getattr(self.c.ui, "settings", None)
@@ -156,16 +159,62 @@ class WorkspaceBrowser:
         self.update_workspace_footer()
         return True
 
+    @staticmethod
+    def _folder_name(path) -> str:
+        return os.path.basename((path or "").rstrip("/\\"))
+
     def update_workspace_footer(self):
-        """Name the browsed workspace in the footer's status."""
+        """The footer's standing status: the session's workspace -- in the warning
+        color when the files listed are another's -- and the listing's counts. Its
+        hover gives the paths, and says how to bring the two together."""
         footer = getattr(self.c.ui, "footer", None)
         if footer is None:
             return
-        name = os.path.basename((self.workspace_dir() or "").rstrip("/\\"))
-        footer.setStatusText(f"Workspace: {name}" if name else "")
+        session = self.c.engine.current_workspace or ""
+        self._footer_session = self.c.norm(session)
+        listed = self.listed_workspace()
+        differs = bool(listed) and self.c.norm(session) != self.c.norm(listed)
+        if not (session or listed):
+            footer.setStatusText("")
+            return
+        name = self.c.bold(
+            self._folder_name(session) or "not set",
+            color=ptk.Palette.status()["warn"][0] if differs else None,
+        )
+        counts = self.c.listing_summary if listed else ""
+        footer.setStatusText(
+            f"Workspace: {name}" + (f" &nbsp;{counts}" if counts else ""),
+            detail=self._workspace_detail(session, listed, differs, counts),
+        )
+
+    def follow_session_workspace(self):
+        """The host says its workspace changed: name the new one in the footer. The
+        host's event also comes when nothing changed (Maya's, after reference work),
+        and then the footer keeps what it says, such as that work's result."""
+        session = self.c.norm(self.c.engine.current_workspace or "")
+        if session != self._footer_session:
+            self.update_workspace_footer()
+
+    def _workspace_detail(self, session, listed, differs, counts) -> str:
+        """What hovering the footer's standing status shows (:meth:`update_workspace_footer`)."""
+        rows = [("session", session), ("listed", listed), ("files", counts)]
+        if not differs:
+            rows[1] = ("listed", "")  # the same folder twice
+        return self.c.sb.tooltip.fmt(
+            title="Workspace",
+            body=(
+                f"The files listed are {self.c.bold(self._folder_name(listed))}'s, not "
+                "the session's workspace. Opening one sets the session's to it; so does "
+                "the home button beside Workspaces, without opening anything."
+            )
+            if differs
+            else None,
+            rows=[(k, html.escape(str(v), quote=False)) for k, v in rows if v],
+        )
 
     def flash_footer(self, text, level="success"):
-        """Show *text* in the footer's status for a moment, then the workspace again."""
+        """Show *text* (rich) in the footer's status for a moment, then the workspace
+        again."""
         footer = getattr(self.c.ui, "footer", None)
         if footer is None:
             return
@@ -192,7 +241,7 @@ class WorkspaceBrowser:
             )
             return False
         name = os.path.basename(os.path.normpath(workspace))
-        self.flash_footer(f"Project set: {name}")
+        self.flash_footer(f"Project set: {self.c.bold(name)}")
         return True
 
     def set_root_to_current(self):

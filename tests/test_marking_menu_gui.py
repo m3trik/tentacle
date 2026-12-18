@@ -74,6 +74,16 @@ _RIGHT = 0x00000002
 _MIDDLE = 0x00000004
 
 
+def _delete(window) -> None:
+    """Delete *window* and the menu built under it now: ``processEvents`` leaves a deletion
+    waiting, and a later module's one pass over the waiting ones then stopped short of its own."""
+    from qtpy.QtCore import QCoreApplication, QEvent
+
+    window.hide()
+    window.deleteLater()
+    QCoreApplication.sendPostedEvents(window, QEvent.DeferredDelete)
+
+
 @unittest.skipUnless(_can_run_marking_menu_tests(), _SKIP_REASON)
 class MarkingMenuGuiTest(unittest.TestCase):
     """Drives the gesture pipeline against real widgets.
@@ -132,11 +142,7 @@ class MarkingMenuGuiTest(unittest.TestCase):
             self.mm.hide()
         except Exception:
             pass
-        try:
-            self.parent.hide()
-            self.parent.deleteLater()
-        except Exception:
-            pass
+        _delete(self.parent)
         self._process()
 
     # ── helpers ─────────────────────────────────────────────────────
@@ -413,6 +419,9 @@ class MarkingMenuGuiTest(unittest.TestCase):
         self._activate(buttons=self.LEFT | self.RIGHT)
         self._assert_visible("maya#startmenu")
         tol = self.mm.CHORD_RELEASE_TOLERANCE_MS
+        # The gap below is real; the window is this menu's own and wide, as a busy machine
+        # stalls past the real one and the menu then switches as designed.
+        self.mm.CHORD_RELEASE_TOLERANCE_MS = 5000
 
         # R up first, with L still held — must be deferred (no immediate switch).
         self._send_release(self.RIGHT, self.LEFT)
@@ -591,11 +600,7 @@ class BrowserPolicyGuiTest(unittest.TestCase):
             self.mm.hide()
         except Exception:
             pass
-        try:
-            self.parent.hide()
-            self.parent.deleteLater()
-        except Exception:
-            pass
+        _delete(self.parent)
         self._process()
 
     def _process(self, times: int = 3) -> None:

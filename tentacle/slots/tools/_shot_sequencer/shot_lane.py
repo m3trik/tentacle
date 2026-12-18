@@ -13,8 +13,6 @@ refusal answered by ``_report_boundary_refusal`` -- so nothing here names the
 host.
 """
 
-from qtpy import QtWidgets
-
 from .._shots.report import ShotReport
 
 
@@ -316,14 +314,11 @@ class ShotLaneMixin:
         shot = self.sequencer.shot_by_id(shot_id)
         if shot is None:
             return
-        reply = QtWidgets.QMessageBox.question(
-            self._get_sequencer_widget() or self.ui,
-            "Delete Shot",
+        if not ShotReport.confirm_delete(
+            self.sb,
             f'Delete "{shot.name}" [{shot.start:.0f}–{shot.end:.0f}]\n'
             "and its keyframes, closing the gap behind it?",
-            QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.Cancel,
-        )
-        if reply != QtWidgets.QMessageBox.Yes:
+        ):
             return
         with self.sequencer.store.scene_edit(
             "Delete Shot", on_refusal=self._report_boundary_refusal
@@ -359,14 +354,8 @@ class ShotLaneMixin:
         if not doomed:
             self._set_footer(f"No {kind}shots")
             return
-        title, text = ShotReport.removal_question(doomed, scope)
-        reply = QtWidgets.QMessageBox.question(
-            self._get_sequencer_widget() or self.ui,
-            title,
-            text,
-            QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.Cancel,
-        )
-        if reply != QtWidgets.QMessageBox.Yes:
+        question = ShotReport.removal_question(doomed, scope)
+        if not ShotReport.confirm_delete(self.sb, question):
             return
         with store.scene_edit(f"Delete {ShotReport.scope_label(scope)} Shots"):
             removed = store.remove_shots_in_scope(scope)

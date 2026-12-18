@@ -250,7 +250,8 @@ class TestShellXformMovePad(_PanelCase):
 
     def test_snap_states_match_the_mode_constants(self):
         """The cycle index IS the mode, so the states must be in ``_SNAP_*``
-        order, each tinted, no two sharing a tint, and shell snap its own icon."""
+        order, and shell snap its own icon. Off looks as every switch at rest;
+        each snap mode is checked, in a tint of its own."""
         slots, sb = _panel()
         states = slots._snap_states()
         self.assertEqual(
@@ -262,9 +263,11 @@ class TestShellXformMovePad(_PanelCase):
             (0, 1, 2),
         )
         self.assertEqual(len(states), 3)
-        colors = [s["color"] for s in states]
-        self.assertTrue(all(colors))
-        self.assertEqual(len(set(colors)), 3)
+        self.assertEqual([s.get("checked") for s in states], [False, True, True])
+        self.assertNotIn("color", states[ShellXformSlots._SNAP_OFF])
+        modes = [s.get("color") for s in states[1:]]
+        self.assertTrue(all(modes))
+        self.assertEqual(len(set(modes)), 2)
         self.assertNotEqual(
             states[ShellXformSlots._SNAP_SHELL]["icon"],
             states[ShellXformSlots._SNAP_GRID]["icon"],

@@ -621,6 +621,26 @@ class _TableCase(_NoMigration):
         self._settle()
 
 
+class TestAnEmptyScene(_NoMigration):
+    """A scene with no materials (a fresh Blender file) opens the panel."""
+
+    def test_the_table_opens_empty_with_its_columns(self):
+        host = _PanelHost()
+        host.rows = []
+        table = host.ui.tbl000
+        try:
+            host.txt000_init(host.ui.txt000)
+            host.tbl000_init(table)  # raised: no header item for an icon column
+            self.assertEqual(table.rowCount(), 0)
+            self.assertEqual(
+                host._ICON_HEADERS,
+                {c: table.horizontalHeaderItem(c).toolTip() for c in host._ICON_HEADERS},
+            )
+        finally:
+            host.ui.close()
+            host.ui.deleteLater()
+
+
 class TestMaterialTable(_TableCase):
     """The table, acted on: what a click, a keystroke and an edit do."""
 

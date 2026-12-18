@@ -6,16 +6,15 @@ Host-free but for two calls: the updater's interpreter
 (``self.tk.EnvUtils.python_executable``) and Reload Scripts (the launcher's
 ``Tcl.reload``, tested in ``test_tcl_launcher.py``). What's worth pinning here:
 
-- _get_startmenus: delegates to the marking menu's ``start_menu_names`` SSoT.
-- _on_binding_change: a route combo edit routes to ``marking_menu.set_route_target``
-  (bind by gesture, not a captured key string -- correct across a key change).
-- b023: opens the focused "global_shortcuts" editor.
-- b_reset_bindings: resets marking-menu bindings to defaults.
+- b023: opens the focused "marking_menu_shortcuts" editor, the one home of every
+  marking-menu binding and its reset (the panel keeps no binding controls).
 - tb001: Reload Scripts goes through the launcher and reports its failure.
 - check_for_update: the whole ecosystem, through the host's interpreter.
 
-The activation-key rewrite and repeat-last editing live in uitk
-(``MarkingMenu.set_activation_key``), covered by its own tests.
+The bindings themselves (the key, each chord's menu, the reset, the guard that
+keeps the Main menu reachable) live in uitk's MarkingMenu and ShortcutEditor,
+covered by their own tests; tentacle's part, ``Tcl.KEEP_REACHABLE``, by
+``test_tcl_launcher.py``.
 """
 import logging
 import unittest
@@ -24,37 +23,6 @@ from unittest.mock import patch
 
 from _host import MAYA_AVAILABLE, maya_module
 from tentacle.slots.settings import SettingsSlots
-
-
-class _FakeRegistry:
-    def __init__(self, filenames=None):
-        self.ui_registry = {"filename": filenames or []}
-
-
-class _FakeMarkingMenu:
-    """Stand-in for the registered marking menu (the binding SSoT): the slot reads
-    and writes bindings through its public API, not ``configurable``, because the
-    real store is host-namespaced in uitk."""
-
-    def __init__(self, sb, default_bindings=None):
-        self._sb = sb
-        self.default_bindings = default_bindings or {}
-        self._routes = {}
-        self.bindings = {}
-
-    def start_menu_names(self, short=True):
-        filenames = self._sb.registry.ui_registry.get("filename") or []
-        names = sorted(f for f in filenames if "#startmenu" in f)
-        return [n.replace("#startmenu", "") for n in names] if short else names
-
-    def get_route_target(self, buttons=()):
-        return self._routes.get(tuple(buttons), "")
-
-    def set_route_target(self, buttons, menu):
-        self._routes[tuple(buttons)] = menu
-
-    def on_bindings_changed(self, callback):
-        pass  # combo-sync wiring is not under test here
 
 
 class _FakeEditors:
@@ -66,9 +34,7 @@ class _FakeEditors:
 
 
 class _FakeSb:
-    def __init__(self, filenames=None, answer="Yes", python="python"):
-        self.registry = _FakeRegistry(filenames=filenames)
-        self.handlers = SimpleNamespace(marking_menu=_FakeMarkingMenu(self))
+    def __init__(self, answer="Yes", python="python"):
         self.editors = _FakeEditors()
         self.answer = answer  # what a modal message_box returns
         self.boxes = []  # (text, buttons) per message_box call
@@ -88,69 +54,17 @@ def _settings_instance(sb):
     return inst
 
 
-class TestGetStartmenus(unittest.TestCase):
-    """_get_startmenus delegates to the marking menu's start_menu_names."""
-
-    def test_filters_only_startmenu_ui_files(self):
-        inst = _settings_instance(
-            _FakeSb(
-                filenames=[
-                    "main#startmenu",
-                    "hud#startmenu",
-                    "hud#submenu",
-                    "animation#startmenu",
-                    "polygons",
-                    "uv",
-                ]
-            )
-        )
-        self.assertEqual(
-            inst._get_startmenus(),
-            ["animation#startmenu", "hud#startmenu", "main#startmenu"],
-        )
-
-    def test_empty_registry_returns_empty_list(self):
-        self.assertEqual(_settings_instance(_FakeSb(filenames=[]))._get_startmenus(), [])
-
-
-class TestRouteCombos(unittest.TestCase):
-    """A route combo edit persists via the marking menu's gesture-keyed API."""
-
-    def test_on_binding_change_routes_to_set_route_target(self):
-        sb = _FakeSb()
-        inst = _settings_instance(sb)
-        widget = SimpleNamespace(currentData=lambda: "cameras#startmenu")
-        inst._on_binding_change(("LeftButton",), widget)
-        self.assertEqual(
-            sb.handlers.marking_menu.get_route_target(("LeftButton",)),
-            "cameras#startmenu",
-        )
-
-    def test_on_binding_change_noop_when_unchanged(self):
-        sb = _FakeSb()
-        sb.handlers.marking_menu.set_route_target(("RightButton",), "main#startmenu")
-        inst = _settings_instance(sb)
-        widget = SimpleNamespace(currentData=lambda: "main#startmenu")
-        inst._on_binding_change(("RightButton",), widget)
-        self.assertEqual(
-            sb.handlers.marking_menu.get_route_target(("RightButton",)),
-            "main#startmenu",
-        )
-
-
-class TestEditorsAndBindings(unittest.TestCase):
-    def test_b023_opens_global_shortcuts_editor(self):
+class TestEditors(unittest.TestCase):
+    def test_b023_opens_the_marking_menu_shortcuts_editor(self):
         sb = _FakeSb()
         _settings_instance(sb).b023()
-        self.assertEqual(sb.editors.shown, ["global_shortcuts"])
+        self.assertEqual(sb.editors.shown, ["marking_menu_shortcuts"])
 
-    def test_reset_sets_defaults(self):
-        sb = _FakeSb()
-        defaults = {"Key_F12": "hud#startmenu"}
-        sb.handlers.marking_menu.default_bindings = defaults
-        sb.handlers.marking_menu.bindings = {"Key_F12": "main#startmenu"}
-        _settings_instance(sb).b_reset_bindings()
-        self.assertEqual(sb.handlers.marking_menu.bindings, defaults)
+    def test_the_panel_keeps_no_binding_controls(self):
+        """Every binding and its reset is the editor's: a second home on this panel
+        (combos, a reset that knew only the chords) is what made the two disagree."""
+        for name in ("b_reset_bindings", "cmb_bind_default_init", "_on_binding_change"):
+            self.assertFalse(hasattr(SettingsSlots, name), name)
 
 
 class TestReloadScripts(unittest.TestCase):

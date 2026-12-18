@@ -1,7 +1,7 @@
 # !/usr/bin/python
 # coding=utf-8
 """The Reference Manager's reference actions: a row's reference and display
-toggles, and unlink / remove / convert across the scene's references.
+toggles, and unlink / remove across the scene's references.
 
 Private to :mod:`tentacle.slots.tools.reference_manager`; a collaborator of the
 panel's controller (:mod:`.controller`). What a reference is is the engine's
@@ -10,6 +10,8 @@ panel's controller (:mod:`.controller`). What a reference is is the engine's
 
 import html
 import os
+
+import pythontk as ptk
 
 
 class ReferenceActions:
@@ -146,14 +148,11 @@ class ReferenceActions:
 
     def unlink_namespace_mode(self) -> str:
         """The namespace handling picked beside Unlink and Import All: the engine's
-        first mode until the menu is built (an early call)."""
+        first mode until that button is built (an early call)."""
         modes = tuple(self.c.engine.NAMESPACE_MODES)
         if len(modes) < 2:
             return modes[0]
-        menu = self.c.header_menu()
-        button = (
-            getattr(menu, "btn_unlink_import_all", None) if menu is not None else None
-        )
+        button = getattr(self.c.ui, "btn_unlink_import_all", None)
         action = (
             button.option_box.find_option(self.c.sb.ActionOption) if button else None
         )
@@ -191,7 +190,10 @@ class ReferenceActions:
         if not namespaces:
             return
         mode = self.unlink_namespace_mode()
-        prompt = f"Unlink {len(namespaces)} reference(s)?<br>{self._unlink_mode_sentence(mode)}"
+        prompt = (
+            f"Unlink {ptk.StrUtils.counted(len(namespaces), 'reference')}?<br>"
+            f"{self._unlink_mode_sentence(mode)}"
+        )
         if self.c.message(prompt, "Yes", "No") != "Yes":
             return
         with self.c.table_signals_blocked():
@@ -253,7 +255,9 @@ class ReferenceActions:
             return
         if (
             self.c.message(
-                f"Remove all {len(refs)} reference(s) from the scene?", "Yes", "No"
+                f"Remove {ptk.StrUtils.counted(len(refs), 'reference')} from the scene?",
+                "Yes",
+                "No",
             )
             != "Yes"
         ):
@@ -266,25 +270,6 @@ class ReferenceActions:
                 sorted(html.escape(str(ref.label), quote=False) for ref in failed)
             )
             self.c.message(
-                f"{len(failed)} reference(s) could not be removed:<br>{names}"
+                f"{ptk.StrUtils.counted(len(failed), 'reference')} could not be "
+                f"removed:<br>{names}"
             )
-
-    def convert_to_assembly(self):
-        """Replace every reference with an assembly (confirmed; Maya's scene
-        assemblies -- a host without them builds no button)."""
-        assemblies = getattr(self.c.tk, "AssemblyManager", None)
-        if assemblies is None:
-            return
-        if (
-            self.c.message(
-                "<b>Warning:</b> The convert to assembly operation is not undoable."
-                "<br>Do you want to proceed?",
-                "Yes",
-                "No",
-            )
-            != "Yes"
-        ):
-            return
-        with self.c.table_signals_blocked():
-            assemblies.convert_references_to_assemblies()
-        self.c.refresh_file_list()

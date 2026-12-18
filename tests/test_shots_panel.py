@@ -153,18 +153,16 @@ def _store(*bounds):
 
 
 @contextlib.contextmanager
-def _answer(button, asked=None):
-    """Answer every question with *button*, keeping its text in *asked*.
-    Patched with a function, never a bare MagicMock: a QObject subclass faults
-    natively on a mock attribute (uitk/AGENTS.md)."""
+def _answer(delete, asked=None):
+    """Answer every delete question with *delete*, keeping its text in *asked*."""
 
-    def question(*args, **kwargs):
+    def confirm_delete(_sb, question):
         if asked is not None:
-            asked.append(args[2])
-        return button
+            asked.append(question)
+        return delete
 
     with mock.patch.object(
-        QtWidgets.QMessageBox, "question", new=staticmethod(question)
+        ShotReport, "confirm_delete", new=staticmethod(confirm_delete)
     ):
         yield
 
@@ -584,7 +582,7 @@ class TestEditsAskTheEngine(_PureHostCase):
         self.seq.delete_shot.return_value = {"name": "A", "curves_cut": 3, "closed": 0}
         ctrl = self._ctrl(chk_delete_contents=True, chk_close_gap=False)
         asked = []
-        with _answer(QtWidgets.QMessageBox.Yes, asked):
+        with _answer(True, asked):
             ctrl.on_delete_shot()
         self.assertIn('"A" [0–20]', asked[0])
         self.assertIn("its keyframes, leaving the space", asked[0])
@@ -594,7 +592,7 @@ class TestEditsAskTheEngine(_PureHostCase):
         self.assertEqual(ctrl._said[-1], "Deleted A · 3 curve(s) cleared")
 
     def test_a_declined_delete_asks_nothing_of_the_engine(self):
-        with _answer(QtWidgets.QMessageBox.Cancel):
+        with _answer(False):
             self._ctrl().on_delete_shot()
         self.seq.delete_shot.assert_not_called()
 
@@ -602,9 +600,9 @@ class TestEditsAskTheEngine(_PureHostCase):
         expected = ShotReport.removal_question([self.a, self.b, self.c], "all")
         ctrl = self._ctrl()
         asked = []
-        with _answer(QtWidgets.QMessageBox.Yes, asked):
+        with _answer(True, asked):
             ctrl.on_delete_shots("all")
-        self.assertEqual(asked, [expected[1]])
+        self.assertEqual(asked, [expected])
         self.assertEqual(self.store.shots, [])
         self.assertEqual(ctrl._said[-1], "Deleted 3 shot(s)")
 
@@ -612,7 +610,7 @@ class TestEditsAskTheEngine(_PureHostCase):
         """The pure store holds every member: nothing is stale."""
         ctrl = self._ctrl()
         asked = []
-        with _answer(QtWidgets.QMessageBox.Yes, asked):
+        with _answer(True, asked):
             ctrl.on_delete_shots("stale")
         self.assertEqual((asked, len(self.store.shots)), ([], 3))
         self.assertEqual(ctrl._said[-1], "No stale shots")
@@ -1245,7 +1243,7 @@ class TestShotsPanelLoadsOverBtk(_LoadedPanelCases, unittest.TestCase):
             ctrl.refresh_state()
             self.ui.cmb_delete_scope.setCurrentIndex(0)
             self.assertTrue(self.ui.btn_delete_shots.isEnabled())
-            with _answer(QtWidgets.QMessageBox.Yes, asked):
+            with _answer(True, asked):
                 self.slots.btn_delete_shots()  # nothing stale yet
                 self.assertEqual((asked, len(store.shots)), ([], 2))
                 held.discard("Lost")  # deleted from the file: no store event
@@ -1283,7 +1281,7 @@ class TestShotsPanelLoadsOverBtk(_LoadedPanelCases, unittest.TestCase):
                 ]
                 cmb.setCurrentIndex(cmb.findData(scope))
                 self.assertEqual(self.ui.btn_delete_shots.text(), label)
-                with _answer(QtWidgets.QMessageBox.Yes):
+                with _answer(True):
                     self.slots.btn_delete_shots()
                 self.assertEqual([s.name for s in store.shots], left, scope)
         finally:
@@ -1401,7 +1399,7 @@ class TestShotsPanelLoadsInMaya(_LoadedPanelCases, unittest.TestCase):
             ctrl.refresh_state()
             self.ui.cmb_delete_scope.setCurrentIndex(0)
             self.assertTrue(self.ui.btn_delete_shots.isEnabled())
-            with _answer(QtWidgets.QMessageBox.Yes, asked):
+            with _answer(True, asked):
                 self.slots.btn_delete_shots()  # nothing stale yet
                 self.assertEqual((asked, len(store.shots)), ([], 2))
                 cmds.delete(gone)  # its keys go with it; no store event
@@ -1435,7 +1433,7 @@ class TestShotsPanelLoadsInMaya(_LoadedPanelCases, unittest.TestCase):
                 ]
                 cmb.setCurrentIndex(cmb.findData(scope))
                 self.assertEqual(self.ui.btn_delete_shots.text(), label)
-                with _answer(QtWidgets.QMessageBox.Yes):
+                with _answer(True):
                     self.slots.btn_delete_shots()
                 self.assertEqual([s.name for s in store.shots], left, scope)
                 self.assertEqual(

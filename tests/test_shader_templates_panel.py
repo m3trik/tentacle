@@ -309,9 +309,9 @@ class TestShaderTemplatesPanelRun(_PanelCase):
     def test_save_template_names_and_saves_the_selection(self):
         store = _store(self.tmpdir())
         slots, sb = self.panel(store)
-        sb.QtWidgets.QInputDialog.getText.return_value = ("Brick: v2", True)
+        sb.input_dialog.return_value = "Brick: v2"
         slots.b002()
-        self.assertEqual(sb.QtWidgets.QInputDialog.getText.call_args.kwargs["text"], "lambert2")
+        self.assertEqual(sb.input_dialog.call_args.kwargs["text"], "lambert2")
         sb.tk.ShaderTemplates.suggested_name.assert_called_once_with(["lambert2"])
         sb.tk.ShaderTemplates.save_template.assert_called_once_with(
             ["lambert2"],
@@ -328,12 +328,12 @@ class TestShaderTemplatesPanelRun(_PanelCase):
         self.assertTrue(any("Select a material" in m for m in self.logged(slots, "ERROR")))
 
         slots, sb = self.panel(store)
-        sb.QtWidgets.QInputDialog.getText.return_value = ("", False)
+        sb.input_dialog.return_value = None
         slots.b002()
         self.assertTrue(any("canceled" in m for m in self.logged(slots, "INFO")))
 
         slots, sb = self.panel(store)
-        sb.QtWidgets.QInputDialog.getText.return_value = ("Mine", True)
+        sb.input_dialog.return_value = "Mine"
         slots.b002()
         self.assertTrue(any("already exists" in m for m in self.logged(slots, "ERROR")))
         sb.tk.ShaderTemplates.save_template.assert_not_called()
@@ -370,7 +370,7 @@ class TestShaderTemplatesPanelInMaya(_PanelCase):
         shader = cmds.shadingNode("lambert", asShader=True, name="tplPanelLambert")
         cmds.select(shader)
         slots, sb = self.panel(tk=self.mtk)
-        sb.QtWidgets.QInputDialog.getText.return_value = ("Panel Lambert", True)
+        sb.input_dialog.return_value = "Panel Lambert"
         slots.b002()
         path = str(slots._store.path("Panel Lambert", "user"))
         self.assertTrue(os.path.isfile(path))

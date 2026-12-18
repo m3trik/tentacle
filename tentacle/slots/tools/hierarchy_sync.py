@@ -32,7 +32,7 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
     """Switchboard slots for the ``hierarchy_sync.ui`` panel."""
 
     #: ``{formats}``: the reference formats the host reads (``reference_formats``), Maya's where no host says.
-    HELP_TERMS = {"formats": ".ma / .mb / .fbx"}
+    HELP_TERMS = {"formats": ".ma / .mb / .fbx / .blend"}
     DOCS_URL = DOCS_BASE_URL + "docs/tools/hierarchy_sync.md"
     HELP_SPEC = {
         "title": "Hierarchy Sync",

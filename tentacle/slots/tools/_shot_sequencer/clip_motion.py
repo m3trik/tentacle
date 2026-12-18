@@ -557,7 +557,7 @@ class ClipMotionMixin:
                 # neighbor's start, and the planner then "split" a shared
                 # sample that never was one -- re-keying the neighbor's
                 # opening pose at its new start (measured 2026-09-05: every
-                # FAILED_CMPT_LOC curve gained a key).  From the NEW bound the
+                # PART_LOC curve gained a key).  From the NEW bound the
                 # gap's content beyond it rides and what the shot grew over
                 # stays; the planner never cuts into the neighbor, so a bound
                 # on its keyed start (or inside it) moves it whole, boundary

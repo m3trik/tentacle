@@ -388,8 +388,9 @@ class TestAudioClipsPanelList(_PanelCase):
         sb.file_dialog.return_value = ["C:/a/hat.wav", "C:/a/ride.mp3", "C:/a/x.doc"]
         engine.add_tracks.return_value = ["hat", "ride"]
         engine.list_tracks.return_value = ["hat", "kick", "ride", "snare"]
-        with mock.patch.object(ptk.AudioUtils, "resolve_ffmpeg", return_value="ffmpeg"):
-            slots.btn_add_tracks()
+        sb.tool_offer.return_value.settle.return_value = "ffmpeg"
+        slots.btn_add_tracks()
+        sb.tool_offer.assert_called_once_with("FFmpeg")
         engine.add_tracks.assert_called_once_with(["C:/a/hat.wav", "C:/a/ride.mp3"])
         self.assertIn("x.doc", sb.message_box.call_args.args[0])  # named, skipped
         sb.tk.CoreUtils.undo_chunk.assert_called_with("Add Audio Tracks")
@@ -399,6 +400,14 @@ class TestAudioClipsPanelList(_PanelCase):
         types = sb.file_dialog.call_args.kwargs["file_types"]
         self.assertIn("*.mp3", types)
         self.assertIn("*.wav", types)
+
+    def test_without_ffmpeg_only_what_maya_plays_is_added(self):
+        slots, sb, _ui = _panel()
+        sb.file_dialog.return_value = ["C:/a/hat.wav", "C:/a/ride.mp3"]
+        sb.tk.AudioClips.add_tracks.return_value = ["hat"]
+        sb.tool_offer.return_value.settle.return_value = None
+        slots.btn_add_tracks()
+        sb.tk.AudioClips.add_tracks.assert_called_once_with(["C:/a/hat.wav"])
 
     def test_auto_convert_off_keeps_only_what_maya_plays(self):
         slots, sb, ui = _panel()
@@ -412,9 +421,8 @@ class TestAudioClipsPanelList(_PanelCase):
         slots, sb, _ = _panel(_engine(BLENDER_API))
         sb.file_dialog.return_value = ["C:/a/ride.mp3", "C:/a/pad.opus"]
         sb.tk.AudioClips.add_tracks.return_value = ["ride", "pad"]
-        with mock.patch.object(ptk.AudioUtils, "resolve_ffmpeg") as ffmpeg:
-            slots.btn_add_tracks()
-        ffmpeg.assert_not_called()
+        slots.btn_add_tracks()
+        sb.tool_offer.assert_not_called()
         sb.tk.AudioClips.add_tracks.assert_called_once_with(
             ["C:/a/ride.mp3", "C:/a/pad.opus"]
         )

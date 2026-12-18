@@ -6,14 +6,16 @@ Every host call goes through the host toolkit (``self.tk``):
 
 * **Recent files / autosaves** (``list000`` / ``cmb002``): ``EnvUtils.get_recent_files``
   / ``get_recent_autosave`` list them, ``EnvUtils.open_scene`` opens one.
-* **Import / Export** (``list001`` / ``list002``): this panel's own rows -- the other
-  DCC's scene through the host's foreign-scene bridge (``EnvUtils.foreign_scene_bridge``
-  / ``foreign_scene_import``), glTF and USD through that pull engine, the USD and glTF
-  one-shots through ``EnvUtils.export_scene`` -- and the host's own import / export
-  commands (``EnvUtils.get_file_commands`` / ``run_file_command``: Maya's File-menu
-  dialogs, Send To and preset editors; Blender's operators with their file browsers).
+* **Import / Export** (``list001`` / ``list002``): a row per format, the same names in
+  either host -- a scene file (``Import BLEND``, ``Import MA/MB``) through the host's own
+  reader (``EnvUtils.import_scene_file``) or the other DCC's through its engine
+  (``foreign_scene_import``), a file the host reads itself through
+  ``EnvUtils.scene_import``, a one-shot through Export Scene's writer -- and the host's
+  own import / export commands (``EnvUtils.get_file_commands`` / ``run_file_command``:
+  Maya's File-menu dialogs, Send To and preset editors; Blender's operators with their
+  file browsers).
 * **Export Scene** (``tb003``): the option box, the guards and the path, then one
-  ``EnvUtils.export_scene`` write -- or the foreign bridge for the other DCC's format.
+  ``EnvUtils.export_scene`` write -- or the foreign bridge for the other DCC's scene.
 * **Tools** (``list003``): bridges, managers, fixes and diagnostics, each a slot-wired
   leaf. A leaf only one host serves names that host (``requires``) and is hidden on
   the other; the tool panels it opens are tentacle's shared tools
@@ -21,9 +23,8 @@ Every host call goes through the host toolkit (``self.tk``):
 * **The workspace footer**: refreshed on the host's workspace events
   (``ScriptJobManager.WORKSPACE_EVENTS``).
 
-Where the other DCC is named (Import Blender Scene, the Maya Bridge ...) the name comes
-off the foreign bridge (``spec.app.name``, ``save_extensions``), so one table serves both
-hosts.
+Where the other DCC is named (the Maya Bridge, a scene file's tooltip) the name comes off
+the foreign bridge (``spec.app.name``, ``save_extensions``), so one table serves both hosts.
 """
 
 import functools
@@ -33,107 +34,158 @@ import os
 import pythontk as ptk
 
 from tentacle import Slots
+from .tools._app_bridge.toolkit_prompt import offer_for, offer_toolkit
 
 
 class SceneSlots(Slots):
     # ------------------------------------------------------------------ export tables
-    #: ``(label, data)`` for the Export Scene format combo -- the formats BOTH hosts
-    #: write. The other DCC's native format is appended (:meth:`_export_format_items`),
-    #: so the combo is "the portable four plus the other DCC" on either side. ``"glb"``
-    #: matches ``SceneExporter``'s own ``output_format`` vocabulary.
-    EXPORT_FORMATS = (("FBX", "fbx"), ("OBJ", "obj"), ("GLB", "glb"), ("USD", "usd"))
-    #: Output extension per portable format (``"foreign"`` resolves from the bridge).
-    EXPORT_EXTENSIONS = {"fbx": ".fbx", "obj": ".obj", "glb": ".glb", "usd": ".usd"}
-    #: Every extension a format's writer takes, where that is more than its default: a
-    #: USD layer is text, crate or a package by its extension, and both hosts' writers
-    #: pick the encoding off it (``.usdz`` packages the layer with its maps).
-    EXPORT_EXTENSION_SPELLINGS = {"usd": ptk.USD_EXTENSIONS}
-    #: ``(label, data)`` for the Transfer-via combo: the carrier a scene hand-off
-    #: travels as (the foreign export and the Import <other DCC> Scene pull).
-    #: pythontk's carrier vocabulary verbatim -- the bridges refuse any other.
-    EXPORT_TRANSFER_ITEMS = tuple(
-        (carrier.upper(), carrier) for carrier in ptk.CARRIER_EXTENSIONS
-    )
-    #: The Export Scene option box's combo objectNames. ``cmb_export_format`` was
-    #: ``cmb_format`` until USD was inserted in front of the foreign twin: uitk
-    #: persists a combo by INDEX, so the rename orphans a stored "Blend"/"MA"
-    #: choice rather than silently turning it into "USD".
+    #: What the panel reads and writes, in the order it lists them: a format's key (the
+    #: format combo's data, ``EnvUtils.export_scene``'s ``file_format``) -> its label and
+    #: the extensions its writer takes, the default first (a USD layer is text, crate or a
+    #: package by its extension; a Maya scene ASCII or binary). One table in either host:
+    #: :meth:`_is_foreign` says which scene file is the other DCC's.
+    FORMATS = {
+        "fbx": ("FBX", (".fbx",)),
+        "obj": ("OBJ", (".obj",)),
+        "glb": ("GLB", (".glb",)),
+        "usd": ("USD", ptk.USD_EXTENSIONS),
+        "blend": ("BLEND", (".blend",)),
+        "ma": ("MA", (".ma", ".mb")),
+    }
+    #: The Export Scene format combo's objectName. It stores the format's key; the row
+    #: numbers stored before that (:meth:`tb003_init`) had the other DCC's scene fifth.
     EXPORT_FORMAT_COMBO = "cmb_export_format"
-    EXPORT_TRANSFER_COMBO = "cmb_transfer"
     #: ``(label, data)`` for the Export Scene scope combo. Selected Only LEADS: the
     #: leading item is what an unconfigured option box shows.
-    EXPORT_SCOPE_ITEMS = (("Selected Only", "selected"), ("Entire Scene", "all"))
+    EXPORT_SCOPE_ITEMS = (
+        ("Scope: Selected Only", "selected"),
+        ("Scope: Entire Scene", "all"),
+    )
     #: ``(label, data)`` for the save-location combo. Project Export Folder leads, so
     #: the default route is the no-prompt one the button labels "Quick".
     EXPORT_SAVE_ITEMS = (
-        ("Project Export Folder", "export_dir"),
-        ("Prompt for File", "prompt"),
+        ("Save To: Project Export Folder", "export_dir"),
+        ("Save To: Prompt for File", "prompt"),
     )
     #: The button label's scope word, per ``cmb_scope`` data value.
-    EXPORT_SCOPE_LABELS = {"all": "Scene", "selected": "Sel"}
+    EXPORT_SCOPE_LABELS = {"all": "Scene", "selected": "Selected"}
     #: The save mode that writes without asking -- the one the label marks "Quick".
     EXPORT_QUICK_SAVE_MODE = "export_dir"
-    #: What an Export-list one-shot writes: the whole scene, every type. The list's
-    #: entries carry no options of their own -- Export Scene is the configured route.
-    ONE_SHOT_EXPORT_OPTIONS = {
-        "selection_only": False,
-        "include_cameras": True,
-        "include_lights": True,
-        "include_skins": True,
-        "include_tangents": True,
-        "embed_textures": True,
-    }
+    #: Export Scene's toggles: ``(objectName, label, on by default, the
+    #: EnvUtils.export_scene option, the formats it applies to, its tooltip)``. A format
+    #: shows the ones it has; a scene file has none, it holds everything.
+    EXPORT_TOGGLES = (
+        (
+            "chk_cameras",
+            "Include Cameras",
+            False,
+            "include_cameras",
+            ("fbx", "glb", "usd"),
+            "The scene's cameras. Under <b>Selected Only</b> a camera is exported when "
+            "it is selected.",
+        ),
+        (
+            "chk_lights",
+            "Include Lights",
+            False,
+            "include_lights",
+            ("fbx", "glb", "usd"),
+            "The scene's lights. Under <b>Selected Only</b> a light is exported when it "
+            "is selected.",
+        ),
+        (
+            "chk_skins",
+            "Include Skins",
+            True,
+            "include_skins",
+            ("fbx", "glb", "usd"),
+            "The skeleton and weights of each skinned mesh. Blend shapes are always "
+            "exported.",
+        ),
+        (
+            "chk_animation",
+            "Include Animation",
+            True,
+            "include_animation",
+            ("fbx", "glb", "usd"),
+            "Whatever moves over the scene's frame range, constraints and drivers "
+            "included.",
+        ),
+        (
+            "chk_tangents",
+            "Include Tangents/Binormals",
+            True,
+            "include_tangents",
+            ("fbx", "glb"),
+            "Per-vertex tangents, for normal maps to shade in a game engine as they were "
+            "baked. A dense mesh exports in about half the time and size without them.",
+        ),
+        (
+            "chk_embed",
+            "Embed Textures",
+            True,
+            "embed_textures",
+            ("fbx",),
+            "Copy the texture files into the FBX. Off, it refers to them where they are, "
+            "which is far smaller and faster with large maps.",
+        ),
+        (
+            "chk_materials",
+            "Include Materials (.mtl)",
+            True,
+            "include_materials",
+            ("obj",),
+            "Write the materials beside the OBJ, in a .mtl file that refers to their "
+            "textures.",
+        ),
+    )
+    #: The toggles of :attr:`EXPORT_TOGGLES` the scope decides under Selected Only.
+    EXPORT_SCENE_TOGGLES = ("chk_cameras", "chk_lights")
     #: Triangle count at/above which an export with tangents on (a cost that scales
     #: with the mesh) earns a heads-up before the blocking write. Tunable.
     _DENSE_TRI_THRESHOLD = 5_000_000
 
     # ------------------------------------------------------------------ list tables
-    #: The Import list, in order: ``(label, method, requires)``. A row naming no
-    #: method is the host's own import command of that name, listed where
-    #: ``EnvUtils.get_file_commands("import")`` offers it; a host command this table
-    #: does not name follows the rows. ``{app}`` is the other DCC (its bridge's app).
-    #: *requires* names the one host that serves a row (None: both).
+    #: The Import list, in order: ``(label, method)``. The host's own import command of
+    #: that name runs where it has one (``EnvUtils.get_file_commands("import")``), else
+    #: the method; a row with neither is not listed. A host command this table does not
+    #: name follows the rows.
     _IMPORT_ROWS = (
-        ("Import File", None, None),
-        ("Import Options", None, None),
-        # Blender's: its stock FBX importer plays one take; FbxUtils.import_fbx
-        # imports every take (Maya's Import File runs its own FBX importer).
-        ("Import FBX", "_import_fbx", "blender"),
-        ("Import OBJ", None, None),
-        ("Import {app} Scene", "_import_foreign_scene", None),
-        ("Import glTF", "_import_gltf", None),
-        ("Import USD", "_import_usd", None),
-        ("Import CAD", "_import_cad", None),
-        ("Import Collada", None, None),
-        ("Append from .blend", None, None),
-        ("Link from .blend", None, None),
-        ("FBX Import Presets", None, None),
-        ("OBJ Import Presets", None, None),
+        ("Import File", None),
+        ("Import Options", None),
+        ("Import FBX", "_import_fbx"),
+        ("Import OBJ", None),
+        ("Import glTF", "_import_gltf"),
+        ("Import USD", "_import_usd"),
+        ("Import CAD", "_import_cad"),
+        ("Import BLEND", "_import_blend"),
+        ("Import MA/MB", "_import_ma"),
+        ("Import Collada", None),
+        ("FBX Import Presets", None),
+        ("OBJ Import Presets", None),
     )
-    #: The Export list's one-shots, in order (see :attr:`_IMPORT_ROWS`). ``{ext}`` is
-    #: the other DCC's scene extension.
+    #: The Export list's one-shots, in order (see :attr:`_IMPORT_ROWS`).
     _EXPORT_ROWS = (
-        ("Export Selection", None, None),
-        ("Export {ext}", "_export_foreign_scene", None),
-        ("Export USD", "_export_usd", None),
-        ("Export FBX", None, None),
-        ("Export OBJ", None, None),
-        # Maya has no glTF writer: Export Scene's GLB route as a one-shot. Blender's
-        # own glTF exporter is its "Export glTF" command, the row below.
-        ("Export glTF", "_export_gltf", "maya"),
-        ("Export glTF", None, None),
-        ("Export Collada", None, None),
-        ("Export All", None, None),
-        ("Send to Unreal", None, None),
-        ("Send to Unity", None, None),
-        ("GoZ", None, None),
-        ("Send to 3dsMax: As New Scene", None, None),
-        ("Send to 3dsMax: Update Current", None, None),
-        ("Send to 3dsMax: Add to Current", None, None),
-        ("Export to Offline File", None, None),
-        ("Export Options", None, None),
-        ("FBX Export Presets", None, None),
-        ("OBJ Export Presets", None, None),
+        ("Export Selection", None),
+        ("Export FBX", None),
+        ("Export OBJ", None),
+        # Blender's own glTF exporter; Maya has none: Export Scene's GLB route.
+        ("Export glTF", "_export_gltf"),
+        ("Export USD", "_export_usd"),
+        ("Export BLEND", "_export_blend"),
+        ("Export MA", "_export_ma"),
+        ("Export Collada", None),
+        ("Export All", None),
+        ("Send to Unreal", None),
+        ("Send to Unity", None),
+        ("GoZ", None),
+        ("Send to 3dsMax: As New Scene", None),
+        ("Send to 3dsMax: Update Current", None),
+        ("Send to 3dsMax: Add to Current", None),
+        ("Export to Offline File", None),
+        ("Export Options", None),
+        ("FBX Export Presets", None),
+        ("OBJ Export Presets", None),
     )
     #: The Export list's tool-panel row: a launcher rather than a one-shot, added
     #: beside Export Scene (nearest the trigger row).
@@ -163,6 +215,11 @@ class SceneSlots(Slots):
     def _foreign_app(self) -> str:
         """The other DCC's display name: "Blender" in Maya, "Maya" in Blender."""
         return self._foreign_bridge().spec.app.name
+
+    def _is_foreign(self, key: str) -> bool:
+        """Whether format *key* is the other DCC's scene file, which its bridge writes
+        and its engine reads (a .blend in Maya, a .ma in Blender)."""
+        return f".{key}" in self._foreign_bridge().save_extensions
 
     def _scene_path(self) -> str:
         """The open scene, or "" when it has never been saved."""
@@ -265,22 +322,19 @@ class SceneSlots(Slots):
 
     # ------------------------------------------------------------------ list001/002 rows
     def _list_rows(self, rows, direction):
-        """``[(label, action, requires)]`` for the Import or Export list: *rows* in
-        their order, a method row bound here, a command row kept only where the host
-        offers that command (``EnvUtils.get_file_commands(direction)``), then any host
+        """``[(label, action)]`` for the Import or Export list: *rows* in their order,
+        each the host's own command of that name where it has one
+        (``EnvUtils.get_file_commands(direction)``), else the method; then any host
         command *rows* does not name."""
-        bridge = self._foreign_bridge()
-        names = {"app": bridge.spec.app.name, "ext": bridge.save_extensions[0]}
         offered = list(self.tk.EnvUtils.get_file_commands(direction))
         resolved = []
-        for label, method, requires in rows:
-            if method is None:
-                if label in offered:
-                    offered.remove(label)
-                    resolved.append((label, self._file_command(label), requires))
-                continue
-            resolved.append((label.format(**names), getattr(self, method), requires))
-        return resolved + [(name, self._file_command(name), None) for name in offered]
+        for label, method in rows:
+            if label in offered:
+                offered.remove(label)
+                resolved.append((label, self._file_command(label)))
+            elif method is not None:
+                resolved.append((label, getattr(self, method)))
+        return resolved + [(name, self._file_command(name)) for name in offered]
 
     def _file_command(self, name):
         """The action running the host's own import / export command *name*."""
@@ -294,22 +348,14 @@ class SceneSlots(Slots):
         except (RuntimeError, ValueError) as error:
             self._report_error(error)
 
-    #: The rows that are a tool button with an option box: the label -> the
-    #: slot it is wired to (``Slots.add_slot_widget``: its own click runs the
-    #: slot, its ``*_init`` sets the option box).
-    _SLOT_ROWS = {"Import CAD": "tb004"}
-
-    def _add_rows(self, sublist, rows):
-        """Add *rows* to *sublist*: each item carries its action as its data, and a
-        row only one host serves is hidden on the other (uitk's ``requires`` policy).
-        A row :attr:`_SLOT_ROWS` names is added as its tool button instead."""
-        for label, action, requires in rows:
-            slot = self._SLOT_ROWS.get(label)
-            if slot:
-                item = self.add_slot_widget(sublist, setObjectName=slot, setText=label)
-            else:
-                item = sublist.add(label, data=action)
-            self.requires(item, requires)
+    @staticmethod
+    def _add_rows(sublist, rows, tooltips=None):
+        """Add *rows* to *sublist*, each item's action as its data; *tooltips* maps a
+        row's label to its tooltip."""
+        tooltips = tooltips or {}
+        for label, action in rows:
+            tip = {"setToolTip": tooltips[label]} if label in tooltips else {}
+            sublist.add(label, data=action, **tip)
 
     @staticmethod
     def _run_item(item):
@@ -329,39 +375,38 @@ class SceneSlots(Slots):
         )
         root = widget.add(
             "Import",
-            setToolTip=f"Import a file: FBX, OBJ, glTF, USD, CAD (STEP, IGES), a "
-            f"{self._foreign_app()} scene, or open the host's own import options.",
+            setToolTip="Import a file: FBX, OBJ, glTF, USD, CAD, or a Blender or Maya "
+            "scene.",
         )
-        self._add_rows(root.sublist, self._list_rows(self._IMPORT_ROWS, "import"))
+        self._add_rows(
+            root.sublist,
+            self._list_rows(self._IMPORT_ROWS, "import"),
+            tooltips={
+                "Import CAD": self._import_cad_tooltip(),
+                "Import BLEND": self._scene_file_tooltip("blend", "Import"),
+                "Import MA/MB": self._scene_file_tooltip("ma", "Import"),
+            },
+        )
 
     @Slots.Signals("on_item_interacted")
     def list001(self, item):
-        """Import: run the picked row.
-
-        Import CAD (``tb004``) never arrives here: its option-box wrap swapped it
-        out of the list's item set, so its own clicked signal drives its slot
-        (``Slots.add_slot_widget``).
-        """
+        """Import: run the picked row."""
         self._run_item(item)
 
     def _pull_scene(self, file_types, title, filter_description, kind, importer=None):
         """Browse for a file and pull it into the scene.
 
-        Every Import row that reaches the scene through the foreign-scene engine
-        (``EnvUtils.foreign_scene_import``) shares this body -- only the browse filter
-        and the wording differ -- so the carrier choice, the wait cursor and the
-        failure report cannot drift between them. The other DCC's scene converts
-        through a fresh headless app and travels as Export Scene's Transfer-via
-        carrier; a USD file imports natively (the carrier is inert); a glTF imports
-        each host's own way (KTX2 decoded first).
+        Every Import row of this panel's shares this body -- only the browse filter and
+        the wording differ -- so the wait cursor and the failure report cannot drift
+        between them.
 
         Parameters:
             file_types: Browse filter globs, e.g. ``["*.blend"]``.
             title: File-dialog title.
             filter_description: File-dialog filter label.
-            kind: What failed, for the error message ("Blender scene", "USD").
-            importer: ``importer(path) -> imported objects`` run in place of the
-                engine, for a file the host imports natively; the carrier is inert.
+            kind: What failed, for the error message ("MA/MB", "USD").
+            importer: ``importer(path) -> imported objects``; by default the reader of
+                that file (:meth:`_reader`).
         """
         src = self.sb.file_dialog(
             file_types=file_types,
@@ -372,13 +417,12 @@ class SceneSlots(Slots):
         )
         if not src:
             return
+        importer = importer or self._reader(src)
+        if importer is None:
+            return
         try:
             with self.sb.busy_cursor():
-                if importer is not None:
-                    imported = importer(src)
-                else:
-                    engine = self.tk.EnvUtils.foreign_scene_import()
-                    imported = engine().import_scene(src, via=self._transfer_carrier())
+                imported = importer(src)
         except Exception as error:  # noqa: BLE001 - every engine failure, one report
             self.sb.message_box(
                 f"{kind} import failed: <hl>{html.escape(str(error))}</hl>"
@@ -389,92 +433,107 @@ class SceneSlots(Slots):
             f"<hl>{os.path.basename(src)}</hl>."
         )
 
-    def _import_foreign_scene(self):
-        """Import the other DCC's scene (Import list row): a .blend into Maya, a
-        .ma / .mb into Blender, converted in a fresh headless app."""
-        app = self._foreign_app()
-        extensions = self.tk.EnvUtils.foreign_scene_import().SCENE_EXTENSIONS
+    def _reader(self, src):
+        """What imports the file at *src*, ``path -> imported objects``: the host itself
+        where it reads the file (``EnvUtils.scene_import``: an FBX, a USD, Blender a
+        glTF), else the other DCC's engine (``EnvUtils.foreign_scene_import``: its scene;
+        in Maya a glTF, read as a .ma), its toolkit offered first. ``None`` where that
+        offer is refused."""
+        own = self.tk.EnvUtils.scene_import()
+        if own.reads(src):
+            return own().import_scene
+        engine = self.tk.EnvUtils.foreign_scene_import()()
+        return engine.import_scene if offer_for(self.sb, engine, src) else None
+
+    def _scene_file_label(self, key: str) -> str:
+        """A scene file as its Import row names it, by every extension it has: ``MA/MB``."""
+        return "/".join(ext.lstrip(".").upper() for ext in self.FORMATS[key][1])
+
+    def _scene_file_tooltip(self, key: str, verb: str) -> str:
+        """The tooltip of a scene file's Import or Export row (*verb*)."""
+        foreign = self._is_foreign(key)
+        app = self._foreign_app() if foreign else self.tk.EnvUtils.APP_NAME
+        if verb == "Import":
+            label = self._scene_file_label(key)
+            body = f"Bring everything a {app} scene holds into this one."
+            hint = "To keep it linked to its file: Tools > Manage > Reference Manager."
+        else:
+            label = self.FORMATS[key][0]
+            body = f"Write the whole scene as a {app} scene."
+            hint = (
+                f"Takes a few seconds: {app} writes it, in the background."
+                if foreign
+                else "This scene stays the open one."
+            )
+        return self.sb.tooltip.fmt(title=f"{verb} {label}", body=body, hint=hint)
+
+    def _import_blend(self):
+        """Import BLEND (Import list row): a Blender scene."""
+        self._import_scene("blend")
+
+    def _import_ma(self):
+        """Import MA/MB (Import list row): a Maya scene."""
+        self._import_scene("ma")
+
+    def _import_scene(self, key: str):
+        """Import a scene file: the host's own through its reader
+        (``EnvUtils.import_scene_file``), the other DCC's through its engine."""
+        label = self._scene_file_label(key)
         self._pull_scene(
-            [f"*{ext}" for ext in extensions],
-            f"Import {app} Scene",
-            f"{app} Scenes",
-            f"{app} scene",
+            [f"*{ext}" for ext in self.FORMATS[key][1]],
+            f"Import {label}",
+            f"{label} Files",
+            label,
+            importer=None if self._is_foreign(key) else self.tk.EnvUtils.import_scene_file,
         )
 
+    def _import_fbx(self):
+        """Import an FBX with ALL its animation: the takes that agree play as one, the
+        alternatives are parked in Key Stash."""
+        self._pull_scene(["*.fbx"], "Import FBX", "FBX Files", "FBX")
+
     def _import_gltf(self):
-        """Import a glTF container (.glb / .gltf): Blender imports it natively, Maya
-        through a fresh headless Blender (else pythontk's glTF -> FBX); a KTX2 file is
-        decoded first either way."""
+        """Import a glTF container (.glb / .gltf)."""
         self._pull_scene(["*.glb", "*.gltf"], "Import glTF", "glTF Files", "glTF")
 
     def _import_usd(self):
-        """Import a USD layer or package through the host's interchange import (every
-        prim, animation read as keys), never the stock importer's defaults."""
+        """Import a USD layer or package: every prim, its animation as keys."""
         self._pull_scene(
             [f"*{ext}" for ext in ptk.USD_EXTENSIONS], "Import USD", "USD Files", "USD"
         )
 
-    def tb004_init(self, widget):
-        """Import CAD keeps no settings of its own: they are the Mesh Converter's
-        CAD to GLB page, which its option box opens."""
-        widget.setToolTip(
-            self.sb.tooltip.fmt(
-                title="Import CAD",
-                body="Import a STEP or IGES file: converted to GLB at the Mesh "
-                "Converter's CAD settings (deviation, angle, up axis), then imported.",
-                hint="Option box: those settings.",
-            )
+    def _import_cad_tooltip(self):
+        """Import CAD's row: the formats the engine reads
+        (``CadImport.formats_label``), and where its settings are. It keeps none
+        of its own: they are the Mesh Converter's, which the Tools list opens."""
+        return self.sb.tooltip.fmt(
+            title="Import CAD",
+            body=f"Import a CAD file, {ptk.CadImport.formats_label()}: converted to "
+            "GLB with the Mesh Converter's CAD settings (deviation, angle, up axis), "
+            "then imported.",
+            hint="Those settings: Tools > Convert > Mesh Converter.",
         )
-        widget.option_box.set_action(
-            callback=self._open_cad_settings,
-            icon="option_box",
-            tooltip=self.sb.tooltip.fmt(
-                title="Mesh Converter",
-                body="Open it on CAD to GLB: the deviation, angle and up axis "
-                "Import CAD converts with, and its detail presets.",
-            ),
-        )
-
-    def _open_cad_settings(self):
-        """Show the Mesh Converter on its CAD to GLB page."""
-        ui = self._mesh_converter()
-        if ui is not None:
-            ui.slots.show_page("cad")
-            self.sb.handlers.marking_menu.show(ui)
-
-    def tb004(self, widget):
-        """Import CAD (:meth:`_import_cad`)."""
-        self._import_cad()
 
     def _import_cad(self):
-        """Import a STEP or IGES file (Import list row): the Mesh Converter's CAD to
-        GLB converts it, with that tool's settings (deviation, angle, up axis), and
+        """Import a CAD file (Import list row): the Mesh Converter converts it to
+        GLB, with that tool's CAD settings (deviation, angle, up axis), and
         the GLB it writes is imported as Import glTF imports one. OpenCascade, which
         reads the file, is offered for install on first use, before any file is asked
         for."""
         converter = self._mesh_converter()
         if converter is None or not converter.slots.ensure_opencascade():
             return
-        engine = self.tk.EnvUtils.foreign_scene_import()
+
+        def through_glb(src):
+            glb = converter.slots.cad_to_glb(src)
+            return self._reader(glb)(glb)
+
         self._pull_scene(
             [f"*{ext}" for ext in ptk.CadImport.EXTENSIONS],
             "Import CAD",
             "CAD Files",
             "CAD",
-            importer=lambda src: engine().import_scene(
-                converter.slots.cad_to_glb(src), via=self._transfer_carrier()
-            ),
-        )
-
-    def _import_fbx(self):
-        """Import an FBX with ALL its animation (Blender's row): the takes that agree
-        play as one, the alternatives are parked in Key Stash."""
-        self._pull_scene(
-            ["*.fbx"],
-            "Import FBX",
-            "FBX Files",
-            "FBX",
-            importer=self.tk.FbxUtils.import_fbx,
+            importer=through_glb,
         )
 
     # ------------------------------------------------------------------ list002 Export
@@ -493,15 +552,15 @@ class SceneSlots(Slots):
         widget.apply_preset("expand_up" if submenu else "hover_menu")
         root = widget.add(
             "Export",
-            setToolTip="Export the scene or the selection: FBX, OBJ, glTF, USD, a "
-            f"{self._foreign_app()} scene, Send To, presets.",
+            setToolTip="Export the scene or the selection: FBX, OBJ, glTF, USD, or a "
+            "Blender or Maya scene.",
         )
         one_shots = self._list_rows(self._EXPORT_ROWS, "export")
-        exporter = (
-            self._SCENE_EXPORTER,
-            self._open_scene_exporter,
-            None,
-        )
+        tooltips = {
+            "Export BLEND": self._scene_file_tooltip("blend", "Export"),
+            "Export MA": self._scene_file_tooltip("ma", "Export"),
+        }
+        exporter = (self._SCENE_EXPORTER, self._open_scene_exporter)
         # Registering tb003 runs tb003_init (building the option-box menu), wires
         # clicked -> tb003, and binds ui.tb003 so the panel's entry reads the shared
         # options.
@@ -509,22 +568,22 @@ class SceneSlots(Slots):
             setObjectName="tb003",
             # Placeholder only -- tb003_init's wiring relabels it from the options.
             setText=self._default_export_button_text(),
-            setToolTip=(
-                "Export the scene or the selection: the entry's own label says\n"
-                "which, in what format, and whether it writes straight into the\n"
-                "project (Quick) or prompts for a location.\n"
-                "Click the gear icon to configure scope, format, included types,\n"
-                "and save location."
+            setToolTip=self.sb.tooltip.fmt(
+                title="Export Scene",
+                body="Export as the button says: what, and in which format. "
+                "<b>Quick</b> writes straight into the project's export folder.",
+                hint="The gear sets the format, the scope, what is included and where "
+                "it is saved.",
             ),
         )
         if submenu:
-            self._add_rows(root.sublist, one_shots[::-1])
+            self._add_rows(root.sublist, one_shots[::-1], tooltips)
             self._add_rows(root.sublist, [exporter])
             self.add_slot_widget(root.sublist, **tb003_kwargs)
         else:
             self.add_slot_widget(root.sublist, **tb003_kwargs)
             self._add_rows(root.sublist, [exporter])
-            self._add_rows(root.sublist, one_shots)
+            self._add_rows(root.sublist, one_shots, tooltips)
 
     @Slots.Signals("on_item_interacted")
     def list002(self, item):
@@ -540,44 +599,36 @@ class SceneSlots(Slots):
         self.sb.handlers.marking_menu.show("scene_exporter")
 
     def _export_usd(self):
-        """Export USD (Export list row): the whole scene through Export Scene's USD writer."""
+        """Export USD (Export list row)."""
         self._export_one_shot("usd")
 
     def _export_gltf(self):
-        """Export glTF (Maya's Export list row): Export Scene's GLB route, FBX plus
-        FBX2glTF, as a one-shot."""
+        """Export glTF (Export list row, where the host has no exporter of its own)."""
         self._export_one_shot("glb")
+
+    def _export_blend(self):
+        """Export BLEND (Export list row): a Blender scene."""
+        self._export_one_shot("blend")
+
+    def _export_ma(self):
+        """Export MA (Export list row): a Maya scene, a .mb where the name says so."""
+        self._export_one_shot("ma")
 
     # ------------------------------------------------------------------ tb003 Export Scene
     def _export_format_items(self):
-        """``[(label, data), ...]`` for the format combo, the other DCC's last."""
-        return [*self.EXPORT_FORMATS, (self._foreign_format_label(), "foreign")]
+        """``[(label, data), ...]`` for the format combo."""
+        return [(f"Format: {label}", key) for key, (label, _) in self.FORMATS.items()]
 
-    def _foreign_format_label(self) -> str:
-        """The other DCC's native format as the format combo names it ("BLEND" in
-        Maya, "MA" in Blender): its bridge's first save extension."""
-        return self._foreign_bridge().save_extensions[0].lstrip(".").upper()
-
-    def _transfer_carrier(self, menu=None) -> str:
-        """The Transfer-via choice (``"fbx"`` / ``"usd"``) off the Export Scene option
-        box -- *menu* when the caller holds it, else the panel's own ``tb003`` (the
-        Import list's pull rows share the setting); ``"fbx"`` before it exists."""
-        if menu is None:
-            widget = getattr(getattr(self, "ui", None), "tb003", None)
-            menu = getattr(getattr(widget, "option_box", None), "menu", None)
-        combo = getattr(menu, self.EXPORT_TRANSFER_COMBO, None)
-        return (combo.currentData() if combo is not None else None) or "fbx"
-
-    def _export_button_text(self, scope, save_mode, format_label) -> str:
+    def _export_button_text(self, scope, save_mode, export_format) -> str:
         """The Export button's label, spelled out from the options it will run with:
-        "Quick Export Sel GLB", "Export Scene FBX". *Quick* marks the no-prompt route;
-        the suffix is the format combo's LABEL, so the other DCC's format reads as the
-        host names it."""
+        "Quick Export Selected GLB", "Export Scene FBX". *Quick* marks the no-prompt
+        route."""
         prefix = "Quick " if save_mode == self.EXPORT_QUICK_SAVE_MODE else ""
         scope_label = self.EXPORT_SCOPE_LABELS.get(
             scope, self.EXPORT_SCOPE_LABELS["selected"]
         )
-        return " ".join(p for p in (f"{prefix}Export", scope_label, format_label) if p)
+        label, _extensions = self.FORMATS.get(export_format, ("", ()))
+        return " ".join(p for p in (f"{prefix}Export", scope_label, label) if p)
 
     def _default_export_button_text(self) -> str:
         """The label for the option defaults -- each combo's LEADING item, built off
@@ -585,7 +636,7 @@ class SceneSlots(Slots):
         return self._export_button_text(
             self.EXPORT_SCOPE_ITEMS[0][1],
             self.EXPORT_SAVE_ITEMS[0][1],
-            self.EXPORT_FORMATS[0][0],
+            next(iter(self.FORMATS)),
         )
 
     def tb003_init(self, widget):
@@ -593,16 +644,49 @@ class SceneSlots(Slots):
         if getattr(widget, "is_initialized", False):
             return
         app = self._foreign_app()
-        foreign = self._foreign_format_label()
+        foreign = next(key for key in self.FORMATS if self._is_foreign(key))
         menu = widget.option_box.menu
         menu.setTitle("Export Options")
+        cmb_format = menu.add(
+            "QComboBox",
+            setObjectName=self.EXPORT_FORMAT_COMBO,
+            setToolTip=self.sb.tooltip.fmt(
+                title="Format",
+                bullets=[
+                    "<b>FBX</b>: the interchange default, for engines and other apps.",
+                    "<b>OBJ</b>: geometry and materials. No hierarchy, skinning or "
+                    "animation.",
+                    "<b>GLB</b>: one glTF file with its textures, for the web and viewers.",
+                    "<b>USD</b>: a .usd layer. Under <b>Prompt for File</b>, a name "
+                    "ending in .usda, .usdc or .usdz writes that instead.",
+                    "<b>BLEND</b>: a Blender scene, with everything it holds.",
+                    "<b>MA</b>: a Maya scene, with everything it holds. Under <b>Prompt "
+                    "for File</b>, a name ending in .mb writes that instead.",
+                ],
+                notes=[
+                    f"<b>{self.FORMATS[foreign][0]}</b> takes a few seconds: {app} "
+                    "writes it, in the background."
+                ],
+            ),
+        )
+        # The format's key is what is stored. A row number from before it was lists the
+        # other DCC's scene fifth, in either host.
+        cmb_format.restore_by = "data"
+        cmb_format.renamed_items = {
+            row: key for row, key in enumerate(("fbx", "obj", "glb", "usd", foreign))
+        }
+        for text, data in self._export_format_items():
+            cmb_format.addItem(text, data)
+
         cmb_scope = menu.add(
             "QComboBox",
             setObjectName="cmb_scope",
-            setToolTip=(
-                "What to export:\n"
-                "• Selected Only: export only the current selection\n"
-                "• Entire Scene: export the full scene"
+            setToolTip=self.sb.tooltip.fmt(
+                title="Scope",
+                bullets=[
+                    "<b>Selected Only</b>: what is selected.",
+                    "<b>Entire Scene</b>: everything in the scene.",
+                ],
             ),
         )
         # By DATA, not index: Selected Only leads now, so an index persisted against
@@ -615,132 +699,58 @@ class SceneSlots(Slots):
         cmb_save = menu.add(
             "QComboBox",
             setObjectName="cmb_save",
-            setToolTip=(
-                "Where to write the exported file(s):\n"
-                "• Project Export Folder: the export folder (the FBX export "
-                "rule, else data/) of the scene's workspace (its project, else "
-                "the scene's own folder), under the scene's name\n"
-                "• Prompt for File: choose the name and location each time "
-                "(filename pre-filled from the scene, editable)"
+            setToolTip=self.sb.tooltip.fmt(
+                title="Save To",
+                bullets=[
+                    "<b>Project Export Folder</b>: the export folder of the scene's "
+                    "project, under the scene's name. An earlier export is replaced.",
+                    "<b>Prompt for File</b>: choose the name and folder each time.",
+                ],
             ),
         )
         for text, data in self.EXPORT_SAVE_ITEMS:
             cmb_save.addItem(text, data)
 
-        menu.add(
-            "QCheckBox",
-            setText="Include Cameras",
-            setObjectName="chk_cameras",
-            setChecked=False,
-            setToolTip=(
-                "Include cameras in the export.\n"
-                "Applies to whole-scene export only; disabled in Selected Only "
-                "mode (cameras export only if selected)."
-            ),
-        )
-        menu.add(
-            "QCheckBox",
-            setText="Include Lights",
-            setObjectName="chk_lights",
-            setChecked=False,
-            setToolTip=(
-                "Include lights in the export.\n"
-                "Applies to whole-scene export only; disabled in Selected Only "
-                "mode (lights export only if selected)."
-            ),
-        )
-        menu.add(
-            "QCheckBox",
-            setText="Include Skins",
-            setObjectName="chk_skins",
-            setChecked=False,
-            setToolTip=(
-                "Include skinning: skin clusters (Maya) or armatures (Blender) and "
-                "their weights.\nAvailable in both scopes: the weights travel with "
-                "the selected mesh."
-            ),
-        )
-        menu.add(
-            "QCheckBox",
-            setText="Include Tangents/Binormals",
-            setObjectName="chk_tangents",
-            setChecked=True,
-            setToolTip=(
-                "Export per-vertex tangents and binormals: needed for correct "
-                "normal mapping on game assets.\n"
-                "On dense meshes this roughly doubles export time and file size; "
-                "untick for a faster export when tangents aren't needed (e.g. "
-                "photogrammetry meshes with a baked albedo)."
-            ),
-        )
-        menu.add(
-            "QCheckBox",
-            setText="Embed Textures",
-            setObjectName="chk_embed",
-            setChecked=True,
-            setToolTip=(
-                "Copy texture files into the FBX so it is self-contained.\n"
-                "Untick to keep textures as external references: far "
-                "smaller/faster when maps are large (e.g. an 8K photogrammetry "
-                "texture already sitting beside the mesh)."
-            ),
-        )
-        cmb_format = menu.add(
-            "QComboBox",
-            setObjectName=self.EXPORT_FORMAT_COMBO,
-            setToolTip=(
-                "Output format:\n"
-                "• FBX: the interchange default\n"
-                "• OBJ: geometry only (no hierarchy, skinning or animation)\n"
-                "• GLB: glTF binary (Maya: FBX through FBX2glTF, the intermediate\n"
-                "  discarded; Blender: its own glTF exporter)\n"
-                "• USD: a .usd layer through the interchange export\n"
-                "  (UsdPreviewSurface materials; animation sampled where it moves)\n"
-                f"• {foreign}: a real {app} scene, via a fresh headless {app}\n"
-                f"  (slower; a local {app} install is required)"
-            ),
-        )
-        for text, data in self._export_format_items():
-            cmb_format.addItem(text, data)
-        cmb_transfer = menu.add(
-            "QComboBox",
-            setObjectName=self.EXPORT_TRANSFER_COMBO,
-            setToolTip=(
-                "Transfer via: the intermediate a scene hand-off travels as:\n"
-                "• FBX: the default; carries instancing natively\n"
-                "• USD: native materials, typed scene graph, sampled animation;\n"
-                "  an instanced / linked-duplicate selection is refused (use FBX)\n"
-                f"Applies to the {foreign} export and to Import {app} Scene; the\n"
-                "native formats ignore it."
-            ),
-        )
-        for text, data in self.EXPORT_TRANSFER_ITEMS:
-            cmb_transfer.addItem(text, data)
-
+        for name, label, checked, _option, _formats, tip in self.EXPORT_TOGGLES:
+            menu.add(
+                "QCheckBox",
+                setText=label,
+                setObjectName=name,
+                setChecked=checked,
+                setToolTip=self.sb.tooltip.fmt(title=label, body=tip),
+            )
         self._wire_export_options(widget)
 
     def _wire_export_options(self, widget):
-        """Keep the Export button's label and the scene-only toggles in step.
+        """Keep the Export button's label and the toggles in step with the combos.
 
-        Cameras and lights are scene-level categories: in Selected Only mode they
-        would export only if explicitly selected, so the "include all" intent does
-        not apply. That is uitk's declarative rule (``enable_when``), which re-applies
-        on late registration and on a preset load made with signals blocked.
-
-        The label is its text sibling (``text_from``), derived from ALL THREE combos.
-        The format combo opts out of the default reader: its items carry data, and
-        the button wants to say "FBX", not "fbx". The carrier is deliberately NOT
-        gated on the format: the Import list's pull rows read it too.
+        A format shows the toggles it has (``show_when``). Cameras and lights are the
+        whole scene's to leave out: under Selected Only the selection says which, so
+        both are disabled there (``enable_when``). The rules are uitk's declarative
+        ones, which re-apply on late registration and on a preset load made with
+        signals blocked; the label is their text sibling (``text_from``).
         """
         menu = widget.option_box.menu
-        self.sb.enable_when(menu, "chk_cameras,chk_lights", "cmb_scope", "all")
+        for name, _label, _checked, _option, formats, _tip in self.EXPORT_TOGGLES:
+            self.sb.show_when(menu, name, self.EXPORT_FORMAT_COMBO, set(formats))
+        self.sb.enable_when(menu, ",".join(self.EXPORT_SCENE_TOGGLES), "cmb_scope", "all")
         self.sb.text_from(
             menu,
             widget,
             ["cmb_scope", "cmb_save", self.EXPORT_FORMAT_COMBO],
             self._export_button_text,
-            value={self.EXPORT_FORMAT_COMBO: lambda w: w.currentText()},
         )
+
+    def _export_options(self, menu, export_format, selection_only):
+        """``EnvUtils.export_scene``'s options, off the option box's *menu*: the toggles
+        *export_format* has. A selection exports the cameras and lights it holds."""
+        options = {"selection_only": selection_only}
+        for name, _label, _checked, option, formats, _tip in self.EXPORT_TOGGLES:
+            if export_format in formats:
+                options[option] = (
+                    selection_only and name in self.EXPORT_SCENE_TOGGLES
+                ) or getattr(menu, name).isChecked()
+        return options
 
     def tb003(self, widget):
         """Export Scene in the chosen format, using the configured options.
@@ -752,61 +762,45 @@ class SceneSlots(Slots):
         menu = widget.option_box.menu
         export_format = getattr(menu, self.EXPORT_FORMAT_COMBO).currentData()
         selection_only = menu.cmb_scope.currentData() == "selected"
-        options = {
-            "selection_only": selection_only,
-            # Inert in Selected Only mode (tb003_init); coerced so a stale
-            # checked-but-disabled box cannot leak through.
-            "include_cameras": menu.chk_cameras.isChecked() and not selection_only,
-            "include_lights": menu.chk_lights.isChecked() and not selection_only,
-            "include_skins": menu.chk_skins.isChecked(),
-            "include_tangents": menu.chk_tangents.isChecked(),
-            "embed_textures": menu.chk_embed.isChecked(),
-        }
-        selection = self.tk.CoreUtils.selected_objects() if selection_only else None
-        if selection_only and not selection:
+        if selection_only and not self.tk.CoreUtils.selected_objects():
             self.sb.message_box("No objects selected.")
             return
-
-        if not self._confirm_export_cost(export_format, options):
-            return
-
-        out_path = self._resolve_export_path(
+        self._export(
+            export_format,
             menu.cmb_save.currentData(),
-            self._export_extension(export_format),
-            self._export_spellings(export_format),
+            self._export_options(menu, export_format, selection_only),
         )
+
+    def _export_one_shot(self, export_format: str):
+        """Write the WHOLE scene in *export_format* (an Export-list one-shot), every type
+        the format states, behind its own prompt. The list's entries carry no options of
+        their own: Export Scene is the configured route."""
+        options = {
+            option: True
+            for _name, _label, _checked, option, formats, _tip in self.EXPORT_TOGGLES
+            if export_format in formats
+        }
+        self._export(export_format, "prompt", {"selection_only": False, **options})
+
+    def _export(self, export_format, save_mode, options):
+        """Export to where *save_mode* says: the one route of the button and the list."""
+        selection_only = options["selection_only"]
+        if not self._confirm_dense_export(
+            selection_only, options.get("include_tangents", False)
+        ):
+            return
+        _label, extensions = self.FORMATS[export_format]
+        out_path = self._resolve_export_path(save_mode, extensions[0], extensions)
         if not out_path:
             return
-
-        if export_format == "foreign":
+        if self._is_foreign(export_format):
             # A multi-second app launch with its own wait cursor and reporting, not a
-            # host-side write -- so not under the progress context below.
-            result = self._run_foreign_export(
-                out_path, selection, carrier=self._transfer_carrier(menu)
+            # host-side write -- so not under _write_native's progress context.
+            self._write_foreign(
+                out_path, self.tk.CoreUtils.selected_objects() if selection_only else None
             )
-            if result:
-                self.sb.message_box(
-                    f"Exported <hl>{ptk.format_path(result['output'], 'file')}</hl> "
-                    f"({result['duration']:.1f}s)."
-                )
-            return
-
-        self._write_native(export_format, out_path, options)
-
-    def _export_extension(self, export_format: str) -> str:
-        """Output extension for a format-combo data value; the other DCC's comes off
-        its bridge, which already declares it."""
-        if export_format == "foreign":
-            return self._foreign_bridge().save_extensions[0]
-        return self.EXPORT_EXTENSIONS[export_format]
-
-    def _export_spellings(self, export_format: str):
-        """Every extension a typed name may keep for *export_format*, or ``None`` (the
-        default alone). The other DCC's come off its bridge -- a Maya scene is
-        ``.ma`` or ``.mb`` -- so a typed ``shot.mb`` stays one."""
-        if export_format == "foreign":
-            return tuple(self._foreign_bridge().save_extensions)
-        return self.EXPORT_EXTENSION_SPELLINGS.get(export_format)
+        else:
+            self._write_native(export_format, out_path, options)
 
     def _resolve_export_path(self, save_mode: str, extension: str, accepted=None):
         """Output path for *save_mode*, or ``None`` to cancel (reported to the user).
@@ -818,7 +812,8 @@ class SceneSlots(Slots):
         (``DataNodes.scene_workspace``). ``"prompt"`` asks, pre-filled with exactly
         that path (the scene's folder while the export folder does not exist yet).
         An unsaved scene has no name to write under, so that combination is the one
-        hard error.
+        hard error. Either way a scene file never lands on the open scene
+        (:meth:`_off_the_open_scene`).
 
         *accepted* are the extensions a picked name may carry as typed (default:
         *extension* alone); any other name gets *extension* appended.
@@ -840,7 +835,7 @@ class SceneSlots(Slots):
                 file_types=[f"*{ext}" for ext in accepted],
                 title=f"Export {label} As",
                 # A FILE path, not a directory: it pre-fills the name box.
-                start_dir=start,
+                start_dir=self._off_the_open_scene(start),
                 filter_description=f"{label} Files",
             )
             if not picked:
@@ -858,16 +853,20 @@ class SceneSlots(Slots):
         if ws is None:
             # A saved scene always has a workspace (its project, else its own folder);
             # None means that folder no longer exists.
-            return os.path.splitext(scene_path)[0] + extension
-        return ws.export_path(scene_path, extension, create=True)
+            return self._off_the_open_scene(os.path.splitext(scene_path)[0] + extension)
+        return self._off_the_open_scene(ws.export_path(scene_path, extension, create=True))
 
-    def _confirm_export_cost(self, export_format, options) -> bool:
-        """The dense-export gate for *options*; False when the user cancels. OBJ
-        carries no tangent channel, so that cost is not paid there."""
-        return self._confirm_dense_export(
-            options["selection_only"],
-            options["include_tangents"] and export_format != "obj",
-        )
+    def _off_the_open_scene(self, path: str) -> str:
+        """*path*, or ``<scene>_export`` beside it where that is the open scene: the
+        host's own scene file takes the scene's name, and a project may export into the
+        folder the scene is in."""
+        scene_path = self._scene_path()
+        if not scene_path or os.path.normcase(os.path.normpath(path)) != os.path.normcase(
+            os.path.normpath(scene_path)
+        ):
+            return path
+        stem, extension = os.path.splitext(path)
+        return f"{stem}_export{extension}"
 
     def _confirm_dense_export(self, selection_only, include_tangents) -> bool:
         """Warn before a dense export with tangents on; False if canceled.
@@ -914,39 +913,27 @@ class SceneSlots(Slots):
             return
         self.sb.message_box(f"Exported <hl>{ptk.format_path(out_path, 'file')}</hl>.")
 
-    def _export_one_shot(self, export_format: str):
-        """Write the WHOLE scene in native *export_format* (an Export-list one-shot):
-        every type, through Export Scene's writer, behind its own prompt, which takes
-        every spelling the writer does (a USD layer as ``.usda`` / ``.usdc`` /
-        ``.usdz``)."""
-        options = dict(self.ONE_SHOT_EXPORT_OPTIONS)
-        if not self._confirm_export_cost(export_format, options):
-            return
-        out_path = self._resolve_export_path(
-            "prompt",
-            self._export_extension(export_format),
-            self._export_spellings(export_format),
-        )
-        if out_path:
-            self._write_native(export_format, out_path, options)
-
     # ------------------------------------------------------------------ the other DCC's scene
-    def _run_foreign_export(self, out_path, objects=None, carrier: str = "fbx"):
-        """Run the blocking bridge hand-off; return its result dict, or ``None``.
+    def _write_foreign(self, out_path, objects=None):
+        """Write *out_path* through the other DCC's bridge and report it; return the
+        bridge's result dict, or ``None``.
 
-        *carrier* is the intermediate the hand-off travels as (the Transfer-via
-        choice). A fresh headless target app starts, imports and saves, so a wait
+        A fresh headless target app starts, imports and saves, so a wait
         cursor covers the run and the destination is chosen BEFORE it starts. The
         bridge reports a handled failure by returning ``None`` (having logged the
-        reason), so both that and a raised error reach the user.
+        reason), so both that and a raised error reach the user. A selection is asked
+        for with what the bridge gives a whole scene alone (``scene_params``: the
+        motion): either way the file holds everything.
         """
         bridge = self._foreign_bridge()
         app = bridge.spec.app.name  # the TARGET app
+        writer = bridge()
+        # With no target app here its toolkit has nothing to run in.
+        if writer.headless_app_path and not offer_toolkit(self.sb, writer.toolkit, app):
+            return None
         try:
             with self.sb.busy_cursor():
-                result = bridge().save_as(
-                    out_path, objects, params={ptk.CARRIER_PARAM: carrier}
-                )
+                result = writer.save_as(out_path, objects, params=dict(writer.scene_params))
         except Exception as error:  # noqa: BLE001 - every bridge failure, one report
             self.sb.message_box(
                 f"Export to {app} failed: <hl>{html.escape(str(error))}</hl>"
@@ -954,37 +941,24 @@ class SceneSlots(Slots):
             return None
 
         if not result:  # handled failure -- the bridge already logged the reason
-            self.sb.message_box(
-                f"Export to {app} <hl>failed</hl>.<br>See the script output for the "
-                f"reason (a local {app} install is required)."
+            reason = (
+                "See the script output for the reason."
+                if writer.headless_app_path
+                else f"It takes {app} to write this file, and {app} was not found on "
+                "this computer."
             )
-        return result
-
-    def _export_foreign_scene(self):
-        """Write the WHOLE scene in the other DCC's native format (Export list row):
-        the push mirror of Import <other DCC> Scene, behind its own prompt."""
-        bridge = self._foreign_bridge()
-        app = bridge.spec.app.name
-        extensions = bridge.save_extensions
-        base = os.path.splitext(os.path.basename(self._scene_path()))[0] or "untitled"
-        dest = self.sb.save_file_dialog(
-            file_types=[f"*{ext}" for ext in extensions],
-            title=f"Export {app} Scene",
-            start_dir=os.path.join(self._browse_start(), base + extensions[0]),
-            filter_description=f"{app} Scenes",
+            self.sb.message_box(f"Export to {app} <hl>failed</hl>.<br>{reason}")
+            return None
+        # No duration where the host wrote the file itself (a .ma with no Maya here).
+        took = f" ({result['duration']:.1f}s)" if "duration" in result else ""
+        self.sb.message_box(
+            f"Exported <hl>{ptk.format_path(result['output'], 'file')}</hl>{took}."
         )
-        if not dest:
-            return
-        result = self._run_foreign_export(dest, carrier=self._transfer_carrier())
-        if result:
-            self.sb.message_box(
-                f"Exported <hl>{ptk.format_path(result['output'], 'file')}</hl> "
-                f"({result['duration']:.1f}s)."
-            )
+        return result
 
     # ------------------------------------------------------------------ list003 Tools
     #: Tooltip for the Tools list's root row.
-    TOOLS_ROOT_TOOLTIP = "Scene bridges, management, fixes and diagnostics."
+    TOOLS_ROOT_TOOLTIP = "Scene bridges, conversion, management, fixes and diagnostics."
     #: Shown before a non-orthogonal fix: what it does to the object, per host.
     NON_ORTHOGONAL_FIX_EFFECT = (
         "Fixing bakes the shear out: each object stays where it is and looks "
@@ -998,21 +972,14 @@ class SceneSlots(Slots):
         """``{category: [(label, objectName, tooltip, requires), ...]}`` for the Tools
         list. *requires* names the one host that serves a leaf (None: both); a label or
         tooltip naming ``{app}`` names the other DCC. A method, not a class attribute:
-        one tooltip is built with the switchboard's formatter."""
+        some tooltips are built with the switchboard's formatter."""
         return {
             "Bridges": [
                 (
-                    "Mesh Converter",
-                    "b013",
-                    "Open the FBX -> GLB converter window.\nBacked by "
-                    "godotengine/FBX2glTF; the binary is downloaded on first use.",
-                    None,
-                ),
-                (
                     "{app} Bridge",
                     "b010",
-                    "Send the selected objects to a fresh {app} (export FBX + run a "
-                    "chosen import template).",
+                    "Send the selected objects to a fresh {app}, which runs the import "
+                    "template you pick.",
                     None,
                 ),
                 (
@@ -1021,6 +988,22 @@ class SceneSlots(Slots):
                     "Run built-in and your own scripts in a Unity project: Send to "
                     "Unity exports the Scope with the Scene Exporter and shows it in "
                     "the open scene.",
+                    None,
+                ),
+            ],
+            # Files on disk to another format: no app on the other end.
+            "Convert": [
+                (
+                    "Mesh Converter",
+                    "b013",
+                    self.sb.tooltip.fmt(
+                        title="Mesh Converter",
+                        body="Convert FBX, CAD, USD and GLB files to GLB or FBX, one "
+                        "or many at a time: FBX by FBX2glTF, downloaded on first "
+                        f"use; CAD, {ptk.CadImport.formats_label()}, by OpenCascade, "
+                        "offered for install on first use.",
+                        hint="Import CAD converts with its CAD settings.",
+                    ),
                     None,
                 ),
             ],
@@ -1042,20 +1025,6 @@ class SceneSlots(Slots):
                     "Naming",
                     "b005",
                     "Find, rename and suffix objects (the Naming tool).",
-                    None,
-                ),
-                (
-                    "Audio Clips",
-                    "b003",
-                    "Manage the scene's audio clips: add, remove, trim, and sync the "
-                    "scene range.",
-                    None,
-                ),
-                (
-                    "Blendshape Animator",
-                    "b015",
-                    "Build a morph between two meshes, sculpt in-between tweens to "
-                    "customize the curve, and apply them back.",
                     None,
                 ),
             ],
@@ -1233,10 +1202,10 @@ class SceneSlots(Slots):
 
     # ------------------------------------------------------------------ Tools: bridges
     def _mesh_converter(self):
-        """The Mesh Converter (FBX and CAD -> GLB), the DCC-agnostic standalone
-        panel, opened by name and not shown, holding this host's half: its file
-        dialogs start beside the open scene, its "From FBX references" toggle reads
-        the FBX files behind the selected references
+        """The Mesh Converter (FBX, CAD, USD and GLB to GLB or FBX), the
+        DCC-agnostic standalone panel, opened by name and not shown, holding this
+        host's half: its file dialogs start beside the open scene, its "From FBX
+        references" toggle reads the FBX files behind the selected references
         (``ReferenceManager.selected_reference_paths``), and a package it needs
         installs where this session imports from (``BridgeHost.install_package``).
 
@@ -1334,14 +1303,6 @@ class SceneSlots(Slots):
     def b005(self):
         """Naming: the shared Naming tool."""
         self.sb.handlers.marking_menu.show("naming")
-
-    def b003(self):
-        """Audio Clips: the shared tool over the host's ``AudioClips``."""
-        self.sb.handlers.marking_menu.show("audio_clips")
-
-    def b015(self):
-        """Blendshape Animator: the shared tool over the host's ``BlendshapeAnimator``."""
-        self.sb.handlers.marking_menu.show("blendshape_animator")
 
     # ------------------------------------------------------------------ Tools: recover (Maya)
     def b014_init(self, widget):

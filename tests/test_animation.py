@@ -1118,6 +1118,8 @@ class TestRepairAndInfo(_ToolkitCase):
             ("b000", "shot_sequencer"),
             ("b004", "shot_manifest"),
             ("b006", "key_stash"),
+            ("b003", "audio_clips"),
+            ("b015", "blendshape_animator"),
         ):
             with self.subTest(slot=slot):
                 getattr(self.slots, slot)()
@@ -1147,6 +1149,22 @@ class TestToolsList(_ToolkitCase):
         item.parent_item_text.return_value = "Stash"
         self.slots.list000(item)
         self.sb.handlers.marking_menu.show.assert_called_with("key_stash")
+
+    def test_audio_clips_and_blendshape_animator_are_animation_tools(self):
+        """Both tools are filed under Animation (``slots.tools.CATEGORIES``), so
+        the Animation menu's Tools list opens them, each in a category of its own.
+        Added: 2026-12-14 (moved from the Scene menu's Tools > Manage)."""
+        for category, label, tool in (
+            ("Audio", "Audio Clips", "audio_clips"),
+            ("Morph", "Blendshape Animator", "blendshape_animator"),
+        ):
+            with self.subTest(tool=tool):
+                item = mock.MagicMock()
+                item.sublist.get_items.return_value = []
+                item.item_text.return_value = label
+                item.parent_item_text.return_value = category
+                self.slots.list000(item)
+                self.sb.handlers.marking_menu.show.assert_called_with(tool)
 
 
 # ====================================================================== in Maya

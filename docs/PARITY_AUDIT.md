@@ -8,10 +8,10 @@
 
 | Layer | What it measures | Result |
 |:--|:--|:--|
-| **1. Menu buttons** | category `.ui` widgets with a handler in the one Slots class | 243 across 27 categories; hidden by `requires` on Maya 6, on Blender 9 *(presence)*; 0 hollow handlers |
-| **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 381 chains at 475 sites; 21 one-host operations (hidden or guarded); **0 gap sites** |
-| **3. Tool panels** | the shared tools, per host | 50 tools: 50 both; 779 chains at 1131 sites; 42 one-host operations; **0 gap sites** |
-| **4. Helper surface** | public names, Blender covers of mayatk | **64%** (1597/2496 names); 0 modules absent |
+| **1. Menu buttons** | category `.ui` widgets with a handler in the one Slots class | 242 across 27 categories; hidden by `requires` on Maya 6, on Blender 9 *(presence)*; 0 hollow handlers |
+| **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 383 chains at 474 sites; 20 one-host operations (hidden or guarded); **0 gap sites** |
+| **3. Tool panels** | the shared tools, per host | 50 tools: 50 both; 780 chains at 1133 sites; 41 one-host operations; **0 gap sites** |
+| **4. Helper surface** | public names, Blender covers of mayatk | **64%** (1592/2480 names); 0 modules absent |
 
 **Bottom line:** the gate PASSES — 0 gap(s): a call one host cannot resolve, or a signature that does not take it. Helper library at 64% with 0 module(s) absent; a name blendertk lacks is a gap only where a shared panel calls it.
 
@@ -24,24 +24,24 @@ Idiom-neutral: all public functions + class methods flattened to bare names (so 
 | module | mayatk | blendertk | shared | coverage |
 |:--|--:|--:|--:|--:|
 | __init__.py | 0 | 0 | 0 | — |
-| anim_utils | 337 | 301 | 251 | 74% |
+| anim_utils | 348 | 306 | 255 | 73% |
 | audio_utils | 81 | 36 | 21 | 26% |
 | cam_utils | 22 | 22 | 17 | 77% |
-| core_utils | 208 | 109 | 85 | 41% |
+| core_utils | 209 | 110 | 85 | 41% |
 | display_utils | 61 | 63 | 40 | 66% |
 | edit_utils | 182 | 218 | 147 | 81% |
-| env_utils | 431 | 301 | 232 | 54% |
-| light_utils | 131 | 125 | 103 | 79% |
-| mat_utils | 438 | 355 | 326 | 74% |
-| node_utils | 170 | 88 | 78 | 46% |
+| env_utils | 415 | 307 | 227 | 55% |
+| light_utils | 133 | 125 | 103 | 77% |
+| mat_utils | 434 | 355 | 326 | 75% |
+| node_utils | 171 | 88 | 78 | 46% |
 | nurbs_utils | 20 | 31 | 9 | 45% |
 | operations.py | 0 | 0 | 0 | — |
 | render_utils | 14 | 11 | 11 | 79% |
-| rig_utils | 254 | 232 | 173 | 68% |
+| rig_utils | 244 | 239 | 165 | 68% |
 | ui_utils | 82 | 130 | 39 | 48% |
 | uv_utils | 132 | 117 | 106 | 80% |
 | xform_utils | 95 | 49 | 43 | 45% |
-| **TOTAL (unique)** | **2496** | **2032** | **1597** | **64%** |
+| **TOTAL (unique)** | **2480** | **2046** | **1592** | **64%** |
 
 > Caveat: a Maya name with no Blender twin is often Maya machinery the Blender side does natively (`bpy.ops`) or does not need; it matters only where a shared panel calls it, which Layers 2-3 measure.
 
@@ -65,7 +65,7 @@ Each tool's one Slots class (`slots/tools/<tool>.py`, its helpers in `_<tool>/`)
 | curtain | both | 13 | 22 | 0 | 0 |
 | curve_to_tube | both | 6 | 11 | 0 | 0 |
 | cut_on_axis | both | 5 | 9 | 1 | 0 |
-| dcc_bridge | both | 13 | 24 | 0 | 0 |
+| dcc_bridge | both | 12 | 23 | 0 | 0 |
 | duplicate_grid | both | 5 | 6 | 0 | 0 |
 | duplicate_linear | both | 5 | 6 | 0 | 0 |
 | duplicate_radial | both | 5 | 9 | 0 | 0 |
@@ -85,7 +85,7 @@ Each tool's one Slots class (`slots/tools/<tool>.py`, its helpers in `_<tool>/`)
 | mat_converter | both | 13 | 17 | 0 | 0 |
 | mirror | both | 10 | 13 | 1 | 0 |
 | naming | both | 23 | 29 | 0 | 0 |
-| reference_manager | both | 30 | 38 | 1 | 0 |
+| reference_manager | both | 32 | 41 | 0 | 0 |
 | render_effects | both | 22 | 28 | 0 | 0 |
 | rizom_bridge | both | 3 | 3 | 0 | 0 |
 | scene_exporter | both | 41 | 46 | 0 | 0 |
@@ -132,10 +132,10 @@ Each marking-menu category's one Slots class (`slots/<category>.py`) over its `u
 | preferences | 13 | 0 / 0 | 7 | 0 | 18 | 26 | 0 | 0 |  |
 | rendering | 6 | 0 / 0 | 19 | 4 | 30 | 42 | 2 | 0 |  |
 | rigging | 8 | 0 / 1 | 24 | 12 | 23 | 34 | 2 | 0 |  |
-| scene | 7 | 0 / 0 | 24 | 8 | 51 | 68 | 9 | 0 |  |
+| scene | 7 | 0 / 0 | 19 | 7 | 53 | 67 | 8 | 0 |  |
 | selection | 19 | 0 / 1 | 21 | 10 | 18 | 18 | 0 | 0 |  |
-| settings | 5 | 0 / 0 | 4 | 0 | 1 | 1 | 0 | 0 |  |
-| subdivision | 10 | 0 / 0 | 9 | 4 | 9 | 11 | 0 | 0 |  |
+| settings | 5 | 0 / 0 | 3 | 0 | 1 | 1 | 0 | 0 |  |
+| subdivision | 9 | 0 / 0 | 7 | 2 | 9 | 11 | 0 | 0 |  |
 | symmetry | 5 | 0 / 0 | 0 | 0 | 3 | 8 | 0 | 0 |  |
 | transform | 12 | 0 / 0 | 30 | 13 | 16 | 21 | 0 | 0 |  |
 | utilities | 4 | 0 / 0 | 0 | 0 | 2 | 2 | 0 | 0 |  |

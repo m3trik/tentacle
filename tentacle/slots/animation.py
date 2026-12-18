@@ -83,6 +83,24 @@ class AnimationSlots(Slots):
                 None,
             ),
         ],
+        "Audio": [
+            (
+                "Audio Clips",
+                "b003",
+                "Manage the scene's audio clips: add, remove, trim, and sync the "
+                "scene range.",
+                None,
+            ),
+        ],
+        "Morph": [
+            (
+                "Blendshape Animator",
+                "b015",
+                "Build a morph between two meshes, sculpt in-between tweens to "
+                "customize the curve, and apply them back.",
+                None,
+            ),
+        ],
         "Repair": [
             (
                 "Repair Corrupted Curves",
@@ -220,7 +238,7 @@ class AnimationSlots(Slots):
 
     # ------------------------------------------------------------------ Tools list
     def list000_init(self, widget):
-        """Tools list: Sequencing / Repair / Bake / Stash / Playback / Info.
+        """Tools list: Sequencing / Audio / Morph / Repair / Bake / Stash / Playback / Info.
 
         Rows are plain labels dispatched by ``list000``, EXCEPT entries whose
         slot defines an ``*_init``: that init builds the option box (tb015,
@@ -240,7 +258,8 @@ class AnimationSlots(Slots):
         widget.apply_preset("expand_overlay_up_left" if submenu else "hover_menu")
         root = widget.add(
             "Tools",
-            setToolTip="Sequencing, repair, bake, playback and info tools.",
+            setToolTip="Sequencing, audio, morph, repair, bake, stash, playback and "
+            "info tools.",
         )
         categories = list(self._TOOLS_ITEMS.items())
         if submenu:
@@ -280,6 +299,14 @@ class AnimationSlots(Slots):
     def b006(self):
         """Open Key Stash"""
         self.sb.handlers.marking_menu.show("key_stash")
+
+    def b003(self):
+        """Audio Clips: the shared tool over the host's ``AudioClips``."""
+        self.sb.handlers.marking_menu.show("audio_clips")
+
+    def b015(self):
+        """Blendshape Animator: the shared tool over the host's ``BlendshapeAnimator``."""
+        self.sb.handlers.marking_menu.show("blendshape_animator")
 
     def b001(self):
         """Repair Visibility Tangents (Maya: the Tools row is ``requires="maya"``):

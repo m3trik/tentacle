@@ -13,6 +13,11 @@ An option only one host serves carries a ``requires`` tag (hidden on the other).
 Texture Combine, Shell Xform and the RizomUV Bridge are tentacle's shared tools.
 """
 
+import html
+from functools import partial
+
+import pythontk as ptk
+
 from tentacle import Slots
 
 
@@ -624,10 +629,12 @@ class UvSlots(Slots):
                     "fit from several planar projections, Blender's Smart UV Project.",
                     "<b>Hard Surface</b>: Ministry of Flat, an external unwrapper "
                     "that classifies topology and places seams the way an artist "
-                    "would. Best for mechanical / architectural models.",
+                    "would. Best for mechanical / architectural models. A free "
+                    "download from its own page.",
                     "<b>Organic</b>: Boundary First Flattening, an external "
                     "unwrapper using conformal flattening with automatic cone "
-                    "singularities. Best for sculpted, scanned and character models.",
+                    "singularities. Best for sculpted, scanned and character models. "
+                    "Downloaded on first use.",
                 ],
                 notes=["The settings below apply to <b>Standard</b> only."],
             ),
@@ -709,6 +716,8 @@ class UvSlots(Slots):
         if selection is None:
             return None
         if mode in self.AUTO_UNWRAP_ENGINE_MODES:
+            if not self._unwrap_engine_ready(mode):
+                return None
             # The engine runs its own per-object loop and error isolation.
             with self.sb.progress(text=f"Working: Auto Unwrap ({mode})") as update:
                 update()
@@ -734,23 +743,31 @@ class UvSlots(Slots):
             self._report_auto_unwrap(result)
         return result
 
+    def _unwrap_engine_ready(self, method) -> bool:
+        """Whether *method*'s engine is here, offering the download where it may
+        be downloaded for the user: BFF. Ministry of Flat's license leaves that
+        to them, so it offers its page."""
+        engine = ptk.UvUnwrap.resolve_method(method)
+        spec = ptk.UvUnwrap.ENGINES[engine]
+        offer = self.sb.tool_offer(spec.label, page=spec.download_url)
+        return bool(offer.settle(partial(ptk.UvUnwrap.resolve_engine, engine)))
+
     def _run_auto_unwrap(self, objects, method, map_size):
-        """``UvUtils.auto_unwrap``, its refusal shown: a missing engine reports
-        its download URL in the message."""
+        """``UvUtils.auto_unwrap``, its refusal shown."""
         try:
             return self.tk.UvUtils.auto_unwrap(
                 objects, method=method, map_size=map_size
             )
         except Exception as error:  # noqa: BLE001 - surfaced to the user, not swallowed
-            self.sb.message_box(f"<b>Auto Unwrap failed.</b><br><br>{error}")
+            self.sb.message_box(
+                f"<b>Auto Unwrap failed.</b><br><br>{html.escape(str(error))}"
+            )
             return None
 
     @staticmethod
     def _engine_label(engine):
         """The engine's display name, read from its own spec (not a second copy);
         the host's own projection is "Standard"."""
-        import pythontk as ptk
-
         spec = ptk.UvUnwrap.ENGINES.get(engine)
         return spec.label if spec is not None else str(engine).title()
 

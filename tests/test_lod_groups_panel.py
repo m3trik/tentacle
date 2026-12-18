@@ -106,6 +106,7 @@ class _LoadedCase(unittest.TestCase):
         """Leave the saved state as a first open finds it: the panel saves
         what a test sets, and the next test's panel restores it."""
         ui.tabs.set_current_key("create")
+        ui.cmb000.setCurrentIndex(0)
         ui.txt000.setText("50%, 25%")
         ui.txt003.setText("2")
         ui.txt004.setText("8")
@@ -170,8 +171,9 @@ class TestLodGroupsPanelPages(_LoadedCase):
         ]
 
     def test_each_page_has_its_own_height(self):
-        """Create is its rows and no more; Manage opens as tall as its table
-        asks, and neither takes the other's height."""
+        """Create is its rows and no more; Manage opens at least as tall as
+        its table asks (a page not seen yet keeps a taller window: its table
+        can use the room)."""
         self.ui.show()
         self.settle()
         create = self.ui.height()
@@ -179,7 +181,7 @@ class TestLodGroupsPanelPages(_LoadedCase):
         self.ui.tabs.set_current_key("manage")
         self.settle()
         self.assertTrue(self.ui.page_create.isHidden())
-        self.assertEqual(self.ui.height(), self.ui.sizeHint().height())
+        self.assertGreaterEqual(self.ui.height(), self.ui.sizeHint().height())
         self.assertGreater(self.ui.height(), self.ui.minimumSizeHint().height(), "room for the table")
 
     def test_create_keeps_its_rows_where_they_are_after_a_tall_manage_page(self):
@@ -236,7 +238,7 @@ class TestLodGroupsPanelCreate(_LoadedCase):
                 "targets": [50.0, 25.0],
                 "unit": "percent",
                 "deviation": [2.0],
-                "part_deviation": ptk.MeshReduction.PART_LIMIT,
+                "part_deviation": [ptk.MeshReduction.PART_LIMIT],
                 "preserve_borders": True,
                 "preserve_hard_edges": False,
                 "preserve_uv_borders": False,
@@ -280,25 +282,31 @@ class TestLodGroupsPanelCreate(_LoadedCase):
         options = self.slots.options()
         self.assertEqual((options["targets"], options["deviation"]), (ptk.LodChain.LIGHTEST, [0.5, 1.0, 2.0]))
 
-    def test_part_deviation_is_one_field_a_value_or_none(self):
+    def test_part_deviation_is_one_field_one_value_or_one_per_level(self):
         """How far a small part of a combined mesh may stray from its own
         form before a level is left without it: one field named in place,
-        at the model's limit as the panel opens. Blank: no part is left
-        out."""
+        at the model's limit as the panel opens; one number for every level
+        or one per level. Blank: no part is left out."""
         from qtpy import QtWidgets
 
         field = self.ui.txt004
         self.assertEqual((field.prefix, field.text(), field.placeholderText()), ("Part Deviation %:", "8", "off"))
         self.assertEqual(float(field.text()), ptk.MeshReduction.PART_LIMIT)
-        self.assertEqual(self.slots.options()["part_deviation"], ptk.MeshReduction.PART_LIMIT)
+        self.assertEqual(self.slots.options()["part_deviation"], [ptk.MeshReduction.PART_LIMIT])
         field.setText("4.5")
-        self.assertEqual(self.slots.options()["part_deviation"], 4.5)
+        self.assertEqual(self.slots.options()["part_deviation"], [4.5])
+        field.setText("4, 16")
+        self.assertEqual(self.slots.options()["part_deviation"], [4.0, 16.0])
         field.setText("")
         self.assertIsNone(self.slots.options()["part_deviation"])
         self.assertEqual(self.ui.page_create.findChildren(QtWidgets.QCheckBox, "chk003"), [])
 
     def test_a_part_deviation_that_is_no_one_percent_is_said_and_nothing_is_made(self):
-        for typed, said in (("4, 8", "one number"), ("0", "above 0"), ("wide", "not a number")):
+        for typed, said in (
+            ("4, 8, 16", "3 part deviations for 2 levels"),
+            ("0", "above 0"),
+            ("wide", "not a number"),
+        ):
             self.ui.txt004.setText(typed)
             self.sb.message_box.reset_mock()
             self.assertEqual(self.slots.create_lods(), [], typed)
@@ -324,18 +332,19 @@ class TestLodGroupsPanelCreate(_LoadedCase):
             self.assertIsNotNone(getattr(self.ui, name).option_box.find_option(PinValuesOption), name)
 
     def test_creates_settings_are_saved_and_loaded_as_a_preset(self):
-        """The header menu's Presets (uitk's ``PresetManager``) hold Create's
-        settings under a name: the three fields and the Preserve switches,
-        and nothing else of the panel."""
+        """The preset row above the action (uitk's ``PresetManager`` template
+        on ``cmb001``) holds Create's settings under a name: the three fields
+        and the Preserve switches, and nothing else of the panel. The header
+        menu holds no second selector."""
         import json
 
-        menu = self.ui.header.menu
-        self.assertTrue(menu.add_presets)
-        presets = menu.presets
-        menu.show()  # the menu builds its selector on first show
-        self.addCleanup(menu.hide)
-        selectors = menu.findChildren(self.sb.QtWidgets.QComboBox, "cmb_presets")
-        self.assertEqual(len(selectors), 1, "one preset selector, in the menu's actions")
+        self.ui.show()  # the panel is built as it shows
+        self.settle()
+        presets = self.ui.presets
+        self.assertTrue(presets.selector_wired)
+        self.assertFalse(self.ui.header.menu.add_presets)
+        self.assertEqual(self.ui.header.menu.findChildren(self.sb.QtWidgets.QComboBox, "cmb_presets"), [])
+        self.assertFalse(self.ui.cmb001.restore_state, "its pick is the preset folder's, not a saved index")
         self.ui.txt000.setText("5000, 1000")
         self.ui.txt003.setText("1")
         self.ui.txt004.setText("")
@@ -379,8 +388,7 @@ class TestLodGroupsPanelCreate(_LoadedCase):
         self.lods.generate.assert_not_called()
 
     def test_a_panel_never_shown_answers_with_the_settings_last_left(self):
-        """What the Subdivision menu's Create LODs runs with: the panel is
-        built for its settings, not shown."""
+        """A panel built and never shown reads the settings it was left with."""
         self.ui.txt000.setText("4000, 900")
         self.ui.chk001.setChecked(True)
         _ui, slots = self.reopened()
@@ -452,13 +460,119 @@ class TestLodGroupsPanelCreate(_LoadedCase):
         self.assertIn("two or more", self.sb.message_box.call_args.args[0])
 
 
+class TestLodGroupsPanelCreateModes(_LoadedCase):
+    """Create makes a group two ways, picked on a mode combo at the top of
+    the page: Generate from LOD0 (the targets, the deviations, the switches,
+    the presets and Generate LODs) or Group Selected as Levels (its button
+    alone). Only the picked mode's fields show."""
+
+    GENERATE = ("txt000", "txt003", "txt004", "chk000", "chk001", "chk002", "cmb001", "b000")
+
+    def shown(self):
+        self.ui.show()
+        self.settle()
+        names = self.GENERATE + ("b001",)
+        return {name for name in names if not getattr(self.ui, name).isHidden()}
+
+    def test_the_mode_combo_lists_generate_then_group(self):
+        combo = self.ui.cmb000
+        self.assertEqual(
+            [(combo.itemText(i), combo.itemData(i)) for i in range(combo.count())],
+            [("Generate from LOD0", "generate"), ("Group Selected as Levels", "group")],
+        )
+        for i in range(combo.count()):
+            self.assertTrue(combo.itemData(i, self.Qt.ToolTipRole), combo.itemText(i))
+
+    def test_only_the_picked_modes_fields_show(self):
+        self.assertEqual(self.shown(), set(self.GENERATE))
+        self.ui.cmb000.setCurrentIndex(1)
+        self.assertEqual(self.shown(), {"b001"})
+        self.ui.cmb000.setCurrentIndex(0)
+        self.assertEqual(self.shown(), set(self.GENERATE))
+
+    def test_each_modes_action_is_the_pages_full_height_button(self):
+        self.assertEqual(self.ui.b000.text(), "Generate LODs")
+        for name in ("b000", "b001"):
+            self.assertEqual(getattr(self.ui, name).minimumHeight(), 30, name)
+
+    def test_a_fixed_gap_parts_the_settings_from_the_preset_and_the_action(self):
+        layout = self.ui.page_create.layout()
+        items = [layout.itemAt(i) for i in range(layout.count())]
+        gaps = [i for i, item in enumerate(items) if item.spacerItem() is not None]
+        self.assertEqual(len(gaps), 1)
+        gap = items[gaps[0]].spacerItem()
+        self.assertEqual(gap.sizeHint().height(), 10)
+        self.assertEqual(gap.sizePolicy().verticalPolicy(), self.QtWidgets.QSizePolicy.Fixed)
+        before, after = items[gaps[0] - 1].widget(), items[gaps[0] + 1].widget()
+        self.assertIs(before, self.ui.chk002)
+        self.assertTrue(after is self.ui.cmb001 or after.isAncestorOf(self.ui.cmb001), after)
+
+
+class TestLodGroupsPanelChecksItsFields(_LoadedCase):
+    """A field out of step with the others is marked while it is typed
+    (``Switchboard.check_fields`` over ``ptk.LodChain.typed_rules``), with
+    the reason on its tooltip: the one at fault, not the one edited."""
+
+    def setUp(self):
+        super().setUp()
+        self.ui.show()  # the panel is built as it shows
+        self.settle()
+
+    def marked(self):
+        self.sb.refresh_dependencies(self.ui)  # at once, not after the typing pause
+        return {
+            name for name in ("txt000", "txt003", "txt004")
+            if getattr(self.ui, name).property("actionState") == "invalid"
+        }
+
+    def test_settings_in_step_mark_nothing(self):
+        self.assertEqual(self.marked(), set())
+
+    def test_a_deviation_list_out_of_step_with_the_targets_is_marked(self):
+        self.ui.txt003.setText("0.5, 1")
+        self.assertEqual(self.marked(), set())
+        self.ui.txt000.setText("50%, 25%, 10%")
+        self.assertEqual(self.marked(), {"txt003"}, "editing the targets marks the deviation it outgrew")
+        self.assertIn("2 max deviations for 3 levels", self.ui.txt003.toolTip())
+        self.ui.txt003.setText("0.5, 1, 2")
+        self.assertEqual(self.marked(), set())
+
+    def test_a_part_deviation_list_out_of_step_is_marked(self):
+        self.ui.txt004.setText("4, 8")
+        self.ui.txt000.setText("50%")
+        self.assertEqual(self.marked(), {"txt004"})
+        self.assertIn("2 part deviations for 1 level", self.ui.txt004.toolTip())
+
+    def test_targets_that_cannot_be_are_marked_alone(self):
+        self.ui.txt000.setText("25%, 50%")
+        self.assertEqual(self.marked(), {"txt000"})
+
+    def test_a_field_marked_takes_the_same_reason_the_action_refuses_with(self):
+        self.ui.txt003.setText("0.5, 1, 2")
+        self.marked()
+        self.assertEqual(self.slots.create_lods(), [])
+        self.assertIn("3 max deviations for 2 levels", self.sb.message_box.call_args.args[0])
+        self.assertIn("3 max deviations for 2 levels", self.ui.txt003.toolTip())
+
+
+class TestLodGroupsPanelChecksWhereNoPartsAreJudged(_LoadedCase):
+    OPTIONS = PLAIN_OPTIONS
+
+    def test_a_hidden_part_deviation_is_never_marked(self):
+        self.ui.show()
+        self.settle()
+        self.ui.txt004.setText("4, 8, 16")
+        self.sb.refresh_dependencies(self.ui)
+        self.assertIsNone(self.ui.txt004.property("actionState"))
+
+
 class TestLodGroupsPanelCreateInBlender(_LoadedCase):
     OPTIONS = BLENDER_OPTIONS
 
     def test_a_setting_the_host_does_not_honor_is_hidden_and_not_passed(self):
         self.assertEqual(
             self.slots.options(),
-            {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], "part_deviation": ptk.MeshReduction.PART_LIMIT},
+            {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], "part_deviation": [ptk.MeshReduction.PART_LIMIT]},
         )
         self.ui.show()
         self.settle()
@@ -571,7 +685,7 @@ class TestLodGroupsPanelManage(_LoadedCase):
             2,
             deviation=[0.5, 3.0],
             note=mock.ANY,
-            part_deviation=ptk.MeshReduction.PART_LIMIT,
+            part_deviation=[ptk.MeshReduction.PART_LIMIT],
             preserve_borders=True,
             preserve_hard_edges=True,
             preserve_uv_borders=False,
@@ -860,7 +974,7 @@ class TestLodGroupsPanelInMaya(unittest.TestCase):
         self.assertEqual(
             options,
             {
-                "part_deviation": ptk.MeshReduction.PART_LIMIT,
+                "part_deviation": [ptk.MeshReduction.PART_LIMIT],
                 "preserve_borders": True,
                 "preserve_hard_edges": False,
                 "preserve_uv_borders": False,

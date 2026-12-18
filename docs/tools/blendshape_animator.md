@@ -24,7 +24,7 @@ Build a morph between two meshes, add in-between (tween) shapes for custom curve
 - **Export**: finalize the scene for baking / FBX.
 <!-- /help:blendshape_animator -->
 
-Opened from the Scene menu (**Blendshape Animator**), in Maya and Blender.
+Opened from the Animation menu (**Blendshape Animator**), in Maya and Blender.
 
 ## What sets it apart
 

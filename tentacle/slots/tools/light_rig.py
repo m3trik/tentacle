@@ -13,6 +13,7 @@ Both hosts serve it: ``mtk.LightRig`` and ``btk.LightRig`` bind one engine
 (``ptk.LightRig``), and the panel calls only that engine.
 """
 
+import html
 from typing import Optional
 
 import pythontk as ptk
@@ -259,9 +260,10 @@ class LightRigSlots(Slots, ptk.LoggingMixin):
             output=False,
         )
 
-    def _ask(self, title: str, text: str) -> bool:
-        Q = self.sb.QtWidgets.QMessageBox
-        return Q.question(self.ui, title, text, Q.Yes | Q.No, Q.No) == Q.Yes
+    def _ask(self, question: str, yes: str) -> bool:
+        """Whether to go ahead with what cannot be undone: *yes* names it, and
+        Enter and Esc both leave things as they are."""
+        return self.sb.confirm(html.escape(question), yes=yes, no="Cancel", default="Cancel")
 
     def _filled(self, form) -> Optional[dict]:
         """*form*'s values once accepted, ``None`` when dismissed; the form goes either way."""
@@ -280,7 +282,7 @@ class LightRigSlots(Slots, ptk.LoggingMixin):
         name = values["name"].strip()
         group = values["group"].strip() or self.engine.group
         if self.engine.store.exists(name) and not self._ask(
-            "Replace rig?", f"Replace the saved rig {name}?"
+            f"Replace the saved rig {name}?", "Replace"
         ):
             return
         try:
@@ -404,7 +406,7 @@ class LightRigSlots(Slots, ptk.LoggingMixin):
         )
 
     def _delete(self, name: str) -> None:
-        if not self._ask("Delete rig?", f"Delete the saved rig {name}? The scene is not changed."):
+        if not self._ask(f"Delete the saved rig {name}? The scene is not changed.", "Delete"):
             return
         deleted = self.engine.delete(name)
         self.refresh()  # before the message: refresh reports the scene in the footer

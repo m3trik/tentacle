@@ -491,7 +491,7 @@ class TestGenerateNextShot(_PanelCase):
         seq.store = store
         seq.detect_next_shot.return_value = cand
         controller = mock.MagicMock(sequencer=seq)
-        return SimpleNamespace(controller=controller, ui=None), seq, edits
+        return SimpleNamespace(controller=controller, sb=None, ui=None), seq, edits
 
     def test_a_cluster_becomes_a_shot(self):
         cand = {"name": "Shot_1", "start": 60.0, "end": 90.0, "objects": ["a"]}
@@ -516,6 +516,41 @@ class TestGenerateNextShot(_PanelCase):
             "No additional animation clusters found."
         )
         self.assertEqual(edits, [])
+
+    def _form(self, answer, **show):
+        """What :class:`ShotEditDialog` asks the shared form for, and what it
+        makes of *answer*: ``(fields by name, the form's options, result)``."""
+        asked = {}
+
+        def form_dialog(fields, **options):
+            asked.update(fields={f["name"]: f for f in fields}, options=options)
+            return answer
+
+        result = ShotEditDialog.show(SimpleNamespace(form_dialog=form_dialog), **show)
+        return asked["fields"], asked["options"], result
+
+    def test_the_dialog_opens_on_the_shot_and_answers_it(self):
+        answer = {"name": "B", "start": 5.0, "end": 9.5, "description": " walk "}
+        fields, options, result = self._form(
+            answer, name="A", start=1.0, end=9.5, description="run", title="Edit"
+        )
+        self.assertEqual(
+            {name: field["value"] for name, field in fields.items()},
+            {"name": "A", "start": 1.0, "end": 9.5, "description": "run"},
+        )
+        self.assertEqual(options["title"], "Edit")
+        self.assertEqual(result, ("B", 5.0, 9.5, "walk"))
+        self.assertIsNone(self._form(None)[2], "canceled")
+
+    def test_the_dialog_says_why_it_will_not_accept(self):
+        """The store's reason first, then a range no shot can have; the clip
+        name rule holds without a store."""
+        values = {"name": "A", "start": 1.0, "end": 2.0, "description": ""}
+        taken = self._form(None, validate=lambda n: "Taken." if n == "A" else None)[1]
+        self.assertEqual(taken["validate"](values), "Taken.")
+        self.assertEqual(taken["validate"]({**values, "name": "B"}), "")
+        self.assertIn("end after", taken["validate"]({**values, "name": "B", "end": 1.0}))
+        self.assertIn("name", self._form(None)[1]["validate"]({**values, "name": ""}))
 
     def test_a_cancelled_or_empty_dialog_defines_nothing(self):
         cand = {"name": "Shot_1", "start": 60.0, "end": 90.0, "objects": []}

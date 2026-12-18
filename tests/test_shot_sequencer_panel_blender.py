@@ -297,6 +297,8 @@ class TestShotSequencerPanelLoads(unittest.TestCase):
         store._members_keyed_windows = lambda entries: [
             True if "Live" in names else None for names, _w in entries
         ]
+        from tentacle.slots.tools._shots.report import ShotReport
+
         offered, asked = {}, []
 
         def shown(menu, *args, **kwargs):
@@ -308,9 +310,9 @@ class TestShotSequencerPanelLoads(unittest.TestCase):
                             if hasattr(child, "text"):
                                 offered[f"> {child.text()}"] = child.isEnabled()
 
-        def answer(*args, **kwargs):
-            asked.append(args[2])
-            return QtWidgets.QMessageBox.Yes
+        def answer(_sb, question):
+            asked.append(question)
+            return True
 
         try:
             with mock.patch.object(ContextMenu, "exec_", new=shown):
@@ -322,7 +324,7 @@ class TestShotSequencerPanelLoads(unittest.TestCase):
                 offered,
             )
             with mock.patch.object(
-                QtWidgets.QMessageBox, "question", new=staticmethod(answer)
+                ShotReport, "confirm_delete", new=staticmethod(answer)
             ):
                 ctl.delete_shots("stale")
             self.assertIn("GoneShot [100–120]", asked[0])

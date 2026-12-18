@@ -61,7 +61,7 @@ def _fake_tk():
     session.loggers.return_value = []
     session.scene_path.return_value = ""
     session.workspace.return_value = "/project"
-    session.reference_formats.return_value = [".ma", ".mb", ".fbx"]
+    session.reference_formats.return_value = [".ma", ".mb", ".fbx", ".blend"]
     session.clean_path.side_effect = ptk.HierarchyPath.strip_namespaces
     session.node_path.side_effect = lambda n: n if isinstance(n, str) else ""
     session.node_name.side_effect = lambda n: str(n).split("|")[-1].split(":")[-1]
@@ -269,7 +269,7 @@ class TestHierarchySyncPanelRows(_PanelCase):
         call = header.set_help_text.call_args
         help_kwargs = ptk.TooltipFormat.fill(call.args[0], call.kwargs["terms"])  # as the card shows it
         steps = " ".join(help_kwargs["steps"])
-        self.assertIn(".ma / .mb / .fbx", steps)  # the host's reference formats
+        self.assertIn(".ma / .mb / .fbx / .blend", steps)  # the host's reference formats
         for label in ("Diff", "Pull", "Fix"):
             self.assertIn(f"<b>{label}</b>", steps)
         text = " ".join(
@@ -277,7 +277,7 @@ class TestHierarchySyncPanelRows(_PanelCase):
             + [row for _, rows in help_kwargs["sections"] for row in rows]
         )
         for word in ("Maya", "Blender", "transform", ".blend"):
-            self.assertNotIn(word, text)
+            self.assertNotIn(word, text.replace(".ma / .mb / .fbx / .blend", ""))
 
     @staticmethod
     def _distinct_rows(sb):
@@ -587,7 +587,7 @@ class TestHierarchySyncDialogs(_PanelCase):
         sb.file_dialog.return_value = []
         slots.b003()
         kwargs = sb.file_dialog.call_args.kwargs
-        self.assertEqual(kwargs["file_types"], ["*.ma", "*.mb", "*.fbx"])
+        self.assertEqual(kwargs["file_types"], ["*.ma", "*.mb", "*.fbx", "*.blend"])
         self.assertEqual(kwargs["start_dir"], "/project")
         self.assertTrue(kwargs["filter_description"])
 

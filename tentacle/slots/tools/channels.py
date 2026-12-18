@@ -95,7 +95,6 @@ class ChannelsSlots(Slots):
     #: key on this frame, lightest: a keyed value moved off its curve).
     ACTION_COLOR_MAP = {
         "off": "#555555",  # dim gray -- inactive / default
-        "active": "#6898b8",  # desat blue -- toggle on (not red: keys are red)
         "locked": "#8a9bb0",  # bluish gray -- lock icon
         "connected": "#c89c9c",  # desat pink -- generic connection
         "keyframe": "#c86464",  # desat red -- keyed (no key at current time)
@@ -359,7 +358,6 @@ class ChannelsSlots(Slots):
         self._filter_timer.timeout.connect(lambda: self._refresh_table(self.ui.tbl000))
         self.ui.txt000.textChanged.connect(lambda *_: self._filter_timer.start())
         self.ui.txt000.option_box.clear_option = True
-        clr = self.ACTION_COLOR_MAP
         self.ui.txt000.option_box.add_action(
             icon="filter",
             tooltip="Toggle name filter",
@@ -367,13 +365,13 @@ class ChannelsSlots(Slots):
                 {
                     "icon": "filter",
                     "tooltip": "Filter ON: click to disable",
-                    "color": clr["active"],
+                    "checked": True,
                     "callback": lambda: self._set_filter_enabled(False),
                 },
                 {
                     "icon": "filter",
                     "tooltip": "Filter OFF: click to enable",
-                    "color": clr["off"],
+                    "checked": False,
                     "callback": lambda: self._set_filter_enabled(True),
                 },
             ],
@@ -623,24 +621,23 @@ class ChannelsSlots(Slots):
     def _target_toggle_states(self):
         """The single / multi-object toggle's states (txt001 and the footer).
 
-        0 = multi-object (off tint), 1 = single-object (active tint). A state's
-        callback sets the NEXT mode; _on_toggle_single_object then syncs every
-        toggle explicitly.
+        0 = multi-object (the theme's off color), 1 = single-object (its check
+        color), as every switch. A state's callback sets the NEXT mode;
+        _on_toggle_single_object then syncs every toggle explicitly.
         """
-        clr = self.ACTION_COLOR_MAP
         return [
             {
                 "icon": "target",
                 "tooltip": "Multi-object mode: click to switch to single-object.\n"
                 "Edits apply to every selected object.",
-                "color": clr["off"],
+                "checked": False,
                 "callback": lambda: self._on_toggle_single_object(True),
             },
             {
                 "icon": "target",
                 "tooltip": "Single-object mode: click to switch to multi-object.\n"
                 "Only the active (last selected) object is shown and edited.",
-                "color": clr["active"],
+                "checked": True,
                 "callback": lambda: self._on_toggle_single_object(False),
             },
         ]
@@ -803,7 +800,6 @@ class ChannelsSlots(Slots):
         widget.addItems(
             [k for k in self.controller.FILTER_MAP if not str(k).startswith("_")]
         )
-        clr = self.ACTION_COLOR_MAP
         widget.option_box.add_action(
             icon="invert",
             tooltip="Invert filter",
@@ -812,13 +808,13 @@ class ChannelsSlots(Slots):
                     "icon": "invert",
                     "tooltip": "Invert OFF: click to show the complement of "
                     "the filter",
-                    "color": clr["off"],
+                    "checked": False,
                     "callback": lambda: self._set_filter_invert(True),
                 },
                 {
                     "icon": "invert",
                     "tooltip": "Invert ON: click to show the normal filter set",
-                    "color": clr["active"],
+                    "checked": True,
                     "callback": lambda: self._set_filter_invert(False),
                 },
             ],

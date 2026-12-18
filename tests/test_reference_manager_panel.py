@@ -17,8 +17,11 @@ un-reference. The engines' own behavior stays in those library tests.
 """
 
 import contextlib
+import html
 import inspect
+import json
 import os
+import re
 import shutil
 import tempfile
 import unittest
@@ -27,7 +30,7 @@ from unittest import mock
 
 import pythontk as ptk
 
-from _host import MAYA_AVAILABLE, maya_module
+from _host import MAYA_AVAILABLE, maya_module, qt_widgets_available
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools import reference_manager as panel_module
 from tentacle.slots.tools._reference_manager.scene_files import SceneFiles
@@ -124,7 +127,6 @@ class _Table:
         self._rows = 0
         self.actions = _Actions()
         self.hidden_rows = set()
-        self.hidden_columns = {}
         self.formatted = []
         self.blocked = False
         self.has_menu = False
@@ -191,9 +193,6 @@ class _Table:
     def currentItem(self):
         return self.current
 
-    def setColumnHidden(self, col, hidden):
-        self.hidden_columns[col] = hidden
-
 
 class _Combo:
     """Enough uitk ``ComboBox`` for the workspace combo (items are (text, data))."""
@@ -241,6 +240,16 @@ class _Field:
         self._text = text
 
 
+class _Switches:
+    """A field's option box, as far as its named on/off buttons."""
+
+    def __init__(self, **switches):
+        self._switches = {k: SimpleNamespace(is_on=v) for k, v in switches.items()}
+
+    def find_option(self, option_type, name=None):
+        return self._switches.get(name)
+
+
 class _Check:
     def __init__(self, checked=False):
         self.checked = checked
@@ -250,15 +259,18 @@ class _Check:
 
 
 class _Footer:
+    """The footer's messages: ``text`` the last one (its markup taken out), its level;
+    ``detail`` what hovering it adds."""
+
     def __init__(self):
-        self.text = None
-        self.status = []
+        self.text = self.html = self.detail = None
 
-    def setText(self, text, level=None):
-        self.text = (text, level)
+    def setStatusText(self, text, level=None, detail=None):
+        self.html, self.detail = text, detail
+        plain = html.unescape(re.sub(r"<[^>]*>", "", text)).replace("\xa0", " ")
+        self.text = (plain, level)
 
-    def setStatusText(self, text, level=None):
-        self.status.append((text, level))
+    setText = setStatusText
 
 
 class _Settings(dict):
@@ -344,16 +356,13 @@ def _header_menu(case="None", suffix="", structure="{scenes}", **checks):
         cmb_case_style=SimpleNamespace(currentText=lambda: case),
         txt_suffix=_Field(suffix),
         txt_subfolder_structure=_Field(structure),
-        cmb_conversion_route=SimpleNamespace(currentText=lambda: "Convert via FBX"),
     )
-    for name in (
-        "chk_filter_suffix",
-        "chk_filter_folder_structure",
-        "chk_hide_suffix",
-        "chk_hide_extension",
-        "chk_show_notes_column",
+    for field, names in (
+        (menu.txt_suffix, ("chk_filter_suffix", "chk_hide_suffix")),
+        (menu.txt_subfolder_structure, ("chk_filter_folder_structure",)),
     ):
-        setattr(menu, name, _Check(checks.get(name, False)))
+        field.option_box = _Switches(**{n: checks.get(n, False) for n in names})
+    menu.chk_hide_extension = _Check(checks.get("chk_hide_extension", False))
     for t in ("ma", "mb", "fbx", "usd", "blend"):
         setattr(
             menu,
@@ -402,6 +411,8 @@ def _panel(engine=None, tk=None, answers=(), inputs=(), menu=None):
     ui.cmb000 = _Combo()
     ui.txt000 = _Field("")
     ui.footer = _Footer()
+    sb.tooltip = mock.MagicMock(wraps=ptk.TooltipFormat)  # uitk's, its string half
+    ui.btn_unlink_import_all = None  # the footer's: built on a real one (TestFooterLoaded)
     ui.settings = _Settings()
     ui.header.menu = menu if menu is not None else _header_menu()
     ui.txt001.option_box.menu = SimpleNamespace(
@@ -579,7 +590,7 @@ class TestListing(_PanelCase):
         slots.controller.filter_text = ""
         table = _list(slots, files, notes=notes)
         self.assertEqual(table.hidden_rows, set())
-        self.assertIn("3 file(s)", slots.ui.footer.text[0])
+        self.assertIn("3 files, 0 referenced", slots.ui.footer.text[0])
 
     def test_files_only_ignores_the_notes(self):
         slots, _ = _panel()
@@ -589,7 +600,7 @@ class TestListing(_PanelCase):
         slots.controller.filter_text = "Speedrun"
         table = _list(slots, ["C:/proj/set.ma"], notes={"C:/proj/set.ma": "Speedrun"})
         self.assertEqual(table.hidden_rows, {0})
-        self.assertIn("hidden by the filters", slots.ui.footer.text[0])
+        self.assertIn("0 files, 0 referenced, 1 hidden", slots.ui.footer.text[0])
 
     def test_a_refresh_follows_the_bakes_before_it_lists(self):
         engine = _engine()
@@ -604,14 +615,6 @@ class TestListing(_PanelCase):
         with mock.patch.object(os.path, "isdir", return_value=True):
             slots.controller.refresh_file_list()
         self.assertEqual(order[:2], ["follow", "list"])
-
-    def test_the_notes_column_shows_only_when_asked(self):
-        slots, _ = _panel()
-        slots.controller.apply_notes_column_visibility()
-        self.assertTrue(slots.ui.tbl000.hidden_columns[4])
-        slots.ui.header.menu.chk_show_notes_column.checked = True
-        slots.controller.apply_notes_column_visibility()
-        self.assertFalse(slots.ui.tbl000.hidden_columns[4])
 
 
 class TestNotes(_PanelCase):
@@ -736,7 +739,7 @@ class TestRowToggles(_PanelCase):
         slots.controller.references.toggle_reference_at_row(row)
         kwargs = engine.bake_scene.call_args.kwargs
         self.assertEqual(kwargs["project"], "C:/proj")
-        self.assertEqual((kwargs["via"], kwargs["rig_mode"]), ("fbx", "auto"))
+        self.assertEqual(kwargs["rig_mode"], "auto")
         engine.add_reference.assert_called_once_with(
             "room", "C:/proj/cache/bridge/abc.ma"
         )
@@ -1043,7 +1046,8 @@ class TestNaming(_PanelCase):
         with mock.patch.object(type(slots.controller), "refresh_file_list") as refresh:
             slots.txt_suffix("_v02")
             refresh.assert_not_called()
-            slots.ui.header.menu.chk_hide_suffix.checked = True
+            box = slots.ui.header.menu.txt_suffix.option_box
+            box.find_option(None, name="chk_hide_suffix").is_on = True
             slots.txt_subfolder_structure("{scenes}/{name}")
             refresh.assert_called_once_with(invalidate=False)
 
@@ -1241,6 +1245,23 @@ class TestForeignConversions(_PanelCase):
         self.assertEqual(sb.boxes, [], "a stop is not an error box")
         self.assertIn("Stopped converting mesh.blend", slots.ui.footer.text[0])
 
+    def test_a_failed_bake_stays_named_in_the_footer(self):
+        """The message box fades in seconds; the footer kept the step that was
+        running (a full disk, 2026-12-15: "Maya: Writing the FBX")."""
+        for error in (RuntimeError("no space left"), FileNotFoundError("no Maya")):
+            with self.subTest(error=type(error).__name__):
+                engine = _engine()
+                engine.bake_scene.side_effect = error
+                slots, sb = _panel(engine)
+                self.assertIsNone(
+                    slots.controller.files.bake_foreign_path("C:/p/mesh.blend")
+                )
+                self.assertIn(str(error), sb.boxes[-1])
+                text, level = slots.ui.footer.text
+                self.assertIn("mesh.blend", text)
+                self.assertIn(str(error), text)
+                self.assertEqual(level, "error")
+
     def test_a_finished_bake_returns_its_path(self):
         engine = _engine()
         engine.bake_scene.return_value = "C:/cache/mesh.ma"
@@ -1280,24 +1301,6 @@ class TestForeignConversions(_PanelCase):
         )
         self.assertEqual(sb.boxes, [])
 
-    def test_the_route_is_fbx_unless_usd_is_picked(self):
-        slots, _ = _panel()
-        self.assertEqual(slots.controller.foreign_route(), "fbx")
-        slots.ui.header.menu.cmb_conversion_route = SimpleNamespace(
-            currentText=lambda: "Convert via USD"
-        )
-        self.assertEqual(slots.controller.foreign_route(), "usd")
-        slots.ui.header = None
-        self.assertEqual(slots.controller.foreign_route(), "fbx")
-
-    def test_the_route_combo_selects_fbx_after_its_items(self):
-        source = inspect.getsource(ReferenceManagerSlots.header_init)
-        block = source[
-            source.index('addItems=["Convert via USD", "Convert via FBX"]') :
-        ]
-        block = block[: block.index('setObjectName="cmb_conversion_route"')]
-        self.assertIn("setCurrentIndex=1", block, "the default sits on the FBX item")
-
     def test_an_unreferenced_usd_row_imports_without_a_question(self):
         engine = _engine()
         engine.import_scene.return_value = ["a"]
@@ -1328,15 +1331,13 @@ class TestUnlinkAndRemove(_PanelCase):
         slots.controller.references.add_unlink_namespace_action(button)
         button.option_box.set_action.assert_not_called()
 
-    def test_the_mode_defaults_to_remove_without_a_menu(self):
+    def test_the_mode_defaults_to_remove_before_its_button_is_built(self):
         slots, _ = _panel()
-        slots.ui.header = None
         self.assertEqual(slots.controller.references.unlink_namespace_mode(), "remove")
 
     def test_unlink_all_forwards_the_mode_and_asks_about_scene_data(self):
         engine = _engine(refs=[_Ref("C:/p/a.ma")])
         slots, sb = _panel(engine, answers=("Yes",))
-        slots.ui.header = None
         slots.controller.references.unlink_all()
         engine.import_references.assert_called_once_with(
             namespace_mode="remove",
@@ -1391,15 +1392,87 @@ class TestUnlinkAndRemove(_PanelCase):
         slots.controller.references.unreference_all()
         self.assertEqual(sb.boxes, ["No references to remove."])
 
-    def test_assemblies_are_the_hosts_that_have_them(self):
-        tk = mock.MagicMock(spec=["ReferenceManager", "ScriptJobManager", "EnvUtils"])
-        tk.ReferenceManager.return_value = _engine(BLENDER_FACTS)
-        slots, sb = _panel(tk=tk, answers=("Yes",))
-        slots.controller.references.convert_to_assembly()
-        self.assertEqual(sb.boxes, [], "no assemblies: nothing to ask")
-        slots, sb = _panel(answers=("Yes",))
-        slots.controller.references.convert_to_assembly()
-        sb.tk.AssemblyManager.convert_references_to_assemblies.assert_called_once_with()
+
+class TestFooterStatus(_PanelCase):
+    """The footer's standing status: the session's workspace, the listing's counts, and a
+    warning when the files listed are another workspace's."""
+
+    WARN = ptk.Palette.status()["warn"][0]
+    #: The listed workspace, ``C:/work/proj_b``, spelled another way this OS reads as
+    #: the same folder (case and separators fold on Windows alone), and its name so.
+    SAME, SAME_NAME = (
+        ("c:\\work\\PROJ_B\\", "PROJ_B") if os.name == "nt" else ("C:/work/proj_b/", "proj_b")
+    )
+
+    def _status(self, session, listed="C:/work/proj_b"):
+        engine = _engine()
+        engine.current_workspace = session
+        slots, _ = _panel(engine)
+        if listed:
+            _list(slots, [f"{listed}/a.ma"], workspace=listed)
+        else:
+            slots.controller.workspaces.update_workspace_footer()
+        return slots.ui.footer
+
+    def test_the_sessions_workspace_is_bold_and_plain_when_it_is_the_one_listed(self):
+        footer = self._status(self.SAME)
+        self.assertIn(f"<b>{self.SAME_NAME}</b>", footer.html)
+        self.assertEqual(footer.text[0], f"Workspace: {self.SAME_NAME}  1 file, 0 referenced")
+        self.assertNotIn(self.WARN, footer.html)
+        self.assertNotIn("home button", footer.detail)
+
+    def test_another_workspaces_files_turn_it_the_warning_color_and_say_why(self):
+        footer = self._status("C:/work/R&D_a")
+        self.assertIn(f'<b style="color:{self.WARN}">R&amp;D_a</b>', footer.html)
+        self.assertIn("<b>proj_b</b>", footer.detail)
+        self.assertIn("home button", footer.detail)
+        self.assertIn("C:/work/R&amp;D_a", footer.detail)
+        self.assertIn("C:/work/proj_b", footer.detail)
+
+    def test_a_session_with_no_workspace_says_so(self):
+        footer = self._status("")
+        self.assertIn(f'<b style="color:{self.WARN}">not set</b>', footer.html)
+
+    def test_nothing_listed_is_no_mismatch(self):
+        footer = self._status("C:/work/proj_a", listed="")
+        self.assertEqual(footer.html, "Workspace: <b>proj_a</b>")
+        self.assertEqual(self._status("", listed="").html, "")
+
+    def test_it_follows_a_workspace_set_anywhere(self):
+        tk = mock.MagicMock()
+        tk.ScriptJobManager.WORKSPACE_EVENTS = ("workspaceChanged",)
+        tk.ReferenceManager.return_value = engine = _engine()
+        engine.current_workspace = "C:/work/proj_a"
+        slots, _ = _panel(tk=tk)
+        _list(slots, ["C:/work/proj_b/a.ma"], workspace="C:/work/proj_b")
+        self.assertIn(self.WARN, slots.ui.footer.html)
+        wired = {
+            c.args[0]: c.args[1]
+            for c in tk.ScriptJobManager.instance.return_value.subscribe.call_args_list
+        }
+        engine.current_workspace = "C:/work/proj_b"
+        wired["workspaceChanged"]()
+        self.assertNotIn(self.WARN, slots.ui.footer.html)
+
+    def test_the_hosts_event_for_the_same_workspace_leaves_a_result_standing(self):
+        # Maya fires its event after reference work too, the workspace unchanged.
+        tk = mock.MagicMock()
+        tk.ScriptJobManager.WORKSPACE_EVENTS = ("workspaceChanged",)
+        tk.ReferenceManager.return_value = engine = _engine()
+        engine.current_workspace = "C:/work/proj_b"
+        slots, _ = _panel(tk=tk)
+        _list(slots, ["C:/work/proj_b/a.ma"], workspace="C:/work/proj_b")
+        wired = {
+            c.args[0]: c.args[1]
+            for c in tk.ScriptJobManager.instance.return_value.subscribe.call_args_list
+        }
+        slots.ui.footer.setStatusText("Removed 3 references.")
+        engine.current_workspace = self.SAME
+        wired["workspaceChanged"]()
+        self.assertIn("Removed 3 references", slots.ui.footer.html)
+        engine.current_workspace = "C:/work/proj_a"
+        wired["workspaceChanged"]()
+        self.assertIn("proj_a", slots.ui.footer.html)
 
 
 class TestHeaderAndFooter(_PanelCase):
@@ -1423,15 +1496,13 @@ class TestHeaderAndFooter(_PanelCase):
         header.config_buttons.assert_called_with("refresh", "menu", "collapse", "pin")
         self.assertNotIn("pin_on_tap", vars(header))
         self.assertEqual(header.menu.presets.preset_dir, "mayatk/reference_manager")
-        self.assertLess(added.index("Naming:"), added.index("chk_filter_suffix"))
-        self.assertIn("btn_convert_assembly", added)
+        self.assertLess(added.index("Naming:"), added.index("chk_hide_extension"))
         header.set_help_text.assert_called_once()
 
-    def test_a_host_without_assemblies_builds_no_button(self):
-        tk = mock.MagicMock(spec=["ReferenceManager", "ScriptJobManager", "EnvUtils"])
+    def test_the_presets_are_the_hosts(self):
+        tk = mock.MagicMock()
         tk.ReferenceManager.return_value = _engine(BLENDER_FACTS)
-        slots, header, added = self._header(tk=tk)
-        self.assertNotIn("btn_convert_assembly", added)
+        _slots, header, _added = self._header(tk=tk)
         self.assertEqual(header.menu.presets.preset_dir, "blendertk/reference_manager")
 
     def test_the_include_row_defaults_to_the_hosts_own_types(self):
@@ -1449,31 +1520,259 @@ class TestHeaderAndFooter(_PanelCase):
             },
         )
 
-    def test_the_footer_is_built_once_and_rewired_on_reload(self):
-        sb = mock.MagicMock()
-        sb.tk.ReferenceManager.return_value = _engine()
-        footer = mock.MagicMock()
-        footer._rm_actions_built = False
-        footer.height.return_value = 20
-        sb.loaded_ui.reference_manager.footer = footer
-        sb.loaded_ui.reference_manager.txt000 = _Field("")
-        sb.loaded_ui.reference_manager.cmb000 = _Combo()
-        buttons = []
+    def test_the_header_menu_holds_settings_alone(self):
+        """What acts on the scene's references, and Save, are the footer's."""
+        _slots, _header, added = self._header()
+        self.assertEqual([name for name in added if name.startswith("btn_")], [])
+        self.assertNotIn("Operations:", added)
 
-        def _button(text, parent):
-            b = mock.MagicMock()
-            b.text = text
-            buttons.append(b)
-            return b
 
-        sb.QtWidgets.QPushButton.side_effect = _button
-        with mock.patch.object(ReferenceManagerSlots, "_rewire_signal") as rewire:
-            ReferenceManagerSlots(sb)
-            ReferenceManagerSlots(sb)
+@unittest.skipIf(MAYA_AVAILABLE, "plain Python over a fake toolkit")
+@unittest.skipUnless(qt_widgets_available(), "builds real widgets")
+class _LoadedPanelCase(_PanelCase):
+    """The panel loaded through a real Switchboard, its engine faked."""
+
+    @classmethod
+    def setUpClass(cls):
+        from qtpy import QtWidgets
+        from uitk.testing import TestSandbox
+
+        TestSandbox.activate()  # the panel's settings stay off the live stores
+        cls.app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+    def _load(self, facts=MAYA_FACTS, refs=()):
+        from uitk import Switchboard
+
+        from tentacle.tcl import Tcl
+
+        sb = Switchboard()
+        Tcl.register_shared(sb)
+        sb.tk = mock.MagicMock()
+        sb.tk.ReferenceManager.return_value = self.engine = _engine(facts, refs=refs)
+        sb.message_box = mock.MagicMock(return_value="Yes")
+        ui = sb.get_ui("reference_manager")
+        slots = sb.get_slots_instance(ui)
+        self.addCleanup(ui.close)
+        ui.show()
+        for _ in range(6):
+            self.app.processEvents()
+        return ui, slots
+
+
+class TestColumnsLoaded(_LoadedPanelCase):
+    """The table's columns are shown and hidden from its header (uitk's ColumnConfig)."""
+
+    NAME, REF, OPEN, DISPLAY, NOTES = range(5)
+
+    def _table(self, facts=MAYA_FACTS):
+        """The loaded panel's table and its column config."""
+        ui, slots = self._load(facts)
+        config = slots.sb.ColumnConfig.of(ui.tbl000)
+        self.assertIsNotNone(config, "the header has no column menu")
+        self.addCleanup(config.settings.clear)  # the sandbox outlives the test
+        return ui, slots, config
+
+    def _shown(self, table):
+        """The columns showing, left to right."""
+        header = table.horizontalHeader()
+        order = [header.logicalIndex(v) for v in range(header.count())]
+        return [c for c in order if not table.isColumnHidden(c)]
+
+    def test_the_notes_column_starts_hidden(self):
+        for facts in (MAYA_FACTS, BLENDER_FACTS):
+            ui, _slots, _config = self._table(facts)
+            self.assertEqual(
+                self._shown(ui.tbl000), [self.NAME, self.DISPLAY, self.REF, self.OPEN]
+            )
+
+    def test_the_header_lists_every_column_by_name(self):
+        _ui, _slots, config = self._table()
         self.assertEqual(
-            [b.text for b in buttons], ["Un-Reference All", "Save To Workspace"]
+            [config.labels()[c] for c in config.order()],
+            ["FILES:", "NOTES:", "Display", "Reference", "Open"],
         )
-        self.assertEqual(rewire.call_count, 4, "both buttons rewired on each build")
+
+    def test_a_column_shown_or_hidden_stays_so_in_the_next_session(self):
+        ui, _slots, config = self._table()
+        self.assertTrue(config.set_hidden(self.NOTES, False))
+        self.assertTrue(config.set_hidden(self.DISPLAY, True))
+        shown = [self.NAME, self.NOTES, self.REF, self.OPEN]
+        self.assertEqual(self._shown(ui.tbl000), shown)
+        again, _slots, _config = self._table()
+        self.assertIsNot(again.tbl000, ui.tbl000)
+        self.assertEqual(self._shown(again.tbl000), shown)
+
+    def test_the_name_column_always_shows(self):
+        ui, _slots, config = self._table()
+        self.assertFalse(config.set_hidden(self.NAME, True))
+        self.assertFalse(ui.tbl000.isColumnHidden(self.NAME))
+
+    def test_a_header_press_sorts_and_never_drags_a_column(self):
+        ui, _slots, _config = self._table()
+        self.assertTrue(ui.tbl000.isSortingEnabled())
+        self.assertFalse(ui.tbl000.horizontalHeader().sectionsMovable())
+
+    def test_the_layout_outlives_a_second_show(self):
+        ui, slots, config = self._table()
+        config.set_hidden(self.NOTES, False)
+        slots.tbl000_init(ui.tbl000)  # the table re-inits on every show
+        self.assertFalse(ui.tbl000.isColumnHidden(self.NOTES))
+
+    def test_the_header_menu_holds_no_column_option(self):
+        ui, _slots, _config = self._table()
+        self.assertIsNone(getattr(ui.header.menu, "chk_show_notes_column", None))
+
+
+class TestNamingButtonsLoaded(_LoadedPanelCase):
+    """The suffix and folder-structure filters are buttons in the fields they read
+    (2026-12-17), and the header menu's presets hold them as they held the
+    checkboxes those were."""
+
+    FIELDS = {
+        "chk_filter_suffix": "txt_suffix",
+        "chk_hide_suffix": "txt_suffix",
+        "chk_filter_folder_structure": "txt_subfolder_structure",
+    }
+
+    def _switches(self):
+        """The loaded panel and its naming buttons by name."""
+        ui, slots = self._load()
+        found = {}
+        for name, field in self.FIELDS.items():
+            box = getattr(ui.header.menu, field).option_box
+            found[name] = box.find_option(slots.sb.ToggleOption, name=name)
+            self.assertIsNotNone(found[name], name)
+            # The sandbox outlives the test.
+            self.addCleanup(found[name]._settings.clear)
+        return ui, slots, found
+
+    def _presets(self, ui):
+        root = tempfile.mkdtemp(prefix="tentacle_rm_presets_")
+        self.addCleanup(shutil.rmtree, root, True)
+        ui.header.menu.presets.preset_dir = root
+        return ui.header.menu.presets, root
+
+    def test_each_is_a_button_in_the_field_it_reads_and_no_checkbox(self):
+        ui, slots, switches = self._switches()
+        for name, switch in switches.items():
+            self.assertFalse(switch.is_on, name)
+            self.assertIsNone(getattr(ui.header.menu, name, None), name)
+            self.assertFalse(switch.widget.icon().isNull(), name)
+        slots.txt_suffix_init(ui.header.menu.txt_suffix)  # a slots reload
+        options = ui.header.menu.txt_suffix.option_box.get_options()
+        self.assertEqual(len(options), 2, "made once")
+
+    def test_a_click_lists_the_files_by_it(self):
+        ui, slots, switches = self._switches()
+        controller = type(slots.controller)
+        for name, switch in switches.items():
+            with mock.patch.object(controller, "refresh_file_list") as refresh:
+                switch.widget.click()
+            refresh.assert_called_once_with(invalidate=False)
+            self.assertTrue(slots.controller.naming_switch(name), name)
+
+    def test_the_menus_presets_hold_every_choice(self):
+        ui, _slots, switches = self._switches()
+        menu = ui.header.menu
+        presets, _root = self._presets(ui)
+        menu.txt_suffix.setText("_v01")
+        menu.txt_subfolder_structure.setText("{scenes}/{name}")
+        menu.chk_include_fbx.setChecked(True)
+        for switch in switches.values():
+            switch.set_on(True)
+        presets.save("Mine")
+        menu.txt_suffix.setText("")
+        menu.txt_subfolder_structure.setText("{scenes}")
+        menu.chk_include_fbx.setChecked(False)
+        for switch in switches.values():
+            switch.set_on(False)
+        presets.load("Mine", block_signals=False)
+        self.assertEqual(menu.txt_suffix.text(), "_v01")
+        self.assertEqual(menu.txt_subfolder_structure.text(), "{scenes}/{name}")
+        self.assertTrue(menu.chk_include_fbx.isChecked())
+        self.assertEqual([s.is_on for s in switches.values()], [True] * 3)
+
+    def test_a_preset_saved_with_the_checkboxes_sets_the_buttons(self):
+        ui, _slots, switches = self._switches()
+        presets, root = self._presets(ui)
+        stored = {"_meta": {"version": 1}, "txt_suffix": "_v01"}
+        stored.update(chk_filter_suffix=True, chk_hide_suffix=True)
+        with open(os.path.join(root, "Old.json"), "w", encoding="utf-8") as f:
+            json.dump(stored, f)
+        presets.load("Old")
+        self.assertEqual(ui.header.menu.txt_suffix.text(), "_v01")
+        self.assertEqual(
+            {name for name, switch in switches.items() if switch.is_on},
+            {"chk_filter_suffix", "chk_hide_suffix"},
+        )
+
+    def test_what_a_checkbox_was_left_at_is_carried_over_once(self):
+        ui, _slots, switches = self._switches()
+        for switch in switches.values():
+            switch._settings.clear()
+        ui.settings.setValue("chk_hide_suffix/toggled", True)
+        self.addCleanup(ui.settings.remove, "chk_hide_suffix/toggled")
+        ui, slots, switches = self._switches()
+        self.assertTrue(switches["chk_hide_suffix"].is_on)
+        self.assertFalse(switches["chk_filter_suffix"].is_on)
+        self.assertIsNone(ui.settings.value("chk_hide_suffix/toggled"))
+        switches["chk_hide_suffix"].set_on(False)
+        _ui, _slots, switches = self._switches()
+        self.assertFalse(switches["chk_hide_suffix"].is_on, "theirs since")
+
+
+class TestFooterLoaded(_LoadedPanelCase):
+    """The footer's icon buttons, on the panel loaded through a real Switchboard."""
+
+    #: Left to right: what keeps the content, what keeps nothing; then Save, in
+    #: the corner.
+    ACTIONS = (
+        "btn_unlink_import_all",
+        "btn_unreference_all",
+        "btn_save_to_workspace",
+    )
+
+    def test_every_button_is_an_icon_that_fills_the_footer(self):
+        from qtpy import QtCore
+
+        for facts in (MAYA_FACTS, BLENDER_FACTS):
+            ui, _slots = self._load(facts)
+            left = []
+            for name in self.ACTIONS:
+                button = getattr(ui, name, None)
+                at = button.mapTo(ui.footer, QtCore.QPoint(0, 0))
+                left.append(at.x())
+                self.assertEqual(button.text(), "", name)
+                self.assertFalse(button.icon().isNull(), name)
+                self.assertTrue(button.toolTip(), name)
+                self.assertEqual((at.y(), button.height()), (0, ui.footer.height()), name)
+            self.assertEqual(left, sorted(left), "in the order they are declared")
+
+    def test_each_button_runs_its_action_once(self):
+        refs = [_Ref("C:/p/a.ma")]
+        ui, slots = self._load(refs=refs)
+        ui.btn_unreference_all.click()
+        self.engine.remove_references.assert_called_once_with()
+        ui.btn_unlink_import_all.click()
+        self.engine.import_references.assert_called_once()
+        with mock.patch.object(slots.controller.files, "save_to_workspace") as save:
+            ui.btn_save_to_workspace.click()
+        save.assert_called_once_with()
+
+    def test_the_namespace_button_beside_unlink_picks_the_mode(self):
+        ui, slots = self._load()
+        action = ui.btn_unlink_import_all.option_box.find_option(slots.sb.ActionOption)
+        self.addCleanup(setattr, action, "current_state", 0)  # it is saved
+        self.assertTrue(ui.footer.isAncestorOf(action.widget))
+        self.assertEqual(action.widget.height(), ui.footer.height())
+        self.assertEqual(slots.controller.references.unlink_namespace_mode(), "remove")
+        action.widget.click()
+        self.assertEqual(slots.controller.references.unlink_namespace_mode(), "keep")
+
+    def test_a_host_with_one_namespace_mode_has_no_button_beside_unlink(self):
+        ui, slots = self._load(BLENDER_FACTS)
+        found = ui.btn_unlink_import_all.option_box.find_option(slots.sb.ActionOption)
+        self.assertIsNone(found)
 
 
 @unittest.skipUnless(MAYA_AVAILABLE, "drives the real mtk; runs in a fresh Maya")
@@ -1497,8 +1796,8 @@ class TestReferenceManagerPanelInMaya(_PanelCase):
         self.cmds.file(save=True, type="mayaAscii")
         self.cmds.file(new=True, force=True)
 
-    def _slots(self):
-        slots, _sb = _panel(tk=self.mtk)
+    def _slots(self, **kwargs):
+        slots, _sb = _panel(tk=self.mtk, **kwargs)
         # The real scriptJob subscription outlives the fake window: drop it.
         self.addCleanup(self.mtk.ScriptJobManager.instance().unsubscribe_all, slots)
         return slots

@@ -13,8 +13,9 @@ same two lines everywhere::
     from tentacle import Tcl
     Tcl.launch(key_show="Z")
 
-``key_show`` names this install's DEFAULT activation key. A key the user sets in the
-shortcut editor (or a DCC-side rebind) persists and outranks it, so the snippet can keep
+``key_show`` names this install's DEFAULT activation key: the chord table the menu ships,
+which the shortcut editor's resets return to. A key the user sets in the shortcut editor (or a
+DCC-side rebind) persists and the menu applies it over that table, so the snippet can keep
 naming its default without overwriting the user's choice (see :meth:`Tcl.resolve_key`).
 
 Nothing in the launch, build or reload is per host beyond :attr:`_TclInternal.HOSTS`
@@ -83,6 +84,10 @@ class _TclInternal:
 
     #: Env var naming the DEFAULT activation key when a launch names none.
     KEY_ENV = "TENTACLE_KEY"
+
+    #: Start menus some chord must always open (``MarkingMenu(keep_reachable=)``), each with
+    #: why: the shortcut editor refuses to move a menu's last chord away.
+    KEEP_REACHABLE = {"main#startmenu": "Settings opens from it."}
 
     #: host -> (module, attribute, call kwargs) that answers "no GUI to build a menu for"
     #: (``mayapy`` / ``maya -batch``, ``blender --background``). Read BEFORE the toolkit is
@@ -335,7 +340,7 @@ class Tcl(_TclInternal):
 
     The documented startup snippet for every supported DCC (``key_show`` names
     the DEFAULT activation key; a rebind the user saves in the shortcut editor
-    persists and outranks it — see :meth:`resolve_key`)::
+    persists and the menu applies it over the default — see :meth:`resolve_key`)::
 
         from tentacle import Tcl
         Tcl.launch(key_show="Z")
@@ -540,9 +545,12 @@ class Tcl(_TclInternal):
 
     @classmethod
     def resolve_key(cls, key_show=None, context_tags=None):
-        """The activation key to launch with: **user-persisted > ``key_show`` > :attr:`DEFAULT_KEY`**.
+        """The activation key a launch ends up on: **user-persisted > ``key_show`` > :attr:`DEFAULT_KEY`**.
 
-        The precedence *is* the contract, and each rung answers a different question:
+        :meth:`build` hands the menu the shipped table on ``key_show`` (what a reset returns
+        to) and the menu applies the persisted key over it (``MarkingMenu._seed_bindings``);
+        this answers the same question before a menu exists. The precedence *is* the
+        contract, and each rung answers a different question:
 
         * **persisted** — a key the user actively CHOSE: the shortcut editor, tentacle's own
           Preferences, or (Blender) an adopted Preferences ▸ Keymap rebind — every route goes
@@ -785,8 +793,9 @@ class Tcl(_TclInternal):
             adapter: The host's adapter (``uitk.MarkingMenuHost`` and
                     ``uitk.MarkingMenuLaunchHost``); ``None`` resolves it (:meth:`host_adapter`).
             key_show (str): DEFAULT activation key (see :meth:`launch`); ``None`` falls
-                    back to :attr:`KEY_ENV`, then :attr:`DEFAULT_KEY`, and a key the user
-                    persisted outranks all of them (:meth:`resolve_key`).
+                    back to :attr:`KEY_ENV`, then :attr:`DEFAULT_KEY`. The menu ships its
+                    chord table on it and applies a key the user persisted over it
+                    (:meth:`resolve_key`).
             **kwargs: Forwarded to ``MarkingMenu`` (``parent``, ``slot_source``,
                     ``log_level``, an explicit ``bindings`` dict, …). A relative
                     ``slot_source`` / ``widget_source`` is relative to this package.
@@ -820,12 +829,17 @@ class Tcl(_TclInternal):
                 kwargs[source] = os.path.join(root, value)
 
         tags = {host}
-        key = cls.resolve_key(key_show or os.environ.get(cls.KEY_ENV), tags)
+        # The SHIPPED table, on the named default key: the shortcut editor's resets return
+        # to it, and the menu applies the key the user chose over it (resolve_key).
+        key = cls.qt_key_name(key_show or os.environ.get(cls.KEY_ENV))
         bindings = kwargs.pop("bindings", None) or cls.chord_bindings(
             key, f"{host}#startmenu"
         )
         ui = os.path.join(root, "ui")
         kwargs.setdefault("log_level", "WARNING")
+        # Settings (where every binding is edited) opens only from the Main menu, so the
+        # shortcut editor never lets its last chord go.
+        kwargs.setdefault("keep_reachable", cls.KEEP_REACHABLE)
         menu = MarkingMenu(
             # The chord menus' pages, and each host's native-menu pages: pure navigation
             # (no Slots class) onto menus the host's UI handler builds the first time the

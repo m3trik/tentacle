@@ -6,10 +6,9 @@ It reaches its host only through ``self.tk``: a fake toolkit stands in for it he
 records what each slot asks of it (plain unittest), and in Maya the same class drives
 the real ``mtk`` (``run_tests.py --in-maya``). Pinned at this layer:
 
-- the Import / Export lists: this panel's rows and the host's own commands
-  (``EnvUtils.get_file_commands``) in one order, a row only one host serves tagged, the
-  other DCC named off its bridge -- both directions of the scene hand-off and the
-  shared formats (USD, glTF) under the same labels in either host;
+- the Import / Export lists: a row per format under the same name in either host, both
+  scene files (BLEND, MA) both ways, beside the host's own commands
+  (``EnvUtils.get_file_commands``), in one order;
 - Recent Files / Autosave through ``EnvUtils.open_scene``;
 - the Tools leaves: the launchers, the host-only rows and their reports;
 - Get Scene Info over the host's analyzer (the flows Export Scene, Fix Non-Orthogonal
@@ -31,6 +30,7 @@ from _host import (  # noqa: E402
     maya_module,
     qt_widgets_available,
 )
+import pythontk as ptk  # noqa: E402
 from tentacle.slots._slots import Slots  # noqa: E402
 from tentacle.slots.scene import SceneSlots  # noqa: E402
 
@@ -50,7 +50,7 @@ MAYA_COMMANDS = {
     ],
 }
 BLENDER_COMMANDS = {
-    "import": ["Import OBJ", "Append from .blend", "Link from .blend"],
+    "import": ["Import OBJ"],
     "export": ["Export Selection", "Export FBX", "Export OBJ", "Export glTF"],
 }
 
@@ -76,7 +76,13 @@ def _toolkit(host="maya"):
             (".ma", ".mb"),
         )
     tk.EnvUtils.foreign_scene_bridge.return_value = bridge
+    tk.EnvUtils.APP_NAME = host.title()
     tk.EnvUtils.foreign_scene_import.return_value.SCENE_EXTENSIONS = scene_exts
+    # What the host reads itself: an FBX and a USD; Blender a glTF too.
+    own = ptk.USD_EXTENSIONS + (".fbx",) + ((".glb", ".gltf") if host == "blender" else ())
+    tk.EnvUtils.scene_import.return_value.reads.side_effect = lambda src: (
+        src.lower().endswith(own)
+    )
     tk.EnvUtils.get_file_commands.side_effect = lambda direction: list(
         commands[direction]
     )
@@ -146,7 +152,7 @@ class _FakeList:
 
 
 def _labels(rows):
-    return [label for label, _action, _requires in rows]
+    return [label for label, _action in rows]
 
 
 class TestListRows(_SlotsCase):
@@ -160,17 +166,14 @@ class TestListRows(_SlotsCase):
                 "Import File",
                 "Import Options",
                 "Import FBX",
-                "Import Blender Scene",
                 "Import glTF",
                 "Import USD",
                 "Import CAD",
+                "Import BLEND",
+                "Import MA/MB",
                 "FBX Import Presets",
                 "OBJ Import Presets",
             ],
-        )
-        # Blender's FBX row is hidden in Maya (its Import File imports FBX).
-        self.assertEqual(
-            [label for label, _, req in rows if req], ["Import FBX"]
         )
 
     def test_maya_s_export_list(self):
@@ -179,9 +182,10 @@ class TestListRows(_SlotsCase):
             _labels(rows),
             [
                 "Export Selection",
-                "Export .blend",
-                "Export USD",
                 "Export glTF",
+                "Export USD",
+                "Export BLEND",
+                "Export MA",
                 "Export All",
                 "Send to Unreal",
                 "Send to Unity",
@@ -193,12 +197,7 @@ class TestListRows(_SlotsCase):
         )
 
     def test_a_command_row_runs_the_host_command_and_a_method_row_its_method(self):
-        rows = dict(
-            (label, action)
-            for label, action, _ in self.slots._list_rows(
-                SceneSlots._IMPORT_ROWS, "import"
-            )
-        )
+        rows = dict(self.slots._list_rows(SceneSlots._IMPORT_ROWS, "import"))
         rows["Import File"]()
         self.tk.EnvUtils.run_file_command.assert_called_once_with("Import File")
         self.assertEqual(rows["Import USD"], self.slots._import_usd)
@@ -212,6 +211,17 @@ class TestListRows(_SlotsCase):
         self.assertEqual(_labels(rows)[-1], "Import From Cloud")
         self.assertNotIn("Import Options", _labels(rows))  # not offered: not listed
 
+    def test_no_row_is_listed_that_this_host_does_not_serve(self):
+        """A row for the other host was added and hidden, and uitk's list kept its
+        height: the Export list's rows stood apart where the Import list's did not."""
+        self.slots.add_slot_widget = mock.MagicMock()
+        for init in (self.slots.list001_init, self.slots.list002_init):
+            widget = _FakeList(submenu=True)
+            init(widget)
+            rows = widget.items[0].sublist.items
+            self.assertTrue(all(callable(row.data) for row in rows))
+            self.assertFalse([row.text for row in rows if row.properties])
+
     def test_a_refused_command_reaches_the_user_as_text(self):
         self.tk.EnvUtils.run_file_command.side_effect = RuntimeError(
             "Could not load the <fbxmaya> plug-in"
@@ -224,81 +234,90 @@ class TestListRows(_SlotsCase):
 
 
 class TestSceneHandoffSymmetry(unittest.TestCase):
-    """Each host's Scene panel BOTH reads and writes the other DCC's native format --
-    and USD and glTF under the same labels on each side.
+    """Both scene files, BLEND and MA, go both ways in EITHER host, and USD and glTF
+    beside them, under the same labels on each side.
 
     The push direction (``save_as``) exists because the pull alone left the Import list
-    able to reach a foreign scene while the Export list could not produce one. These
-    rows are built at runtime, so the panel parity sweep (which diffs widgets) cannot
-    see a missing one.
+    able to reach a foreign scene while the Export list could not produce one; the host's
+    own file had no row of its own. These rows are built at runtime, so the panel parity
+    sweep (which diffs widgets) cannot see a missing one.
     """
 
-    PAIRS = {
-        "maya": ("Import Blender Scene", "Export .blend"),
-        "blender": ("Import Maya Scene", "Export .ma"),
-    }
-    SHARED = (("Import USD", "Export USD"), ("Import glTF", "Export glTF"))
+    PAIRS = (
+        ("Import BLEND", "Export BLEND"),
+        ("Import MA/MB", "Export MA"),
+        ("Import USD", "Export USD"),
+        ("Import glTF", "Export glTF"),
+    )
 
-    def test_both_directions_and_the_shared_formats_in_each_host(self):
-        for host, pair in self.PAIRS.items():
+    def test_both_directions_of_each_format_in_each_host(self):
+        for host in ("maya", "blender"):
             with self.subTest(host=host):
                 slots = _make(
                     NS(tk=_toolkit(host), loaded_ui=NS(scene=NS(), scene_submenu=NS()))
                 )
                 imports = slots._list_rows(SceneSlots._IMPORT_ROWS, "import")
                 exports = slots._list_rows(SceneSlots._EXPORT_ROWS, "export")
-                for import_label, export_label in (pair, *self.SHARED):
+                for import_label, export_label in self.PAIRS:
                     self.assertIn(import_label, _labels(imports))
                     self.assertIn(export_label, _labels(exports))
                 # Every row runs something callable (a missing method raises here).
-                self.assertTrue(all(callable(a) for _, a, _ in imports + exports))
+                self.assertTrue(all(callable(a) for _, a in imports + exports))
 
 
 class TestListInits(_SlotsCase):
     """list001 / list002 build their rows with the action as each item's data."""
 
-    def test_import_rows_carry_their_action_and_one_host_rows_their_tag(self):
+    def test_import_rows_carry_their_action(self):
         widget = _FakeList(submenu=True)
         self.slots.add_slot_widget = mock.MagicMock()
         self.slots.list001_init(widget)
         self.assertEqual(widget.preset, "expand_overlay")
         rows = widget.items[0].sublist.items
-        fbx = next(r for r in rows if r.text == "Import FBX")
-        self.assertEqual(fbx.properties, {"requires": "blender"})
-        self.sb.apply_visibility_policy.assert_any_call(fbx)
-        usd = next(r for r in rows if r.text == "Import USD")
-        self.assertEqual(usd.data, self.slots._import_usd)
+        actions = {row.text: row.data for row in rows}
+        self.assertEqual(actions["Import USD"], self.slots._import_usd)
+        self.assertEqual(actions["Import FBX"], self.slots._import_fbx)
 
-    def test_import_cad_is_a_button_row_where_its_plain_row_was(self):
-        """The one import row with settings: a tool button whose option box
-        opens them, in the row's place between USD and the presets."""
-        added = []
-        self.slots.add_slot_widget = lambda sublist, **kw: added.append((len(sublist.items), kw))
+    def test_a_scene_file_s_rows_name_the_app_and_what_it_takes(self):
+        """The other DCC writes its own file, in the background; the host's own leaves
+        the open scene open. Linking a file is the Reference Manager's."""
+        self.slots.add_slot_widget = mock.MagicMock()
+        self.slots.list001_init(_FakeList(submenu=True))
+        self.slots.list002_init(_FakeList(submenu=True))
+        tips = {
+            call.kwargs["title"]: call.kwargs
+            for call in self.sb.tooltip.fmt.call_args_list
+            if "title" in call.kwargs
+        }
+        for title in ("Import BLEND", "Import MA/MB"):
+            self.assertIn("Reference Manager", tips[title]["hint"])
+        self.assertIn("Blender scene", tips["Import BLEND"]["body"])
+        self.assertIn("Maya scene", tips["Import MA/MB"]["body"])
+        self.assertIn("Blender writes it", tips["Export BLEND"]["hint"])
+        self.assertIn("stays the open one", tips["Export MA"]["hint"])
+
+    def _import_cad_row(self):
+        self.slots.add_slot_widget = mock.MagicMock()
         widget = _FakeList(submenu=True)
         self.slots.list001_init(widget)
-        rows = widget.items[0].sublist.items
-        self.assertNotIn("Import CAD", [row.text for row in rows])
-        ((position, kwargs),) = added
-        self.assertEqual((kwargs["setObjectName"], kwargs["setText"]), ("tb004", "Import CAD"))
-        self.assertEqual(rows[position - 1].text, "Import USD")
-        self.assertEqual(rows[position].text, "FBX Import Presets")
+        self.slots.add_slot_widget.assert_not_called()  # no row is a tool button
+        return next(r for r in widget.items[0].sublist.items if r.text == "Import CAD")
 
-    def test_import_cads_option_box_opens_the_converter_on_its_cad_page(self):
-        widget = mock.MagicMock()
-        self.slots.tb004_init(widget)
-        action = widget.option_box.set_action.call_args.kwargs
-        self.assertEqual(action["icon"], "option_box")
-        widget.option_box.menu.add.assert_not_called()  # no settings of its own
-        action["callback"]()
-        ui = self.sb.handlers.external_app.launch.return_value
-        self.sb.handlers.external_app.launch.assert_called_once_with("mesh_convert", show=False)
-        ui.slots.show_page.assert_called_once_with("cad")
-        self.sb.handlers.marking_menu.show.assert_called_once_with(ui)
+    def test_import_cad_is_a_plain_row_and_opens_no_panel(self):
+        """Its settings are the Mesh Converter's, which the Tools list opens
+        (``b013``): the row imports, with no option box of its own."""
+        self.assertEqual(self._import_cad_row().data, self.slots._import_cad)
+        for name in ("tb004", "tb004_init", "_open_cad_settings", "_SLOT_ROWS"):
+            self.assertNotIn(name, vars(SceneSlots))
 
-    def test_the_import_cad_button_imports(self):
-        with mock.patch.object(self.slots, "_import_cad") as run:
-            self.slots.tb004(mock.MagicMock())
-        run.assert_called_once_with()
+    def test_import_cad_names_its_formats_and_where_its_settings_are(self):
+        row = self._import_cad_row()
+        (call,) = [
+            c for c in self.sb.tooltip.fmt.call_args_list if c.kwargs.get("title") == "Import CAD"
+        ]
+        self.assertIs(row.kwargs["setToolTip"], self.sb.tooltip.fmt.return_value)
+        self.assertIn(ptk.CadImport.formats_label(), call.kwargs["body"])
+        self.assertIn("Tools > Convert > Mesh Converter", call.kwargs["hint"])
 
     def test_the_export_tools_sit_nearest_the_trigger_in_both_layouts(self):
         added = []
@@ -407,15 +426,17 @@ class TestToolsLaunchers(_SlotsCase):
 
     def test_the_shared_tool_panels(self):
         self.assertEqual(
-            self._shown("b001", "b004", "b005", "b003", "b015"),
-            [
-                "reference_manager",
-                "hierarchy_sync",
-                "naming",
-                "audio_clips",
-                "blendshape_animator",
-            ],
+            self._shown("b001", "b004", "b005"),
+            ["reference_manager", "hierarchy_sync", "naming"],
         )
+
+    def test_audio_clips_and_blendshape_animator_open_from_animation(self):
+        """Both are animation tools: the Animation menu's Tools list opens them.
+        Added: 2026-12-14 (they sat in Tools > Manage here)."""
+        labels = {
+            label for rows in self.slots._tools_items().values() for label, *_ in rows
+        }
+        self.assertFalse({"Audio Clips", "Blendshape Animator"} & labels, labels)
 
     def test_unity_opens_the_one_unity_app_with_the_hosts_engine(self):
         """The Unity Scripts app (extapps'), opened by name, with the host's
@@ -519,6 +540,24 @@ class TestToolsLaunchers(_SlotsCase):
         self.assertIs(ui.slots.install_package, self.tk.BridgeHost.install_package)
         self.sb.handlers.marking_menu.show.assert_called_once_with(ui)
 
+    def test_the_tools_lists_mesh_converter_names_both_conversions(self):
+        """The menus' one door to the Mesh Converter, Import CAD's settings
+        included: a converter, not a bridge to another app, so a category of its
+        own; its row says what it converts, CAD's formats from the engine."""
+        items = self.slots._tools_items()
+        self.assertNotIn("b013", [r[1] for r in items["Bridges"]])
+        (row,) = [r for r in items["Convert"] if r[1] == "b013"]
+        self.assertEqual(row[0], "Mesh Converter")
+        (call,) = [
+            c
+            for c in self.sb.tooltip.fmt.call_args_list
+            if c.kwargs.get("title") == "Mesh Converter"
+        ]
+        self.assertIs(row[2], self.sb.tooltip.fmt.return_value)
+        self.assertIn("FBX", call.kwargs["body"])
+        self.assertIn(ptk.CadImport.formats_label(), call.kwargs["body"])
+        self.assertIn("Import CAD", call.kwargs["hint"])
+
     # ------------------------------------------------------------ Import CAD
     def _converter(self, ready=True):
         slots = self.sb.handlers.external_app.launch.return_value.slots
@@ -528,7 +567,7 @@ class TestToolsLaunchers(_SlotsCase):
 
     def test_import_cad_converts_through_the_mesh_converter_and_imports_its_glb(self):
         """One conversion path: the row asks the Mesh Converter, opened by name and
-        not shown, for the GLB its CAD to GLB writes, then imports it as Import
+        not shown, for the GLB its CAD settings write, then imports it as Import
         glTF imports one."""
         converter = self._converter()
         self.sb.file_dialog.return_value = "P:/cad/pump.step"
@@ -545,7 +584,7 @@ class TestToolsLaunchers(_SlotsCase):
         )
         converter.cad_to_glb.assert_called_once_with("P:/cad/pump.step")
         engine.return_value.import_scene.assert_called_once_with(
-            "P:/cad/pump_cad/pump_standard.glb", via=self.slots._transfer_carrier()
+            "P:/cad/pump_cad/pump_standard.glb"
         )
         self.assertIn("Imported <hl>2</hl>", self._message())
         self.assertIn("pump.step", self._message())
@@ -841,12 +880,14 @@ class TestListsInMaya(_InMaya):
     def test_maya_lists_its_own_commands_and_the_blender_hand_off(self):
         imports = _labels(self.slots._list_rows(SceneSlots._IMPORT_ROWS, "import"))
         exports = self.slots._list_rows(SceneSlots._EXPORT_ROWS, "export")
-        tagged = [(label, requires) for label, _, requires in exports]
         self.assertEqual(imports[:2], ["Import File", "Import Options"])
-        self.assertIn("Import Blender Scene", imports)
-        self.assertIn(("Export .blend", None), tagged)
-        self.assertIn(("Export glTF", "maya"), tagged)
+        self.assertLess({"Import BLEND", "Import MA/MB"}, set(imports))
+        self.assertLess({"Export BLEND", "Export MA", "Export glTF"}, set(_labels(exports)))
         self.assertNotIn("Export FBX", _labels(exports))
+        # The rows of the table are the host's own facts, on the real toolkit.
+        self.assertFalse(self.slots._is_foreign("ma"))
+        self.assertTrue(self.slots._is_foreign("blend"))
+        self.assertEqual(self.slots._reader("X:/in/a.fbx").__name__, "import_scene")
 
     def test_the_footer_reads_the_workspace_name(self):
         self.assertIsInstance(self.slots._workspace_status(), str)

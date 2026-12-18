@@ -15,7 +15,7 @@ The scene's audio files, placed on the timeline. Maya keys **tracks** on a carri
 > A control the host has no use for is hidden there: a Maya track has no trim.
 <!-- /help:audio_clips -->
 
-Opened from the Scene menu (**Audio Clips**), in Maya and Blender.
+Opened from the Animation menu (**Audio Clips**), in Maya and Blender.
 
 ## What sets it apart
 
