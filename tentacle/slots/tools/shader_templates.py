@@ -296,15 +296,14 @@ class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
             return
 
         # The panel has no name field: prompt, offering the material's name.
-        QtWidgets = self.sb.QtWidgets
-        name, ok = QtWidgets.QInputDialog.getText(
-            self.ui,
+        name = self.sb.input_dialog(
             "Save Template",
             "Template name:",
             text=templates.suggested_name(selected),
+            parent=self.ui,
         )
-        name = self._sanitize_name(name)
-        if not ok or not name:
+        name = self._sanitize_name(name or "")
+        if not name:
             self.logger.info("Save canceled.")
             return
 

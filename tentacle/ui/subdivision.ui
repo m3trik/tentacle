@@ -100,37 +100,6 @@
           <number>0</number>
          </property>
          <item>
-          <widget class="QPushButton" name="b005">
-           <property name="enabled">
-            <bool>true</bool>
-           </property>
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Reduce the selected meshes with Decimate's Reduce settings, in one click: to its Target, held to its Mesh Deviation (as installed: half the triangles). Selected faces: that region only.</string>
-           </property>
-           <property name="text">
-            <string>Reduce</string>
-           </property>
-           <property name="iconSize">
-            <size>
-             <width>18</width>
-             <height>18</height>
-            </size>
-           </property>
-          </widget>
-         </item>
-         <item>
           <widget class="QPushButton" name="tb000">
            <property name="enabled">
             <bool>true</bool>
@@ -148,10 +117,10 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>Decimate the selected meshes. Its option box holds the algorithm: Reduce (to a Target, held to a Mesh Deviation) or Planar (dissolves near-coplanar faces, keeping the shape).</string>
+            <string>Reduce the selected meshes in one click, in the mode its option box holds: Deviation (the lightest mesh within a Mesh Deviation; as installed, 1 percent), Target (to a Target, held to a Mesh Deviation where one is typed) or Planar (dissolves near-coplanar faces, keeping the shape). Selected faces: that region only.</string>
            </property>
            <property name="text">
-            <string>Decimate</string>
+            <string>Reduce</string>
            </property>
            <property name="iconSize">
             <size>
@@ -162,7 +131,7 @@
           </widget>
          </item>
          <item>
-          <widget class="QPushButton" name="tb001">
+          <widget class="QPushButton" name="b029">
            <property name="enabled">
             <bool>true</bool>
            </property>
@@ -179,10 +148,10 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>Make a LOD group of each selected mesh: the mesh becomes &amp;lt;name&amp;gt;_LOD0 and each lower level a reduced copy, named &amp;lt;name&amp;gt;_LOD1, _LOD2 ... (Unity reads these names). The option box opens LOD Groups, which holds each level's target.</string>
+            <string>Open LOD Groups: make a LOD group of each selected mesh (reduced copies named &amp;lt;name&amp;gt;_LOD1, _LOD2 ..., the names Unity reads) or of selected meshes as its levels, and manage the scene's LOD groups.</string>
            </property>
            <property name="text">
-            <string>Create LODs</string>
+            <string>LOD Groups</string>
            </property>
            <property name="iconSize">
             <size>

@@ -54,7 +54,7 @@ class HostBridge(Slots.ParamPanelSlots):
     #: defaults name no artifact).
     OUTPUT_DIR_PLACEHOLDER = "(blank: the bridge's default)"
     OUTPUT_DIR_TOOLTIP = (
-        "Directory where the export artifacts (FBX, manifest, rendered\n"
+        "Directory where the export artifacts (scene file, manifest, rendered\n"
         "scripts, baked maps) all land. Leave blank to let the bridge\n"
         "choose: hand-off intermediates go to a temp folder, and what\n"
         "is kept goes to the scene's project."
@@ -106,8 +106,8 @@ class HostBridge(Slots.ParamPanelSlots):
     def scoped_objects(self, params, warn: bool = True):
         """The Scope's objects closed over what a send of them ships.
 
-        Maya's export-selection writes a group's subtree, Blender's FBX only the
-        objects it is handed, so the host closes the scope
+        Maya's export-selection writes a group's subtree, Blender's writers only the
+        objects they are handed, so the host closes the scope
         (``BridgeHost.scope_closure``): a scoped group ships its group in both.
         """
         objects = super().scoped_objects(params, warn=warn)

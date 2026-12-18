@@ -146,6 +146,8 @@ class NamingSlots(Slots):
         super().__init__(switchboard)
         self.ui = self.sb.loaded_ui.naming
         self._files: List[str] = []  # working set for the Directory / Files scopes
+        # Find's and Rename's run buttons, once their fields are built.
+        self._find_action = self._rename_action = None
         self._last_dir = ""
         # The footer's Apply: holds the live call a dry run previewed.
         self._apply = self.sb.FooterApply(
@@ -183,6 +185,7 @@ class NamingSlots(Slots):
     def cmb_scope_init(self, widget):
         """The Scope combo, at the top of the window: what every operation acts on."""
         widget.addItems(list(self.SCOPES))
+        widget.current_text_prefix = "Scope:  "
         widget.setToolTip(
             self.sb.tooltip.fmt(
                 title="Scope",
@@ -274,8 +277,12 @@ class NamingSlots(Slots):
         return self.file_scope and self.ui.header.menu.chk_base_names.isChecked()
 
     def _sync_scope_options(self) -> None:
-        """Enable the file-only header options for the current scope."""
+        """Set what depends on the scope: the file-only header option, and
+        Find's button, which hides while the field is empty only in a scene
+        scope (a file scope's empty Find opens the browser)."""
         self.ui.header.menu.chk_base_names.setEnabled(self.file_scope)
+        if self._find_action is not None:
+            self._find_action.hide_when_empty = not self.file_scope
 
     def _on_scope_changed(self, *_args) -> None:
         """A new scope re-gates the file-only options and stales any armed preview."""
@@ -447,18 +454,19 @@ class NamingSlots(Slots):
     # ------------------------------------------------------------------
 
     @staticmethod
-    def _set_field_action(widget, icon: str, tooltip: str) -> None:
-        """A field's run button (the same as Enter): shown only while the field
-        holds text, at the far right of its buttons. An empty Rename still
-        strips Find's match on Enter."""
-        widget.option_box.set_action(
+    def _set_field_action(widget, icon: str, tooltip: str, hide_when_empty=False):
+        """A field's run button (the same as Enter), at the far right of its
+        buttons. *hide_when_empty* only where an empty field does nothing.
+        Returns the option."""
+        action = widget.option_box.set_action(
             callback=widget.returnPressed.emit,
             icon=icon,
             tooltip=tooltip,
-            hide_when_empty=True,
+            hide_when_empty=hide_when_empty,
         )
         order = [key for key in widget.option_box.option_order if key != "action"]
         widget.option_box.option_order = order + ["action"]
+        return action
 
     def txt000_init(self, widget):
         """Initialize Find"""
@@ -469,6 +477,7 @@ class NamingSlots(Slots):
                     "<code>startswith*</code>: names that start with the given characters.",
                     "<code>*endswith</code>: names that end with the given characters.",
                     "<code>*contains*</code>: names that contain the given characters.",
+                    "<code>ns:*</code>: names in the namespace <code>ns</code>.",
                     "Combine terms with <code>|</code> for multiple searches "
                     "(e.g. <code>start*|*end</code>).",
                 ],
@@ -509,8 +518,13 @@ class NamingSlots(Slots):
             setToolTip="Limit the search to locators (in Blender: Empties); "
             "scene scopes only.",
         )
-        self._set_field_action(
-            widget, "search", "Find matching objects (same as pressing Enter)."
+        # An empty Find browses for files in a file scope, and does nothing in a
+        # scene scope; _sync_scope_options follows the scope from here.
+        self._find_action = self._set_field_action(
+            widget,
+            "search",
+            "Find matching objects or files (same as pressing Enter).",
+            hide_when_empty=not self.file_scope,
         )
 
     @Slots.Signals("returnPressed")
@@ -578,6 +592,19 @@ class NamingSlots(Slots):
     # Rename
     # ------------------------------------------------------------------
 
+    @property
+    def _rename_filter(self) -> str:
+        """What Rename matches: Find's text, or ``""`` (every name in scope)
+        where Find is empty or ignored."""
+        ignored = self.ui.txt001.option_box.menu.chk008.isChecked()
+        return "" if ignored else self.ui.txt000.text()
+
+    def _sync_rename_action(self, *_args) -> None:
+        """Hide Rename's button on an empty field where there is nothing to
+        strip: an empty Rename strips what Find matches."""
+        if self._rename_action is not None:
+            self._rename_action.hide_when_empty = not self._rename_filter
+
     def txt001_init(self, widget):
         """Initialize Rename"""
         widget.setToolTip(
@@ -600,6 +627,8 @@ class NamingSlots(Slots):
                     "Pipe-separated terms pair with Find's: <code>*_L|*_R</code> in "
                     "Find with <code>*_lt|*_rt</code> here renames each side "
                     "differently. A single term applies to every Find term.",
+                    "A namespace Find names (<code>ns:*</code>) is part of the "
+                    "name: an empty Rename strips it.",
                     "With <b>Regular Expression</b> enabled, Find's capture groups "
                     "are available here as <code>\\1</code>, <code>\\2</code> or "
                     "<code>\\g&lt;name&gt;</code>.",
@@ -623,15 +652,22 @@ class NamingSlots(Slots):
                 "carries the suffix is never given a second copy."
             ),
         )
-        widget.option_box.menu.add(
+        ignore_find = widget.option_box.menu.add(
             "QCheckBox",
             setText="Ignore Find",
             setObjectName="chk008",
             setToolTip="Ignore the find field and rename all matched objects.",
         )
-        self._set_field_action(
-            widget, "edit", "Rename matched objects (same as pressing Enter)."
+        self._rename_action = self._set_field_action(
+            widget,
+            "edit",
+            "Rename the matched objects or files (same as pressing Enter). An "
+            "empty field strips the part Find matches.",
+            hide_when_empty=not self._rename_filter,
         )
+        self.ui.txt000.textChanged.connect(self._sync_rename_action)
+        ignore_find.toggled.connect(self._sync_rename_action)
+        self.ui.run_when_ready(self._sync_rename_action)  # the box's saved state
 
     # The LineEdit text parameter is not emitted on `returnPressed`
     @Slots.Signals("returnPressed")
@@ -639,16 +675,14 @@ class NamingSlots(Slots):
         """Rename: rename matched objects or files (find → replace, with regex / suffix options)."""
         # An asterisk denotes startswith*, *endswith, *contains*
         find_menu = self.ui.txt000.option_box.menu
-        find = self.ui.txt000.text()
         to = widget.text()
         regex = find_menu.chk001.isChecked()
         ign_case = find_menu.chk000.isChecked()
         retain_suffix = widget.option_box.menu.chk002.isChecked()
-        ignore_find = widget.option_box.menu.chk008.isChecked()
 
         # Get current valid suffixes from property if retain_suffix is enabled
         valid_suffixes = self.valid_suffixes if retain_suffix else None
-        fltr = "" if ignore_find else find
+        fltr = self._rename_filter
 
         self._begin()
         if self._run_on_files(

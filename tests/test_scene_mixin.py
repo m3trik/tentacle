@@ -12,6 +12,7 @@ or ``bpy``. The host operations themselves are tested in mayatk and blendertk.
 """
 
 import contextlib
+import logging
 import os
 import sys
 import unittest
@@ -26,6 +27,7 @@ if str(ROOT) not in sys.path:
 
 from tentacle.slots._slots import Slots  # noqa: E402
 from tentacle.slots.scene import SceneSlots  # noqa: E402
+from tentacle.slots.tools._app_bridge import toolkit_prompt  # noqa: E402
 
 
 class _Attr:
@@ -70,19 +72,36 @@ QT_STANDARD_BUTTONS = frozenset(
 )
 
 
-def _bridge(app="Blender", extensions=(".blend", ".json"), result=None, raises=None):
+class _Toolkit:
+    """``ptk.ChildPackages`` of an app whose half is not on this computer."""
+
+    SIZE = "about 6 MB"
+    fetchable, agreed = True, False
+
+    def __init__(self, error=None, without=""):
+        self.error, self.without, self.fetched = error, without, 0
+
+    def fetch(self):
+        self.fetched += 1
+        if self.error:
+            raise self.error
+
+
+def _bridge(app="Blender", extensions=(".blend", ".json"), result=None, raises=None, toolkit=None, installed="X:/app"):
     """A bridge CLASS as ``EnvUtils.foreign_scene_bridge`` answers: the target on the
     class, each instance's ``save_as`` recorded on it."""
+    lacks = toolkit
 
     class Bridge:
+        toolkit, headless_app_path = lacks, installed
         spec = _Attr(app=_Attr(name=app))
         save_extensions = tuple(extensions)
-        calls = []
-        params = []  # the per-call params (the carrier rides here)
+        scene_params = {"INCLUDE_ANIMATION": True}  # what objects=None alone gets by itself
+        calls, asked = [], []
 
         def save_as(self, out_path, objects=None, params=None):
             Bridge.calls.append((out_path, objects))
-            Bridge.params.append(dict(params or {}))
+            Bridge.asked.append(params)
             if raises:
                 raise raises
             return result
@@ -90,15 +109,21 @@ def _bridge(app="Blender", extensions=(".blend", ".json"), result=None, raises=N
     return Bridge
 
 
-def _engine(imported=("a", "b"), raises=None, scene_extensions=(".blend",)):
+def _engine(imported=("a", "b"), raises=None, scene_extensions=(".blend",), toolkit=None, module=None):
     """An import engine CLASS as ``EnvUtils.foreign_scene_import`` answers."""
+    missing = (toolkit, module)
 
     class Engine:
+        APP, lacks = "Blender", missing
         SCENE_EXTENSIONS = tuple(scene_extensions)
         calls = []
 
-        def import_scene(self, src, via="fbx"):
-            Engine.calls.append((src, via))
+        @staticmethod
+        def is_direct(src):
+            return src.endswith((".ma", ".fbx", ".usd"))  # as Blender's engine
+
+        def import_scene(self, src):
+            Engine.calls.append(src)
             if raises:
                 raise raises
             return list(imported)
@@ -133,10 +158,34 @@ class _FakeDiagnostics:
         return list(self.fixed)
 
 
+def _own_reader(extensions=(), imported=("own",)):
+    """The host's own reader CLASS as ``EnvUtils.scene_import`` answers: it reads the
+    files named by *extensions*."""
+
+    class SceneImport:
+        calls = []
+
+        @staticmethod
+        def reads(src):
+            return src.lower().endswith(tuple(extensions))
+
+        def import_scene(self, src):
+            SceneImport.calls.append(src)
+            return list(imported)
+
+    return SceneImport
+
+
 class _FakeEnvUtils:
     """``EnvUtils`` stand-in: the scene, the workspace, the bridges and the writer."""
 
-    def __init__(self, scene_path="", bridge=None, engine=None, tris=0, writer_error=None):
+    APP_NAME = "Maya"
+
+    def __init__(
+        self, scene_path="", bridge=None, engine=None, tris=0, writer_error=None, own=None
+    ):
+        self.own = own or _own_reader()
+        self.scene_imports = []
         self.scene_path = scene_path
         self.bridge = bridge or _bridge()
         self.engine = engine or _engine()
@@ -157,6 +206,13 @@ class _FakeEnvUtils:
     def foreign_scene_import(self):
         return self.engine
 
+    def scene_import(self):
+        return self.own
+
+    def import_scene_file(self, path):
+        self.scene_imports.append(path)
+        return ["a", "b"]
+
     def scene_triangle_count(self, selection_only=False):
         self.tri_calls.append(selection_only)
         return self.tris
@@ -174,9 +230,13 @@ class _FakeSwitchboard:
         self.click = click  # the button the fake user presses
         self.picked = picked  # what a save dialog returns
         self.opened = opened  # what an open dialog returns
+        self.answers = []  # each prompt's in turn, before ``click`` serves the rest
+        self.logger = logging.getLogger("test_scene_mixin")
         self.messages = []
         self.dialogs = []
         self.enable_rules = []
+        self.show_rules = []
+        self.tooltip = _Attr(fmt=lambda **parts: parts)
         self.text_rules = []
         self.policy = []
         self.save_kwargs = None
@@ -198,6 +258,8 @@ class _FakeSwitchboard:
         unknown = set(buttons) - QT_STANDARD_BUTTONS
         assert not unknown, f"non-standard message_box buttons: {unknown}"
         self.messages.append(text)
+        if buttons and self.answers:
+            return self.answers.pop(0)
         return self.click if buttons else None
 
     def text_view_dialog(self, content, *args, **kwargs):
@@ -220,10 +282,12 @@ class _FakeSwitchboard:
         what the panel owns is asking for the right one."""
         self.enable_rules.append((targets, trigger, condition))
 
+    def show_when(self, ui, targets, trigger, condition=True, **kwargs):
+        self.show_rules.append((targets, trigger, condition))
+
     def text_from(self, ui, target, sources, formatter, signal=None, value=None):
         """Record the rule, then apply it the way uitk would -- enough to prove the
-        panel's half: the sources in order, a formatter that composes them, and the
-        reader override the format combo needs."""
+        panel's half: the sources in order and a formatter that composes them."""
         self.text_rules.append((sources, value))
         readers = value if isinstance(value, dict) else {}
 
@@ -248,10 +312,11 @@ def _slot(
     engine=None,
     tris=0,
     writer_error=None,
+    own=None,
     **sb_kwargs,
 ):
     """A ``SceneSlots`` over a fake toolkit (its window has no footer)."""
-    env = _FakeEnvUtils(scene_path, bridge, engine, tris, writer_error)
+    env = _FakeEnvUtils(scene_path, bridge, engine, tris, writer_error, own)
     tk = _Attr(
         EnvUtils=env,
         Diagnostics=diagnostics,
@@ -557,35 +622,51 @@ class _FakeButton:
 class TestExportFormats(unittest.TestCase):
     """The format table + path resolution the Export Scene combo drives."""
 
-    def test_the_combo_offers_the_portable_four_plus_the_other_dcc(self):
-        items = _slot()._export_format_items()
-        self.assertEqual([d for _, d in items], ["fbx", "obj", "glb", "usd", "foreign"])
-        # Only the LAST label is the host's: its bridge's own extension.
-        self.assertEqual(items[-1], ("BLEND", "foreign"))
-        maya = _slot(bridge=_bridge("Maya", (".ma", ".mb")))
-        self.assertEqual(maya._export_format_items()[-1], ("MA", "foreign"))
+    def test_the_combo_offers_every_format_the_lists_do_in_either_host(self):
+        for bridge in (_bridge(), _bridge("Maya", (".ma", ".mb"))):
+            items = _slot(bridge=bridge)._export_format_items()
+            self.assertEqual(
+                items,
+                [
+                    ("Format: FBX", "fbx"),
+                    ("Format: OBJ", "obj"),
+                    ("Format: GLB", "glb"),
+                    ("Format: USD", "usd"),
+                    ("Format: BLEND", "blend"),
+                    ("Format: MA", "ma"),
+                ],
+            )
 
-    def test_inserting_usd_renamed_the_combo_so_stored_indices_cannot_lie(self):
-        """uitk persists a combo by INDEX: the foreign twin moved from 3 to 4, so the
-        objectName moved too (a stored "Blend" must not become "USD")."""
-        self.assertEqual(SceneSlots.EXPORT_FORMAT_COMBO, "cmb_export_format")
-        self.assertNotEqual(SceneSlots.EXPORT_FORMAT_COMBO, "cmb_format")
+    def test_the_other_dcc_s_scene_is_the_one_its_bridge_writes(self):
+        maya, blender = _slot(), _slot(bridge=_bridge("Maya", (".ma", ".mb")))
+        foreign = [
+            [key for key in SceneSlots.FORMATS if host._is_foreign(key)]
+            for host in (maya, blender)
+        ]
+        self.assertEqual(foreign, [["blend"], ["ma"]])
 
-    def test_transfer_items_are_pythontk_s_carrier_vocabulary(self):
+    def test_every_toggle_names_formats_the_table_has(self):
+        for name, _label, _checked, option, formats, _tip in SceneSlots.EXPORT_TOGGLES:
+            with self.subTest(toggle=name):
+                self.assertLessEqual(set(formats), set(SceneSlots.FORMATS))
+                self.assertTrue(option.startswith(("include_", "embed_")))
+
+    def test_the_host_s_own_scene_never_lands_on_the_open_one(self):
+        """Export Scene's own-format file takes the scene's name, and a project may
+        export into the folder the scene is in: there it is ``<scene>_export``."""
+        host = _slot(scene_path="P:/proj/asset.ma")  # no workspace: beside the scene
         self.assertEqual(
-            [d for _, d in SceneSlots.EXPORT_TRANSFER_ITEMS],
-            list(ptk.CARRIER_EXTENSIONS),
+            host._resolve_export_path("export_dir", ".ma"), "P:/proj/asset_export.ma"
         )
-        self.assertEqual(SceneSlots.EXPORT_TRANSFER_ITEMS[0], ("FBX", "fbx"))
-
-    def test_extensions_resolve_and_the_foreign_one_comes_off_the_bridge(self):
-        host = _slot(bridge=_bridge("Maya", (".ma", ".mb")))
-        self.assertEqual(host._export_extension("fbx"), ".fbx")
-        self.assertEqual(host._export_extension("obj"), ".obj")
-        self.assertEqual(host._export_extension("glb"), ".glb")
-        self.assertEqual(host._export_extension("usd"), ".usd")
-        # Not a second table here -- the bridge already declares it.
-        self.assertEqual(host._export_extension("foreign"), ".ma")
+        self.assertEqual(
+            host._resolve_export_path("export_dir", ".blend"), "P:/proj/asset.blend"
+        )
+        host = _slot(scene_path="P:/proj/asset.ma", picked="P:/proj/other.ma")
+        host._resolve_export_path("prompt", ".ma", (".ma", ".mb"))
+        self.assertEqual(
+            os.path.normpath(host.sb.save_kwargs["start_dir"]),
+            os.path.normpath("P:/proj/asset_export.ma"),
+        )
 
     def test_a_loose_scene_exports_into_its_own_folders_data_dir(self):
         """A saved scene outside any project is its own (unmarked) workspace
@@ -729,7 +810,6 @@ def _export_option_box(host):
         cmb_scope=_FakeCombo(host.EXPORT_SCOPE_ITEMS),
         cmb_save=_FakeCombo(host.EXPORT_SAVE_ITEMS),
         cmb_export_format=_FakeCombo(host._export_format_items()),
-        cmb_transfer=_FakeCombo(host.EXPORT_TRANSFER_ITEMS),
     )
     return _FakeExportButton(menu)
 
@@ -743,49 +823,47 @@ class TestExportButtonLabel(unittest.TestCase):
     def test_the_defaults_are_a_quick_export_of_the_selection_as_fbx(self):
         """Each combo's LEADING item -- what an unconfigured option box shows."""
         self.assertEqual(
-            self.host._default_export_button_text(), "Quick Export Sel FBX"
+            self.host._default_export_button_text(), "Quick Export Selected FBX"
         )
 
     def test_quick_marks_the_no_prompt_route_only(self):
         self.assertEqual(
-            self.host._export_button_text("selected", "export_dir", "GLB"),
-            "Quick Export Sel GLB",
+            self.host._export_button_text("selected", "export_dir", "glb"),
+            "Quick Export Selected GLB",
         )
         self.assertEqual(
-            self.host._export_button_text("selected", "prompt", "GLB"),
-            "Export Sel GLB",
+            self.host._export_button_text("selected", "prompt", "glb"),
+            "Export Selected GLB",
         )
 
     def test_the_scope_word_follows_the_scope(self):
         self.assertEqual(
-            self.host._export_button_text("all", "export_dir", "FBX"),
+            self.host._export_button_text("all", "export_dir", "fbx"),
             "Quick Export Scene FBX",
         )
         self.assertEqual(
-            self.host._export_button_text("all", "prompt", "FBX"), "Export Scene FBX"
+            self.host._export_button_text("all", "prompt", "fbx"), "Export Scene FBX"
         )
 
     def test_an_unknown_scope_falls_back_to_the_selection_word(self):
         self.assertEqual(
-            self.host._export_button_text(None, "prompt", "OBJ"), "Export Sel OBJ"
+            self.host._export_button_text(None, "prompt", "obj"), "Export Selected OBJ"
         )
 
     def test_wiring_labels_the_button_from_the_options_on_init(self):
         widget = _export_option_box(self.host)
         self.host._wire_export_options(widget)
-        self.assertEqual(widget.text, "Quick Export Sel FBX")
+        self.assertEqual(widget.text, "Quick Export Selected FBX")
 
-    def test_the_format_combo_is_the_one_source_read_by_LABEL(self):
-        """Its items carry data, and the default reader would hand the formatter
-        "fbx" where the button wants to say "FBX"; reading the combo's own label is
-        also what makes the other DCC's format read as the host names it."""
-        widget = _export_option_box(self.host)
-        self.host._wire_export_options(widget)
-        sources, value = self.host.sb.text_rules[0]
-        self.assertEqual(
-            list(sources), ["cmb_scope", "cmb_save", self.host.EXPORT_FORMAT_COMBO]
-        )
-        self.assertEqual(list(value), [self.host.EXPORT_FORMAT_COMBO])
+    def test_each_combo_names_its_setting(self):
+        """Three combos in a row with no label beside them: each item says which
+        setting it is, and the button says the value alone."""
+        for items, setting in (
+            (self.host._export_format_items(), "Format: "),
+            (self.host.EXPORT_SCOPE_ITEMS, "Scope: "),
+            (self.host.EXPORT_SAVE_ITEMS, "Save To: "),
+        ):
+            self.assertTrue(all(text.startswith(setting) for text, _ in items), items)
 
     def test_every_combo_relabels_the_button_not_just_the_scope(self):
         widget = _export_option_box(self.host)
@@ -799,8 +877,10 @@ class TestExportButtonLabel(unittest.TestCase):
         self.assertEqual(widget.text, "Export Scene GLB")
         menu.cmb_export_format.setCurrentIndex(3)  # USD
         self.assertEqual(widget.text, "Export Scene USD")
-        menu.cmb_export_format.setCurrentIndex(4)  # the other DCC's
+        menu.cmb_export_format.setCurrentIndex(4)
         self.assertEqual(widget.text, "Export Scene BLEND")
+        menu.cmb_export_format.setCurrentIndex(5)
+        self.assertEqual(widget.text, "Export Scene MA")
 
     def test_cameras_and_lights_gate_on_the_scope_through_enable_when(self):
         widget = _export_option_box(self.host)
@@ -810,12 +890,27 @@ class TestExportButtonLabel(unittest.TestCase):
             [("chk_cameras,chk_lights", "cmb_scope", "all")],
         )
 
-    def test_the_transfer_combo_is_not_gated_on_the_export_format(self):
-        """The carrier is read by the Import list's pull rows too, so gating it on
-        the foreign format left the USD pull route unreachable."""
-        widget = _export_option_box(self.host)
-        self.host._wire_export_options(widget)
-        self.assertNotIn("cmb_transfer", [rule[0] for rule in self.host.sb.enable_rules])
+    def test_a_format_shows_the_toggles_it_has(self):
+        """A toggle the format ignores is a setting that does nothing: it is not shown."""
+        self.host._wire_export_options(_export_option_box(self.host))
+        shown = {
+            key: [name for name, _, formats in self.host.sb.show_rules if key in formats]
+            for key in SceneSlots.FORMATS
+        }
+        shared = ["chk_cameras", "chk_lights", "chk_skins", "chk_animation"]
+        self.assertEqual(
+            shown,
+            {
+                "fbx": shared + ["chk_tangents", "chk_embed"],
+                "obj": ["chk_materials"],
+                "glb": shared + ["chk_tangents"],
+                "usd": shared,
+                "blend": [],  # a scene file holds everything
+                "ma": [],
+            },
+        )
+        triggers = {trigger for _, trigger, _ in self.host.sb.show_rules}
+        self.assertEqual(triggers, {self.host.EXPORT_FORMAT_COMBO})
 
 
 class TestForeignExport(unittest.TestCase):
@@ -824,34 +919,48 @@ class TestForeignExport(unittest.TestCase):
     def test_success_returns_the_result_and_balances_the_cursor(self):
         bridge = _bridge(result={"output": "X:/a.blend", "duration": 1.5})
         host = _slot(bridge=bridge)
-        result = host._run_foreign_export("X:/a.blend", ["cube"])
+        result = host._write_foreign("X:/a.blend", ["cube"])
         self.assertEqual(result["output"], "X:/a.blend")
         self.assertEqual(bridge.calls, [("X:/a.blend", ["cube"])])
         self.assertEqual(host.sb.cursors, ["set", "restore"])
-        self.assertEqual(host.sb.messages, [])
+        self.assertEqual(len(host.sb.messages), 1)
+        self.assertIn("(1.5s)", host.sb.messages[0])
+
+    def test_a_scene_the_host_writes_itself_is_reported_without_a_duration(self):
+        """Blender writes a .ma with no Maya here, and that run has none: the report
+        raised on it, after the file was written."""
+        host = _slot(bridge=_bridge("Maya", (".ma", ".mb"), {"output": "X:/a.ma"}))
+        self.assertTrue(host._write_foreign("X:/a.ma"))
+        self.assertIn("a.ma", host.sb.messages[-1])
+        self.assertNotIn("s)", host.sb.messages[-1])
+
+    def test_a_failure_for_want_of_the_app_names_it(self):
+        host = _slot(bridge=_bridge(result=None, installed=None))
+        self.assertIsNone(host._write_foreign("X:/a.blend"))
+        self.assertIn("Blender was not found on this computer", host.sb.messages[-1])
 
     def test_a_handled_failure_is_reported_not_silent(self):
         """The bridge returns None having logged the reason; a silent no-op after a
         ten-second wait is the worst outcome."""
         host = _slot(bridge=_bridge(result=None))
-        self.assertIsNone(host._run_foreign_export("X:/a.blend"))
+        self.assertIsNone(host._write_foreign("X:/a.blend"))
         self.assertIn("failed", host.sb.messages[-1])
         self.assertIn("Blender", host.sb.messages[-1])
         self.assertEqual(host.sb.cursors, ["set", "restore"])
 
     def test_a_raised_error_is_reported_as_text_and_the_cursor_restores(self):
         host = _slot(bridge=_bridge(raises=RuntimeError("bad prim </root>")))
-        self.assertIsNone(host._run_foreign_export("X:/a.blend"))
+        self.assertIsNone(host._write_foreign("X:/a.blend"))
         self.assertIn("bad prim &lt;/root&gt;", host.sb.messages[-1])
         self.assertEqual(host.sb.cursors, ["set", "restore"])
 
     def test_the_list_row_prompts_then_delegates(self):
         bridge = _bridge(result={"output": "X:/a.blend", "duration": 2.0})
         host = _slot(bridge=bridge, scene_path="P:/proj/asset.ma", picked="X:/a.blend")
-        host._export_foreign_scene()
+        host._export_blend()
         self.assertEqual(bridge.calls, [("X:/a.blend", None)])  # the whole scene
         self.assertIn("Exported", host.sb.messages[-1])
-        self.assertEqual(host.sb.save_kwargs["title"], "Export Blender Scene")
+        self.assertEqual(host.sb.save_kwargs["title"], "Export BLEND As")
         self.assertEqual(
             host.sb.save_kwargs["start_dir"], os.path.join("P:/proj", "asset.blend")
         )
@@ -859,24 +968,36 @@ class TestForeignExport(unittest.TestCase):
     def test_the_list_row_cancels_without_running_anything(self):
         bridge = _bridge()
         host = _slot(bridge=bridge, picked=None)
-        host._export_foreign_scene()
+        host._export_blend()
         self.assertEqual(bridge.calls, [])
         self.assertEqual(host.sb.cursors, [])
 
+    def test_the_host_s_own_scene_is_its_writer_s(self):
+        """Export MA in Maya: no bridge, no other app; a typed .mb stays one."""
+        bridge = _bridge()
+        host = _slot(bridge=bridge, scene_path="P:/proj/asset.ma", picked="X:/out/a.mb")
+        host._export_ma()
+        self.assertEqual(bridge.calls, [])
+        self.assertEqual(
+            host.tk.EnvUtils.writes, [("ma", "X:/out/a.mb", {"selection_only": False})]
+        )
+        self.assertEqual(host.sb.save_kwargs["file_types"], ["*.ma", "*.mb"])
 
-def _export_widget(fmt="fbx", scope="all", save="export_dir", transfer="fbx", **checks):
+
+def _export_widget(fmt="fbx", scope="all", save="export_dir", **checks):
     """A tb003 stand-in: the option box tb003_init builds, with all boxes ticked."""
     state = dict(
         chk_cameras=True,
         chk_lights=True,
         chk_skins=True,
+        chk_animation=True,
         chk_tangents=True,
         chk_embed=True,
+        chk_materials=True,
     )
     state.update(checks)
     menu = _Attr(
         cmb_export_format=_Attr(currentData=lambda: fmt),
-        cmb_transfer=_Attr(currentData=lambda: transfer),
         cmb_scope=_Attr(currentData=lambda: scope),
         cmb_save=_Attr(currentData=lambda: save),
         **{name: _Attr(isChecked=lambda v=value: v) for name, value in state.items()},
@@ -900,22 +1021,51 @@ class TestTb003ExportFlow(unittest.TestCase):
         self.assertIn("Exported", host.sb.messages[-1])
 
     def test_each_format_picks_up_its_own_extension(self):
-        for fmt, ext in (("fbx", ".fbx"), ("obj", ".obj"), ("glb", ".glb")):
+        for fmt, (_label, extensions) in SceneSlots.FORMATS.items():
+            bridge = _bridge(result={"output": "X:/a", "duration": 1.0})
+            host = self._host(bridge=bridge)
+            host.tb003(_export_widget(fmt=fmt))
+            written = host.tk.EnvUtils.writes or [(fmt, *bridge.calls[0])]
+            with self.subTest(fmt=fmt):
+                self.assertTrue(written[0][1].endswith(extensions[0]))
+
+    def test_selected_only_exports_the_cameras_and_lights_selected(self):
+        """The selection says which: a selected camera was left out of the file,
+        whatever the (disabled) box showed."""
+        host = self._host(selection=["cam"])
+        host.tb003(
+            _export_widget(scope="selected", chk_cameras=False, chk_lights=False)
+        )
+        options = host.tk.EnvUtils.writes[0][2]
+        self.assertTrue(options["selection_only"])
+        self.assertTrue(options["include_cameras"])
+        self.assertTrue(options["include_lights"])
+
+    def test_the_entire_scene_exports_what_its_toggles_say(self):
+        host = self._host()
+        host.tb003(_export_widget(chk_lights=False, chk_animation=False))
+        self.assertEqual(
+            host.tk.EnvUtils.writes[0][2],
+            {
+                "selection_only": False,
+                "include_cameras": True,
+                "include_lights": False,
+                "include_skins": True,
+                "include_animation": False,
+                "include_tangents": True,
+                "embed_textures": True,
+            },
+        )
+
+    def test_a_format_is_handed_only_the_options_it_has(self):
+        for fmt, options in (
+            ("obj", {"selection_only", "include_materials"}),
+            ("ma", {"selection_only"}),
+        ):
             host = self._host()
             host.tb003(_export_widget(fmt=fmt))
             with self.subTest(fmt=fmt):
-                self.assertTrue(host.tk.EnvUtils.writes[0][1].endswith(ext))
-
-    def test_selected_only_coerces_the_scene_level_toggles_off(self):
-        """Cameras/lights only export if selected, so a stale checked-but-disabled box
-        must not leak through; skins ride the selected mesh."""
-        host = self._host(selection=["cube"])
-        host.tb003(_export_widget(scope="selected"))
-        options = host.tk.EnvUtils.writes[0][2]
-        self.assertTrue(options["selection_only"])
-        self.assertFalse(options["include_cameras"])
-        self.assertFalse(options["include_lights"])
-        self.assertTrue(options["include_skins"])
+                self.assertEqual(set(host.tk.EnvUtils.writes[0][2]), options)
 
     def test_selected_only_with_nothing_selected_stops_before_writing(self):
         host = self._host(selection=[])
@@ -962,38 +1112,29 @@ class TestTb003ExportFlow(unittest.TestCase):
     def test_the_foreign_format_routes_through_the_bridge_not_the_writer(self):
         bridge = _bridge(result={"output": "P:/proj/asset.blend", "duration": 3.0})
         host = self._host(bridge=bridge)
-        host.tb003(_export_widget(fmt="foreign"))
+        host.tb003(_export_widget(fmt="blend"))
         self.assertEqual(host.tk.EnvUtils.writes, [])
         self.assertEqual(bridge.calls, [("P:/proj/asset.blend", None)])
-        self.assertEqual(bridge.params, [{ptk.CARRIER_PARAM: "fbx"}])
         self.assertIn("Exported", host.sb.messages[-1])
-
-    def test_the_transfer_combo_picks_the_foreign_hand_off_s_carrier(self):
-        bridge = _bridge(result={"output": "P:/proj/asset.blend", "duration": 3.0})
-        host = self._host(bridge=bridge)
-        host.tb003(_export_widget(fmt="foreign", transfer="usd"))
-        self.assertEqual(bridge.params, [{ptk.CARRIER_PARAM: "usd"}])
-
-    def test_a_host_without_a_panel_transfers_via_fbx(self):
-        """Headless callers (and the Import list before the option box exists)."""
-        self.assertEqual(_slot()._transfer_carrier(), "fbx")
 
     def test_the_foreign_format_honors_the_scope_combo(self):
         bridge = _bridge(result={"output": "X:/a.blend", "duration": 1.0})
         host = self._host(bridge=bridge, selection=["cube"])
-        host.tb003(_export_widget(fmt="foreign", scope="selected"))
+        host.tb003(_export_widget(fmt="blend", scope="selected"))
         self.assertEqual(bridge.calls[0][1], ["cube"])
+        # A bridge holds a few chosen objects still unless asked: the file would be a pose.
+        self.assertEqual(bridge.asked, [{"INCLUDE_ANIMATION": True}])
 
 
 class TestPullScene(unittest.TestCase):
     """``_pull_scene`` -- the browse / import / report body every Import-list pull
     row runs (the other DCC's scene, glTF, USD)."""
 
-    def test_a_pick_is_imported_with_the_transfer_carrier_and_reported(self):
+    def test_a_pick_is_imported_and_reported(self):
         engine = _engine()
         host = _slot(engine=engine, opened="X:/in/set.blend")
-        host._pull_scene(["*.blend"], "Import Blender Scene", "Blender Scenes", "k")
-        self.assertEqual(engine.calls, [("X:/in/set.blend", "fbx")])
+        host._pull_scene(["*.blend"], "Import BLEND", "BLEND Files", "k")
+        self.assertEqual(engine.calls, ["X:/in/set.blend"])
         self.assertIn("Imported <hl>2</hl> object(s)", host.sb.messages[-1])
         self.assertIn("set.blend", host.sb.messages[-1])
         self.assertEqual(host.sb.cursors, ["set", "restore"])
@@ -1027,7 +1168,7 @@ class TestPullScene(unittest.TestCase):
 
     def test_an_importer_given_runs_in_place_of_the_engine(self):
         """A file the host imports natively (Blender's FBX) shares the browse / cursor
-        / report body, not the engine or its carrier."""
+        / report body, not the engine."""
         seen = []
         engine = _engine()
         host = _slot(engine=engine, opened="X:/in/shots.fbx")
@@ -1042,12 +1183,142 @@ class TestPullScene(unittest.TestCase):
         self.assertEqual(engine.calls, [])
         self.assertIn("Imported <hl>3</hl> object(s)", host.sb.messages[-1])
 
-    def test_the_other_dcc_s_scene_browses_its_engine_s_extensions(self):
+    def test_a_file_the_host_reads_goes_to_its_own_reader(self):
+        engine, own = _engine(), _own_reader((".fbx", ".usd"))
+        host = _slot(engine=engine, own=own, opened="X:/in/shots.fbx")
+        host._import_fbx()
+        self.assertEqual((own.calls, engine.calls), (["X:/in/shots.fbx"], []))
+        host = _slot(engine=engine, own=own, opened="X:/in/a.glb")
+        host._import_gltf()  # Maya reads none: the other DCC's engine does
+        self.assertEqual(engine.calls, ["X:/in/a.glb"])
+
+    def test_the_other_dcc_s_scene_goes_to_its_engine(self):
         engine = _engine(scene_extensions=(".ma", ".mb"))
-        host = _slot(engine=engine, bridge=_bridge("Maya", (".ma", ".mb")))
-        host._import_foreign_scene()
+        host = _slot(
+            engine=engine,
+            bridge=_bridge("Maya", (".ma", ".mb")),
+            opened="X:/in/set.ma",
+        )
+        host._import_ma()
         self.assertEqual(host.sb.open_kwargs["file_types"], ["*.ma", "*.mb"])
-        self.assertEqual(host.sb.open_kwargs["title"], "Import Maya Scene")
+        self.assertEqual(host.sb.open_kwargs["title"], "Import MA/MB")
+        self.assertEqual(engine.calls, ["X:/in/set.ma"])
+        self.assertEqual(host.tk.EnvUtils.scene_imports, [])
+
+    def test_the_host_s_own_scene_goes_to_its_own_reader(self):
+        engine = _engine()
+        host = _slot(engine=engine, opened="X:/in/set.mb")
+        host._import_ma()
+        self.assertEqual(host.tk.EnvUtils.scene_imports, ["X:/in/set.mb"])
+        self.assertEqual(engine.calls, [])
+        self.assertIn("Imported <hl>2</hl> object(s)", host.sb.messages[-1])
+
+
+class TestToolkitOffer(unittest.TestCase):
+    """The other app's half of the toolkit, offered before the first scene that needs
+    it crosses, and by no row that does not. Added: 2026-12-16"""
+
+    def setUp(self):
+        toolkit_prompt._settled.clear()
+        self.addCleanup(toolkit_prompt._settled.clear)
+
+    def _pulled(self, answer, path="X:/in/set.blend", scenes=(".blend",), **toolkit):
+        self.toolkit = _Toolkit(**toolkit)
+        engine = _engine(scene_extensions=scenes, toolkit=self.toolkit)
+        host = _slot(engine=engine, opened=path)
+        host.sb.answers = list(answer)
+        host._import_blend()
+        return engine.calls, host.sb.messages
+
+    def test_yes_downloads_it_and_goes_on(self):
+        calls, messages = self._pulled(["Yes"])
+        self.assertEqual((self.toolkit.fetched, len(calls)), (1, 1))
+        self.assertIn("about 6 MB", messages[0])
+
+    def test_no_is_offered_where_the_scene_crosses_without_it_and_is_not_asked_again(self):
+        calls, messages = self._pulled(["No"], without="the scene opens plain")
+        self.assertEqual((self.toolkit.fetched, len(calls)), (0, 1))
+        self.assertIn("<b>No</b> = Go on without it: the scene opens plain.", messages[0])
+        _calls, again = self._pulled([], without="the scene opens plain")
+        self.assertEqual((len(messages), len(again)), (2, 1), "the question, then the report; the report alone")
+
+    def test_where_nothing_crosses_without_it_there_is_no_going_on(self):
+        calls, messages = self._pulled(["Cancel"])
+        self.assertNotIn("<b>No</b>", messages[0])
+        self.assertIn("no scene crosses without it", messages[0])
+        calls, messages = self._pulled(["Yes"], error=RuntimeError("no route"))
+        self.assertEqual((calls, len(messages)), ([], 2))
+        self.assertFalse(toolkit_prompt._settled, "the next scene asks again")
+
+    def test_cancel_imports_nothing(self):
+        calls, messages = self._pulled(["Cancel"])
+        self.assertEqual((self.toolkit.fetched, calls, len(messages)), (0, [], 1))
+        self.assertFalse(toolkit_prompt._settled, "a cancel is no answer")
+
+    def test_a_download_that_fails_says_so_and_asks_whether_to_go_on(self):
+        error = RuntimeError("pip said\nno route to <host>")
+        calls, messages = self._pulled(["Yes", "Cancel"], error=error, without="plain")
+        self.assertEqual(calls, [])
+        self.assertIn("no route to &lt;host&gt;", messages[1])
+        calls, _messages = self._pulled([], error=error, without="plain")
+        self.assertEqual((len(calls), self.toolkit.fetched), (1, 0), "not tried again this session")
+
+    def test_a_newer_release_is_fetched_with_no_question(self):
+        with patch.object(_Toolkit, "agreed", True):
+            calls, messages = self._pulled([])
+            self.assertEqual((self.toolkit.fetched, len(calls), len(messages)), (1, 1, 1))
+            calls, messages = self._pulled([], error=OSError("offline"))
+            self.assertEqual((len(calls), len(messages)), (1, 1), "offline, the copy there serves")
+
+    def test_where_the_app_is_not_installed_its_module_is_offered_with_the_rest(self):
+        error = RuntimeError("no route")
+        for answers, raises, fetched, opened, said in (
+            (["Yes"], None, (1, 1), 1, 2),
+            (["Cancel"], None, (0, 0), 0, 1),
+            (["Yes"], error, (1, 0), 0, 2),
+        ):
+            toolkit, module = _Toolkit(), _Toolkit(error=raises)
+            module.SIZE = "about 350 MB"
+            engine = _engine(toolkit=toolkit, module=module)
+            host = _slot(engine=engine, opened="X:/in/set.blend")
+            host.sb.answers = list(answers)
+            host._import_blend()
+            self.assertEqual((module.fetched, toolkit.fetched), fetched, answers)
+            self.assertEqual((len(engine.calls), len(host.sb.messages)), (opened, said), answers)
+            self.assertIn("about 350 MB", host.sb.messages[0])
+            self.assertFalse(toolkit_prompt._settled)
+
+    def test_a_module_that_is_here_leaves_the_question_to_the_toolkit(self):
+        engine = _engine(toolkit=_Toolkit(), module=None)
+        host = _slot(engine=engine, opened="X:/in/set.blend")
+        host.sb.answers = ["Yes"]
+        host._import_blend()
+        self.assertEqual((engine.lacks[0].fetched, len(engine.calls)), (1, 1))
+        self.assertIn("about 6 MB", host.sb.messages[0])
+
+    def test_a_file_the_host_reads_itself_asks_nothing(self):
+        for path in ("X:/in/room.fbx", "X:/in/set.usd", "X:/in/set.ma"):
+            calls, messages = self._pulled([], path=path, scenes=(".ma", ".mb"))
+            self.assertEqual((self.toolkit.fetched, calls, len(messages)), (0, [path], 1))
+        calls, messages = self._pulled(["Cancel"], path="X:/in/set.mb", scenes=(".ma", ".mb"))
+        self.assertEqual((calls, len(messages)), ([], 1), "a binary scene only its own app opens")
+
+    def test_an_export_offers_it_and_a_cancel_writes_nothing(self):
+        for answer, written in (("Yes", 1), ("No", 1), ("Cancel", 0)):
+            toolkit_prompt._settled.clear()
+            bridge = _bridge(result={"output": "X:/a.blend", "duration": 1.0}, toolkit=_Toolkit(without="plain"))
+            host = _slot(bridge=bridge)
+            host.sb.answers = [answer]
+            self.assertEqual(bool(host._write_foreign("X:/a.blend")), bool(written), answer)
+            self.assertEqual(len(bridge.calls), written, answer)
+
+    def test_an_export_with_no_target_app_here_offers_nothing_to_run_in_it(self):
+        toolkit_prompt._settled.clear()
+        bridge = _bridge("Maya", (".ma", ".mb"), {"output": "X:/a.ma"}, toolkit=_Toolkit(), installed=None)
+        host = _slot(bridge=bridge)
+        self.assertTrue(host._write_foreign("X:/a.ma"))
+        self.assertEqual((len(bridge.calls), len(host.sb.messages)), (1, 1))
+        self.assertIn("Exported", host.sb.messages[0])  # the report; no question
 
 
 class TestUsdListEntries(unittest.TestCase):
@@ -1056,19 +1327,28 @@ class TestUsdListEntries(unittest.TestCase):
     USD_GLOBS = [f"*{ext}" for ext in ptk.USD_EXTENSIONS]
 
     def test_import_usd_browses_every_usd_spelling(self):
-        engine = _engine()
-        host = _slot(engine=engine, opened="X:/in/set.usdz")
+        own = _own_reader(ptk.USD_EXTENSIONS)
+        host = _slot(own=own, opened="X:/in/set.usdz")
         host._import_usd()
         self.assertEqual(host.sb.open_kwargs["file_types"], self.USD_GLOBS)
         self.assertEqual(host.sb.open_kwargs["title"], "Import USD")
-        self.assertEqual([src for src, _ in engine.calls], ["X:/in/set.usdz"])
+        self.assertEqual(own.calls, ["X:/in/set.usdz"])
 
     def test_export_usd_writes_the_whole_scene_through_the_writer(self):
         host = _slot(scene_path="P:/proj/asset.ma", picked="X:/out/asset.usd")
         host._export_usd()
         ((fmt, path, options),) = host.tk.EnvUtils.writes
         self.assertEqual((fmt, path), ("usd", "X:/out/asset.usd"))
-        self.assertEqual(options, SceneSlots.ONE_SHOT_EXPORT_OPTIONS)
+        self.assertEqual(
+            options,
+            {
+                "selection_only": False,
+                "include_cameras": True,
+                "include_lights": True,
+                "include_skins": True,
+                "include_animation": True,
+            },
+        )
         self.assertIn("Exported", host.sb.messages[-1])
         self.assertEqual(host.sb.save_kwargs["file_types"], self.USD_GLOBS)
         self.assertEqual(
@@ -1095,10 +1375,9 @@ class TestUsdListEntries(unittest.TestCase):
     def test_maya_s_export_gltf_row_is_the_glb_one_shot(self):
         host = _slot(scene_path="P:/proj/asset.ma", picked="X:/out/hero")
         host._export_gltf()
-        self.assertEqual(
-            host.tk.EnvUtils.writes,
-            [("glb", "X:/out/hero.glb", SceneSlots.ONE_SHOT_EXPORT_OPTIONS)],
-        )
+        ((fmt, path, options),) = host.tk.EnvUtils.writes
+        self.assertEqual((fmt, path), ("glb", "X:/out/hero.glb"))
+        self.assertTrue(all(v for k, v in options.items() if k != "selection_only"))
         self.assertEqual(host.sb.save_kwargs["file_types"], ["*.glb"])
 
     def test_one_shot_passes_export_scene_s_dense_gate(self):
@@ -1115,19 +1394,20 @@ class TestUsdListEntries(unittest.TestCase):
         host.tb003(_export_widget(fmt="usd", save="prompt"))
         self.assertEqual(host.tk.EnvUtils.writes[0][:2], ("usd", "X:/out/hero.usdz"))
 
-    def test_only_usd_has_alternate_spellings(self):
+    def test_a_format_of_one_spelling_takes_no_other(self):
         host = _slot(picked="X:/out/hero.usdz")
         host.tb003(_export_widget(fmt="fbx", save="prompt"))
         self.assertEqual(host.tk.EnvUtils.writes[0][1], "X:/out/hero.usdz.fbx")
 
-    def test_the_foreign_format_takes_every_extension_its_bridge_writes(self):
-        """A Maya scene is ``.ma`` or ``.mb``: a typed ``shot.mb`` stays one."""
-        host = _slot(bridge=_bridge("Maya", (".ma", ".mb")), picked="X:/out/shot.mb")
-        spellings = host._export_spellings("foreign")
-        self.assertEqual(spellings, (".ma", ".mb"))
-        self.assertEqual(
-            host._resolve_export_path("prompt", ".ma", spellings), "X:/out/shot.mb"
-        )
+    def test_a_maya_scene_is_either_spelling_from_either_host(self):
+        """A typed ``shot.mb`` stays one, through Maya's writer or Blender's bridge."""
+        host = _slot(picked="X:/out/shot.mb")
+        host._export_ma()
+        self.assertEqual(host.tk.EnvUtils.writes[0][:2], ("ma", "X:/out/shot.mb"))
+        bridge = _bridge("Maya", (".ma", ".mb"), {"output": "X:/a.mb", "duration": 1.0})
+        host = _slot(bridge=bridge, picked="X:/out/shot.mb")
+        host._export_ma()
+        self.assertEqual(bridge.calls, [("X:/out/shot.mb", None)])
 
 
 def _fake_verifier(rows_by_file=None, raises_for=()):

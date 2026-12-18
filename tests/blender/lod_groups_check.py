@@ -100,7 +100,7 @@ def _run_panel_checks():
     settle()
     hidden = [name for name in ("chk000", "chk001", "chk002") if getattr(ui, name).isHidden()]
     check("the three Preserve switches are hidden: Blender's reduction takes none", len(hidden) == 3, hidden)
-    check("Create reads each level's target and its unit, and no switch Blender does not honor", slots.options() == {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], "part_deviation": ptk.MeshReduction.PART_LIMIT}, slots.options())
+    check("Create reads each level's target and its unit, and no switch Blender does not honor", slots.options() == {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], "part_deviation": [ptk.MeshReduction.PART_LIMIT]}, slots.options())
     check("Part Deviation shows, at the model's limit", not ui.txt004.isHidden() and float(ui.txt004.text()) == ptk.MeshReduction.PART_LIMIT, (ui.txt004.isHidden(), ui.txt004.text()))
     check("Targets is one field that says its unit", ui.txt000.prefix == "Targets:" and ui.txt000.text() == "50%, 25%", (ui.txt000.prefix, ui.txt000.text()))
     check("Mesh Deviation shows under the targets, with its own value", not ui.txt003.isHidden() and ui.txt003.text() == "2", ui.txt003.text())
@@ -108,7 +108,7 @@ def _run_panel_checks():
     check("the Create page stands at its rows' height", create_height == ui.sizeHint().height(), (create_height, ui.sizeHint().height()))
 
     slots.b000()
-    check("Create LODs with nothing selected makes nothing", not bpy.data.objects and not any("Created" in text for text in said), said)
+    check("Generate LODs with nothing selected makes nothing", not bpy.data.objects and not any("Created" in text for text in said), said)
 
     ball = sphere("ball", 4)
     btk.CoreUtils.select([ball])
@@ -119,7 +119,7 @@ def _run_panel_checks():
     made = levels(group) if group is not None else []
     counts = [tris(obj) for obj in made]
     check(
-        "Create LODs makes ball over ball_LOD0..2, each level lighter",
+        "Generate LODs makes ball over ball_LOD0..2, each level lighter",
         group is not None and group.type == "EMPTY" and [obj.name for obj in made] == ["ball_LOD0", "ball_LOD1", "ball_LOD2"]
         and counts == sorted(counts, reverse=True) and len(set(counts)) == 3,
         ([obj.name for obj in made], counts),
@@ -140,7 +140,7 @@ def _run_panel_checks():
     drums = levels(bpy.data.objects["drum"])
     counts = [tris(obj) for obj in drums]
     check(
-        "Create LODs makes each level to the triangle count typed for it",
+        "Generate LODs makes each level to the triangle count typed for it",
         [obj.name for obj in drums] == ["drum_LOD0", "drum_LOD1", "drum_LOD2"] and abs(counts[1] - 1000) <= 100 and abs(counts[2] - 200) <= 20,
         ([obj.name for obj in drums], counts),
     )
@@ -148,7 +148,7 @@ def _run_panel_checks():
         bpy.data.objects.remove(obj, do_unlink=True)
     ui.txt000.setText("50%, 25%")
     settle()
-    check("a % in the field makes its list percents again", slots.options() == {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], "part_deviation": ptk.MeshReduction.PART_LIMIT}, slots.options())
+    check("a % in the field makes its list percents again", slots.options() == {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], "part_deviation": [ptk.MeshReduction.PART_LIMIT]}, slots.options())
 
     hand = [sphere(name, subdivisions, x=4.0) for name, subdivisions in (("crate_low", 2), ("crate_high", 4), ("crate_mid", 3))]
     btk.CoreUtils.select(hand)

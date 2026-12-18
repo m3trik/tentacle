@@ -18,6 +18,9 @@ from typing import Optional, Sequence
 import pythontk as ptk
 from qtpy import QtCore
 
+from .._app_bridge.rig_prompt import ask_rig_mode
+from .._app_bridge.toolkit_prompt import offer_for
+
 
 class SceneFiles:
     """The scene-file actions (see the module docstring)."""
@@ -127,7 +130,7 @@ class SceneFiles:
             context,
             title="Folder Structure",
             body="Where scenes live, panel-wide: <b>Save To Workspace</b> writes "
-            "here, <b>Filter by Folder Structure</b> matches against it, and with "
+            "here, the field's filter button matches against it, and with "
             "<b>{name}</b> Rename and Delete keep each scene's own folder in step.",
             descriptions={
                 "scenes": "workspace scenes folder (its scene file rule)",
@@ -209,7 +212,7 @@ class SceneFiles:
             return False
         if opened and self.c.engine.is_foreign(path):
             self.c.footer_status(
-                f"Opened {name} as a new scene, baked from its source: save it into "
+                f"Opened {self.c.bold(name)} as a new scene, converted from its source: save it into "
                 "the workspace to keep it.",
                 level="success",
             )
@@ -357,17 +360,18 @@ class SceneFiles:
         )
         if len(names) > len(shown):
             listed += f"<br>&bull; ...and {len(names) - len(shown)} more"
+        counted = ptk.StrUtils.counted(len(names), "file")
         if all(marks):
             return (
-                f"Delete {len(names)} file(s) permanently?<br>{listed}<br>The "
+                f"Delete {counted} permanently?<br>{listed}<br>The "
                 f"{trash} will not take them, so this cannot be undone."
             )
         if mixed:
             return (
-                f"Delete {len(names)} file(s)?<br>{listed}<br>The rest go to the "
+                f"Delete {counted}?<br>{listed}<br>The rest go to the "
                 f"{trash}; the marked ones cannot be undone."
             )
-        return f"Move {len(names)} file(s) to the {trash}?<br>{listed}"
+        return f"Move {counted} to the {trash}?<br>{listed}"
 
     def delete_scene(self):
         """Delete the right-clicked row's scene: to the trash, or -- a drive with none,
@@ -426,36 +430,30 @@ class SceneFiles:
             return
         path = os.path.normpath(path)
         self.c.sb.QtWidgets.QApplication.clipboard().setText(path)
-        self.c.workspaces.flash_footer(f"Copied: {path}")
+        self.c.workspaces.flash_footer(f"Copied: {self.c.bold(path)}")
 
     def resolve_rig_mode(self, path):
-        """How a foreign scene's rig logic travels: asked only when it has some. The
-        ``rig_mode`` for the engine -- one of its ``RIG_MODES``, ``"auto"`` (nothing
-        to ask) -- or None when the user canceled. ``message_box`` takes standard Qt
-        button names only, so the outcomes ride Yes / No / Ignore."""
+        """How a foreign scene's rig logic travels: asked only when it has some
+        (``ask_rig_mode``, the DCC Bridge's send asks it too). The ``rig_mode``
+        for the engine -- one of its ``RIG_MODES``, ``"auto"`` (nothing to ask)
+        -- or None when the user canceled."""
         if not self.c.engine.scene_has_complex_animation(path):
             return "auto"
-        modes = self.c.engine.RIG_MODES
-        text = (
-            f"<hl>{html.escape(os.path.basename(path), quote=False)}</hl> has rig logic (constraints, "
-            "IK, drivers or set-driven keys).<br><br><b>Yes</b> = Transfer the rig as "
-            "editable relationships where they can be rebuilt here, baking the rest.<br>"
-            "<b>No</b> = Bake everything to keyframes."
+        return ask_rig_mode(
+            self.c.message, os.path.basename(path), self.c.engine.RIG_MODES
         )
-        buttons = ["Yes", "No"]
-        if "raw" in modes:
-            text += "<br><b>Ignore</b> = Convert raw (the rig logic is lost)."
-            buttons.append("Ignore")
-        choice = self.c.message(text, *buttons, "Cancel")
-        return {"Yes": "rig", "No": "bake", "Ignore": "raw"}.get(choice)
 
     def resolve_conversion(self, path):
-        """The route + rig mode ``bake_scene`` / ``import_scene`` take for *path*, or
-        None when the user canceled."""
+        """The options ``bake_scene`` / ``import_scene`` take for *path* (its rig
+        mode), or None when the user canceled. The first conversion of a session
+        offers what opening it lacks on this computer (``offer_for``)."""
+        converter = self.c.tk.EnvUtils.foreign_scene_import()()
+        if not offer_for(self.c.sb, converter, path):
+            return None
         rig_mode = self.resolve_rig_mode(path)
         if rig_mode is None:
             return None
-        return {"via": self.c.foreign_route(), "rig_mode": rig_mode}
+        return {"rig_mode": rig_mode}
 
     @contextlib.contextmanager
     def conversion_progress(self, text):
@@ -488,13 +486,18 @@ class SceneFiles:
                     path, progress=progress, project=project, **conv
                 )
         except ptk.OperationCancelled:
-            self.c.footer_status(f"Stopped converting {name}.")
-        except FileNotFoundError as e:
-            # The error names what is missing -- the other DCC, or the scene itself.
-            self.c.error_box("Can't reference", name, e)
+            self.c.footer_status(f"Stopped converting {self.c.bold(name)}.")
         except Exception as e:  # noqa: BLE001 - surfaced to the user
-            self.c.logger.warning(f"Foreign scene bake failed for {path}: {e}")
-            self.c.error_box("Reference failed for", name, e)
+            # A missing file's error names it -- the other DCC, or the scene itself.
+            missing = isinstance(e, FileNotFoundError)
+            if not missing:
+                self.c.logger.warning(f"Foreign scene bake failed for {path}: {e}")
+            self.c.error_box("Can't reference" if missing else "Reference failed for", name, e)
+            # The box fades in seconds; the footer keeps it.
+            self.c.footer_status(
+                f"Couldn't convert {self.c.bold(name)}: {html.escape(str(e), quote=False)}",
+                level="error",
+            )
         return None
 
     def import_paths(self, paths):
@@ -530,7 +533,7 @@ class SceneFiles:
                     )
                 done += 1
             except ptk.OperationCancelled:
-                self.c.footer_status(f"Stopped importing {name}.")
+                self.c.footer_status(f"Stopped importing {self.c.bold(name)}.")
                 break
             except FileNotFoundError as e:
                 self.c.error_box("Can't import", name, e)
@@ -540,5 +543,8 @@ class SceneFiles:
             except Exception as e:  # noqa: BLE001 - surfaced to the user
                 self.c.logger.warning(f"Scene import failed for {path}: {e}")
                 self.c.error_box("Import failed for", name, e)
-        self.c.logger.info(f"Imported {total} object(s) from {done} scene(s).")
+        self.c.logger.info(
+            f"Imported {ptk.StrUtils.counted(total, 'object')} from "
+            f"{ptk.StrUtils.counted(done, 'scene')}."
+        )
         self.c.refresh_file_list(invalidate=False)

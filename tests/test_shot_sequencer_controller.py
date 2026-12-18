@@ -519,7 +519,7 @@ class TestAKeyDraggedOntoTheSeamSplitsNothing(unittest.TestCase):
     made the store read the two shots as contiguous for a moment, and the
     planner then "split" a shared sample that never was one -- re-keying the
     neighbor's opening pose at its new start.  Measured 2026-09-05: every
-    FAILED_CMPT_LOC curve gained one key (31 -> 32).
+    PART_LOC curve gained one key (31 -> 32).
 
     The handlers expand BEFORE the dragged keys land, so the key on B's start
     is B's own opening pose.  (Until 2026-09-22 this fixture modeled the
@@ -585,7 +585,7 @@ class TestADragOntoAKeyedNeighbourLeavesItWhole(unittest.TestCase):
     the new bound as the dragged shot's, so the neighbor's own pose stayed
     behind -- nudged a frame into the gap by the landing key -- and the
     neighbor opened on nothing.  On the production chain it read as
-    ``FAILED_CMPT_LOC_opacity`` 16 -> 15 keys.  The clip paths landed FIRST
+    ``PART_LOC_opacity`` 16 -> 15 keys.  The clip paths landed FIRST
     and expanded after, which stacked the landed key and the pose on one
     frame instead."""
 
@@ -3817,32 +3817,30 @@ class TestDeleteStaleShots(unittest.TestCase):
         # The controller's own collaborators, and nothing that builds a widget.
         self.ctrl = SimpleNamespace(
             sequencer=SimpleNamespace(store=self.store),
-            ui=None,
-            _get_sequencer_widget=lambda: None,
+            sb=None,
             _after_shot_change=lambda: None,
             _set_footer=self.footer.append,
         )
 
-    def _remove(self, button, scope="stale"):
-        """Run the *scope* delete, answering its question with *button*; return
-        the question's text.  Patched with a function, never a bare MagicMock: a
-        QObject subclass faults natively on a mock attribute (uitk/AGENTS.md)."""
+    def _remove(self, delete, scope="stale"):
+        """Run the *scope* delete, answering its question with *delete*; return
+        the question's text."""
         from unittest import mock
+
+        from tentacle.slots.tools._shots.report import ShotReport
 
         asked = []
 
-        def answer(*args, **kwargs):
-            asked.append(args[2])
-            return button
+        def answer(_sb, question):
+            asked.append(question)
+            return delete
 
-        with mock.patch.object(
-            QtWidgets.QMessageBox, "question", new=staticmethod(answer)
-        ):
+        with mock.patch.object(ShotReport, "confirm_delete", new=staticmethod(answer)):
             ShotSequencerController.delete_shots(self.ctrl, scope)
         return asked[0] if asked else ""
 
     def test_confirmed_it_drops_only_the_stale_and_moves_no_key(self):
-        asked = self._remove(QtWidgets.QMessageBox.Yes)
+        asked = self._remove(True)
         self.assertIn("Gone [1–50]", asked)
         self.assertEqual([s.name for s in self.store.shots], ["Live"])
         self.assertEqual(
@@ -3851,11 +3849,11 @@ class TestDeleteStaleShots(unittest.TestCase):
         self.assertEqual(self.footer, ["Deleted 1 stale shot(s)"])
 
     def test_declined_it_drops_nothing(self):
-        self._remove(QtWidgets.QMessageBox.Cancel)
+        self._remove(False)
         self.assertEqual([s.name for s in self.store.shots], ["Gone", "Live"])
 
     def test_one_undo_puts_them_back(self):
-        self._remove(QtWidgets.QMessageBox.Yes)
+        self._remove(True)
         self.assertTrue(self.store.restore_boundary_snapshot())
         self.assertEqual(sorted(s.name for s in self.store.shots), ["Gone", "Live"])
 
@@ -3865,7 +3863,7 @@ class TestDeleteStaleShots(unittest.TestCase):
         "delete empty is leaving behind empty shots"); and the stale one."""
         self.store.define_shot("Unfilled", 200, 240)
         self.store.define_shot("Cleared", 170, 190, [str(self.live)])
-        asked = self._remove(QtWidgets.QMessageBox.Yes, scope="empty")
+        asked = self._remove(True, scope="empty")
         for row in ("Unfilled [200–240]", "Cleared [170–190]", "Gone [1–50]"):
             self.assertIn(row, asked)
         self.assertIn("nothing keyed in their frames", asked)
@@ -4541,7 +4539,7 @@ class TestANewShotUndoes(_ControllerCase):
 
         cand = {"name": "Shot_1", "start": 130.0, "end": 170.0, "objects": []}
         self.ctrl.sequencer.detect_next_shot = lambda **_kw: cand
-        panel = SimpleNamespace(controller=self.ctrl, ui=None, tk=mtk)
+        panel = SimpleNamespace(controller=self.ctrl, sb=None, ui=None, tk=mtk)
         with mock.patch.object(
             ShotEditDialog,
             "show",
@@ -4675,6 +4673,8 @@ class TestShotLaneMenu(_ControllerCase):
     def test_delete_row_deletes_the_shot_under_the_click(self):
         from unittest import mock
 
+        from tentacle.slots.tools._shots.report import ShotReport
+
         self.ctrl._sync_combobox()
         self.ctrl._sync_to_widget()
         menu = self.ctrl._build_shot_lane_context_menu(90.0)  # over S1
@@ -4684,11 +4684,7 @@ class TestShotLaneMenu(_ControllerCase):
                 for w in menu.list._row_widgets()
                 if hasattr(w, "text") and w.text() == 'Delete "S1"…'
             )
-            with mock.patch.object(
-                QtWidgets.QMessageBox,
-                "question",
-                return_value=QtWidgets.QMessageBox.Yes,
-            ):
+            with mock.patch.object(ShotReport, "confirm_delete", return_value=True):
                 row.click()
             _process_events()
         finally:

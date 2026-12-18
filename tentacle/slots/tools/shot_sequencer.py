@@ -519,6 +519,7 @@ class ShotSequencerSlots(Slots, ptk.LoggingMixin):
             self.controller._set_footer("No additional animation clusters found.")
             return
         result = ShotEditDialog.show(
+            self.sb,
             parent=self.ui,
             # Detection numbers its clusters from 1; the scene may hold those,
             # and the next free Shot_<n> beats a Shot_1_2.

@@ -471,15 +471,15 @@ class TestSceneExporterPanelDialogs(_PanelCase):
         collapses a newline to a space -- so the seam's plain text arrived as
         one run-on paragraph, the KTX2 install prompt included."""
         slots, sb, ui = _panel()
-        sb.message_box.return_value = "Yes"
+        sb.confirm.return_value = True
         self.assertTrue(slots.confirm("line one\n\nline two & <three>"))
-        body, *buttons = sb.message_box.call_args.args
+        body = sb.confirm.call_args.args[0]
         self.assertIn("<br><br>", body)
         self.assertNotIn("\n", body)
         self.assertIn("&amp;", body)
         self.assertNotIn("<three>", body)
-        self.assertEqual(buttons, ["Yes", "No"])
-        sb.message_box.return_value = "No"
+        self.assertEqual(sb.confirm.call_args.kwargs["yes"], "Download")
+        sb.confirm.return_value = False
         self.assertFalse(slots.confirm("again?"))
 
     def test_a_failed_check_asks_with_three_named_buttons_and_cancel_on_enter(self):

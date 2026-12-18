@@ -178,21 +178,68 @@ class TestNamingPanelSetup(_PanelCase):
 
         ui_file = ROOT / "tentacle" / "ui" / "tools" / "naming.ui"
         names = [w.get("name") for w in ET.parse(ui_file).iter("widget")]
+        # The closed combo reads 'Scope:  Selection'; its value stays the item.
+        self.assertEqual(combo.current_text_prefix, "Scope:  ")
         self.assertLess(names.index("header"), names.index("cmb_scope"))
         self.assertLess(names.index("cmb_scope"), names.index("txt000"))
 
-    def test_find_and_rename_run_buttons_show_with_text_at_the_far_right(self):
-        """Each field's run button is hidden until the field has text and sits
-        after every other button (2026-10-31)."""
+    def test_find_and_rename_run_buttons_hide_only_where_empty_does_nothing(self):
+        """Live report (2026-12-15): an empty Rename strips Find's match, but its
+        button was hidden while the field was empty, so only Enter ran it. An
+        empty Find does nothing in a scene scope and browses in a file scope.
+        Each button sits after every other (2026-10-31)."""
         slots, sb = _panel()
-        for init in (slots.txt000_init, slots.txt001_init):
+        sb.loaded_ui.naming.txt000.text.return_value = "ns:*"
+        for init, hides in ((slots.txt000_init, True), (slots.txt001_init, False)):
             with self.subTest(init=init.__name__):
                 widget = mock.MagicMock()
                 widget.option_box.option_order = ["clear", "action", "menu"]
                 init(widget)
                 kwargs = widget.option_box.set_action.call_args.kwargs
-                self.assertIs(kwargs["hide_when_empty"], True)
+                self.assertIs(kwargs["hide_when_empty"], hides)
                 self.assertEqual(widget.option_box.option_order[-1], "action")
+
+    def test_renames_button_follows_what_find_gives_it(self):
+        """An empty Rename strips what Find matches, so with Find empty or
+        ignored it does nothing and its button hides (2026-12-15); a typed
+        Rename acts on every name in scope, Find empty or not."""
+        slots, sb = _panel()
+        ui = sb.loaded_ui.naming
+        rename = ui.txt001
+        rename.option_box.option_order = ["action"]
+        ignore = rename.option_box.menu.chk008
+        slots.txt001_init(rename)
+        action = rename.option_box.set_action.return_value
+        (sync,) = ui.txt000.textChanged.connect.call_args.args
+        for find, ignored, hides in (
+            ("", False, True),
+            ("ns:*", False, False),
+            ("ns:*", True, True),
+            ("", True, True),
+        ):
+            with self.subTest(find=find, ignored=ignored):
+                ui.txt000.text.return_value = find
+                ignore.isChecked.return_value = ignored
+                sync(find)
+                self.assertIs(action.hide_when_empty, hides)
+        # Ticking Ignore Find re-checks it too.
+        ignore_row = rename.option_box.menu.add.return_value
+        ignore_row.toggled.connect.assert_called_with(sync)
+
+    def test_finds_button_follows_the_scope(self):
+        slots, sb = _panel()
+        ui = sb.loaded_ui.naming
+        find = mock.MagicMock()
+        find.option_box.option_order = ["action"]
+        slots.txt000_init(find)
+        action = find.option_box.set_action.return_value
+        for scope in NamingSlots.SCOPES:
+            with self.subTest(scope=scope):
+                ui.cmb_scope.currentText.return_value = scope
+                slots._on_scope_changed()
+                self.assertIs(
+                    action.hide_when_empty, scope in ("Selection", "Scene")
+                )
 
     def test_base_names_is_gated_on_a_file_scope(self):
         slots, sb = _panel()

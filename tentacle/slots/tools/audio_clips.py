@@ -556,26 +556,9 @@ class AudioClipsSlots(Slots):
             )
         if not convertible or not self.ui.header.menu.chk_auto_convert.isChecked():
             return playable
-        if not ptk.AudioUtils.resolve_ffmpeg(required=False):
-            answer = self.sb.message_box(
-                "<strong>FFmpeg not found</strong>.<br>It converts these files to "
-                "WAV. Download and install it now? (The first download takes a "
-                "moment.)",
-                "Yes",
-                "No",
-            )
-            if answer != "Yes":
-                return playable
-            self._footer("Downloading FFmpeg …")
-            self.sb.QtWidgets.QApplication.processEvents()
-            installed = ptk.AudioUtils.resolve_ffmpeg(required=False, auto_install=True)
-            self._footer("")
-            if not installed:
-                self.sb.message_box(
-                    "<strong>Install failed</strong>.<br>FFmpeg could not be "
-                    "installed automatically: install it and put it on the PATH."
-                )
-                return playable
+        # FFmpeg converts them to WAV.
+        if not self.sb.tool_offer("FFmpeg").settle(ptk.VidUtils.resolve_ffmpeg):
+            return playable
         return playable + convertible
 
     # ------------------------------------------------------------------

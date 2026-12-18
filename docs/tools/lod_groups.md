@@ -1,6 +1,6 @@
 # LOD Groups
 
-![The LOD Groups panel on its Create page: each level's target, the mesh deviation they are held to, the part deviation, what to hold, over Create LODs and Group Selected as Levels](images/lod_groups.png)
+![The LOD Groups panel on its Create page, generating from LOD0: each level's target, the mesh deviation they are held to, the part deviation, what to hold, then the preset row over Generate LODs](images/lod_groups.png)
 
 <!-- help:lod_groups -->
 <!-- Generated from the panel's HELP_SPEC by m3trik/scripts/sync_tool_help.py: change the panel, never this block. -->
@@ -9,11 +9,11 @@ Makes and manages LOD groups, in the names (*name\_LOD0*, *\_LOD1* ...) and swit
 
 **Create**
 
+- **Generate from LOD0**: each selected mesh becomes LOD0 over reduced copies.
 - **Targets**: per level, a percent of LOD0 (*50%, 25%*) or a count (*5000*). Blank: the lightest Mesh Deviation allows.
-- **Mesh Deviation**: how far a level may stray: one value, one per level, or blank. Targets past it are raised.
-- **Part Deviation**: how far a combined mesh's small part may stray before a level drops it.
-- **Create LODs**: each selected mesh becomes LOD0 over reduced copies.
-- **Presets** (header menu) keep these settings.
+- **Mesh Deviation**: how far a level may stray: one value, or one per level. Targets past it are raised.
+- **Part Deviation**: how far a small part may stray before a level drops it; the same.
+- A red field: hover for why.
 - **Group Selected as Levels**: modeled meshes become one group, detailed first.
 
 **Manage**
@@ -27,8 +27,7 @@ Makes and manages LOD groups, in the names (*name\_LOD0*, *\_LOD1* ...) and swit
 > Skinned, animated or instanced meshes need modeled levels.
 <!-- /help:lod_groups -->
 
-Opened from the option box of **Create LODs** on the Subdivision menu, in Maya and Blender. The button itself makes the
-groups in one click, with the settings last left here.
+Opened from **LOD Groups** on the Subdivision menu, in Maya and Blender.
 
 ## What sets it apart
 
@@ -36,8 +35,7 @@ groups in one click, with the settings last left here.
   heights stored on it: Maya's LOD Group node, an Empty in Blender.
 - **The whole scene in one list.** Every group, with what keeps it from shipping: a missing level, a level no
   lighter than the one above, levels with no node of their own.
-- **No level breaks the mesh.** Each level is held to a Mesh Deviation from LOD0 that you set, and one that strays
-  past it is made again at the lightest count that holds.
+- **No level breaks the mesh.** Each level is held to a Mesh Deviation from LOD0 that you set.
 - **A combined mesh is judged part by part.** A wiper a level crumpled is left out; a large part that strayed is
   made again on its own.
 - **A group is edited in its row.** A new level count, or a deleted switch value, adds or removes levels; the
@@ -47,24 +45,26 @@ groups in one click, with the settings last left here.
 
 ## How it behaves
 
+- **Create's mode** picks **Generate from LOD0** or **Group Selected as Levels**; only its fields show.
 - **Targets** is one field: one falling number per level under LOD0 (7 at most). `50%, 25%`
   keeps half of LOD0's triangles, then a quarter (a `%` anywhere: percents);
   `5000, 1000` are triangle counts.
 - **Mesh Deviation** is how far a level may stray from LOD0's surface, in percent of the mesh's size, read at the
-  farthest point. 2 by default. One number holds every level; several
-  (`0.5, 1, 2`) hold a level each, the last standing for the levels after it, and never fall. Blank: nothing is
-  measured.
+  farthest point. 2 by default. One number holds every level; a list (`0.5, 1, 2`) holds one per level, as
+  many as Targets lists, and never falls. Blank: nothing is measured.
 - **Blank Targets ask for the lightest levels**: each Mesh Deviation value makes a level, the fewest triangles
   within it. A value no lighter level meets is passed over.
-- **A list you use again is pinned** on its field; the header menu's **Presets** keep Create's settings by name.
+- **A field out of step turns red** as you type, the reason on its tooltip: a Mesh Deviation list one short of
+  Targets marks Mesh Deviation, whichever you edited.
+- **A list you use again is pinned** on its field; the preset row keeps Create's settings by name.
 - **A level past its Mesh Deviation is raised** to the lightest count that holds, and said. It is the mesh's last
   unless a lower level has a looser limit.
 - **A large part of a combined mesh** (over a tenth of its size) that strays past the level's Mesh Deviation,
-  read of the part's own size, is made again on its own from LOD0 with the fewest triangles that hold, so a
-  level can end heavier than typed; one brought up to the weight of the level above is not kept.
+  read of the part's own size, is made again from LOD0 with the fewest triangles that hold; one brought up to
+  the weight of the level above is not kept.
 - **Part Deviation** (8) is how far a small part (a wiper, a bolt) may stray from its own shape, in percent of
   its size, before a level is left without it, unless its absence would show more or it still closes another
-  part's opening (a lamp in its socket). Blank: every part stays.
+  part's opening (a lamp in its socket). A list (`4, 8, 16`) holds one per level. Blank: every part stays.
 - **One list serves a mixed selection.** A percent is of each mesh's own LOD0; a count a mesh does not exceed is
   skipped for it.
 - **LODs and Switch % are edited in the row** (Manage, double-click). A lower **LODs** count removes the lowest
@@ -97,8 +97,7 @@ mtk.LodUtils.rebuild([group], targets=[50, 20, 5])  # percent of LOD0: three lev
 mtk.LodUtils.rebuild([group], targets=ptk.LodChain.LIGHTEST, deviation=[0.5, 1, 2])  # the lightest within each
 mtk.LodUtils.remove_levels(group, [2])  # LOD2 goes; LOD3 takes its number
 mtk.LodUtils.add_levels(group, 2)  # two more below
-print(mtk.Components.get_surface_deviation(f"{group}|crate_LOD1", f"{group}|crate_LOD0"))  # percent of the mesh's size
-mtk.LodUtils.rebuild([group], targets=[50, 20], part_deviation=ptk.MeshReduction.PART_LIMIT)  # small parts past 8% left out
+mtk.LodUtils.rebuild([group], targets=[50, 20], part_deviation=[4, 16])  # LOD1 drops small parts past 4%, LOD2 past 16%
 for row in mtk.LodUtils.groups():
     print(row["base"], row["triangles"], row["heights"], row["issues"])
 ```

@@ -753,9 +753,8 @@ class TestBuildMakesOneMenu(unittest.TestCase):
             with self.subTest(host=host):
                 toolkit, _built, menu = self._launch(host)
                 self.assertEqual(menu.sb.context_tags, {host})
-                key = Tcl.resolve_key("F9", {host})  # a key a user persisted outranks F9
                 self.assertEqual(
-                    menu.default_bindings.get(f"{key}|LeftButton|RightButton"),
+                    menu.default_bindings.get("Key_F9|LeftButton|RightButton"),
                     f"{host}#startmenu",
                 )
                 self.assertTrue(
@@ -806,10 +805,38 @@ class TestBuildMakesOneMenu(unittest.TestCase):
                 os.environ, {Tcl.KEY_ENV: "F7"}
             ):
                 _toolkit, _built, menu = self._launch(host, key_show=None)
-                key = Tcl.resolve_key("F7", {host})
-                self.assertIn(key, menu.default_bindings)
+                self.assertIn("Key_F7", menu.default_bindings)
                 _toolkit, _built, menu = self._launch(host, key_show="F8")
-                self.assertIn(Tcl.resolve_key("F8", {host}), menu.default_bindings)
+                self.assertIn("Key_F8", menu.default_bindings)
+
+    def test_the_menu_ships_the_named_key_and_applies_the_users(self):
+        """The chord table a launch hands the menu is the SHIPPED one, on the named key, so the
+        shortcut editor's reset returns to it; the key the user chose (recorded by a rebind) is
+        applied by the menu over it, so the user's key still wins at launch."""
+        from uitk import MarkingMenu, MenuResolver
+
+        # ``new=``: a bare MagicMock on a QObject subclass faults PySide natively (uitk AGENTS).
+        with mock.patch.object(
+            MarkingMenu,
+            "stored_activation_key",
+            new=classmethod(lambda cls, context_tags=None: "Key_F11"),
+        ):
+            _toolkit, _built, menu = self._launch("maya", key_show="F9")
+        self.assertIn("Key_F9|LeftButton|RightButton", menu.default_bindings)
+        self.assertNotIn("Key_F11", menu.default_bindings)
+        self.assertEqual(MenuResolver.parse_binding_keys(menu.bindings)[1], "Key_F11")
+
+    def test_some_chord_always_opens_the_main_menu(self):
+        """Settings opens only from the Main menu, so the shortcut editor refuses to move its
+        last chord away: the user can always get back to the panel that rebinds the rest."""
+        _toolkit, _built, menu = self._launch("maya")
+        blocked = menu.sb.command_change_blocker(
+            "marking_menu_route_right", "cameras#startmenu"
+        )
+        self.assertIsNotNone(blocked, "the Main menu's only chord can be moved away")
+        mode, reason = blocked
+        self.assertEqual(mode, "refuse")
+        self.assertIn("Settings", reason)
 
     def test_a_relative_slot_source_is_relative_to_tentacle(self):
         """As the per-host subclasses resolved it (their module's folder), never uitk's."""

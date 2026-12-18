@@ -71,6 +71,9 @@ class _Engine:
     TEMPLATE_DIR = Path("templates")
     save_extensions = ()
     run_spec = types.SimpleNamespace(modes=("save_as",))
+    toolkit = None
+    #: What each template declares of the file it writes (``ScriptLaunchBridge``).
+    DECLARED = {}
 
     def __init__(self):
         self.logger = _Log()
@@ -90,6 +93,29 @@ class _Engine:
     def list_template_modes(cls):
         return [("import", "send_to")]
 
+    @staticmethod
+    def template_path(stem):
+        return Path("templates") / f"{stem}.py"
+
+    @classmethod
+    def _declared(cls, path, field, default=None):
+        return cls.DECLARED.get(Path(path).stem, {}).get(field, default)
+
+    @classmethod
+    def template_output_mode(cls, path):
+        return cls._declared(path, "BRIDGE_OUTPUT", "prompt")
+
+    @classmethod
+    def template_output_ext(cls, path):
+        return cls._declared(path, "BRIDGE_OUTPUT_EXT", cls.save_extensions[0])
+
+    @classmethod
+    def template_timeout(cls, path):
+        return cls._declared(path, "BRIDGE_TIMEOUT")
+
+    def has_rig_logic(self, objects):
+        return False
+
     def send(self, **kwargs):
         self.calls.append(("send", kwargs))
         return {}
@@ -104,8 +130,7 @@ class _Engine:
 
 
 class _BlenderEngine(_Engine):
-    """``mtk.BlenderBridge``'s surface: blocking modes read off each template's
-    declarations. ``bake_lightmaps`` derives its artifact (``BRIDGE_OUTPUT =
+    """``mtk.BlenderBridge``'s surface, with blocking templates. ``bake_lightmaps`` derives its artifact (``BRIDGE_OUTPUT =
     auto``), ``save_blend`` asks for it, ``save_usd`` declares an extension the
     engine cannot write."""
 
@@ -127,36 +152,17 @@ class _BlenderEngine(_Engine):
     @classmethod
     def list_template_modes(cls):
         return [
-            ("import", "send_to"),
+            *super().list_template_modes(),
             ("bake_lightmaps", "round_trip"),
             ("save_blend", "save_as"),
         ]
-
-    @staticmethod
-    def template_path(stem):
-        return Path("templates") / f"{stem}.py"
-
-    @classmethod
-    def template_output_mode(cls, path):
-        return cls.DECLARED[Path(path).stem].get("BRIDGE_OUTPUT", "prompt")
-
-    @classmethod
-    def template_output_ext(cls, path):
-        return cls.DECLARED[Path(path).stem].get(
-            "BRIDGE_OUTPUT_EXT", cls.save_extensions[0]
-        )
-
-    @classmethod
-    def template_timeout(cls, path):
-        return cls.DECLARED[Path(path).stem].get("BRIDGE_TIMEOUT")
 
     def default_output_path(self, template):
         return f"C:/temp/{template}.lightmaps.json"
 
 
 class _MayaEngine(_Engine):
-    """``btk.MayaBridge``'s surface: one interactive import template; its run spec
-    serves ``save_as``, but it reads no template declarations."""
+    """``btk.MayaBridge``'s surface: an import template."""
 
     APP = "Maya"
     spec = types.SimpleNamespace(app=types.SimpleNamespace(name="Maya"))
@@ -172,7 +178,7 @@ HOSTS = {
 
 #: What the panel may ask ``EnvUtils``: names BOTH libraries serve, so a call
 #: only one host answers fails here instead of in the other host's session.
-ENV_UTILS_ASKED = ("foreign_scene_bridge", "saved_scene_path")
+ENV_UTILS_ASKED = ("foreign_scene_bridge", "foreign_scene_import", "saved_scene_path")
 
 
 def _toolkit(host, engine=None):
@@ -185,6 +191,7 @@ def _toolkit(host, engine=None):
         EnvUtils=mock.MagicMock(name="EnvUtils", spec=list(ENV_UTILS_ASKED)),
     )
     tk.EnvUtils.foreign_scene_bridge.return_value = engine or default_engine
+    tk.EnvUtils.foreign_scene_import.return_value = types.SimpleNamespace(HOST=host.capitalize())
     return tk
 
 
@@ -387,15 +394,33 @@ class TestDccBridgeSend(unittest.TestCase):
                     text=f"Working: Send to {engine.APP} (import)"
                 )
 
-    def test_an_engine_that_reads_no_declarations_sends_every_template(self):
-        """``MayaBridge``'s run spec serves ``save_as``, but it reads no template's
-        output declarations, so its templates take the interactive route (as the
-        Maya Bridge's did) instead of failing on a declaration it cannot read."""
-        slots = _stub("blender", pair=("save_ma", "save_as"))
-        self.assertEqual(slots._blocking_modes(), ())
+    def test_a_send_moved_by_rig_logic_asks_how_it_travels(self):
+        """Asked only when the engine's probe finds rig logic in what is sent (no
+        Rig row): Yes sends the rig, No bakes it, Cancel sends nothing."""
+        for answer, expected in (("Yes", "rig"), ("No", "bake"), ("Ignore", "raw")):
+            with self.subTest(answer=answer):
+                slots = _stub("maya", params={"SCOPE": "all"}, objects=["|hose"])
+                slots._bridge.has_rig_logic = mock.MagicMock(return_value=True)
+                slots.sb.message_box.return_value = answer
+                slots.b000()
+                slots._bridge.has_rig_logic.assert_called_once_with(["|hose"])
+                (call,) = slots._bridge.calls
+                self.assertEqual(call[1]["params"], {"SCOPE": "all", "RIG_MODE": expected})
+                text, *buttons = slots.sb.message_box.call_args.args
+                self.assertIn("in Blender", text)
+                self.assertEqual(buttons, ["Yes", "No", "Ignore", "Cancel"])
+        slots = _stub("maya")
+        slots._bridge.has_rig_logic = mock.MagicMock(return_value=True)
+        slots.sb.message_box.return_value = "Cancel"
         slots.b000()
-        self.assertEqual([c[0] for c in slots._bridge.calls], ["send"])
-        slots.sb.save_file_dialog.assert_not_called()
+        self.assertEqual(slots._bridge.calls, [])
+        self.assertIn("Canceled.", slots._bridge.logger.said("info"))
+
+    def test_a_send_with_no_rig_logic_asks_nothing(self):
+        slots = _stub("maya", params={"SCOPE": "all"})
+        slots.b000()
+        slots.sb.message_box.assert_not_called()
+        self.assertEqual(slots._bridge.calls[0][1]["params"], {"SCOPE": "all"})
 
 
 # ---------------------------------------------------------------------------
@@ -470,18 +495,18 @@ class TestDccBridgeBlocking(unittest.TestCase):
         self.assertEqual(slots._bridge.calls, [])
         self.assertIn("Canceled.", slots._bridge.logger.said("info"))
 
-    def test_an_extension_the_engine_cannot_write_falls_back(self):
-        """``resolve_save_path`` would append ``.blend`` to a ``.usd`` name, so the
-        dialog offers what the engine writes and says why."""
+    def test_a_script_is_offered_the_ending_it_declares(self):
+        """What a script writes is the script's to declare, and the engine accepts the
+        ending because the script declares it: the dialog offers it first, whether or
+        not the engine lists it, and says nothing."""
         slots = _stub("maya", pair=("save_usd", "save_as"))
         slots.tk.EnvUtils.saved_scene_path.return_value = "C:/work/room.ma"
         slots.sb.save_file_dialog.return_value = ""
         slots.b000()
-        start = Path(slots.sb.save_file_dialog.call_args.kwargs["start_dir"])
-        self.assertEqual(start.name, "room.blend")
-        warning = slots._bridge.logger.said("warning")[0]
-        self.assertIn("BRIDGE_OUTPUT_EXT '.usd'", warning)
-        self.assertIn("_BlenderEngine.save_extensions", warning)
+        kwargs = slots.sb.save_file_dialog.call_args.kwargs
+        self.assertEqual(Path(kwargs["start_dir"]).name, "room.usd")
+        self.assertEqual(kwargs["file_types"], ["*.usd", "*.blend", "*.json"])
+        self.assertEqual(slots._bridge.logger.said("warning"), [])
 
     def test_a_blocking_run_with_no_artifact_is_an_error(self):
         slots = _stub("maya", pair=("bake_lightmaps", "round_trip"))
@@ -579,12 +604,17 @@ class TestDccBridgePanelLoads(unittest.TestCase):
         ui, slots = self._load("maya")
         self.assertEqual(
             self._labels(ui, slots),
-            ["import (send_to)", "bake_lightmaps (round_trip)", "save_blend (save_as)"],
+            [
+                "import (send_to)",
+                "bake_lightmaps (round_trip)",
+                "save_blend (save_as)",
+            ],
         )
         ui.cmb000.setCurrentIndex(0)
         self.assertEqual(slots._relevant_param_keys(), {"CLEAR_SCENE"})
         ui.cmb000.setCurrentIndex(1)
         self.assertEqual(slots._relevant_param_keys(), {"QUALITY"})
+        slots._on_template_changed()
         self.assertEqual(slots.PRESETS_ROOT, Path("mayatk") / "blender_bridge")
         self.assertEqual(ui.b000.text(), "Send to Blender")
         self.assertEqual(ui.header.title(), "BLENDER BRIDGE")

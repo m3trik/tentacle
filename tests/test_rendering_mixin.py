@@ -151,42 +151,15 @@ class TestFfmpegGate(unittest.TestCase):
     """The encoder guard must OFFER the install, never dead-end in a log line:
     an encoded playblast follows a capture that takes minutes."""
 
-    def test_an_already_present_ffmpeg_says_nothing(self):
-        slots = _slots()
-        with mock.patch("pythontk.VidUtils.ensure_ffmpeg", return_value=None):
-            self.assertTrue(slots._ffmpeg_ready())
-        self.assertEqual(slots.sb.messages, [])
-
-    def test_an_installed_ffmpeg_reports_where_it_landed(self):
-        slots = _slots()
-        with mock.patch(
-            "pythontk.VidUtils.ensure_ffmpeg", return_value="C:/tools/ffmpeg.exe"
-        ):
-            self.assertTrue(slots._ffmpeg_ready())
-        self.assertEqual(len(slots.sb.messages), 1)
-        self.assertIn("ffmpeg.exe", slots.sb.messages[0])
-
-    def test_the_consent_callable_reads_the_modal_back_correctly(self):
-        captured = {}
-
-        def _capture(prompt=None):
-            captured["answer"] = prompt("Install ffmpeg?")
-            return None
-
-        for answer, expected in (("Yes", True), ("No", False)):
-            with self.subTest(answer=answer):
-                slots = _slots(answer)
-                with mock.patch("pythontk.VidUtils.ensure_ffmpeg", side_effect=_capture):
-                    slots._ffmpeg_ready()
-                self.assertIs(captured["answer"], expected)
-
-    def test_a_declined_or_failed_install_stops_with_the_fix_shaped_error(self):
-        slots = _slots()
-        error = FileNotFoundError("ffmpeg not found; install it from https://...")
-        with mock.patch("pythontk.VidUtils.ensure_ffmpeg", side_effect=error):
-            self.assertFalse(slots._ffmpeg_ready())
-        # The primitive's refusal names the manual install, so it IS the message.
-        self.assertEqual(slots.sb.messages, [str(error)])
+    def test_the_answer_is_the_offers(self):
+        for found in ("C:/tools/ffmpeg.exe", None):
+            with self.subTest(found=found):
+                slots = _slots()
+                offer = slots.sb.tool_offer
+                offer.return_value.settle.return_value = found
+                self.assertIs(slots._ffmpeg_ready(), bool(found))
+                offer.assert_called_once_with("FFmpeg")
+                offer.return_value.settle.assert_called_once_with(ptk.VidUtils.resolve_ffmpeg)
 
 
 class TestDefaultPlayblastPath(unittest.TestCase):

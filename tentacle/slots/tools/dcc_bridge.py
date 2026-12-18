@@ -20,18 +20,20 @@ Two routes off one export, chosen by the template's mode:
   (Maya's lightmap bake in Blender) brings its result back into this scene
   through the engine's return leg.
 
-``REQUIRE_OUTPUT_DIR = False``: a send goes through a temp FBX the engine
+``REQUIRE_OUTPUT_DIR = False``: a send goes through a temp file the engine
 manages, so there is no artifact to point the panel at.
 """
 
 import traceback
 from pathlib import Path
 
-from pythontk import ROUND_TRIP
+from pythontk import RIG_MODE_PARAM, RIG_MODES, ROUND_TRIP
 
 from tentacle import DOCS_BASE_URL
 
 from ._app_bridge.host_bridge import HostBridge
+from ._app_bridge.rig_prompt import ask_rig_mode
+from ._app_bridge.toolkit_prompt import offer_toolkit
 
 
 class DccBridgeSlots(HostBridge):
@@ -74,14 +76,10 @@ class DccBridgeSlots(HostBridge):
                 "<b>Your scene's lighting is what gets baked.</b> <b>Include Lights</b> "
                 "(on) exports the Maya lights and bakes with them; <b>Scene Light "
                 "Strength</b> rebalances their power, since Maya intensity and Cycles "
-                "watts are different units and the FBX crossing translates through "
-                "both: the bake log prints each light's final wattage, so tune from "
-                "that rather than guessing.",
-                "Your lights ride <i>beside</i> the FBX rather than inside it and are "
-                "rebuilt in Blender: an FBX light crashes Blender 5.1's importer, and "
-                "FBX can't represent Arnold lights at any version, so this route is "
-                "the one that carries <i>aiAreaLight</i> too. Ambient and volume lights "
-                "have no Cycles equivalent and are skipped.",
+                "watts are different units: the bake log prints each light's final "
+                "wattage, so tune from that rather than guessing.",
+                "Arnold's lights (<i>aiAreaLight</i>) come across like Maya's own. "
+                "Ambient and volume lights have no Cycles equivalent and are skipped.",
                 "A <b>StingrayPBS IBL</b> is not a light object at all, so it can't come "
                 "across: use <b>Environment HDRI</b> and/or real scene lights. The two "
                 "sources compose. With neither the bake comes out black, and says so in "
@@ -141,9 +139,9 @@ class DccBridgeSlots(HostBridge):
         listed = {template for template, _mode in self.list_template_modes()}
         return {
             "title": f"{app} Bridge",
-            "body": f"Send the selected objects to a fresh {app}. This scene exports "
-            f"the selection as FBX; {app} runs the chosen import template with your "
-            "parameter values substituted in.",
+            "body": f"Send the selected objects to a fresh {app}, as a scene of its own: "
+            f"{app} runs the chosen import template with your parameter values "
+            "substituted in.",
             "steps": [
                 "Select one or more objects.",
                 "Toggle the import options (clear scene, frame in view, materials, …).",
@@ -157,6 +155,10 @@ class DccBridgeSlots(HostBridge):
                         "before importing (clean slate). Off imports additively.",
                         "<b>Frame in View</b>: after import, select &amp; frame the "
                         "new objects.",
+                        "A send whose objects are moved by rig logic (constraints, IK, "
+                        "drivers, set-driven keys) asks how it travels: <b>Yes</b> "
+                        f"rebuilds the rig in {app} where it can and checks it against "
+                        "this scene, baking the rest; <b>No</b> bakes it to keys.",
                     ],
                 ),
             ]
@@ -180,15 +182,9 @@ class DccBridgeSlots(HostBridge):
 
         Read off the run spec rather than listed here: a mode added there but
         missed here would fall through to ``send()`` and launch a GUI target on
-        a script with no ``__OUT_FILE__``. Only an engine that reads a template's
-        output declarations (``template_output_mode``: mayatk's ``BlenderBridge``)
-        runs them; blendertk's ``MayaBridge`` does not yet (BACKLOG "the Maya
-        Bridge has no blocking route"), so there every template sends.
+        a script with no ``__OUT_FILE__``.
         """
-        engine = self.bridge_class
-        if not hasattr(engine, "template_output_mode"):
-            return ()
-        return tuple(engine.run_spec.modes)
+        return tuple(self.bridge_class.run_spec.modes)
 
     # ------------------------------------------------------------- b000: send
     def b000(self):
@@ -211,6 +207,10 @@ class DccBridgeSlots(HostBridge):
             self.bridge.logger.error(self.bridge.app_spec.not_found_message)
             return
 
+        if not offer_toolkit(self.sb, self.bridge.toolkit, self.target_app):
+            self.bridge.logger.info("Canceled.")
+            return
+
         # A blocking template writes a FILE, so it needs a destination send() has
         # no way to supply. ``auto`` templates derive it (their artifact is
         # pipeline plumbing, like the bake's return manifest); only artist-named
@@ -227,6 +227,12 @@ class DccBridgeSlots(HostBridge):
                 else self._prompt_save_path(template)
             )
             if not out_path:
+                self.bridge.logger.info("Canceled.")
+                return
+
+        if not blocking:
+            params = self._with_rig_mode(selection, params)
+            if params is None:
                 self.bridge.logger.info("Canceled.")
                 return
 
@@ -251,6 +257,20 @@ class DccBridgeSlots(HostBridge):
         except Exception:
             self.bridge.logger.error("Bridge raised:\n" + traceback.format_exc())
 
+    def _with_rig_mode(self, selection, params):
+        """*params* with how the rig logic travels (``RIG_MODE``), asked only where
+        some moves what is sent; None when the user canceled."""
+        if not self.bridge.has_rig_logic(selection):
+            return params
+        rig_mode = ask_rig_mode(
+            self.sb.message_box,
+            f"The send of {len(selection)} object(s)",  # singular: "... has rig logic"
+            RIG_MODES,
+            where=f"in {self.target_app}",
+            verb="Send",
+        )
+        return None if rig_mode is None else {**params, RIG_MODE_PARAM: rig_mode}
+
     def _run_blocking(self, template, mode, selection, params, out_path, auto_output):
         """Run a blocking template headlessly and report its artifact.
 
@@ -258,8 +278,8 @@ class DccBridgeSlots(HostBridge):
         reported rather than left to guess. The timeout is the template's: the
         shared 600 s default is shorter than a real bake, and a timeout kill
         leaves no artifact, so it would read as a silent bake failure. The two
-        modes differ only in what becomes of the artifact: ``round_trip`` feeds
-        it to the engine's return leg (``_ingest``), ``save_as`` stops at the
+        modes differ only in what becomes of the artifact: ``round_trip`` hands
+        it to the tool the script names (its ``land``), ``save_as`` stops at the
         written file; dispatching on the mode keeps that the template's call.
         """
         engine = self.bridge_class
@@ -287,8 +307,8 @@ class DccBridgeSlots(HostBridge):
             self.bridge.logger.info(f"Artifact: {result['output']}")
         else:
             self.bridge.logger.success(f"Wrote {result['output']}")
-        # The return leg (reassembly onto the scene) already ran inside the
-        # engine's _ingest hook; the panel only reports it.
+        # The return leg (reassembly onto the scene) already ran in the engine, by
+        # the tool the script names; the panel only reports it.
         wired = result.get("reassembled")
         if wired:
             self.bridge.logger.success(
@@ -298,30 +318,13 @@ class DccBridgeSlots(HostBridge):
     def _prompt_save_path(self, template: str) -> str:
         """Ask where a ``save_as`` template should write, seeded from the scene name.
 
-        The template declares its own artifact format (``BRIDGE_OUTPUT_EXT``);
-        the engine's accepted extensions drive the filter, so the dialog cannot
-        offer a format ``resolve_save_path`` would then rewrite.
+        The script declares what it writes (its header's ``Extension``), and the
+        engine accepts that ending because the script declares it
+        (``resolve_save_path``): it is offered first, the engine's own after it.
         """
         engine = self.bridge_class
-        extensions = list(engine.save_extensions) or [".blend"]
         preferred = engine.template_output_ext(engine.template_path(template))
-        # A declared artifact name may carry a compound suffix (".lightmaps.json"),
-        # which the engine validates on its FINAL extension: compare on that.
-        final = Path(preferred).suffix or preferred
-        if final in extensions:  # show the likely one first
-            extensions.remove(final)
-            extensions.insert(0, final)
-        else:
-            # resolve_save_path APPENDS save_extensions[0] to anything it does not
-            # recognize, so offering it anyway would turn "room.usd" into
-            # "room.usd.blend". A declaration the engine cannot accept is a bug in
-            # the template: say so and fall back.
-            self.bridge.logger.warning(
-                f"{template} declares BRIDGE_OUTPUT_EXT {preferred!r}, which is not in "
-                f"{engine.__name__}.save_extensions {engine.save_extensions}; "
-                f"offering {extensions[0]} instead."
-            )
-            preferred = extensions[0]
+        extensions = [ext for ext in dict.fromkeys((preferred, *engine.save_extensions)) if ext]
 
         scene = self.tk.EnvUtils.saved_scene_path() or ""  # both hosts answer it
         stem = Path(scene).stem or "untitled"

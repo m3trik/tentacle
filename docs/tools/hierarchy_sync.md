@@ -7,7 +7,7 @@
 
 Compare the scene's hierarchy against a reference file, then bring in what is missing or repair what drifted.
 
-1. Click the **folder icon** in the source tree header to browse for a reference scene (.ma / .mb / .fbx).
+1. Click the **folder icon** in the source tree header to browse for a reference scene (.ma / .mb / .fbx / .blend).
 2. Press **Diff** to compare the current scene against the reference. Differences are highlighted in both trees and logged below.
 3. Select objects in the reference tree and press **Pull** to bring them in at their reference hierarchy position.
 4. Press **Fix** to repair: stub missing objects, quarantine extras, fix reparented and renamed objects.

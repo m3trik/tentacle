@@ -152,43 +152,6 @@
      </palette>
     </property>
    </widget>
-   <widget class="QPushButton" name="b005">
-    <property name="enabled">
-     <bool>true</bool>
-    </property>
-    <property name="geometry">
-     <rect>
-      <x>350</x>
-      <y>260</y>
-      <width>86</width>
-      <height>19</height>
-     </rect>
-    </property>
-    <property name="minimumSize">
-     <size>
-      <width>0</width>
-      <height>19</height>
-     </size>
-    </property>
-    <property name="maximumSize">
-     <size>
-      <width>111</width>
-      <height>19</height>
-     </size>
-    </property>
-    <property name="toolTip">
-     <string>Reduce the selected meshes with Decimate's Reduce settings, in one click: to its Target, held to its Mesh Deviation (as installed: half the triangles). Selected faces: that region only.</string>
-    </property>
-    <property name="text">
-     <string>Reduce</string>
-    </property>
-    <property name="iconSize">
-     <size>
-      <width>18</width>
-      <height>18</height>
-     </size>
-    </property>
-   </widget>
    <widget class="QPushButton" name="b011">
     <property name="enabled">
      <bool>true</bool>
@@ -307,7 +270,7 @@
     <property name="geometry">
      <rect>
       <x>350</x>
-      <y>290</y>
+      <y>260</y>
       <width>86</width>
       <height>19</height>
      </rect>
@@ -325,10 +288,10 @@
      </size>
     </property>
     <property name="toolTip">
-     <string>Decimate the selected meshes. Its option box holds the algorithm: Reduce (to a Target, held to a Mesh Deviation) or Planar (dissolves near-coplanar faces, keeping the shape).</string>
+     <string>Reduce the selected meshes in one click, in the mode its option box holds: Deviation (the lightest mesh within a Mesh Deviation; as installed, 1 percent), Target (to a Target, held to a Mesh Deviation where one is typed) or Planar (dissolves near-coplanar faces, keeping the shape). Selected faces: that region only.</string>
     </property>
     <property name="text">
-     <string>Decimate</string>
+     <string>Reduce</string>
     </property>
     <property name="iconSize">
      <size>

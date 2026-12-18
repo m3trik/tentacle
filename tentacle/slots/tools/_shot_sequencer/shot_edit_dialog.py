@@ -2,12 +2,13 @@
 # coding=utf-8
 """The Shot Sequencer's small shot dialog: :class:`ShotEditDialog`.
 
-Plain Qt widgets, no host and no uitk: a name / start / end / description form
-that refuses a name the target store would refuse.
+No host: a name / start / end / description form (the switchboard's
+``form_dialog``) that refuses a name the target store would refuse.
 """
 
+from typing import Callable, Optional, Tuple
+
 import pythontk as ptk
-from qtpy import QtWidgets
 
 
 class ShotEditDialog:
@@ -18,17 +19,19 @@ class ShotEditDialog:
 
     @staticmethod
     def show(
+        sb,
         parent=None,
         name: str = "",
         start: float = 1.0,
         end: float = 100.0,
         description: str = "",
         title: str = "Shot",
-        validate=None,
-    ):
+        validate: Optional[Callable[[str], Optional[str]]] = None,
+    ) -> Optional[Tuple[str, float, float, str]]:
         """Show a modal dialog and return the result tuple or ``None``.
 
         Parameters:
+            sb: The panel's ``Switchboard``, whose form this is.
             parent: The dialog's parent widget.
             name: The name field's initial text.
             start: The start field's initial frame.
@@ -41,6 +44,7 @@ class ShotEditDialog:
                 would respell or a taken one never reaches the store.  Without
                 it the dialog still enforces the clip-name rule (an empty
                 store's ``name_error``); only a store can refuse a taken name.
+                A shot that does not end after it starts is refused either way.
 
         Returns:
             ``(name, start, end, description)`` -- the name as typed, the
@@ -48,64 +52,57 @@ class ShotEditDialog:
         """
         if validate is None:
             validate = ptk.ShotStore().name_error
-        dlg = QtWidgets.QDialog(parent)
-        dlg.setWindowTitle(title)
-        dlg.setMinimumWidth(280)
 
-        layout = QtWidgets.QFormLayout(dlg)
-        layout.setContentsMargins(12, 12, 12, 12)
+        def problem(values: dict) -> str:
+            reason = validate(values["name"])
+            if not reason and values["end"] <= values["start"]:
+                reason = "The shot has to end after it starts."
+            return reason or ""
 
-        name_edit = QtWidgets.QLineEdit(name)
-        name_edit.setPlaceholderText("Shot name")
-        name_edit.setToolTip(
-            f"Exported as the clip name: {ptk.ShotStore.NAME_RULE}, "
-            "unique ignoring case."
+        values = sb.form_dialog(
+            [
+                {
+                    "name": "name",
+                    "label": "Name",
+                    "value": name,
+                    "placeholder": "Shot name",
+                    "hint": "Exported as the clip name: "
+                    f"{ptk.ShotStore.NAME_RULE}, unique ignoring case.",
+                },
+                {
+                    "name": "start",
+                    "label": "Start",
+                    "kind": "number",
+                    "value": start,
+                    "decimals": 1,
+                    "hint": "The shot's first frame.",
+                },
+                {
+                    "name": "end",
+                    "label": "End",
+                    "kind": "number",
+                    "value": end,
+                    "decimals": 1,
+                    "hint": "The shot's last frame.",
+                },
+                {
+                    "name": "description",
+                    "label": "Description",
+                    "value": description,
+                    "placeholder": "Optional",
+                    "hint": "What happens in the shot.",
+                },
+            ],
+            title=title,
+            parent=parent,
+            validate=problem,
+            min_width=340,
         )
-        layout.addRow("Name:", name_edit)
-        name_error = QtWidgets.QLabel()
-        name_error.setWordWrap(True)
-        name_error.setStyleSheet(f"color: {ptk.SHOT_PALETTE['error'][0]};")
-        layout.addRow(name_error)
-
-        start_spin = QtWidgets.QDoubleSpinBox()
-        start_spin.setDecimals(1)
-        start_spin.setRange(-1e6, 1e6)
-        start_spin.setValue(start)
-        layout.addRow("Start:", start_spin)
-
-        end_spin = QtWidgets.QDoubleSpinBox()
-        end_spin.setDecimals(1)
-        end_spin.setRange(-1e6, 1e6)
-        end_spin.setValue(end)
-        layout.addRow("End:", end_spin)
-
-        desc_edit = QtWidgets.QLineEdit(description)
-        desc_edit.setPlaceholderText("Optional description")
-        layout.addRow("Description:", desc_edit)
-
-        buttons = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel
-        )
-        buttons.accepted.connect(dlg.accept)
-        buttons.rejected.connect(dlg.reject)
-        layout.addRow(buttons)
-        ok_button = buttons.button(QtWidgets.QDialogButtonBox.Ok)
-
-        def _check_name(text):
-            error = validate(text)
-            name_error.setText(error or "")
-            name_error.setVisible(bool(error))
-            ok_button.setEnabled(not error)
-
-        name_edit.textChanged.connect(_check_name)
-        _check_name(name_edit.text())
-
-        if dlg.exec_() != QtWidgets.QDialog.Accepted:
+        if values is None:
             return None
-
         return (
-            name_edit.text(),
-            start_spin.value(),
-            end_spin.value(),
-            desc_edit.text().strip(),
+            values["name"],
+            values["start"],
+            values["end"],
+            values["description"].strip(),
         )

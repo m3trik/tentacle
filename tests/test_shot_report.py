@@ -5,6 +5,7 @@
 
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
 from pythontk.core_utils.engines.shots.shot_model import ShotStore
 
@@ -84,18 +85,27 @@ class TestDeleteScopes(unittest.TestCase):
         )
 
     def test_the_question_names_the_shots_and_what_stays(self):
-        title, text = ShotReport.removal_question([_named("Gone", 40, 60)], "stale")
-        self.assertEqual(title, "Delete Stale Shots")
+        text = ShotReport.removal_question([_named("Gone", 40, 60)], "stale")
         self.assertTrue(text.startswith("Delete 1 shot(s) whose objects are all gone"))
         self.assertIn("  Gone [40–60]", text)
         self.assertIn("no keyframe is touched and no other shot moves", text)
 
     def test_a_long_list_is_cut_short(self):
         shots = [_named(f"S{i}", i * 10, i * 10 + 5) for i in range(14)]
-        _title, text = ShotReport.removal_question(shots, "all")
+        text = ShotReport.removal_question(shots, "all")
         self.assertIn("  S11 [110–115]", text)
         self.assertNotIn("  S12 ", text)
         self.assertIn("… and 2 more", text)
+
+    def test_a_delete_is_asked_in_the_panels_prompt(self):
+        """As plain text: a name's ``<`` is no tag. Enter is Delete."""
+        for answer in (True, False):
+            sb = mock.Mock()
+            sb.confirm.return_value = answer
+            self.assertIs(ShotReport.confirm_delete(sb, 'Delete "A<b>"?'), answer)
+            sb.confirm.assert_called_once_with(
+                'Delete "A&lt;b&gt;"?', yes="Delete", no="Cancel", default="Delete"
+            )
 
 
 if __name__ == "__main__":

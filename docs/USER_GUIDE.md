@@ -23,8 +23,9 @@ Tentacle lives in `<Maya prefs>/<version>/tentacle/`, or in Blender's `scripts/a
 
 ## Settings
 
-- **The key:** *Settings ▸ Global Shortcuts* (the *Show Marking Menu* row) or, in Blender, *Preferences ▸ Keymap ▸ 3D View ▸ Tentacle Marking Menu*. Every chord follows the new key, and the choice is remembered. Global Shortcuts also holds the keys that repeat the last command and reopen the last panel.
-- **The chords:** *Settings ▸ Menu Bindings* chooses which menu each chord opens.
+- **The key and the chords:** *Settings ▸ Marking Menu Shortcuts*. The *Show Marking Menu* row sets the key (in Blender also *Preferences ▸ Keymap ▸ 3D View ▸ Tentacle Marking Menu*); every chord follows it, and the choice is remembered. A row per chord (the key alone, and with Left, Middle, Right or Left + Right) picks the menu it opens: double-click its menu. The editor also holds the keys that repeat the last command and reopen the last panel.
+- **Back to the defaults:** the editor's header menu resets the rows shown, or the whole view; its icon switches between the two and the button names the one it resets. The toggle at the end of the view box at the top shows every shortcut instead.
+- **Always a way back:** the editor refuses a change that would lock you out of Settings: clearing the key, giving it to another shortcut, or moving the Main menu's last chord (Settings opens from it). Put the Main menu on another chord first.
 - **Preferences:** *Scene ▸ Preferences* holds the theme, working units, autosave and HUD warnings.
 
 ## Customizing
@@ -38,7 +39,7 @@ Tcl.launch(key_show="Z")   # bare ("Z", "Space") or Qt-named ("Key_F11")
 
 Put it in Maya's `userSetup.py` (in the user `scripts` folder for your Maya version) or Blender's `startup.py` (in its user `scripts/startup` folder). `key_show` names the default key; without it, the `TENTACLE_KEY` environment variable does, else `Z`. A key the user picks in Settings outranks all of them.
 
-Other options pass through to the menu. `slot_source` adds a slot library of your own (a relative path is read from the `tentacle` package folder), and `bindings` replaces the default chord table. A `bindings` table also sets the activation key, ahead of one the user picked, though the user's own chord-to-menu changes on that key still apply:
+Other options pass through to the menu. `slot_source` adds a slot library of your own (a relative path is read from the `tentacle` package folder), and `bindings` replaces the default chord table. A `bindings` table names the default activation key too. A key the user picks in Settings still outranks it, and the user's own chord-to-menu changes on that key still apply:
 
 ```python
 Tcl.launch(

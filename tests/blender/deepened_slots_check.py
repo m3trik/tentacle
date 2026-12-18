@@ -1240,22 +1240,28 @@ try:
           and any("Fixed <hl>1</hl> of <hl>1</hl>" in m for m in msgs), f"{msgs}")
 
     # ---- scene lists + Tools launchers: Blender's rows, the Maya bridge ---------------------
-    imports = {label for label, _, _ in slot._list_rows(slot._IMPORT_ROWS, "import")}
-    check("scene Import list: Blender's importers plus the Maya-scene pull",
-          {"Import FBX", "Import OBJ", "Import Maya Scene", "Import glTF", "Import USD",
-           "Append from .blend", "Link from .blend"} <= imports
-          and "Import File" not in imports, f"{sorted(imports)}")
-    exports = [(label, req) for label, _, req in slot._list_rows(slot._EXPORT_ROWS, "export")]
-    check("scene Export list: Export .ma, Blender's exporters, Maya's glTF row tagged",
-          {("Export Selection", None), ("Export .ma", None), ("Export USD", None),
-           ("Export FBX", None), ("Export glTF", None), ("Export glTF", "maya")}
-          <= set(exports) and ("Export All", None) not in exports, f"{exports}")
+    imports = [label for label, _ in slot._list_rows(slot._IMPORT_ROWS, "import")]
+    check("scene Import list: a row per format, both scene files, no Append / Link",
+          {"Import FBX", "Import OBJ", "Import glTF", "Import USD", "Import BLEND",
+           "Import MA/MB"} <= set(imports)
+          and not {"Import File", "Append from .blend", "Link from .blend"} & set(imports),
+          f"{imports}")
+    exports = [label for label, _ in slot._list_rows(slot._EXPORT_ROWS, "export")]
+    check("scene Export list: both scene files beside Blender's exporters, each row once",
+          {"Export Selection", "Export FBX", "Export OBJ", "Export glTF", "Export USD",
+           "Export BLEND", "Export MA"} <= set(exports)
+          and len(exports) == len(set(exports)) and "Export All" not in exports,
+          f"{exports}")
+    check("scene: Maya's scene is the foreign one, and Blender reads its own formats",
+          slot._is_foreign("ma") and not slot._is_foreign("blend")
+          and slot._reader("X:/a.glb").__name__ == "import_scene", "")
     shown = []
     slot = make_slot(SceneSlots, sb=NS(handlers=NS(marking_menu=NS(show=shown.append)), tk=btk))
     slot.b010()
-    slot.b003()
-    slot.b015()
-    check("scene b010 / b003 / b015 open the DCC Bridge, Audio Clips, Blendshape Animator",
+    aslot = make_slot(AnimationSlots, sb=slot.sb, _copied=None, _copied_frame=None)
+    aslot.b003()
+    aslot.b015()
+    check("scene b010 opens the DCC Bridge; animation b003 / b015 Audio Clips, Blendshape Animator",
           shown == ["dcc_bridge", "audio_clips", "blendshape_animator"], f"{shown}")
 
     # ---- deformation tb001: routes to the curtain panel -------------------------------------

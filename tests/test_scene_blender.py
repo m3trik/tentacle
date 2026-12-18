@@ -7,11 +7,11 @@ the host toolkit answers. A Blender-like fake toolkit stands in for ``btk`` here
 ``bpy``), pinning what a Blender user gets from the shared class:
 
 - the Import list: Blender's own operators (``EnvUtils.get_file_commands``), its FBX
-  row through ``btk.FbxUtils.import_fbx`` (ALL the file's takes -- the stock operator
-  played the first take keying each object), the Maya-scene pull;
-- the Export list: ``Export .ma``, Blender's own glTF exporter beside Maya's GLB
-  one-shot (tagged ``maya``, hidden here);
-- the other DCC named Maya everywhere (the format combo's "MA", the Maya Bridge);
+  row through ``btk.SceneImport`` (ALL the file's takes -- the stock operator played the
+  first take keying each object), its own scene and Maya's;
+- the Export list: both scene files, Blender's own glTF exporter (Export Scene's GLB
+  route is Maya's row);
+- which scene file is the other DCC's, and Maya named as it (the Maya Bridge);
 - the Tools leaves only Maya serves hidden, Blender's Scene Cleanup shown.
 The real btk run is ``tests/blender/deepened_slots_check.py``'s scene sections.
 """
@@ -20,13 +20,15 @@ import unittest
 from types import SimpleNamespace as NS
 from unittest import mock
 
+import pythontk as ptk
+
 from tentacle.slots._slots import Slots
 from tentacle.slots.scene import SceneSlots
 
 #: What blendertk's ``EnvUtils.get_file_commands`` answers in a Blender with every
 #: operator registered (pinned in blendertk's ``test_env_utils.py``).
 BLENDER_COMMANDS = {
-    "import": ["Import OBJ", "Import Collada", "Append from .blend", "Link from .blend"],
+    "import": ["Import OBJ", "Import Collada"],
     "export": [
         "Export Selection",
         "Export FBX",
@@ -42,7 +44,12 @@ def _blender_toolkit(commands=BLENDER_COMMANDS):
     tk.EnvUtils.foreign_scene_bridge.return_value = NS(
         spec=NS(app=NS(name="Maya")), save_extensions=(".ma", ".mb")
     )
+    tk.EnvUtils.APP_NAME = "Blender"
     tk.EnvUtils.foreign_scene_import.return_value.SCENE_EXTENSIONS = (".ma", ".mb")
+    own = ptk.USD_EXTENSIONS + (".fbx", ".glb", ".gltf")
+    tk.EnvUtils.scene_import.return_value.reads.side_effect = lambda src: (
+        src.lower().endswith(own)
+    )
     tk.EnvUtils.get_file_commands.side_effect = lambda direction: list(
         commands[direction]
     )
@@ -63,7 +70,7 @@ class _BlenderCase(unittest.TestCase):
         self.tk = self.sb.tk
 
     def _rows(self, table, direction):
-        return [(label, req) for label, _, req in self.slots._list_rows(table, direction)]
+        return [label for label, _ in self.slots._list_rows(table, direction)]
 
 
 class TestImportList(_BlenderCase):
@@ -71,15 +78,14 @@ class TestImportList(_BlenderCase):
         self.assertEqual(
             self._rows(SceneSlots._IMPORT_ROWS, "import"),
             [
-                ("Import FBX", "blender"),
-                ("Import OBJ", None),
-                ("Import Maya Scene", None),
-                ("Import glTF", None),
-                ("Import USD", None),
-                ("Import CAD", None),
-                ("Import Collada", None),
-                ("Append from .blend", None),
-                ("Link from .blend", None),
+                "Import FBX",
+                "Import OBJ",
+                "Import glTF",
+                "Import USD",
+                "Import CAD",
+                "Import BLEND",
+                "Import MA/MB",
+                "Import Collada",
             ],
         )
 
@@ -88,33 +94,41 @@ class TestImportList(_BlenderCase):
         self.tk.EnvUtils.get_file_commands.side_effect = lambda d: [
             c for c in BLENDER_COMMANDS[d] if "Collada" not in c
         ]
-        labels = [label for label, _ in self._rows(SceneSlots._IMPORT_ROWS, "import")]
-        self.assertNotIn("Import Collada", labels)
+        self.assertNotIn(
+            "Import Collada", self._rows(SceneSlots._IMPORT_ROWS, "import")
+        )
 
     def test_a_command_row_invokes_the_host_operator_by_name(self):
-        rows = dict(
-            (label, action)
-            for label, action, _ in self.slots._list_rows(
-                SceneSlots._IMPORT_ROWS, "import"
-            )
-        )
-        rows["Link from .blend"]()
-        self.tk.EnvUtils.run_file_command.assert_called_once_with("Link from .blend")
+        rows = dict(self.slots._list_rows(SceneSlots._IMPORT_ROWS, "import"))
+        rows["Import OBJ"]()
+        self.tk.EnvUtils.run_file_command.assert_called_once_with("Import OBJ")
 
-    def test_import_fbx_pulls_every_take_through_fbx_utils(self):
+    def test_import_fbx_goes_through_blender_s_own_reader(self):
         self.sb.file_dialog.return_value = "X:/in/shots.fbx"
-        self.tk.FbxUtils.import_fbx.return_value = ["a", "b", "c"]
+        reader = self.tk.EnvUtils.scene_import.return_value.return_value
+        reader.import_scene.return_value = ["a", "b", "c"]
         self.slots._import_fbx()
-        self.tk.FbxUtils.import_fbx.assert_called_once_with("X:/in/shots.fbx")
+        reader.import_scene.assert_called_once_with("X:/in/shots.fbx")
         self.tk.EnvUtils.foreign_scene_import.return_value.assert_not_called()
         self.assertIn("Imported <hl>3</hl>", self.sb.message_box.call_args.args[0])
 
-    def test_import_maya_scene_browses_maya_s_files(self):
+    def test_import_blend_brings_blender_s_own_scene_in(self):
+        """One row where Append and Link were: append is what an import is, and the
+        Reference Manager links."""
+        self.sb.file_dialog.return_value = "X:/in/set.blend"
+        self.tk.EnvUtils.import_scene_file.return_value = ["cube"]
+        self.slots._import_blend()
+        self.assertEqual(self.sb.file_dialog.call_args.kwargs["file_types"], ["*.blend"])
+        self.tk.EnvUtils.import_scene_file.assert_called_once_with("X:/in/set.blend")
+        self.tk.EnvUtils.foreign_scene_import.return_value.assert_not_called()
+        self.assertIn("Imported <hl>1</hl>", self.sb.message_box.call_args.args[0])
+
+    def test_import_ma_browses_maya_s_files(self):
         self.sb.file_dialog.return_value = None
-        self.slots._import_foreign_scene()
+        self.slots._import_ma()
         kwargs = self.sb.file_dialog.call_args.kwargs
         self.assertEqual(kwargs["file_types"], ["*.ma", "*.mb"])
-        self.assertEqual(kwargs["title"], "Import Maya Scene")
+        self.assertEqual(kwargs["title"], "Import MA/MB")
 
 
 class TestExportList(_BlenderCase):
@@ -122,20 +136,25 @@ class TestExportList(_BlenderCase):
         self.assertEqual(
             self._rows(SceneSlots._EXPORT_ROWS, "export"),
             [
-                ("Export Selection", None),
-                ("Export .ma", None),
-                ("Export USD", None),
-                ("Export FBX", None),
-                ("Export OBJ", None),
-                ("Export glTF", "maya"),  # Maya's GLB one-shot, hidden here
-                ("Export glTF", None),  # Blender's own exporter, its options dialog
-                ("Export Collada", None),
+                "Export Selection",
+                "Export FBX",
+                "Export OBJ",
+                "Export glTF",
+                "Export USD",
+                "Export BLEND",
+                "Export MA",
+                "Export Collada",
             ],
         )
 
-    def test_the_format_combo_names_maya_s_format(self):
-        self.assertEqual(self.slots._export_format_items()[-1], ("MA", "foreign"))
-        self.assertEqual(self.slots._export_spellings("foreign"), (".ma", ".mb"))
+    def test_export_gltf_is_blender_s_own_exporter_with_its_dialog(self):
+        rows = dict(self.slots._list_rows(SceneSlots._EXPORT_ROWS, "export"))
+        rows["Export glTF"]()
+        self.tk.EnvUtils.run_file_command.assert_called_once_with("Export glTF")
+
+    def test_maya_s_scene_is_the_foreign_one(self):
+        self.assertTrue(self.slots._is_foreign("ma"))
+        self.assertFalse(self.slots._is_foreign("blend"))
 
 
 class TestToolsInBlender(_BlenderCase):
@@ -159,9 +178,9 @@ class TestToolsInBlender(_BlenderCase):
         self.slots.b010()
         self.sb.handlers.marking_menu.show.assert_called_once_with("dcc_bridge")
 
-    def test_audio_clips_and_blendshape_animator_stay_in_manage(self):
-        self.assertEqual(self.rows["b003"], ("Audio Clips", None))
-        self.assertEqual(self.rows["b015"], ("Blendshape Animator", None))
+    def test_audio_clips_and_blendshape_animator_left_for_animation(self):
+        self.assertNotIn("b003", self.rows)
+        self.assertNotIn("b015", self.rows)
 
 
 if __name__ == "__main__":

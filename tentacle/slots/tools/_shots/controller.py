@@ -25,7 +25,6 @@ from pythontk import (
     StoreEvent,
     StoreInvalidated,
 )
-from qtpy import QtWidgets
 
 from .report import ShotReport
 
@@ -1288,14 +1287,11 @@ class ShotsController(ptk.LoggingMixin):
             "its keyframes" if drop_keys else "the shot record only",
             "closing the gap" if close_gap else "leaving the space",
         ]
-        reply = QtWidgets.QMessageBox.question(
-            self.ui,
-            "Delete Shot",
+        if not ShotReport.confirm_delete(
+            self.sb,
             f'Delete "{shot.name}" [{shot.start:.0f}\u2013{shot.end:.0f}]\n'
             f"({', '.join(detail)})?",
-            QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.Cancel,
-        )
-        if reply != QtWidgets.QMessageBox.Yes:
+        ):
             return
 
         seq = self._sequencer_cls()(store=store)
@@ -1330,14 +1326,8 @@ class ShotsController(ptk.LoggingMixin):
         The question is ``ShotReport.removal_question``, the one the Shot
         Sequencer's shot list asks too, so the two entry points cannot drift.
         """
-        title, text = ShotReport.removal_question(shots, scope)
-        reply = QtWidgets.QMessageBox.question(
-            self.ui,
-            title,
-            text,
-            QtWidgets.QMessageBox.Yes | QtWidgets.QMessageBox.Cancel,
-        )
-        return reply == QtWidgets.QMessageBox.Yes
+        question = ShotReport.removal_question(shots, scope)
+        return ShotReport.confirm_delete(self.sb, question)
 
     def on_delete_shots(self, scope: str = "stale") -> None:
         """Delete the shots of *scope* after naming them (All Shots group).

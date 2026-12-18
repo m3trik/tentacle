@@ -4,8 +4,12 @@
 
 One Slots class for both hosts over the host toolkit's ``LodUtils``
 (``self.tk``): a thin driver, holding no LOD logic. **Create** makes groups
-(``LodUtils.generate``, ``LodUtils.create_group``), each level to the target
-typed for it and held to the max deviation typed (``ptk.LodChain.check_goals``);
+two ways, picked on its mode combo: generated from LOD0
+(``LodUtils.generate``), each level to the target typed for it and held to
+the deviations typed, or of selected meshes as its levels
+(``LodUtils.create_group``). Its fields are read, and marked while they
+are typed, through one set of rules (``ptk.LodChain.typed_rules``,
+``Switchboard.check_fields``);
 **Manage** lists the scene's (``LodUtils.groups``: a row's issues and notes
 are ``ptk.LodChain``'s sentences), edits a group in its row
 (``LodUtils.set_heights``, ``LodUtils.remove_levels``, ``LodUtils.rebuild``)
@@ -35,14 +39,13 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
             (
                 "Create",
                 [
+                    "<b>Generate from LOD0</b>: each selected mesh becomes LOD0 over reduced copies.",
                     "<b>Targets</b>: per level, a percent of LOD0 (<i>50%, 25%</i>) or a count "
                     "(<i>5000</i>). Blank: the lightest Mesh Deviation allows.",
-                    "<b>Mesh Deviation</b>: how far a level may stray: one value, one per level, or blank. "
+                    "<b>Mesh Deviation</b>: how far a level may stray: one value, or one per level. "
                     "Targets past it are raised.",
-                    "<b>Part Deviation</b>: how far a combined mesh's small part may stray before a level "
-                    "drops it.",
-                    "<b>Create LODs</b>: each selected mesh becomes LOD0 over reduced copies.",
-                    "<b>Presets</b> (header menu) keep these settings.",
+                    "<b>Part Deviation</b>: how far a small part may stray before a level drops it; the same.",
+                    "A red field: hover for why.",
                     "<b>Group Selected as Levels</b>: modeled meshes become one group, detailed first.",
                 ],
             ),
@@ -94,9 +97,30 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
     #: Part Deviation: how far a small part of a combined mesh may stray
     #: from its own form before a level is left without it
     #: (``LodUtils.generate``'s *part_deviation*, a percent of the part's
-    #: size, ``ptk.MeshReduction.PART_LIMIT`` as the panel opens; blank:
-    #: ``None``, no part is left out).
+    #: size, one for every level or one per level,
+    #: ``ptk.MeshReduction.PART_LIMIT`` as the panel opens; blank: ``None``,
+    #: no part is left out).
     PARTS = ("part_deviation", "txt004")
+
+    #: Create's mode combo and its modes, in order: ``(mode, label,
+    #: tooltip)``. Only the picked mode's fields show (:meth:`_bind_pages`).
+    MODE = "cmb000"
+    MODES = (
+        (
+            "generate",
+            "Generate from LOD0",
+            "Each selected mesh becomes LOD0 over reduced copies, to the targets and deviations below.",
+        ),
+        (
+            "group",
+            "Group Selected as Levels",
+            "Meshes you made become the levels of one group, most detailed first. Nothing is reduced.",
+        ),
+    )
+
+    #: The preset row above Generate LODs: uitk's preset template over the
+    #: fields :meth:`preset_fields` names.
+    PRESET = "cmb001"
 
     @classmethod
     def preset_fields(cls) -> tuple:
@@ -132,6 +156,7 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         self.ui = self.sb.loaded_ui.lod_groups
         self._rows: List[Dict[str, Any]] = []
         self._fields = None
+        self._modes = None
         self._timers: Dict[str, Any] = {}
         # The groups live in the scene, so the table follows it. Each
         # subscribe is guarded: an event a host lacks must not block the panel.
@@ -151,18 +176,23 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
 
     def header_init(self, widget) -> None:
         """Configure the header: its refresh button reads the scene's groups
-        again, and its menu's Presets save Create's settings under a name (a
-        platform's budget, an asset class's limits): uitk's
-        ``PresetManager`` over the fields :meth:`preset_fields` names."""
-        widget.config_buttons("refresh", "menu", "collapse", "hide")
+        again."""
+        widget.config_buttons("refresh", "collapse", "hide")
         widget.refresh_requested.connect(self.refresh)
         widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
-        menu = widget.menu
-        menu.add_presets = True
-        # The fields themselves, not the window's registered set: a field
-        # registers when it is first reached, and a preset holds them all.
-        menu.presets.setup(widgets=[getattr(self.ui, name) for name in self.preset_fields()])
-        menu.presets.scope = "explicit"
+
+    def cmb000_init(self, widget) -> None:
+        """Create's mode combo (:attr:`MODES`); the window restores the mode
+        it was left on."""
+        if not widget.is_initialized:
+            widget.add([(label, mode) for mode, label, _tip in self.MODES])
+            for index, (_mode, _label, tip) in enumerate(self.MODES):
+                widget.setItemData(index, tip, self.sb.QtCore.Qt.ToolTipRole)
+
+    def cmb001_init(self, widget) -> None:
+        """The preset combo: its pick persists through the preset folder's
+        ``.active`` pointer, not as a combo index."""
+        widget.restore_state = False
 
     def tabs_init(self, widget) -> None:
         """Fill the tab row (Create first); it restores the page it was left on.
@@ -193,6 +223,32 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
             own_heights=True, on_change=lambda mode: self._on_mode(mode)
         )
         self._fields.define("create", [ui.page_create]).define("manage", [ui.page_manage]).bind(ui.tabs)
+        # Create's presets: the page's preset row, wired once per window (a
+        # reloaded panel keeps it). The fields themselves, not the window's
+        # registered set: a field registers when it is first reached, and a
+        # preset holds them all.
+        presets = ui.presets
+        if not presets.selector_wired:
+            presets.setup(widgets=[getattr(ui, name) for name in self.preset_fields()])
+            presets.scope = "explicit"
+            presets.wire_combo(getattr(ui, self.PRESET), placeholder="Preset…")
+        # Create's modes: only what this host's generator honors shows.
+        settings = [ui.txt000, ui.txt003] + [
+            getattr(ui, name) for option, name in (self.PARTS, *self.OPTIONS.items()) if option in honored
+        ]
+        self._modes = (
+            self.sb.FieldVisibility()
+            .define("generate", settings + [getattr(ui, self.PRESET), ui.b000])
+            .define("group", [ui.b001])
+            .bind(getattr(ui, self.MODE))
+        )
+        # Each field marked while it is out of step with the others, by the
+        # rules options() reads them through. A part deviation this host does
+        # not judge is blank to them.
+        option, name = self.PARTS
+        parts = name if option in honored else (lambda: "")
+        fields = {"targets": self.TARGETS, "deviation": self.LIMIT, "part_deviation": parts}
+        self.sb.check_fields(ui, fields, ptk.LodChain.typed_rules().problems)
         # Read once it shows: nothing is read while it is hidden (refresh).
         if not ui.is_initialized:
             ui.on_first_show.connect(self.refresh)
@@ -255,34 +311,30 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         self._pin(widget)
 
     def options(self) -> Dict[str, Any]:
-        """Create's settings as ``LodUtils.generate`` keywords: each level's
-        target as typed (none typed: ``ptk.LodChain.LIGHTEST``, the lightest
-        level within each max deviation), the unit it is stated in (percent
-        where the field holds a ``%``, triangles otherwise), the max
-        deviation every level is held to (``None`` for none typed: no
-        check), how far a small part may stray before a level is left
-        without it (``None`` for none typed: no part is left out), and the
-        switches this host's generator honors.
+        """Create's settings as ``LodUtils.generate`` keywords, read through
+        the rules that mark the fields (``ptk.LodChain.typed_goals``): each
+        level's target as typed (none typed: ``ptk.LodChain.LIGHTEST``, the
+        lightest level within each max deviation), the unit it is stated in
+        (percent where the field holds a ``%``, triangles otherwise), the
+        max deviation (one for every level or one per level; ``None`` for
+        none typed: no check), how far a small part may stray before a level
+        is left without it (the same; ``None``: no part is left out), and
+        the switches this host's generator honors.
 
         Raises:
             ValueError: Saying what the Targets list, Mesh Deviation or Part
-                deviation takes (``ptk.LodChain.check_goals``,
-                ``check_part_deviation``).
+                Deviation takes (``ptk.LodChain.typed_rules``).
         """
-        typed, unit = ptk.MeshReduction.typed_targets(getattr(self.ui, self.TARGETS).text())
-        limits = ptk.LodChain.check_deviation(ptk.StrUtils.typed_numbers(getattr(self.ui, self.LIMIT).text()))
-        if not typed and limits is None:
-            raise ValueError("State a target or a mesh deviation; none given.")
-        targets = ptk.LodChain.check_targets(typed, unit) if typed else ptk.LodChain.LIGHTEST
-        ptk.LodChain.check_goals(targets, unit, limits)
-        values = {"targets": targets, "unit": unit, "deviation": limits}
         honored = self.tk.LodUtils.GENERATE_OPTIONS
         option, name = self.PARTS
-        if option in honored:
-            stated = ptk.StrUtils.typed_numbers(getattr(self.ui, name).text())
-            if len(stated) > 1:
-                raise ValueError(f"Part deviation takes one number, not {len(stated)}.")
-            values[option] = ptk.MeshReduction.check_part_deviation(stated[0] if stated else None)
+        judged = option in honored
+        values = ptk.LodChain.typed_goals(
+            targets=getattr(self.ui, self.TARGETS).text(),
+            deviation=getattr(self.ui, self.LIMIT).text(),
+            part_deviation=getattr(self.ui, name).text() if judged else "",
+        )
+        if not judged:
+            del values[option]
         for option, name in self.OPTIONS.items():
             if option in honored:
                 values[option] = getattr(self.ui, name).isChecked()
@@ -291,8 +343,8 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
     def _options_or_say(self, nothing: str) -> Optional[Dict[str, Any]]:
         """:meth:`options`, or ``None`` once a message box has said, under
         *nothing*, what the Targets list or a deviation field takes. A box, not
-        the footer: both are on the Create page, and this is asked from
-        Manage and from the Subdivision menu too."""
+        the footer: the fields are on the Create page, and this is asked from
+        Manage too."""
         try:
             return self.options()
         except ValueError as error:
@@ -304,8 +356,7 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         settings (``LodUtils.generate``: one undo step) and say what was made,
         which meshes reduce no further than a count asked, which levels
         were left without small parts that broke, and which had large parts
-        made again.
-        What **Create LODs** runs, here and on the Subdivision menu.
+        made again. What **Generate LODs** runs.
 
         Returns:
             The groups made.
@@ -336,7 +387,7 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         return made
 
     def b000(self, widget=None) -> None:
-        """Create LODs (:meth:`create_lods`)."""
+        """Generate LODs (:meth:`create_lods`)."""
         self.create_lods()
 
     def b001(self, widget=None) -> None:

@@ -234,6 +234,13 @@ class _SB:
     def message_box(self, msg, *buttons):
         self.messages.append(msg)
 
+    #: What an offered program settles to (None: not installed), and the offers.
+    tool = "C:/tools/ffmpeg.exe"
+
+    def tool_offer(self, name, page=""):
+        self.offers = getattr(self, "offers", []) + [name]
+        return NS(settle=lambda resolve: self.tool)
+
     def apply_visibility_policy(self, widget):
         return False  # every control served (Maya)
 
@@ -480,9 +487,6 @@ class TestExportPlayblastAction(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.mkdtemp(prefix="rh_action_")
         self.addCleanup(__import__("shutil").rmtree, self.tmpdir, True)
-        ffmpeg = mock.patch.object(ptk.VidUtils, "ensure_ffmpeg", return_value=None)
-        self.ensure_ffmpeg = ffmpeg.start()
-        self.addCleanup(ffmpeg.stop)
 
     def _run(self, exporter=None, animated=True, targets=("mp4",), start=2, end=8):
         self.exporter = exporter or _exporter()
@@ -522,15 +526,17 @@ class TestExportPlayblastAction(unittest.TestCase):
         self.assertEqual(os.path.normpath(kwargs["output_dir"]), os.path.normpath(self.tmpdir))
 
     def test_an_encoded_output_offers_ffmpeg_first(self):
-        self.ensure_ffmpeg.side_effect = FileNotFoundError("FFmpeg ... declined")
-        slots, _ = self._run(targets=("mp4",))
+        with mock.patch.object(_SB, "tool", new=None):
+            slots, _ = self._run(targets=("mp4",))
         self.assertFalse(self.exporter.instances, "export must not run")
-        self.assertIn("FFmpeg", slots.sb.messages[-1])
+        self.assertEqual(slots.sb.offers, ["FFmpeg"])
 
     def test_sequence_and_native_outputs_never_ask_for_ffmpeg(self):
         targets = dict(_FakeExporter.TARGETS, mp4=NS(label="MP4 (H.264)", kind="native"))
-        self._run(exporter=_exporter(targets), targets=("mp4", "png_sequence"))
-        self.ensure_ffmpeg.assert_not_called()
+        slots, _ = self._run(
+            exporter=_exporter(targets), targets=("mp4", "png_sequence")
+        )
+        self.assertFalse(hasattr(slots.sb, "offers"))
         self.assertEqual(len(self.exporter.instances), 1)
 
     def test_an_inverted_custom_range_is_refused(self):

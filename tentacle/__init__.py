@@ -26,6 +26,41 @@ MOVED_NAMES = {
     "MaterialsSlots.b026": ("removed: an Arnold render bridges the game shaders itself (mayatk.RenderUtils.prepare_arnold_preview)", "0.19.0"),
     # The Calculator's swap button is a slot named for its widget (2026-12-07).
     "CalculatorSlots.on_swap_units": ("tentacle.slots.tools.calculator.CalculatorSlots.btn_swap_units", "0.20.0"),
+    # Reduce and Decimate were one operation under two buttons: the one kept
+    # reduces in the mode its option box holds (2026-12-14).
+    "SubdivisionSlots.b005": ("tentacle.slots.subdivision.SubdivisionSlots.tb000", "0.22.0"),
+    # Import CAD is a plain Import row again: its settings are the Mesh
+    # Converter's, which the Scene menu's Tools list opens (2026-12-14).
+    "SceneSlots.tb004": ("removed: Import CAD is an Import row; the Mesh Converter opens from Tools (tentacle.slots.scene.SceneSlots.b013)", "0.22.0"),
+    "SceneSlots.tb004_init": ("removed: Import CAD is an Import row; the Mesh Converter opens from Tools (tentacle.slots.scene.SceneSlots.b013)", "0.22.0"),
+    # Audio Clips and the Blendshape Animator are animation tools: the
+    # Animation menu's Tools list opens them (2026-12-14).
+    "SceneSlots.b003": ("tentacle.slots.animation.AnimationSlots.b003", "0.22.0"),
+    "SceneSlots.b015": ("tentacle.slots.animation.AnimationSlots.b015", "0.22.0"),
+    # Create LODs is a plain LOD Groups launcher: the panel makes the groups,
+    # generated or grouped, with its own settings (2026-12-14).
+    "SubdivisionSlots.tb001": ("removed: the LOD Groups panel makes LOD groups; Subdivision's LOD Groups button opens it (tentacle.slots.subdivision.SubdivisionSlots.b029)", "0.22.0"),
+    "SubdivisionSlots.tb001_init": ("removed: the LOD Groups panel makes LOD groups; Subdivision's LOD Groups button opens it (tentacle.slots.subdivision.SubdivisionSlots.b029)", "0.22.0"),
+    # A scene of the other DCC is translated, with no route to choose (2026-12-15).
+    "ReferenceManagerController.foreign_route": ("removed: the other DCC's scene is translated; there is no route to choose", "0.22.0"),
+    # The Reference Manager's columns are shown and hidden from the table's own
+    # header (2026-12-17).
+    "ReferenceManagerController.apply_notes_column_visibility": ("removed: the table's header menu shows and hides its columns (uitk.TableWidget.enable_column_config)", "0.22.0"),
+    "ReferenceManagerSlots.btn_convert_assembly": ("removed: Unlink and Import All takes a file's contents as your own (tentacle.slots.tools.reference_manager.ReferenceManagerSlots.btn_unlink_import_all)", "0.22.0"),
+    "ReferenceManagerSlots.chk_show_notes_column": ("removed: the table's header menu shows and hides its columns (uitk.TableWidget.enable_column_config)", "0.22.0"),
+    # Its suffix and folder-structure filters are buttons in the fields they read
+    # (2026-12-17).
+    "ReferenceManagerSlots.chk_filter_suffix": ("removed: a button in the suffix field (tentacle.slots.tools.reference_manager.ReferenceManagerSlots.txt_suffix_init)", "0.22.0"),
+    "ReferenceManagerSlots.chk_hide_suffix": ("removed: a button in the suffix field (tentacle.slots.tools.reference_manager.ReferenceManagerSlots.txt_suffix_init)", "0.22.0"),
+    "ReferenceManagerSlots.chk_filter_folder_structure": ("removed: a button in the folder structure field (tentacle.slots.tools.reference_manager.ReferenceManagerSlots.txt_subfolder_structure_init)", "0.22.0"),
+    # Settings keeps no binding controls: the Marking Menu Shortcuts editor holds
+    # every binding and its reset, and keeps Settings reachable (2026-12-14).
+    "SettingsSlots.b_reset_bindings": ("removed: every marking-menu binding and its reset is the Marking Menu Shortcuts editor's (tentacle.slots.settings.SettingsSlots.b023)", "0.22.0"),
+    "SettingsSlots.cmb_bind_default_init": ("removed: every marking-menu binding and its reset is the Marking Menu Shortcuts editor's (tentacle.slots.settings.SettingsSlots.b023)", "0.22.0"),
+    "SettingsSlots.cmb_bind_left_init": ("removed: every marking-menu binding and its reset is the Marking Menu Shortcuts editor's (tentacle.slots.settings.SettingsSlots.b023)", "0.22.0"),
+    "SettingsSlots.cmb_bind_middle_init": ("removed: every marking-menu binding and its reset is the Marking Menu Shortcuts editor's (tentacle.slots.settings.SettingsSlots.b023)", "0.22.0"),
+    "SettingsSlots.cmb_bind_right_init": ("removed: every marking-menu binding and its reset is the Marking Menu Shortcuts editor's (tentacle.slots.settings.SettingsSlots.b023)", "0.22.0"),
+    "SettingsSlots.cmb_bind_left_right_init": ("removed: every marking-menu binding and its reset is the Marking Menu Shortcuts editor's (tentacle.slots.settings.SettingsSlots.b023)", "0.22.0"),
     # uitk's parameter panel is no longer named for one use (2026-10-31).
     "Slots.BridgeSlotsBase": ("tentacle.Slots.ParamPanelSlots", "0.17.0"),
     "NormalsMixin": ("tentacle.slots.normals.NormalsSlots", "0.17.0"),

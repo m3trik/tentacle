@@ -12,6 +12,7 @@ foreign (baked through the other DCC's bridge before they can be referenced or
 opened), how a scene opens, saves, renames and deletes, and the session's project.
 """
 
+
 from tentacle import DOCS_BASE_URL, Slots
 from ._reference_manager.controller import ReferenceManagerController
 
@@ -29,11 +30,11 @@ class ReferenceManagerSlots(Slots):
             "Set a <b>Root Directory</b> (▸: browse, recent, new workspace) and pick a <b>Workspace</b>.",
             "In a row, the <b>reference</b> icon references or un-references it (selecting rows does too), "
             "<b>open</b> opens it, <b>display</b> cycles Normal → Reference → Template.",
-            "Double-click a name to rename it, a <b>Notes</b> cell to annotate; right-click for every action.",
+            "Double-click a name or note to edit; right-click rows for actions, the header for columns.",
         ],
         "notes": [
-            "<b>Save To Workspace</b> saves the scene there by the header's <b>Naming</b> (hover it for the path); "
-            "<b>Un-Reference All</b> clears every reference.",
+            "The footer's icons convert, unlink or remove every reference, and <b>Save To Workspace</b> by the "
+            "header's <b>Naming</b>. Its text warns in color when another workspace is listed.",
             "<b>Include Types</b> (header) lists ma, mb, fbx, usd and blend: another host's file references through "
             "a cached conversion, or right-click <b>Unlink and Import</b> for a local copy.",
             "A workspace is a workspace.mel project that Maya and Blender both read.",
@@ -51,7 +52,13 @@ class ReferenceManagerSlots(Slots):
 
         # A scene opened anywhere (this panel, the host's File menu) re-lists the
         # table. Deferred a tick: the host fires the event inside its own open.
-        mgr = self.tk.ScriptJobManager.instance()
+        jobs = self.tk.ScriptJobManager
+        mgr = jobs.instance()
+        # The footer names the session's workspace: it follows a change made anywhere.
+        for event in jobs.WORKSPACE_EVENTS:
+            mgr.subscribe(
+                event, self.controller.workspaces.follow_session_workspace, owner=self
+            )
         mgr.subscribe(
             "SceneOpened",
             lambda: self.sb.defer_with_timer(self.controller.refresh_file_list, ms=0),
@@ -63,13 +70,7 @@ class ReferenceManagerSlots(Slots):
         self.controller.workspaces.update_workspace_footer()
         self._initializing = False
 
-        def _after_build():
-            # The selection sync first: the cosmetic column apply must never
-            # preempt it if it raises (defer_with_timer logs and swallows).
-            self.controller.sync_selection_to_references()
-            self.controller.apply_notes_column_visibility()
-
-        self.sb.defer_with_timer(_after_build, ms=100)
+        self.sb.defer_with_timer(self.controller.sync_selection_to_references, ms=100)
 
     # ------------------------------------------------------------------ wiring helpers
     @staticmethod
@@ -98,56 +99,85 @@ class ReferenceManagerSlots(Slots):
                 pass
         conns[key] = signal.connect(slot)
 
+    #: The footer's icon buttons, left to right, ``None`` a divider: what each does to
+    #: the scene's references, from keeping their contents to keeping nothing, then Save in
+    #: the corner. Each is named for the slot it runs (the switchboard wires it).
+    FOOTER_ACTIONS = (
+        (
+            "btn_unlink_import_all",
+            "import",
+            "Unlink and Import All",
+            "Import every reference's contents as local data, removing the links.",
+        ),
+        (
+            "btn_unreference_all",
+            "link_off",
+            "Un-Reference All",
+            "Remove every reference from the scene.",
+        ),
+        None,
+        (
+            "btn_save_to_workspace",
+            "save",
+            "Save To Workspace",
+            "Save the current scene into the workspace by the header menu's Naming "
+            "options.",
+        ),
+    )
+
+    #: What no ``.ui`` lists: the buttons :attr:`FOOTER_ACTIONS` builds, and the
+    #: header menu's Naming fields that have an ``_init``.
+    RUNTIME_WIDGETS = (
+        "btn_unlink_import_all",
+        "btn_unreference_all",
+        "btn_save_to_workspace",
+        "txt_suffix",
+        "txt_subfolder_structure",
+    )
+
     def _setup_footer_actions(self):
-        """Build the footer's Un-Reference All and Save To Workspace once (the footer
-        persists across a slots reload), then (re)wire them to THIS instance."""
+        """Build the footer's icon buttons (:attr:`FOOTER_ACTIONS`), once."""
         footer = getattr(self.ui, "footer", None)
-        if footer is None or not hasattr(footer, "add_widget"):
+        if footer is None or not hasattr(footer, "add_action_button"):
             return
-        if not getattr(footer, "_rm_actions_built", False):
-            footer._rm_actions_built = True
-            arrow = self.sb.QtGui.QCursor(self.sb.QtCore.Qt.ArrowCursor)
-            height = max(footer.height() - 2, 1)
-            # Add order IS the left-to-right order (each lands before the size grip).
-            unref_btn = self.sb.QtWidgets.QPushButton("Un-Reference All", footer)
-            unref_btn.setToolTip("Remove every reference from the scene.")
-            unref_btn.setCursor(arrow)
-            unref_btn.setFixedHeight(height)
-            footer.add_widget(unref_btn, side="right", background=True)
-            footer._rm_unref_btn = unref_btn
-            save_btn = self.sb.QtWidgets.QPushButton("Save To Workspace", footer)
-            save_btn.setObjectName("btn_save_footer")
-            save_btn.setCursor(arrow)
-            save_btn.setFixedHeight(height)
-            # Static fallback: the live tooltip below previews the exact path.
-            save_btn.setToolTip(
-                "Save the current scene into the workspace using the header menu's "
-                "Naming options."
+        if getattr(footer, "_rm_actions_built", False):
+            return
+        footer._rm_actions_built = True
+        for action in self.FOOTER_ACTIONS:
+            if action is None:
+                footer.add_divider()
+                continue
+            name, icon, title, body = action
+            button = footer.add_action_button(
+                icon_name=icon, tooltip=self.sb.tooltip.fmt(title=title, body=body)
             )
-            footer.add_widget(save_btn, side="right", background=True)
-            footer._rm_save_btn = save_btn
-        save_btn = getattr(footer, "_rm_save_btn", None)
-        if save_btn is not None:
-            self._rewire_signal(
-                save_btn,
-                save_btn.clicked,
-                self.controller.files.save_to_workspace,
-                "save",
-            )
-            self.sb.tooltip.bind(save_btn, self.controller.files.save_scene_preview)
-        unref_btn = getattr(footer, "_rm_unref_btn", None)
-        if unref_btn is not None:
-            self._rewire_signal(
-                unref_btn,
-                unref_btn.clicked,
-                self.controller.references.unreference_all,
-                "unref",
-            )
+            button.setObjectName(name)
+
+    # ------------------------------------------------------------------ footer
+    def btn_unreference_all(self):
+        """Remove every reference from the scene."""
+        self.controller.references.unreference_all()
+
+    def btn_unlink_import_all_init(self, widget):
+        """The namespace handling, cycled by a button beside this one (Maya)."""
+        self.controller.references.add_unlink_namespace_action(widget)
+
+    def btn_unlink_import_all(self):
+        """Unlink and import every reference."""
+        self.controller.references.unlink_all()
+
+    def btn_save_to_workspace_init(self, widget):
+        """Its tooltip previews the exact path a save would write."""
+        self.sb.tooltip.bind(widget, self.controller.files.save_scene_preview)
+
+    def btn_save_to_workspace(self):
+        """Save the scene into the workspace by the header menu's Naming options."""
+        self.controller.files.save_to_workspace()
 
     # ------------------------------------------------------------------ header
     def header_init(self, widget):
-        """Header buttons, the Naming / Filter-Display / Foreign Scenes / Include
-        Types / Operations menu, and the help text."""
+        """Header buttons, the Naming / Filter-Display / Include Types menu, and the
+        help text."""
         # Runs on every call: the header outlives a slots reload, so its buttons and
         # the signals below are re-targeted at THIS instance each time.
         # Pin chrome: a tap of the marking-menu key keeps the panel (uitk's
@@ -168,8 +198,8 @@ class ReferenceManagerSlots(Slots):
         menu.presets.preset_dir = self.controller.engine.PRESET_DIR
 
         # Naming: panel-wide. Save applies all three; Rename applies case + suffix and
-        # moves a {name} folder; Delete removes an emptied {name} folder; the filters
-        # below match against suffix + folder structure.
+        # moves a {name} folder; Delete removes an emptied {name} folder; the buttons in
+        # the suffix and folder structure fields filter the list by them (txt_suffix_init).
         menu.add("Separator", setTitle="Naming:")
         menu.add(
             "QComboBox",
@@ -182,7 +212,8 @@ class ReferenceManagerSlots(Slots):
             setObjectName="txt_suffix",
             setPlaceholderText="Suffix (e.g. _v01)…",
             setToolTip="Suffix appended to the file name on Save and Rename (excluded "
-            "from case formatting), also what Filter by Suffix and Hide Suffix match.",
+            "from case formatting). The field's buttons list only the files that end "
+            "with it, and hide it in the list.",
         )
         menu.add(
             "QLineEdit",
@@ -191,63 +222,15 @@ class ReferenceManagerSlots(Slots):
             setPlaceholderText="Folder Structure (e.g. {scenes}/{name})…",
         )
 
-        menu.add("Separator", setTitle="Filter / Display:")
-        for name, text, tip in (
-            (
-                "chk_filter_suffix",
-                "Filter by Suffix",
-                "Show only files whose name ends with the Suffix above.",
-            ),
-            (
-                "chk_filter_folder_structure",
-                "Filter by Folder Structure",
-                "Show only files whose location matches the Folder Structure above.",
-            ),
-            (
-                "chk_hide_suffix",
-                "Hide Suffix",
-                "Hide the suffix from the displayed file name.",
-            ),
-            (
-                "chk_hide_extension",
-                "Hide Extension",
-                "Hide the file extension from the displayed file name.",
-            ),
-            (
-                "chk_show_notes_column",
-                "Show Notes Column",
-                "Show the Notes column (per-file comments). Hidden by default.",
-            ),
-        ):
-            menu.add(
-                "QCheckBox",
-                setText=text,
-                setObjectName=name,
-                setChecked=False,
-                setToolTip=tip,
-            )
-
-        # Foreign-scene conversion route. FBX (default): instancing is native to the
-        # format on both sides, so shared geometry survives with no sidecar replay. USD:
-        # richer materials plus native animation, but instances are rebuilt from the
-        # conversion sidecar. Item order is APPEND-ONLY (the combo saves its index); the
-        # default moves via setCurrentIndex, which must follow addItems.
-        menu.add("Separator", setTitle="Foreign Scenes:")
+        menu.add("Separator", setTitle="Display:")
         menu.add(
-            "QComboBox",
-            addItems=["Convert via USD", "Convert via FBX"],
-            setCurrentIndex=1,  # FBX
-            setObjectName="cmb_conversion_route",
-            setToolTip=(
-                "Intermediate used when opening / importing / referencing a foreign "
-                "scene.\n"
-                "FBX (default): instancing is carried by the format itself, so a "
-                "scene keeps its shared geometry without a rebuild step.\n"
-                "USD: richer materials, plus animation arrives natively, but "
-                "instances are rebuilt from a sidecar. Prefer it for look-heavy "
-                "scenes, and check instancing survived."
-            ),
+            "QCheckBox",
+            setText="Hide Extension",
+            setObjectName="chk_hide_extension",
+            setChecked=False,
+            setToolTip="Hide the file extension from the displayed file name.",
         )
+
         # No Rig setting: how a scene's rig logic travels is asked per scene, and only
         # when it has some (controller.resolve_rig_mode).
 
@@ -272,28 +255,8 @@ class ReferenceManagerSlots(Slots):
             justify="expand",
         )
 
-        menu.add("Separator", setTitle="Operations:")
-        # Scene assemblies are Maya's: a host without them (Blender) builds no button.
-        if getattr(self.tk, "AssemblyManager", None) is not None:
-            menu.add(
-                "QPushButton",
-                setText="Convert to Assembly",
-                setObjectName="btn_convert_assembly",
-                setToolTip="Replace every reference with an assembly-definition "
-                "representation.",
-            )
-        menu.add(
-            "QPushButton",
-            setText="Unlink and Import All",
-            setObjectName="btn_unlink_import_all",
-            setToolTip="Import every reference's contents as local data (removes the "
-            "reference links). In Maya, the button beside it cycles the namespace "
-            "handling.",
-        )
-        self.controller.references.add_unlink_namespace_action(
-            menu.btn_unlink_import_all
-        )
-        # Un-Reference All lives on the footer only (_setup_footer_actions).
+        # Settings only: what acts on every reference, and Save, are the footer's
+        # (FOOTER_ACTIONS).
         self._wire_header_menu(menu)
         widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
@@ -327,16 +290,27 @@ class ReferenceManagerSlots(Slots):
             widget.refresh_on_show = True
             widget.setColumnCount(5)
             widget.setHorizontalHeaderLabels(["FILES:", "", "", "", "NOTES:"])
+            for col, label in self.controller.ICON_HEADERS.items():
+                widget.horizontalHeaderItem(col).setToolTip(label)
             # FILES (and NOTES, when shown) stretch; the three icon columns keep the
-            # fixed squares TableActions gives them. moveSection is visual-only: every
-            # logical column index stays valid.
+            # fixed squares TableActions gives them.
             header = widget.horizontalHeader()
             QHeaderView = self.sb.QtWidgets.QHeaderView
             header.setStretchLastSection(False)
             header.setSectionResizeMode(self.controller.COL_NAME, QHeaderView.Stretch)
             header.setSectionResizeMode(self.controller.COL_NOTES, QHeaderView.Stretch)
-            for visual, logical in enumerate(self.controller.VISUAL_COLUMN_ORDER):
-                header.moveSection(header.visualIndex(logical), visual)
+            # Right-click the header: show / hide / reorder the columns, the layout
+            # remembered. Order and visibility are the view's alone: every logical
+            # column index stays valid, and a hidden note is still read and filtered.
+            widget.enable_column_config(
+                settings_key="reference_manager_columns",
+                locked=(self.controller.COL_NAME,),
+                reorderable=True,
+                hidden_by_default=(self.controller.COL_NOTES,),
+                default_order=self.controller.VISUAL_COLUMN_ORDER,
+            )
+            header.setSectionsMovable(False)  # a header press sorts
+            widget.restore_column_state()
             # Editing is started by hand (double-click), never by Qt's own triggers.
             QAbstractItemView = self.sb.QtWidgets.QAbstractItemView
             widget.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -706,25 +680,68 @@ class ReferenceManagerSlots(Slots):
         self.controller.refresh_file_list(invalidate=False)
 
     # ------------------------------------------------------------------ header menu
-    def chk_filter_suffix(self, checked):
-        """Re-filter."""
-        self.controller.refresh_file_list(invalidate=False)
-
-    def chk_filter_folder_structure(self, checked):
-        """Re-filter."""
-        self.controller.refresh_file_list(invalidate=False)
-
-    def chk_hide_suffix(self, checked):
-        """Re-label."""
-        self.controller.refresh_file_list(invalidate=False)
-
     def chk_hide_extension(self, checked):
         """Re-label."""
         self.controller.refresh_file_list(invalidate=False)
 
-    def chk_show_notes_column(self, checked):
-        """Show / hide the Notes column."""
-        self.controller.apply_notes_column_visibility()
+    def _add_naming_switch(self, field, name, **look):
+        """The on/off button *name* in the Naming *field*: built once, its signal
+        re-wired to this instance every time (the field outlives a slots reload).
+
+        Named as the checkbox it was, so the header menu's presets hold it and the
+        ones saved with that checkbox still set it; the state the checkbox was left
+        at is carried over, once.
+        """
+        box = field.option_box
+        switch = box.find_option(self.sb.ToggleOption, name=name)
+        if switch is None:
+            box.add_toggle(
+                name=name,
+                initial=False,
+                settings_key=f"reference_manager_{name}",
+                **look,
+            )
+            switch = box.find_option(self.sb.ToggleOption, name=name)
+            was = self.ui.settings.value(f"{name}/toggled")
+            if was is not None:
+                switch.set_on(bool(was))
+                self.ui.settings.remove(f"{name}/toggled")
+        self._rewire_signal(
+            switch,
+            switch.toggled,
+            lambda *_: self.controller.refresh_file_list(invalidate=False),
+            name,
+        )
+
+    def txt_suffix_init(self, widget):
+        """The suffix's buttons: list only the files that end with it; hide it."""
+        self._add_naming_switch(
+            widget,
+            "chk_filter_suffix",
+            icon="filter",
+            tooltip_on="Listing only the files that end with the suffix. Click to list every file.",
+            tooltip_off="Filter by Suffix: click to list only the files that end with the suffix.",
+        )
+        self._add_naming_switch(
+            widget,
+            "chk_hide_suffix",
+            icon="eye_off",
+            icon_off="eye",
+            tooltip_on="The suffix is hidden in the list. Click to show it.",
+            tooltip_off="Hide Suffix: click to leave the suffix out of the names listed.",
+        )
+        self.controller.refilter_on_naming_change()  # one may have opened on
+
+    def txt_subfolder_structure_init(self, widget):
+        """The folder structure's button: list only the files whose folder matches it."""
+        self._add_naming_switch(
+            widget,
+            "chk_filter_folder_structure",
+            icon="filter",
+            tooltip_on="Listing only the files whose folder matches the structure. Click to list every file.",
+            tooltip_off="Filter by Folder Structure: click to list only the files whose folder matches it.",
+        )
+        self.controller.refilter_on_naming_change()  # it may have opened on
 
     def txt_suffix(self, text):
         """Re-filter when a filter reads the suffix."""
@@ -733,11 +750,3 @@ class ReferenceManagerSlots(Slots):
     def txt_subfolder_structure(self, text):
         """Re-filter when a filter reads the folder structure."""
         self.controller.refilter_on_naming_change()
-
-    def btn_convert_assembly(self):
-        """Convert every reference to an assembly (Maya)."""
-        self.controller.references.convert_to_assembly()
-
-    def btn_unlink_import_all(self):
-        """Unlink and import every reference."""
-        self.controller.references.unlink_all()

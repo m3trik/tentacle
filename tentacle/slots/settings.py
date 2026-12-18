@@ -3,7 +3,8 @@
 """Settings: one Slots class for both hosts.
 
 Tentacle's own settings: the header's Package menu (Update Package, Reload
-Scripts), the uitk editor launchers and the marking-menu binding combos. The
+Scripts) and the uitk editor launchers. Every marking-menu binding (the key, the
+menu each chord opens) and its reset is the Marking Menu Shortcuts editor's. The
 updater drives pip through the host's own interpreter
 (``self.tk.EnvUtils.python_executable``: mayapy, or Blender's bundled Python);
 Reload Scripts is the launcher's (``Tcl.reload``), which tears tentacle down and
@@ -185,103 +186,15 @@ class SettingsSlots(Slots):
         self.sb.editors.show("ui_browser")
 
     def b023(self):
-        """Global Shortcuts: the shortcut editor focused on the global triggers --
-        the marking-menu activation key, repeat-last, and reopen-last UI. The
-        marking-menu chord->menu targets stay in the Menu Bindings combos."""
-        self.sb.editors.show("global_shortcuts")
+        """Marking Menu Shortcuts: the shortcut editor focused on the marking menu --
+        its key, the menu each chord opens, repeat-last and reopen-last -- with
+        Reset to Defaults in its header and a toggle to show every shortcut."""
+        self.sb.editors.show("marking_menu_shortcuts")
 
     def b024(self):
         """Preset Editor: every tool's presets in one window -- lock, group into
         collections, back up, and import/share (uitk ``PresetEditor``)."""
         self.sb.editors.show("preset_editor")
-
-    # -------------------------------------------------------------------------
-    # Marking Menu Bindings
-    # -------------------------------------------------------------------------
-
-    def _get_startmenus(self) -> list:
-        """Available startmenu UIs -- via the marking menu's SSoT helper."""
-        mm = self.sb.handlers.marking_menu
-        return mm.start_menu_names(short=False) if mm is not None else []
-
-    def _init_binding_combo(self, widget, buttons):
-        """Initialize a route combo for the activation-key + *buttons* gesture.
-
-        Binds by *gesture* (a button tuple like ``("LeftButton",)``), not a
-        captured key string, so the combo stays correct when the activation key is
-        changed in the shortcut editor. Target get/set delegate to the marking
-        menu (the SSoT), which resolves the gesture against the current key.
-        """
-        widget.restore_state = False  # managed via the marking-menu store, not QSettings
-
-        items = {ui.replace("#startmenu", ""): ui for ui in self._get_startmenus()}
-        widget.clear()
-        widget.add(items)
-
-        mm = self.sb.handlers.marking_menu
-        if mm is not None:
-            mm.on_bindings_changed(lambda _v: self._sync_binding_combo(widget, buttons))
-        self._sync_binding_combo(widget, buttons)
-
-    def _sync_binding_combo(self, widget, buttons):
-        """Reflect the gesture's current target menu in the combo."""
-        mm = self.sb.handlers.marking_menu
-        if mm is None:
-            return
-        try:
-            val = mm.get_route_target(buttons)
-            if val in widget.items and widget.currentData() != val:
-                widget.setCurrentIndex(widget.items.index(val))
-        except (RuntimeError, AttributeError):
-            pass  # widget likely deleted
-
-    def _on_binding_change(self, buttons, widget):
-        """Persist a route combo change via the marking menu (the SSoT)."""
-        mm = self.sb.handlers.marking_menu
-        if mm is not None and mm.get_route_target(buttons) != widget.currentData():
-            mm.set_route_target(buttons, widget.currentData())
-
-    def cmb_bind_default_init(self, widget):
-        """Default menu (activation key only)."""
-        self._init_binding_combo(widget, ())
-        widget.currentIndexChanged.connect(lambda: self._on_binding_change((), widget))
-
-    def cmb_bind_left_init(self, widget):
-        """Left mouse button."""
-        self._init_binding_combo(widget, ("LeftButton",))
-        widget.currentIndexChanged.connect(
-            lambda: self._on_binding_change(("LeftButton",), widget)
-        )
-
-    def cmb_bind_middle_init(self, widget):
-        """Middle mouse button."""
-        self._init_binding_combo(widget, ("MiddleButton",))
-        widget.currentIndexChanged.connect(
-            lambda: self._on_binding_change(("MiddleButton",), widget)
-        )
-
-    def cmb_bind_right_init(self, widget):
-        """Right mouse button."""
-        self._init_binding_combo(widget, ("RightButton",))
-        widget.currentIndexChanged.connect(
-            lambda: self._on_binding_change(("RightButton",), widget)
-        )
-
-    def cmb_bind_left_right_init(self, widget):
-        """Left + Right mouse buttons."""
-        self._init_binding_combo(widget, ("LeftButton", "RightButton"))
-        widget.currentIndexChanged.connect(
-            lambda: self._on_binding_change(("LeftButton", "RightButton"), widget)
-        )
-
-    def b_reset_bindings(self):
-        """Reset marking-menu bindings (routes + activation key) to defaults."""
-        mm = self.sb.handlers.marking_menu
-        # Write through the menu so it lands in the host-namespaced store (Maya and
-        # Blender share one QSettings backend; the bare key would collide). See uitk
-        # MarkingMenu._binding_store_key.
-        if mm is not None:
-            mm.bindings = getattr(mm, "default_bindings", {})
 
 
 # --------------------------------------------------------------------------------------------

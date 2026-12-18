@@ -10,6 +10,7 @@ Both panels are one copy for both hosts; pythontk held this until 0.31.0, when
 the rule that an engine works on its own sent panel wording to its panels.
 """
 
+import html
 from typing import Iterable, Sequence, Tuple
 
 #: Below this a delta is float noise, not a move.
@@ -105,12 +106,12 @@ class ShotReport:
         return f"{len(shots)} shot(s) {cls.SCOPE_CLAUSES[scope]}"
 
     @classmethod
-    def removal_question(cls, shots: Sequence, scope: str) -> Tuple[str, str]:
+    def removal_question(cls, shots: Sequence, scope: str) -> str:
         """The question asked before the shots of *scope* go, naming them.
 
         One question for every entry point -- the Shots panel's Delete Shots
         and the Shot Sequencer's shot list -- so they cannot drift; each asks
-        it in its own dialog.
+        it through :meth:`confirm_delete`.
 
         Parameters:
             shots: The shots the delete takes (``ShotStore.shots_in_scope``),
@@ -118,9 +119,9 @@ class ShotReport:
             scope: ``"stale"``, ``"empty"`` or ``"all"``.
 
         Returns:
-            ``(title, text)``: "Delete Stale Shots", and the shots counted and
-            listed (the first :attr:`LISTED_MAX`) above what a delete by scope
-            keeps -- every key, and every other shot where it is.
+            The shots counted and listed (the first :attr:`LISTED_MAX`) above
+            what a delete by scope keeps -- every key, and every other shot
+            where it is.
         """
         listed = "\n".join(
             f"  {s.name} [{s.start:.0f}–{s.end:.0f}]" for s in shots[: cls.LISTED_MAX]
@@ -128,7 +129,20 @@ class ShotReport:
         if len(shots) > cls.LISTED_MAX:
             listed += f"\n  … and {len(shots) - cls.LISTED_MAX} more"
         return (
-            f"Delete {cls.scope_label(scope)} Shots",
             f"Delete {cls.scope_count(shots, scope)}?\n\n{listed}\n\n"
-            "Their records only: no keyframe is touched and no other shot moves.",
+            "Their records only: no keyframe is touched and no other shot moves."
+        )
+
+    @staticmethod
+    def confirm_delete(sb, question: str) -> bool:
+        """Whether the plain-text *question* is answered with Delete, asked in
+        the panel's own prompt (its ``Switchboard``, *sb*).
+
+        Enter is Delete, since one undo brings the shots back.
+        """
+        return sb.confirm(
+            html.escape(question, quote=False),
+            yes="Delete",
+            no="Cancel",
+            default="Delete",
         )

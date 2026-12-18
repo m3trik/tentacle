@@ -102,6 +102,25 @@
         <number>0</number>
        </property>
        <item>
+        <widget class="ComboBox" name="cmb000">
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="toolTip">
+          <string>How Create makes a group: reduced copies generated from each selected mesh, or meshes you made grouped as its levels.</string>
+         </property>
+        </widget>
+       </item>
+       <item>
         <widget class="LineEdit" name="txt000">
          <property name="minimumSize">
           <size>
@@ -151,7 +170,7 @@ Blank: each level gets the fewest triangles that stay within its Mesh Deviation,
          <property name="toolTip">
           <string>How far a level may stray from LOD0's surface, in percent of the mesh's size (default 2). A level that strays further is made again with the fewest triangles that hold, and so is a large part of a combined mesh that strays further of its own size.
 
-One number: every level. Several (0.5, 1, 2): one per level, the last for the levels after it. Blank: no check, and levels are made as typed (faster).</string>
+One number: every level. One per level (0.5, 1, 2): as many as Targets lists, each no lower than the last; with Targets blank, one level per value. Blank: no check, and levels are made as typed (faster).</string>
          </property>
          <property name="text">
           <string>2</string>
@@ -181,7 +200,7 @@ One number: every level. Several (0.5, 1, 2): one per level, the last for the le
          <property name="toolTip">
           <string>How far a small part of a combined mesh (a wiper, a bolt) may stray from its own shape, in percent of the part's size (default 8), before a level is left without it. A large part is held to Mesh Deviation instead.
 
-Blank: every part stays.</string>
+One number: every level. One per level (4, 8, 16): as many as the levels. Blank: every part stays.</string>
          </property>
          <property name="text">
           <string>8</string>
@@ -234,6 +253,38 @@ Blank: every part stays.</string>
         </widget>
        </item>
        <item>
+        <spacer name="actionsGap">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeType">
+          <enum>QSizePolicy::Fixed</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>0</width>
+           <height>10</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item>
+        <widget class="ComboBox" name="cmb001">
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>19</height>
+          </size>
+         </property>
+        </widget>
+       </item>
+       <item>
         <widget class="QPushButton" name="b000">
          <property name="minimumSize">
           <size>
@@ -245,7 +296,7 @@ Blank: every part stays.</string>
           <string>Make a LOD group of each selected mesh: the mesh becomes &amp;lt;name&amp;gt;_LOD0 and reduced copies sit beside it, under a group &amp;lt;name&amp;gt;. A level that strays past its Mesh Deviation is made again with the fewest triangles that hold, and the message says so. Skinned, animated or instanced meshes are left alone (the log says which). One undo step.</string>
          </property>
          <property name="text">
-          <string>Create LODs</string>
+          <string>Generate LODs</string>
          </property>
         </widget>
        </item>
@@ -254,13 +305,7 @@ Blank: every part stays.</string>
          <property name="minimumSize">
           <size>
            <width>0</width>
-           <height>19</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
+           <height>30</height>
           </size>
          </property>
          <property name="toolTip">
@@ -348,6 +393,11 @@ Blank: every part stays.</string>
    <class>TabBar</class>
    <extends>QTabBar</extends>
    <header>uitk.widgets.tab_bar</header>
+  </customwidget>
+  <customwidget>
+   <class>ComboBox</class>
+   <extends>QComboBox</extends>
+   <header>uitk.widgets.comboBox</header>
   </customwidget>
   <customwidget>
    <class>LineEdit</class>

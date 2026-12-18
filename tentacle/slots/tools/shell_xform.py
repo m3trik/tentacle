@@ -134,25 +134,28 @@ class ShellXformSlots(Slots):
         """Option-box cycle states for the snap button, in `_SNAP_*` order.
 
         Icon *and* tint change per state: two enabled modes are easy to confuse
-        by color alone, and the off state has to read as inert at a glance.
-        Colors come from the shared status palette so they track the theme.
+        by color alone, so each takes a status palette color of its own, framed
+        as every checked switch. Off reads as inert at a glance: the theme's off
+        color, as every switch at rest.
         """
         status = ptk.Palette.status()
         return [
             {
                 "icon": "grid",
-                "color": status["locked"][0],
+                "checked": False,
                 "tooltip": "Snap: off. Arrows offset by the scope, keeping any "
                 "sub-tile drift. Click to snap to the grid.",
             },
             {
                 "icon": "grid",
+                "checked": True,
                 "color": status["info"][0],
                 "tooltip": "Snap: grid. Arrows land the selection on the scope's "
                 "grid, inset by the tile border padding. Click to snap to shells.",
             },
             {
                 "icon": "target",
+                "checked": True,
                 "color": status["warn"][0],
                 "tooltip": "Snap: shell. Arrows park the selection against the "
                 "next shell in that direction, keeping the border padding, and "
