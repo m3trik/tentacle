@@ -1398,6 +1398,11 @@ class TestFooterStatus(_PanelCase):
     warning when the files listed are another workspace's."""
 
     WARN = ptk.Palette.status()["warn"][0]
+    #: The listed workspace, ``C:/work/proj_b``, spelled another way this OS reads as
+    #: the same folder (case and separators fold on Windows alone), and its name so.
+    SAME, SAME_NAME = (
+        ("c:\\work\\PROJ_B\\", "PROJ_B") if os.name == "nt" else ("C:/work/proj_b/", "proj_b")
+    )
 
     def _status(self, session, listed="C:/work/proj_b"):
         engine = _engine()
@@ -1410,9 +1415,9 @@ class TestFooterStatus(_PanelCase):
         return slots.ui.footer
 
     def test_the_sessions_workspace_is_bold_and_plain_when_it_is_the_one_listed(self):
-        footer = self._status("c:\\work\\PROJ_B\\")
-        self.assertIn("<b>PROJ_B</b>", footer.html)
-        self.assertEqual(footer.text[0], "Workspace: PROJ_B  1 file, 0 referenced")
+        footer = self._status(self.SAME)
+        self.assertIn(f"<b>{self.SAME_NAME}</b>", footer.html)
+        self.assertEqual(footer.text[0], f"Workspace: {self.SAME_NAME}  1 file, 0 referenced")
         self.assertNotIn(self.WARN, footer.html)
         self.assertNotIn("home button", footer.detail)
 
@@ -1462,7 +1467,7 @@ class TestFooterStatus(_PanelCase):
             for c in tk.ScriptJobManager.instance.return_value.subscribe.call_args_list
         }
         slots.ui.footer.setStatusText("Removed 3 references.")
-        engine.current_workspace = "c:\\work\\PROJ_B\\"
+        engine.current_workspace = self.SAME
         wired["workspaceChanged"]()
         self.assertIn("Removed 3 references", slots.ui.footer.html)
         engine.current_workspace = "C:/work/proj_a"
