@@ -108,72 +108,6 @@
          <property name="verticalSpacing">
           <number>1</number>
          </property>
-         <item row="11" column="0" colspan="4">
-          <layout class="QHBoxLayout" name="horizontalLayout_2">
-           <property name="spacing">
-            <number>0</number>
-           </property>
-           <item>
-            <widget class="QPushButton" name="b000">
-             <property name="enabled">
-              <bool>false</bool>
-             </property>
-             <property name="minimumSize">
-              <size>
-               <width>0</width>
-               <height>19</height>
-              </size>
-             </property>
-             <property name="maximumSize">
-              <size>
-               <width>999</width>
-               <height>19</height>
-              </size>
-             </property>
-             <property name="toolTip">
-              <string>Finish the operation.</string>
-             </property>
-             <property name="layoutDirection">
-              <enum>Qt::RightToLeft</enum>
-             </property>
-             <property name="text">
-              <string>Create</string>
-             </property>
-             <property name="autoDefault">
-              <bool>false</bool>
-             </property>
-             <property name="default">
-              <bool>false</bool>
-             </property>
-             <property name="flat">
-              <bool>false</bool>
-             </property>
-             <property name="enabled" stdset="0">
-              <bool>true</bool>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-         <item row="2" column="2">
-          <widget class="QRadioButton" name="chk003">
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="text">
-            <string>Y</string>
-           </property>
-          </widget>
-         </item>
          <item row="1" column="0" colspan="4">
           <layout class="QHBoxLayout" name="horizontalLayout">
            <property name="spacing">
@@ -212,34 +146,13 @@
            </item>
           </layout>
          </item>
-         <item row="4" column="0" colspan="4">
-          <widget class="QSpinBox" name="s000">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
+         <item row="2" column="0">
+          <widget class="QCheckBox" name="chk001">
+           <property name="text">
+            <string>—</string>
            </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>The number of cuts to make.</string>
-           </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Amount:	</string>
-           </property>
-           <property name="minimum">
-            <number>1</number>
-           </property>
-           <property name="maximum">
-            <number>999</number>
+           <property name="checked">
+            <bool>true</bool>
            </property>
           </widget>
          </item>
@@ -265,6 +178,25 @@
            </property>
           </widget>
          </item>
+         <item row="2" column="2">
+          <widget class="QRadioButton" name="chk003">
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Y</string>
+           </property>
+          </widget>
+         </item>
          <item row="2" column="3">
           <widget class="QRadioButton" name="chk004">
            <property name="maximumSize">
@@ -281,85 +213,6 @@
            </property>
            <property name="text">
             <string>Z</string>
-           </property>
-          </widget>
-         </item>
-         <item row="5" column="0" colspan="4">
-          <widget class="DoubleSpinBox" name="s001">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Offset amount from the center for the cut.</string>
-           </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Offset:	</string>
-           </property>
-           <property name="decimals">
-            <number>4</number>
-           </property>
-           <property name="minimum">
-            <double>-10000.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>10000.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>0.100000000000000</double>
-           </property>
-           <property name="value">
-            <double>0.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item row="9" column="0" colspan="4">
-          <widget class="QCheckBox" name="chk005">
-           <property name="enabled">
-            <bool>true</bool>
-           </property>
-           <property name="toolTip">
-            <string>Delete faces on the specified axis.</string>
-           </property>
-           <property name="text">
-            <string>Delete</string>
-           </property>
-           <property name="checked">
-            <bool>false</bool>
-           </property>
-          </widget>
-         </item>
-         <item row="10" column="0" colspan="4">
-          <widget class="QCheckBox" name="chk006">
-           <property name="enabled">
-            <bool>true</bool>
-           </property>
-           <property name="toolTip">
-            <string>Mirror the object across the opposing axis.</string>
-           </property>
-           <property name="text">
-            <string>Mirror</string>
-           </property>
-          </widget>
-         </item>
-         <item row="2" column="0">
-          <widget class="QCheckBox" name="chk001">
-           <property name="text">
-            <string>—</string>
-           </property>
-           <property name="checked">
-            <bool>true</bool>
            </property>
           </widget>
          </item>
@@ -416,25 +269,60 @@
            </item>
           </widget>
          </item>
+         <item row="4" column="0" colspan="4">
+          <widget class="SpinBox" name="s000">
+           <property name="toolTip">
+            <string>The number of cuts to make.</string>
+           </property>
+           <property name="compact">
+            <bool>true</bool>
+           </property>
+           <property name="prefix">
+            <string>Amount:	</string>
+           </property>
+           <property name="minimum">
+            <double>1.000000000000000</double>
+           </property>
+           <property name="maximum">
+            <double>999.000000000000000</double>
+           </property>
+          </widget>
+         </item>
+         <item row="5" column="0" colspan="4">
+          <widget class="DoubleSpinBox" name="s001">
+           <property name="toolTip">
+            <string>Offset amount from the center for the cut.</string>
+           </property>
+           <property name="compact">
+            <bool>true</bool>
+           </property>
+           <property name="prefix">
+            <string>Offset:	</string>
+           </property>
+           <property name="decimals">
+            <number>4</number>
+           </property>
+           <property name="minimum">
+            <double>-10000.000000000000000</double>
+           </property>
+           <property name="maximum">
+            <double>10000.000000000000000</double>
+           </property>
+           <property name="singleStep">
+            <double>0.100000000000000</double>
+           </property>
+           <property name="value">
+            <double>0.000000000000000</double>
+           </property>
+          </widget>
+         </item>
          <item row="6" column="0" colspan="4">
           <widget class="DoubleSpinBox" name="s002">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Fixed distance between adjacent cuts. 0 spreads the cuts evenly across the whole axis instead.</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Spacing:	</string>
@@ -486,23 +374,11 @@
          </item>
          <item row="8" column="0" colspan="2">
           <widget class="DoubleSpinBox" name="s003">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Which end the cuts bunch toward, 0-1: 0.5 is even, above 0.5 bunches them toward the start and below 0.5 toward the end, strongest at the extremes. Weighted distribution only, and inert while Curve is 1.</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Bias:	</string>
@@ -526,23 +402,11 @@
          </item>
          <item row="8" column="2" colspan="2">
           <widget class="DoubleSpinBox" name="s004">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>How sharply the distribution curve bends - higher values push the cuts harder toward the dense end. Disabled for Linear and Smooth Step.</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Curve:	</string>
@@ -563,6 +427,82 @@
             <double>2.000000000000000</double>
            </property>
           </widget>
+         </item>
+         <item row="9" column="0" colspan="4">
+          <widget class="QCheckBox" name="chk005">
+           <property name="enabled">
+            <bool>true</bool>
+           </property>
+           <property name="toolTip">
+            <string>Delete faces on the specified axis.</string>
+           </property>
+           <property name="text">
+            <string>Delete</string>
+           </property>
+           <property name="checked">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+         <item row="10" column="0" colspan="4">
+          <widget class="QCheckBox" name="chk006">
+           <property name="enabled">
+            <bool>true</bool>
+           </property>
+           <property name="toolTip">
+            <string>Mirror the object across the opposing axis.</string>
+           </property>
+           <property name="text">
+            <string>Mirror</string>
+           </property>
+          </widget>
+         </item>
+         <item row="11" column="0" colspan="4">
+          <layout class="QHBoxLayout" name="horizontalLayout_2">
+           <property name="spacing">
+            <number>0</number>
+           </property>
+           <item>
+            <widget class="QPushButton" name="b000">
+             <property name="enabled">
+              <bool>false</bool>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>19</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>999</width>
+               <height>19</height>
+              </size>
+             </property>
+             <property name="toolTip">
+              <string>Finish the operation.</string>
+             </property>
+             <property name="layoutDirection">
+              <enum>Qt::RightToLeft</enum>
+             </property>
+             <property name="text">
+              <string>Create</string>
+             </property>
+             <property name="autoDefault">
+              <bool>false</bool>
+             </property>
+             <property name="default">
+              <bool>false</bool>
+             </property>
+             <property name="flat">
+              <bool>false</bool>
+             </property>
+             <property name="enabled" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+          </layout>
          </item>
         </layout>
        </widget>
@@ -624,6 +564,11 @@
    <class>DoubleSpinBox</class>
    <extends>QDoubleSpinBox</extends>
    <header>widgets.doublespinbox.h</header>
+  </customwidget>
+  <customwidget>
+   <class>SpinBox</class>
+   <extends>QDoubleSpinBox</extends>
+   <header>uitk.widgets.spinBox</header>
   </customwidget>
  </customwidgets>
  <resources/>

@@ -184,12 +184,41 @@ class ShotSequencerController(
 
     # ---- footer helpers --------------------------------------------------
 
-    def _set_footer(self, text: str, *, color: str = "") -> None:
-        """Set the window footer text with an optional foreground color."""
+    def _set_footer(self, text: str, *, color: str = "", of=()) -> None:
+        """Set the window footer text with an optional foreground color.
+
+        *of*: the ``(obj, attr, ...)`` rows an edit was asked of; the curves of
+        theirs that take none are named after *text* (:meth:`_not_edited`).
+        """
         footer = getattr(self.ui, "footer", None)
-        if footer is None:
-            return
-        footer.setText(text, color=color or None)
+        if footer is not None:
+            footer.setText(text + self._kept_note(of), color=color or None)
+
+    def _kept_note(self, of) -> str:
+        """What the footer adds for the *of* rows' curves that take no edit."""
+        seq, host = self.sequencer, self.host
+        rows = {(row[0], row[1]) for row in of} if seq is not None else ()
+        curves = [
+            curve
+            for obj, attr in rows
+            for curve in (host.curves_for_attr(obj, attr) if attr else host.object_curves(obj))
+        ]
+        takes = seq._open_curves(curves) if curves else ()
+        return self._not_edited(
+            {
+                seq._curve_label(str(host.curve_id(curve)), curve)
+                for curve in curves
+                if curve not in takes
+            }
+        )
+
+    @staticmethod
+    def _not_edited(names) -> str:
+        """What a footer adds for the curves an edit passed over
+        (``ShotSequencer._open_curves``)."""
+        if not names:
+            return ""
+        return f" · {', '.join(sorted(names))} not edited: locked, or from another file"
 
     def _report_boundary_refusal(self, exc, *, quiet: bool = False) -> None:
         """Answer an edit the planner refused: every refusable bracket's

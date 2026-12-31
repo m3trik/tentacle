@@ -53,6 +53,7 @@ class SelectionSlots(Slots):
         tb004_kwargs = dict(
             setObjectName="tb004",
             setText="Settings",
+            set_tinted=True,
             setToolTip=(
                 "Select by Type settings.\n"
                 "Set the scope the type filters draw from, and whether matches\n"
@@ -74,7 +75,7 @@ class SelectionSlots(Slots):
         """Select by Type"""
         # Only leaf items (specific types) act; the root and the category
         # headers are navigation only.
-        if getattr(item, "sublist", None) and item.sublist.get_items():
+        if self._is_category(item):
             return
         # The Settings row opens its scope / mode menu instead of acting as a
         # type filter. Two dispatch paths reach it, mutually exclusively: here
@@ -125,7 +126,7 @@ class SelectionSlots(Slots):
             setToolTip="The pool of objects the type filters draw from:\n"
             "• All Objects: every object in the scene.\n"
             "• Selected: the current selection only.\n"
-            "• Visible: visible objects only.",
+            "• Visible: only what the viewport shows.",
         )
         for label, data in [
             ("Scope: All Objects", "all"),

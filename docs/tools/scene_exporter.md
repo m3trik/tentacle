@@ -52,7 +52,8 @@ service, from the shots the Shot Manifest built to the FBX a Unity task is built
 - **The file name is a pattern**: `*` is the scene's name and `*_v{n:03d}` versions every export; the field's tooltip
   lists every token and the file the next export writes.
 - **A half-written file never lands in the output folder.** The FBX is written to a local folder first and moved
-  when finished; what shipped is recorded in your user settings, never beside the file.
+  when finished; what shipped is recorded in your user settings, never beside the file. A run whose scene records
+  cannot be published stops there: the log says why, and the last file stays as it was.
 - **Two maps of one name from different folders** ship as two files, the second named after its folder; your files
   and paths stay as they are.
 - **The FBX preset `game_asset` is the default**: the game-ready baseline, listed first and edited like any other.
@@ -82,8 +83,7 @@ written = exporter.perform_export(
 ```
 
 `tasks` is exact: a row it leaves out is off. To answer a failed check instead of stopping, pass
-`decide_check_failure=` to the constructor. The engine is pythontk's `SceneExporterBase`, as `mtk.SceneExporter` and
-`btk.SceneExporter`: `api.describe` gives every call.
+`decide_check_failure=` to the constructor. The engine is `mtk.SceneExporter` and `btk.SceneExporter`: `api.describe` gives every call.
 
 ## Links
 

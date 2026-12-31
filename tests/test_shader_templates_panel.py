@@ -19,7 +19,7 @@ from unittest import mock
 
 import pythontk as ptk
 
-from _host import MAYA_AVAILABLE, maya_module
+from _host import MAYA_AVAILABLE, maya_module, qt_widgets_available
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools.shader_templates import ShaderTemplatesSlots
 
@@ -187,6 +187,7 @@ class TestShaderTemplatesPanelManage(_PanelCase):
                 self.assertEqual(combo.inits, 0)
         self.assertEqual(store.source("Mine"), "user")
 
+    @unittest.skipUnless(qt_widgets_available(), "builds real widgets")
     def test_rename_through_the_combo_and_a_real_enter(self):
         """REGRESSION (review 2026-11-27): Rename never worked on a real combo.
         At ``on_editing_finished`` the combo already shows the NEW name, so
@@ -219,6 +220,7 @@ class TestShaderTemplatesPanelManage(_PanelCase):
         self.assertIsNone(store.source("Mine"))
         self.assertGreaterEqual(combo.findText("Ours"), 0)
 
+    @unittest.skipUnless(qt_widgets_available(), "builds real widgets")
     def test_rename_of_a_shipped_template_is_refused_before_the_edit_opens(self):
         from qtpy import QtWidgets
         from uitk.widgets.comboBox import ComboBox

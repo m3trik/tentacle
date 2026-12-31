@@ -228,7 +228,7 @@ try:
     # ============================================================== cmb003 Renderer picker
     reset_scene()
     scene = bpy.context.scene
-    eevee = btk.RenderUtils._eevee_id()
+    eevee = "BLENDER_EEVEE"
     scene.render.engine = eevee
 
     init_widget = _Widget()

@@ -19,6 +19,7 @@ import pythontk as ptk
 from qtpy import QtCore
 
 from .._app_bridge.rig_prompt import ask_rig_mode
+from .._app_bridge.host_bridge import HostBridge
 from .._app_bridge.toolkit_prompt import offer_for
 
 
@@ -434,26 +435,26 @@ class SceneFiles:
 
     def resolve_rig_mode(self, path):
         """How a foreign scene's rig logic travels: asked only when it has some
-        (``ask_rig_mode``, the DCC Bridge's send asks it too). The ``rig_mode``
-        for the engine -- one of its ``RIG_MODES``, ``"auto"`` (nothing to ask)
-        -- or None when the user canceled."""
+        (``ask_rig_mode``, the DCC Bridge's send asks it too). The engine's
+        options, none where nothing was asked: its ``rig_mode``, and how the keys
+        it bakes are thinned (``reduce_keys``); None when the user canceled."""
         if not self.c.engine.scene_has_complex_animation(path):
-            return "auto"
-        return ask_rig_mode(
-            self.c.message, os.path.basename(path), self.c.engine.RIG_MODES
-        )
+            return {}
+        name = os.path.basename(path)
+        answer = ask_rig_mode(self.c.sb, name, self.c.engine.RIG_MODES, title=f"Convert {name}")
+        if answer is None:
+            return None
+        return {"rig_mode": answer[0], "reduce_keys": answer[1]}
 
     def resolve_conversion(self, path):
-        """The options ``bake_scene`` / ``import_scene`` take for *path* (its rig
-        mode), or None when the user canceled. The first conversion of a session
-        offers what opening it lacks on this computer (``offer_for``)."""
-        converter = self.c.tk.EnvUtils.foreign_scene_import()()
-        if not offer_for(self.c.sb, converter, path):
-            return None
-        rig_mode = self.resolve_rig_mode(path)
-        if rig_mode is None:
-            return None
-        return {"rig_mode": rig_mode}
+        """The options ``bake_scene`` / ``import_scene`` take for *path* (its rig mode, and
+        the machine that converts it where the DCC Bridge's *Run on* names one), or None
+        when the user canceled. The first conversion of a session offers what opening it
+        lacks on this computer (``offer_for``)."""
+        converter = self.c.tk.ForeignSceneBridge.importer()()
+        converter.run_on = HostBridge.machine_for(self.c.sb, converter)
+        options = self.resolve_rig_mode(path) if offer_for(self.c.sb, converter, path) else None
+        return {**options, "run_on": converter.run_on} if options is not None and converter.run_on else options
 
     @contextlib.contextmanager
     def conversion_progress(self, text):

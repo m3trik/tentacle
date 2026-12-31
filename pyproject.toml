@@ -141,6 +141,8 @@ max-statements = 100
 # Checked by m3trik/scripts/check_layers.py against a frozen baseline of today's
 # exceptions. tentacle holds only the launcher, the UIs and the Slots classes.
 order = [
+    # For whoever tests a tool: no product code imports it.
+    "testing",
     # Blender's add-on stub, over the one launcher.
     "tcl_blender",
     # The one launcher: builds every host's menu and injects its toolkit.

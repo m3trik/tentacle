@@ -251,7 +251,7 @@ class TestMoveAndScale(_SlotsCase):
         self.xf.drop_to_grid.assert_called_once_with(
             None, align="Min", origin=True, center_pivot=False, freeze_transforms=True
         )
-        self.assertIn("requires a selection", self.message())
+        self.assertIn("Nothing was dropped", self.message())
 
     def test_scale_connected_edges(self):
         self.xf.scale_connected_edges.return_value = 0

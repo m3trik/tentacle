@@ -28,24 +28,23 @@ from tentacle.slots.scene import SceneSlots
 #: What blendertk's ``EnvUtils.get_file_commands`` answers in a Blender with every
 #: operator registered (pinned in blendertk's ``test_env_utils.py``).
 BLENDER_COMMANDS = {
-    "import": ["Import OBJ", "Import Collada"],
+    "import": ["Import OBJ"],
     "export": [
         "Export Selection",
         "Export FBX",
         "Export OBJ",
         "Export glTF",
-        "Export Collada",
     ],
 }
 
 
 def _blender_toolkit(commands=BLENDER_COMMANDS):
     tk = mock.MagicMock()
-    tk.EnvUtils.foreign_scene_bridge.return_value = NS(
-        spec=NS(app=NS(name="Maya")), save_extensions=(".ma", ".mb")
+    tk.ForeignSceneBridge = NS(
+        spec=NS(app=NS(name="Maya")), save_extensions=(".ma", ".mb"), importer=mock.MagicMock(name="importer")
     )
     tk.EnvUtils.APP_NAME = "Blender"
-    tk.EnvUtils.foreign_scene_import.return_value.SCENE_EXTENSIONS = (".ma", ".mb")
+    tk.ForeignSceneBridge.importer.return_value.SCENE_EXTENSIONS = (".ma", ".mb")
     own = ptk.USD_EXTENSIONS + (".fbx", ".glb", ".gltf")
     tk.EnvUtils.scene_import.return_value.reads.side_effect = lambda src: (
         src.lower().endswith(own)
@@ -85,17 +84,16 @@ class TestImportList(_BlenderCase):
                 "Import CAD",
                 "Import BLEND",
                 "Import MA/MB",
-                "Import Collada",
             ],
         )
 
     def test_an_operator_this_blender_lacks_is_not_offered(self):
-        """Collada left in Blender 5.0: blendertk stops listing it, the row goes."""
+        """The FBX add-on is off: blendertk stops listing its exporter, the row goes."""
         self.tk.EnvUtils.get_file_commands.side_effect = lambda d: [
-            c for c in BLENDER_COMMANDS[d] if "Collada" not in c
+            c for c in BLENDER_COMMANDS[d] if "FBX" not in c
         ]
         self.assertNotIn(
-            "Import Collada", self._rows(SceneSlots._IMPORT_ROWS, "import")
+            "Export FBX", self._rows(SceneSlots._EXPORT_ROWS, "export")
         )
 
     def test_a_command_row_invokes_the_host_operator_by_name(self):
@@ -109,7 +107,7 @@ class TestImportList(_BlenderCase):
         reader.import_scene.return_value = ["a", "b", "c"]
         self.slots._import_fbx()
         reader.import_scene.assert_called_once_with("X:/in/shots.fbx")
-        self.tk.EnvUtils.foreign_scene_import.return_value.assert_not_called()
+        self.tk.ForeignSceneBridge.importer.return_value.assert_not_called()
         self.assertIn("Imported <hl>3</hl>", self.sb.message_box.call_args.args[0])
 
     def test_import_blend_brings_blender_s_own_scene_in(self):
@@ -120,7 +118,7 @@ class TestImportList(_BlenderCase):
         self.slots._import_blend()
         self.assertEqual(self.sb.file_dialog.call_args.kwargs["file_types"], ["*.blend"])
         self.tk.EnvUtils.import_scene_file.assert_called_once_with("X:/in/set.blend")
-        self.tk.EnvUtils.foreign_scene_import.return_value.assert_not_called()
+        self.tk.ForeignSceneBridge.importer.return_value.assert_not_called()
         self.assertIn("Imported <hl>1</hl>", self.sb.message_box.call_args.args[0])
 
     def test_import_ma_browses_maya_s_files(self):
@@ -143,7 +141,6 @@ class TestExportList(_BlenderCase):
                 "Export USD",
                 "Export BLEND",
                 "Export MA",
-                "Export Collada",
             ],
         )
 

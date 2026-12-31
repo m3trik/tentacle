@@ -71,7 +71,7 @@ class WorkspaceEditorPart(ptk.LoggingMixin):
         to the panel's slots), the template combo, and the editor's chrome (a
         refresh that reloads the rules)."""
         widget.config_buttons("refresh", "menu", "collapse", "hide")
-        widget.refresh_requested.connect(self._load)
+        self.slots.Signals.rewire(widget, refresh_requested=self._load)
         widget.menu.add("Separator", setTitle="Project Root:")
         widget.menu.add(
             "QPushButton",
@@ -157,35 +157,6 @@ class WorkspaceEditorPart(ptk.LoggingMixin):
         }
 
     # ------------------------------------------------------------------ fields
-    @staticmethod
-    def _rewire(widget, signal_name, handler):
-        """Bind *handler* to ``widget.<signal_name>`` as its only subscriber.
-
-        These widgets outlive this Slots instance (a UI reload leaves
-        ``is_initialized`` stamped on the persisted QWidget), so the connects run
-        on EVERY ``_init`` or a rebuilt panel's edits stay bound to a dead
-        ``self`` and silently do nothing.
-
-        The previous handler is remembered ON THE WIDGET, not looked up from
-        ``self``: the binding to drop belongs to the *old* instance, which
-        ``signal.disconnect(self.<method>)`` would never match. Tracking it by
-        reference also avoids the blanket ``disconnect()`` that makes PySide warn
-        against a signal with nothing attached (every first call).
-        """
-        conns = getattr(widget, "_ws_editor_conns", None)
-        if conns is None:
-            conns = {}
-            widget._ws_editor_conns = conns
-        signal = getattr(widget, signal_name)
-        previous = conns.get(signal_name)
-        if previous is not None:
-            try:
-                signal.disconnect(previous)
-            except (RuntimeError, TypeError):
-                pass  # already gone with the old instance
-        signal.connect(handler)
-        conns[signal_name] = handler
-
     def txt002_init(self, widget):
         """Project Root: one full path (browse + open-folder option-box actions)."""
         if not getattr(widget, "is_initialized", False):
@@ -212,8 +183,12 @@ class WorkspaceEditorPart(ptk.LoggingMixin):
         # every partial path that happens to exist while the user types. Enter
         # commits immediately. (textChanged rather than editingFinished because the
         # browse action sets the text programmatically, which emits only the former.)
-        self._rewire(widget, "textChanged", self._on_root_changed)
-        self._rewire(widget, "returnPressed", self._on_root_committed)
+        # On every init: a reloaded panel keeps the widget, not the connections.
+        self.slots.Signals.rewire(
+            widget,
+            textChanged=self._on_root_changed,
+            returnPressed=self._on_root_committed,
+        )
 
     def tbl000_init(self, widget):
         if not getattr(widget, "is_initialized", False):
@@ -238,7 +213,7 @@ class WorkspaceEditorPart(ptk.LoggingMixin):
                     }
                 },
             )
-        self._rewire(widget, "itemChanged", self._on_item_changed)
+        self.slots.Signals.rewire(widget, itemChanged=self._on_item_changed)
         self._load()
 
     # ------------------------------------------------------------------ root resolution

@@ -198,12 +198,6 @@ clip's strip there, keeping its trim.</string>
          </property>
          <item>
           <widget class="SpinBox" name="s000">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Frames trimmed off the selected clip's head (Blender).</string>
            </property>
@@ -217,12 +211,6 @@ clip's strip there, keeping its trim.</string>
          </item>
          <item>
           <widget class="SpinBox" name="s001">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Frames trimmed off the selected clip's tail (Blender).</string>
            </property>
@@ -334,12 +322,6 @@ it) or Exact Fit (it can also shrink).</string>
     </item>
     <item>
      <widget class="Footer" name="footer" native="true">
-      <property name="minimumSize">
-       <size>
-        <width>0</width>
-        <height>25</height>
-       </size>
-      </property>
      </widget>
     </item>
    </layout>

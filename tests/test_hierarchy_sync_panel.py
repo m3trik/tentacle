@@ -29,6 +29,7 @@ from uitk import RecentValuesStore
 
 import tentacle
 from _host import MAYA_AVAILABLE, maya_module, qt_widgets_available
+from _tool_window import ToolWindow
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools._hierarchy_sync.controller import HierarchySyncController
 from tentacle.slots.tools._hierarchy_sync.tree_matcher import (
@@ -174,6 +175,7 @@ class TestHierarchySyncUi(unittest.TestCase):
         """mayatk's and blendertk's twins were identical; the saved names hold."""
         root = ET.parse(UI_PATH).getroot()
         widgets = {w.get("name"): w for w in root.iter("widget")}
+        names = ToolWindow.names("hierarchy_sync")
         for name in (
             "tree000",
             "tree001",
@@ -186,7 +188,7 @@ class TestHierarchySyncUi(unittest.TestCase):
             "footer",
             "header",
         ):
-            self.assertIn(name, widgets)
+            self.assertIn(name, names)
         labels = {
             name: widgets[name].find("./property[@name='text']/string").text
             for name in ("tb001", "tb002", "tb003")
@@ -194,7 +196,7 @@ class TestHierarchySyncUi(unittest.TestCase):
         self.assertEqual(labels, {"tb001": "Diff", "tb002": "Pull", "tb003": "Fix"})
 
     def test_no_runtime_row_is_declared_by_the_ui(self):
-        names = {w.get("name") for w in ET.parse(UI_PATH).getroot().iter("widget")}
+        names = ToolWindow.names("hierarchy_sync")
         self.assertEqual(set(HierarchySyncSlots.RUNTIME_WIDGETS) & names, set())
 
 
@@ -397,9 +399,6 @@ def _diff_panel(values=None, tk=None):
         getattr(menu, name).isChecked.return_value = True
     menu.txt_quarantine_name.text.return_value = ""
     slots.controller.tree = mock.MagicMock()
-    slots.controller.tree.condense_to_roots.side_effect = (
-        HierarchyTreeRenderer.condense_to_roots
-    )
     slots.controller.tree.count_tree_items.return_value = 3
     # After an analysis the reference is the session's (``is_loaded``).
     slots.session.is_loaded.return_value = True
@@ -412,6 +411,31 @@ class TestHierarchySyncDiff(_PanelCase):
         handle, self.reference = tempfile.mkstemp(suffix=".ma")
         os.close(handle)
         self.addCleanup(os.remove, self.reference)
+
+    def test_a_reference_that_takes_its_time_is_shown_and_can_be_canceled(self):
+        """A file that only the host application reads is loaded for a minute."""
+        targets = ["|GRP"]
+        for button, asked in (("tb001", "analyze"), ("tb002", "pull"), ("b012", "analyze")):
+            with self.subTest(button=button):
+                slots, sb, ui = _diff_panel()
+                slots.controller._reference_path = self.reference
+                slots.controller.tree.selected_item_keys.return_value = targets
+                slots.session.load_reference.side_effect = ptk.OperationCancelled("Esc")
+                getattr(slots, button)()
+                self.assertEqual(
+                    slots.session.load_reference.call_args,
+                    mock.call(self.reference, progress=sb.progress_adapter.return_value),
+                )
+                self.assertIn(os.path.basename(self.reference), sb.progress.call_args.kwargs["text"])
+                getattr(slots.session, asked).assert_not_called()
+                self.assertIn("canceled", self._said("notice")[-1])
+
+    def test_a_reference_that_does_not_load_is_not_loaded_twice(self):
+        slots, sb, ui = _diff_panel()
+        slots.controller._reference_path = self.reference
+        slots.session.load_reference.return_value = None  # it says why
+        slots.tb001()
+        slots.session.analyze.assert_not_called()
 
     def test_without_a_reference_nothing_is_analyzed(self):
         slots, sb, ui = _diff_panel()
@@ -480,6 +504,11 @@ class TestHierarchySyncDiff(_PanelCase):
         slots.controller.tree.apply_difference_formatting.assert_not_called()
 
 
+def _pulled(*pulled, **left):
+    """What a session answers for a pull (``HierarchySyncSessionBase.pull``)."""
+    return types.SimpleNamespace(pulled=list(pulled), left=left)
+
+
 class TestHierarchySyncPull(_PanelCase):
     def setUp(self):
         super().setUp()
@@ -492,7 +521,7 @@ class TestHierarchySyncPull(_PanelCase):
         slots.controller._reference_path = self.reference
         targets = ["|ns:GRP", "|ns:GRP|ns:child", "|ns:OTHER"]
         slots.controller.tree.selected_item_keys.return_value = targets
-        slots.session.pull.return_value = True
+        slots.session.pull.return_value = _pulled("GRP", "OTHER")
         slots.controller.refresh_trees = mock.MagicMock()
         slots.tb002()
         slots.controller.tree.selected_item_keys.assert_called_once_with(ui.tree000)
@@ -510,6 +539,37 @@ class TestHierarchySyncPull(_PanelCase):
             "Dry run: Pulled 2 hierarchies (Merge Hierarchies)"
         )
 
+    def _pull(self, report, **values):
+        """What the footer says of a pull that came to *report*, and the panel."""
+        slots, sb, ui = _diff_panel({"chk002": False, **values})
+        slots.controller._reference_path = self.reference
+        asked = [f"|{path}" for path in (*report.pulled, *report.left)]
+        slots.controller.tree.selected_item_keys.return_value = asked
+        slots.session.pull.return_value = report
+        slots.controller.refresh_trees = mock.MagicMock()
+        slots.tb002()
+        return ui.footer.setText.call_args.args[0], slots
+
+    def test_the_footer_counts_what_was_pulled_and_names_what_was_left(self):
+        """Bug: it counted what was selected, so one the host refused or did not
+        find was "pulled". Fixed: 2026-12-24"""
+        left = {"GRP|b": "not in the reference", "ALT|b": "it is animated"}
+        said, _slots = self._pull(_pulled("GRP|a", **left), chk_pull_children=False)
+        self.assertEqual(said, "Pulled 1 object (Add to Scene), left out 2: GRP|b, ALT|b")
+        self.assertEqual(self._said("warning"), [f"{said}."])
+        self.assertEqual(self._said("success"), [])
+
+    def test_a_pull_of_all_that_was_asked_is_a_success(self):
+        said, _slots = self._pull(_pulled("GRP|a", "GRP|b"), chk_pull_children=False)
+        self.assertEqual(said, "Pulled 2 objects (Add to Scene)")
+        self.assertEqual(self._said("success"), [f"{said}."])
+
+    def test_a_long_list_of_what_was_left_is_cut(self):
+        left = {f"GRP|part_{i}": "not in the reference" for i in range(200)}
+        said, _slots = self._pull(_pulled("GRP|a", **left))
+        self.assertIn("left out 200: part_0, part_1", said)
+        self.assertLess(len(said), 200)
+
     def test_nothing_selected_pulls_nothing(self):
         slots, sb, ui = _diff_panel()
         slots.controller._reference_path = self.reference
@@ -518,13 +578,10 @@ class TestHierarchySyncPull(_PanelCase):
         slots.session.pull.assert_not_called()
 
     def test_a_failed_pull_refreshes_nothing(self):
-        slots, sb, ui = _diff_panel({"chk002": False, "chk_pull_children": False})
-        slots.controller._reference_path = self.reference
-        slots.controller.tree.selected_item_keys.return_value = ["|A"]
-        slots.session.pull.return_value = False
-        slots.controller.refresh_trees = mock.MagicMock()
-        slots.tb002()
+        said, slots = self._pull(_pulled(A="it is animated"), chk_pull_children=False)
         slots.controller.refresh_trees.assert_not_called()
+        self.assertEqual(said, "Pulled 0 objects (Add to Scene), left out 1: A")
+        self.assertEqual(self._said("success"), [])
 
 
 class TestHierarchySyncFix(_PanelCase):
@@ -624,6 +681,15 @@ class TestHierarchySyncDialogs(_PanelCase):
         sb.message_box.return_value = "Discard"
         slots._open_scene("/scenes/b.ma")
         slots.session.open_scene.assert_called_once_with("/scenes/b.ma")
+
+    def test_a_save_that_fails_keeps_the_scene_and_the_reference(self):
+        slots, sb, ui = _panel()
+        slots.tk.EnvUtils.scene_has_unsaved_changes.return_value = True
+        slots.tk.EnvUtils.save_open_scene.return_value = None
+        sb.message_box.return_value = "Save"
+        slots._open_scene("/scenes/b.ma")
+        slots.session.open_scene.assert_not_called()
+        slots.session.release_reference.assert_not_called()
 
     def test_a_scene_that_fails_to_open_says_why(self):
         slots, sb, ui = _panel()
@@ -1056,9 +1122,11 @@ class TestRenderer(_QtCase):
         self.addCleanup(os.remove, path)
         self.session.is_loaded.return_value = True
         self.session.load_reference.return_value = ["|Root"]
+        self.ctrl._ignored_ref_paths.add("Root|Kid")
         self.ctrl.populate_reference_tree(self.tree000, path)
         self.session.clear_analysis.assert_not_called()
-        self.session.load_reference.assert_called_once_with(path)
+        self.assertEqual(self.ctrl._ignored_ref_paths, {"Root|Kid"})
+        self.assertEqual(self.session.load_reference.call_args.args, (path,))
         self.assertFalse(self.ctrl.importing_reference)
 
 

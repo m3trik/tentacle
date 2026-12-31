@@ -38,7 +38,8 @@ class CamerasSlots(Slots):
     #: list000 categories -> the handler each leaf of it runs.
     _LIST000_HANDLERS = {
         "Create Camera": "_create_camera",
-        "Select Camera": "_select_camera",
+        "Look Through": "_look_through",
+        "Default": "_look_through",
         "Visibility Settings": "_camera_visibility",
         "Camera Options": "_camera_clipping",
     }
@@ -60,16 +61,21 @@ class CamerasSlots(Slots):
 
         widget.add("Create Camera").sublist.add(dict(self.CAMERA_TYPES))
         cameras = self.tk.CamUtils.get_cameras()
-        if cameras:
-            widget.add("Select Camera").sublist.add(cameras)
+        defaults = self.tk.CamUtils.get_cameras(default=True)
+        if cameras or defaults:
+            look_through = widget.add("Look Through").sublist
+            look_through.add(cameras)
+            if defaults:  # Maya's own and the view buttons'; Blender has none
+                look_through.add("Default").sublist.add(defaults)
         widget.add("Visibility Settings").sublist.add(list(self.VISIBILITY))
         widget.add("Camera Options").sublist.add(list(self.CLIPPING))
 
     @Slots.Signals("on_item_interacted")
     def list000(self, item):
-        """Camera Options list: run the leaf's operation."""
+        """Camera Options list: run the leaf's operation; a category row only
+        expands."""
         handler = self._LIST000_HANDLERS.get(item.parent_item_text())
-        if handler is None:  # a category row: navigation only
+        if handler is None or self._is_category(item):
             return
         try:
             getattr(self, handler)(item.item_text(), item)
@@ -80,9 +86,9 @@ class CamerasSlots(Slots):
         """Create Camera: a new camera with the leaf's focal length."""
         self.tk.CamUtils.create_camera(focal_length=float(item.item_data()))
 
-    def _select_camera(self, text, item):
-        """Select Camera: select it and look through it."""
-        self.tk.CamUtils.look_through(text, select=True)
+    def _look_through(self, text, item):
+        """Look Through: look through the camera; the selection stays."""
+        self.tk.CamUtils.look_through(text)
 
     def _camera_visibility(self, text, item):
         """Visibility Settings: edit the camera's exclusive / hidden sets."""

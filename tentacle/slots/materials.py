@@ -7,14 +7,14 @@ with material NAMES (a stored Blender datablock goes stale on undo; a name
 re-resolves), each one undo step in its host. A material that vanished since
 the list was read raises ``ValueError`` there; this panel says so and refills.
 
-**The panel is a material table** (``tbl000``), filtered by ``txt000`` with ``b006`` (+, a
-new material on the selection) beside it. One row per scene material: its swatch and name,
-optional Type / Users / Textures columns (header right-click), then three icon columns --
+**The panel is a material table** (``tbl000``) under a filter field (``txt000``). One row per
+material in the scope: its swatch and name, optional Type / Users / Textures columns (header
+right-click), then three icon columns --
 
 - **Status**, empty unless something needs attention: a missing texture, a duplicate of
   another material, or a material nothing uses. Clicking it fixes that (open the Texture
   Path Editor, merge into the original, delete), one Undo.
-- **Select** the objects using the material (Shift adds to the selection).
+- **Select** what uses the material, within the scope (Shift adds to the selection).
 - **Assign** it to the selection.
 
 So every common action is one click, several materials can be acted on at once (the row
@@ -25,15 +25,24 @@ waiting on it. Which materials the selection uses is marked (bold) when the pane
 its window is activated (``MainWindow.on_activated``: a click anywhere in it) -- a mark,
 never a change to the highlight, so it can't fight the user mid-assign.
 
+**The scope** (:meth:`_scope`) is which objects the panel works on: the scene's, the visible or
+the selected ones, cycled by a button in the filter field. The table lists the materials on
+those, and every select, Objects Without Material too, reaches only them. The filter field's
+text and the header menu's list filters narrow the rows further, and Remove Duplicate
+Materials merges only the duplicates still shown. Delete All Unused Materials is always the
+scene's: an unused material is on no object. The submenu's Get + Select keeps to it too.
+
 **The current material** is the last one highlighted, assigned or adopted
 (:meth:`_current_mat`): what ``select_by_mat``, rename, Show Attributes, Open in Editor and
 the submenu's Assign row act on. A name, never a widget, so it exists before the table does.
 
 The header menu holds the Tools list (``list001``, its categories as roots -- a header menu
-needs no "Tools" row above them) and the scene-wide verbs: Objects Without Material, Remove
-Duplicate Materials, Delete All Unused Materials. A new random-colored material is an
-Alt-click on + (``b006``) or on any Assign icon. The submenu keeps its own compact surface:
-the Assign list (``list000``), Get + Select (``b003``) and Tools.
+needs no "Tools" row above them) and the list filters (:attr:`_LIST_FILTERS`). The footer
+says what needs attention, and beside that holds the verbs that need no row
+(:attr:`_FOOTER_ACTIONS`): Objects Without Material, Remove Duplicate Materials, Delete All
+Unused Materials, and + (``b006``), a new material on the selection. A new random-colored one
+is an Alt-click on + or on any Assign icon. The submenu keeps its own compact surface: the
+Assign list (``list000``), Get + Select (``b003``) and Tools.
 
 Options only one host serves are tagged ``requires`` and hidden on the other: the list
 filters and Exclude Default Materials (Maya's built-in defaults and Arnold shaders; Blender
@@ -41,14 +50,17 @@ has neither) and Enable Viewport Opacity (Maya's Viewport 2.0).
 
 **Keeping up with the scene:** the table refills on show, after its own actions, on a
 scene opened or new and on Undo / Redo while it shows (a burst of them -- a held Ctrl+Z --
-refills once, when it settles); the selection's bold mark follows SelectionChanged
-(``self.tk.ScriptJobManager``: Maya-named events in both hosts). What another tool does
-meanwhile (a material made in the shader editor, a reassignment from the viewport) is
-caught when the window is activated: a changed material set refills, otherwise the details
-and the mark re-read in place, the rows unmoved (the click that activated the window lands
-on the row it aimed at). A uitk menu hands activation back as it closes, so an activation
-right after a refill (its details pass still queued) reads nothing, and the re-read keeps
-an action's report in the footer. The header's refresh button refills on demand.
+refills once, when it settles); the selection's bold mark, and the rows while the scope is
+Selected, follow SelectionChanged (``self.tk.ScriptJobManager``: Maya-named events in both
+hosts). The rows also follow the viewport (its ``VIEW_EVENTS``): once it settles after an
+object is hidden, isolated or reassigned, they are held against the scene, and refill only
+if the set of materials changed. What shows in no viewport (a material made in the shader
+editor, a texture's path) is caught when the window is activated: a changed material set
+refills, otherwise the details and the mark re-read in place, the rows unmoved (the click
+that activated the window lands on the row it aimed at). A uitk menu hands activation back
+as it closes, so an activation right after a refill (its details pass still queued) reads
+nothing, and the re-read keeps an action's report in the footer. The header's refresh
+button refills on demand.
 """
 import pythontk as ptk
 
@@ -82,13 +94,75 @@ class MaterialsSlots(Slots):
     _issues = {}
     #: How long a burst of scene events (a held Ctrl+Z) settles before its one refill.
     _REFILL_DELAY_MS = 100
+    #: How long the viewport has shown nothing new before the rows are held against
+    #: it: longer than a frame, so an orbit or a playback is looked at once, as it ends.
+    _VIEW_DELAY_MS = 200
     #: Scene events after which the table refills (when it shows).
     _REFILL_EVENTS = ("SceneOpened", "NewSceneOpened", "Undo", "Redo")
 
-    #: The material list's filters, in the filter field's option box:
+    #: The filter field's scope button, once built (:meth:`txt000_init`).
+    _scope_button = None
+    #: The scopes, in the order the button cycles them: ``(label, the library's
+    #: name for it, icon, what the list holds, how its summary counts them)``.
+    _SCOPES = (
+        ("Scene", "scene", "grid", "Every material, used or not.", "materials"),
+        (
+            "Visible",
+            "visible",
+            "eye",
+            "The materials on objects the viewport shows, an isolated view "
+            "included. A select reaches only those objects.",
+            "visible",
+        ),
+        (
+            "Selected",
+            "selected",
+            "target",
+            "The materials on the selection, as it changes. A select stays within it.",
+            "on selection",
+        ),
+    )
+
+    #: The footer's icon buttons (``Footer.add_slot_buttons``), left to right:
+    #: what finds, what cleans up, then + in the corner.
+    _FOOTER_ACTIONS = (
+        (
+            "b033",
+            "select",
+            "Objects Without Material",
+            "Select the objects carrying no material, within the scope.",
+        ),
+        None,
+        (
+            "b014",
+            "merge",
+            "Remove Duplicate Materials",
+            "Merge every duplicate listed into its original (the same textures "
+            "and settings), one Undo.",
+        ),
+        (
+            "b015",
+            "trash",
+            "Delete All Unused Materials",
+            "Delete every material in the scene that nothing uses, whatever the "
+            "scope and the filter, one Undo.",
+        ),
+        None,
+        (
+            "b006",
+            "add",
+            "New Material",
+            "Create a material and assign it to the selection (Alt: a new "
+            "random-colored one).",
+        ),
+    )
+
+    #: The list filters' checkboxes by name, those this host serves, once built
+    #: (:meth:`header_init`).
+    _list_filters = {}
+    #: The material list's filters, in the header menu:
     #: ``(objectName, label, tooltip, the MatUtils.get_scene_mat_names keywords
-    #: it sets, the host that serves it)``. A host serving none gets no option
-    #: box: an empty one would be a dead button.
+    #: it sets, the host that serves it)``.
     _LIST_FILTERS = (
         (
             "chk_hide_defaults",
@@ -326,13 +400,14 @@ class MaterialsSlots(Slots):
                 (
                     "Select Users",
                     "b029",
-                    "Select what uses the highlighted material, as assigned: "
-                    "faces where it is assigned per face.",
+                    "Select what uses the highlighted material, within the scope, "
+                    "as assigned: faces where it is assigned per face.",
                 ),
                 (
                     "Select Whole Objects",
                     "b030",
-                    "Select every object using the highlighted material.",
+                    "Select every object using the highlighted material, within "
+                    "the scope.",
                 ),
                 (
                     "Select Within Selection",
@@ -400,7 +475,8 @@ class MaterialsSlots(Slots):
                 "select": {
                     "icon": "select",
                     "color": muted,
-                    "tooltip": "Select what uses it (Shift adds to the selection).",
+                    "tooltip": "Select what uses it, within the scope (Shift adds "
+                    "to the selection).",
                     "action": self._select_row_users,
                 }
             },
@@ -419,14 +495,13 @@ class MaterialsSlots(Slots):
             },
             header_icon="import",
         )
-        window = self.ui
-        for owner, signal, handler in (
-            (widget, "itemSelectionChanged", self._on_material_highlight),
-            (widget, "itemChanged", self._on_material_edited),
-            (widget, "context_menu_about_to_show", self._fit_material_menu),
-            (window, "on_activated", self._sync_with_scene),
-        ):
-            self._rewire(owner, signal, handler)
+        self.Signals.rewire(
+            widget,
+            itemSelectionChanged=self._on_material_highlight,
+            itemChanged=self._on_material_edited,
+            context_menu_about_to_show=self._fit_material_menu,
+        )
+        self.Signals.rewire(self.ui, on_activated=self._sync_with_scene)
         self._follow_scene(widget)
 
     def _follow_scene(self, table):
@@ -437,17 +512,23 @@ class MaterialsSlots(Slots):
         mgr.unsubscribe_all(table)
         for event in self._REFILL_EVENTS:
             mgr.subscribe(event, self._on_scene_changed, owner=table)
+        for event in self.tk.ScriptJobManager.VIEW_EVENTS:
+            mgr.subscribe(event, self._on_view_changed, owner=table)
         mgr.subscribe("SelectionChanged", self._on_selection_changed, owner=table)
         if not getattr(table, "_materials_cleanup", False):
             table._materials_cleanup = True
             mgr.connect_cleanup(table, owner=table)
-        timer = getattr(table, "_materials_refill_timer", None)
-        if timer is None:  # the table's, like the subscriptions
-            timer = self.sb.QtCore.QTimer(table)
-            timer.setSingleShot(True)
-            table._materials_refill_timer = timer
-        timer.setInterval(self._REFILL_DELAY_MS)
-        self._rewire(timer, "timeout", self._on_refill_due)
+        for name, delay, handler in (
+            ("_materials_refill_timer", self._REFILL_DELAY_MS, self._on_refill_due),
+            ("_materials_view_timer", self._VIEW_DELAY_MS, self._on_view_settled),
+        ):
+            timer = getattr(table, name, None)
+            if timer is None:  # the table's, like the subscriptions
+                timer = self.sb.QtCore.QTimer(table)
+                timer.setSingleShot(True)
+                setattr(table, name, timer)
+            timer.setInterval(delay)
+            self.Signals.rewire(timer, timeout=handler)
 
     def _on_scene_changed(self, *_):
         """A scene event: refill once the burst settles (each event restarts
@@ -459,13 +540,40 @@ class MaterialsSlots(Slots):
         if self.ui.isVisible():
             self._refresh_material_lists()
 
-    def _on_selection_changed(self, *_):
+    def _on_view_changed(self, *_):
+        """The viewport may show something else: look once it settles. This runs
+        per frame while the view moves or plays, so it only restarts the wait."""
         if self.ui.isVisible():
-            self._mark_selection()
+            self.ui.tbl000._materials_view_timer.start()
+
+    def _on_view_settled(self):
+        if self.ui.isVisible():
+            self._refill_if_changed()
+
+    def _on_selection_changed(self, *_):
+        if not self.ui.isVisible():
+            return
+        self._mark_selection()
+        if self._scope() == "selected":
+            # Not from inside the event: a click on a row's icon may have made it.
+            self.sb.QtCore.QTimer.singleShot(0, self._refill_if_changed)
+
+    def _refill_if_changed(self):
+        """Refill when the materials to list are no longer the rows'.
+
+        Returns:
+            bool: Whether it refilled."""
+        table = self.ui.tbl000
+        names = [row["name"] for row in self._material_rows()]
+        if names == [self._row_name(r) for r in range(table.rowCount())]:
+            return False
+        self._refresh_material_lists()
+        return True
 
     def _sync_with_scene(self, *_):
-        """The window was activated: refill if the material set changed since,
-        else re-read the details and the mark in place (rows unmoved).
+        """The scene may have changed (the window was activated, a material
+        assigned): refill if the material set did, else re-read the details and
+        the mark in place (rows unmoved).
 
         Nothing to read while a refill's details pass is queued: the refill
         just read the scene (a uitk menu hands activation back as it closes,
@@ -474,37 +582,20 @@ class MaterialsSlots(Slots):
         table = getattr(self.ui, "tbl000", None)
         if table is None or not getattr(table, "is_initialized", False):
             return
-        if self._details_pending:
+        if not self.ui.isVisible():  # its next show refills it
             return
-        names = [row["name"] for row in self._material_rows()]
-        if names != [self._row_name(r) for r in range(table.rowCount())]:
-            self._refresh_material_lists()
+        if self._details_pending or self._refill_if_changed():
             return
         self._mark_selection()
         self._fill_details(keep_note=True)
 
-    @staticmethod
-    def _rewire(owner, signal_name, handler):
-        """Connect *owner*'s *signal_name* to *handler*, dropping the one an
-        earlier slots instance connected (stored on *owner* per signal)."""
-        signal = getattr(owner, signal_name, None)
-        if signal is None:
-            return
-        wired = owner.__dict__.setdefault("_materials_wired", {})
-        prior = wired.get(signal_name)
-        if prior is not None:
-            try:
-                signal.disconnect(prior)
-            except (TypeError, RuntimeError):
-                pass
-        signal.connect(handler)
-        wired[signal_name] = handler
-
     def _material_rows(self):
-        """The scene's materials, the list filters applied: ``[{"name", "label"}]``
+        """The scope's materials, the list filters applied: ``[{"name", "label"}]``
         (cheap: the table compares it with its rows to tell whether the set
         changed). A material's name is its label in both hosts."""
-        names = self.tk.MatUtils.get_scene_mat_names(**self._list_filter_options())
+        names = self.tk.MatUtils.get_scene_mat_names(
+            scope=self._scope(), **self._list_filter_options()
+        )
         return [{"name": name, "label": name} for name in names]
 
     #: A name cell's swatch, in pixels.
@@ -662,9 +753,14 @@ class MaterialsSlots(Slots):
     }
 
     def _show_summary(self, count):
-        """The footer: how many materials, and what needs attention."""
+        """The footer: how many materials the scope holds, and what needs attention."""
         kinds = [issue[0] for issue in self._issues.values()]
-        parts = [f"{count} material{'s' if count != 1 else ''}"]
+        # Short: the footer's buttons leave it little room.
+        scope = self._scope()
+        words = next(row[4] for row in self._SCOPES if row[1] == scope)
+        if count == 1 and scope == "scene":
+            words = "material"
+        parts = [f"{count} {words}" if count else f"No materials{self._scope_note(scope)}"]
         for kind, word in (
             ("missing", "missing"),
             ("duplicate", "duplicate"),
@@ -679,12 +775,17 @@ class MaterialsSlots(Slots):
         self.ui.footer.setText(" · ".join(parts), level)
 
     def _apply_filter(self, *_):
-        """Hide the rows whose name does not hold the filter text."""
+        """Hide the rows the filter text leaves out."""
         table = self.ui.tbl000
-        text = self.ui.txt000.text().strip().lower()
         for r in range(table.rowCount()):
-            label = table.item(r, self.COL_NAME).text().lower()
-            table.setRowHidden(r, bool(text) and text not in label)
+            label = table.item(r, self.COL_NAME).text()
+            table.setRowHidden(r, not self._passes_text(label))
+
+    def _passes_text(self, name):
+        """Whether *name* holds the filter field's text."""
+        field = getattr(self.ui, "txt000", None)
+        text = field.text().strip().lower() if field is not None else ""
+        return text in name.lower()
 
     def _selected_mat_names(self):
         """The materials on the whole selection (the table's bold mark)."""
@@ -764,7 +865,9 @@ class MaterialsSlots(Slots):
         QtCore = self.sb.QtCore
         modifiers = self.sb.QtWidgets.QApplication.keyboardModifiers()
         self._set_current(self._row_name(row))
-        self.select_by_mat(add=bool(modifiers & QtCore.Qt.ShiftModifier))
+        self.select_by_mat(
+            add=bool(modifiers & QtCore.Qt.ShiftModifier), scope=self._scope()
+        )
 
     def _random_held(self):
         """Whether Alt is held: it turns an assign into a new random-colored
@@ -819,6 +922,9 @@ class MaterialsSlots(Slots):
             self.sb.message_box(f"<hl>Assign failed</hl><br>{name}: {error}")
             return
         self._set_current(name)
+        # Its row may read "unused: click to delete it", and the material it
+        # replaced may have left the scope.
+        self._sync_with_scene()
         self.sb.message_box(
             f"Assigned <hl>{name}</hl> to <hl>{len(selection)}</hl> object(s)."
         )
@@ -871,17 +977,17 @@ class MaterialsSlots(Slots):
     def b029(self, widget=None):
         """Select what uses the highlighted material, as assigned."""
         if self._first_highlighted():
-            self.select_by_mat()
+            self.select_by_mat(scope=self._scope())
 
     def b030(self, widget=None):
         """Select every object using the highlighted material."""
         if self._first_highlighted():
-            self.select_by_mat(shell=True)
+            self.select_by_mat(shell=True, scope=self._scope())
 
     def b031(self, widget=None):
         """Narrow the selection to what uses the highlighted material."""
         if self._first_highlighted():
-            self.select_by_mat(in_selection=True)
+            self.select_by_mat(in_selection=True, scope=self._scope())
 
     def b032(self, widget=None):
         """Merge the highlighted duplicates into the materials they duplicate."""
@@ -929,24 +1035,54 @@ class MaterialsSlots(Slots):
     # ------------------------------------------------------------------ filter / new
     def txt000_init(self, widget):
         """The filter field: hides the rows whose name does not hold its text.
-        Its option box holds the list filters this host serves
-        (:attr:`_LIST_FILTERS`); with none, no option box: an empty one would
-        be a dead button."""
-        self._rewire(widget, "textChanged", self._apply_filter)
-        if getattr(widget, "_list_filters_built", False):
-            return
-        widget._list_filters_built = True
-        menu = None
-        for name, text, tip, _options, requires in self._LIST_FILTERS:
-            chk = self.sb.QtWidgets.QCheckBox(text)
-            if not self.requires(chk, requires):  # a filter this host lacks
-                chk.deleteLater()
-                continue
-            if menu is None:
-                menu = widget.option_box.menu
-                menu.setTitle("Material List Options")
-            menu.add(chk, setObjectName=name, setChecked=False, setToolTip=tip)
-            self._rewire(chk, "toggled", self._on_list_filter)
+        Its option box holds the scope button."""
+        self.Signals.rewire(widget, textChanged=self._apply_filter)
+        self._add_scope_button(widget)
+
+    def _add_scope_button(self, field):
+        """The button that cycles the scope, in the filter field's option box:
+        this instance's, in place of one an earlier slots instance made. Its
+        state is the scope, kept between sessions."""
+        states = []
+        for i, (label, _name, icon, holds, _words) in enumerate(self._SCOPES):
+            following = (i + 1) % len(self._SCOPES)
+            states.append(
+                {
+                    "icon": icon,
+                    # Lit while it leaves something out, as a filter that is on.
+                    **({"checked": True} if i else {}),
+                    "tooltip": self.sb.tooltip.fmt(
+                        title=f"Scope: {label}",
+                        body=holds,
+                        hint=f"Click for {self._SCOPES[following][0]}.",
+                    ),
+                    "callback": lambda to=following: self._set_scope(to),
+                }
+            )
+        self._scope_button = field.option_box.set_action(
+            states=states, settings_key="tentacle_materials_scope"
+        )
+
+    def _set_scope(self, index):
+        """Make :attr:`_SCOPES`' *index* the scope, and list its materials."""
+        self._scope_button.current_state = index
+        self._refresh_material_lists()
+
+    def _scope(self):
+        """The scope, by the library's name for it: which objects the panel
+        works on."""
+        if self._scope_button is None:
+            # Asked from the submenu, the panel not opened yet this session:
+            # reaching its field builds the button, at the saved scope.
+            getattr(self.ui, "txt000", None)
+        button = self._scope_button
+        return self._SCOPES[button.current_state if button else 0][1]
+
+    def _scope_note(self, scope):
+        """What saying that nothing was found ends with: the scope it was held
+        to; nothing for the scene."""
+        label = next(row[0] for row in self._SCOPES if row[1] == scope)
+        return "" if scope == "scene" else f" (Scope: {label})"
 
     def _on_list_filter(self, *_):
         self._refresh_material_lists()
@@ -955,9 +1091,7 @@ class MaterialsSlots(Slots):
         """Whether the named list filter is on; False before it is built, and
         on a host that does not serve it (each filter's off state is the
         unfiltered one)."""
-        option_box = getattr(getattr(self.ui, "txt000", None), "option_box", None)
-        menu = option_box.get_menu(create=False) if option_box else None
-        chk = getattr(menu, name, None) if menu else None
+        chk = self._list_filters.get(name)
         return bool(chk and chk.isChecked())
 
     def _list_filter_options(self):
@@ -968,8 +1102,9 @@ class MaterialsSlots(Slots):
                 options.update(keywords)
         return options
 
-    def b006_init(self, widget):
-        self.sb.IconManager.set_icon(widget, "add")
+    def footer_init(self, widget):
+        """The footer's icon buttons, beside the summary."""
+        widget.add_slot_buttons(self._FOOTER_ACTIONS)
 
     def b006(self, widget=None):
         """New material onto the selection (:meth:`_new_mat`); with Alt held,
@@ -1005,16 +1140,25 @@ class MaterialsSlots(Slots):
         self._refresh_material_lists()
 
     def b033(self, widget=None):
-        """Select the objects carrying no material."""
-        return self.select_by_mat(unassigned=True)
+        """Select the scope's objects carrying no material."""
+        return self.select_by_mat(unassigned=True, scope=self._scope())
 
     def b014(self, widget=None):
-        """Remove Duplicate Materials: merge every duplicate in the scene into
-        its original (the verified merge, one Undo), and say how many went --
-        counted after the merge, which can refuse a pair the finder offered."""
-        pairs = self.tk.MatUtils.find_duplicate_materials()
+        """Remove Duplicate Materials: merge every duplicate listed into its
+        original (the verified merge, one Undo), and say how many went --
+        counted after the merge, which can refuse a pair the finder offered.
+        As the status icons: judged within the scope and the list filters, and
+        a duplicate the filter text hides is left alone."""
+        scope, mat_utils = self._scope(), self.tk.MatUtils
+        filters = {**self._list_filter_options(), "exclude_defaults": True}
+        pairs = mat_utils.find_duplicate_materials(
+            mat_utils.get_scene_mat_names(scope=scope, **filters)
+        )
+        pairs = {dup: kept for dup, kept in pairs.items() if self._passes_text(dup)}
         if not pairs:
-            self.sb.message_box("No duplicate-texture materials found.")
+            self.sb.message_box(
+                f"No duplicate-texture materials found{self._scope_note(scope)}."
+            )
             return
         removed = self.tk.MatUtils.merge_duplicate_materials(pairs)
         self._refresh_material_lists()
@@ -1042,34 +1186,35 @@ class MaterialsSlots(Slots):
 
     # ------------------------------------------------------------------ header
     def header_init(self, widget):
-        """The header: a refresh button, and a menu of the Tools list then
-        the scene-wide verbs."""
+        """The header: a refresh button, and a menu of the Tools list with the
+        list filters under it. It outlives a slots reload, so what an earlier
+        instance built is taken over."""
         widget.config_buttons("refresh", "menu", "collapse", "pin")
-        self._rewire(widget, "refresh_requested", self._on_refresh_requested)
+        self.Signals.rewire(widget, refresh_requested=self._on_refresh_requested)
         menu = widget.menu
         menu.hide_on_trigger = True
-        menu.add(self.sb.registered_widgets.ExpandableList, setObjectName="list001")
-        menu.add("Separator", setTitle="Select")
-        menu.add(
-            "QPushButton",
-            setText="Objects Without Material",
-            setObjectName="b033",
-            setToolTip="Select the objects carrying no material.",
-        )
-        menu.add("Separator", setTitle="Cleanup")
-        menu.add(
-            "QPushButton",
-            setText="Remove Duplicate Materials",
-            setObjectName="b014",
-            setToolTip="Merge every duplicate material in the scene into its "
-            "original (the same textures and settings), one Undo.",
-        )
-        menu.add(
-            "QPushButton",
-            setText="Delete All Unused Materials",
-            setObjectName="b015",
-            setToolTip="Delete every material nothing uses.",
-        )
+        if not hasattr(menu, "list001"):
+            menu.add(self.sb.registered_widgets.ExpandableList, setObjectName="list001")
+        self._add_list_filters(menu)
+
+    def _add_list_filters(self, menu):
+        """The list filters this host serves (:attr:`_LIST_FILTERS`), under a
+        title; with none, no title either. Toggling one leaves the menu open:
+        the list changes behind it."""
+        self._list_filters = {}
+        for name, text, tip, _options, requires in self._LIST_FILTERS:
+            chk = getattr(menu, name, None)
+            if chk is None:
+                chk = self.sb.QtWidgets.QCheckBox(text)
+                if not self.requires(chk, requires):  # a filter this host lacks
+                    chk.deleteLater()
+                    continue
+                if not self._list_filters:
+                    menu.add("Separator", setTitle="Material List")
+                menu.add(chk, setObjectName=name, setChecked=False, setToolTip=tip)
+                menu.set_hide_on_trigger(chk, False)
+            self.Signals.rewire(chk, toggled=self._on_list_filter)
+            self._list_filters[name] = chk
 
     def _on_refresh_requested(self, *_):
         self._refresh_material_lists()
@@ -1105,8 +1250,8 @@ class MaterialsSlots(Slots):
 
         widget.clear()
         root = widget.add(self._assign_root_text(widget))
-        root.sublist.add("New")
-        root.sublist.add("Random")
+        root.sublist.add("New", set_tinted=True)
+        root.sublist.add("Random", set_tinted=True)
         for name in self.tk.MatUtils.get_scene_mat_names(exclude_defaults=True):
             root.sublist.add(name)
 
@@ -1192,11 +1337,12 @@ class MaterialsSlots(Slots):
         get_first=False,
         add=False,
         unassigned=False,
+        scope="scene",
     ):
         """Select the geometry carrying the current material.
 
         The parameterized primitive behind every select-by-material entry point
-        (the table's Select icon and row menu, the header's Objects Without
+        (the table's Select icon and row menu, the footer's Objects Without
         Material, the submenu's one-shot ``b003``). Takes plain values so
         callers don't have to reach into -- or temporarily mutate -- another
         widget's state. The search is the host's ``MatUtils.select_by_mat`` /
@@ -1206,12 +1352,14 @@ class MaterialsSlots(Slots):
             shell (bool): Select whole objects instead of the matching faces
                 (Blender: in Edit Mode). Ignored when ``unassigned``.
             in_selection (bool): Search within the current selection only
-                (the whole scene when nothing is selected).
+                (all the *scope* holds when nothing is selected).
             get_first (bool): Adopt the selection's material as the current
                 material before searching. Ignored when ``unassigned``.
             add (bool): Add the matches to the selection instead of replacing it.
             unassigned (bool): Select the objects carrying NO material instead.
                 "No material" is not a material, so it never becomes current.
+            scope (str): Select only what is ``"visible"`` or ``"selected"``;
+                ``"scene"``: anywhere.
 
         Returns:
             list: What was selected (empty when nothing matched or no current
@@ -1220,13 +1368,15 @@ class MaterialsSlots(Slots):
         if get_first and not unassigned:  # adopt the selection's material first
             self._adopt_selection_mat(" Proceeding with current material.")
         pool = (self.tk.CoreUtils.selected_objects() or None) if in_selection else None
-        name = None
+        name, where = None, self._scope_note(scope)
         try:
             if unassigned:
-                matches = self.tk.MatUtils.select_unassigned(pool, add=add)
-                # Scope-neutral wording: "everything is assigned" would be a lie
-                # under Selection Only, which only looked at part of the scene.
-                empty = "<hl>No matches</hl><br>No objects without a material were found."
+                matches = self.tk.MatUtils.select_unassigned(pool, add=add, scope=scope)
+                # Never "everything is assigned": it may have looked at only a part.
+                empty = (
+                    "<hl>No matches</hl><br>No objects without a material were "
+                    f"found{where}."
+                )
             else:
                 name = self._current_mat()
                 if not name:
@@ -1236,11 +1386,11 @@ class MaterialsSlots(Slots):
                         )
                     return []
                 matches = self.tk.MatUtils.select_by_mat(
-                    name, pool, shell=shell, add=add
+                    name, pool, shell=shell, add=add, scope=scope
                 )
                 empty = (
                     "<hl>No matches</hl><br>No objects found with material "
-                    f"'<strong>{name}</strong>'."
+                    f"'<strong>{name}</strong>'{where}."
                 )
         except ValueError:  # the current material is gone
             self._material_gone(name)
@@ -1256,8 +1406,9 @@ class MaterialsSlots(Slots):
     def b003(self, widget=None):
         """Get + Select (submenu): adopt the selection's material, then select its users.
 
-        A fixed one-shot -- whole objects, whole scene, replacing the selection --
-        so the submenu button does the same thing every time.
+        A fixed one-shot: whole objects, replacing the selection, within the
+        panel's scope. Under Selected that is the selection it started from,
+        which would read as a dead button, so it says so.
 
         A selection with NO material takes the analogous branch rather than
         failing: "everything that matches this selection, material-wise" becomes
@@ -1268,13 +1419,19 @@ class MaterialsSlots(Slots):
         Returns:
             list: whatever :meth:`select_by_mat` selected.
         """
+        scope = self._scope()
+        if scope == "selected":
+            self.sb.message_box(
+                "<hl>Scope: Selected</hl><br>Only the selection is searched. "
+                "The Materials panel's scope button widens it."
+            )
         if self._selection_mats() == []:  # selected, but nothing assigned
             self.sb.message_box(
                 "<hl>No material on the selection</hl><br>"
                 "Selecting the objects that have no material assigned."
             )
-            return self.select_by_mat(shell=True, unassigned=True)
-        return self.select_by_mat(shell=True, get_first=True)
+            return self.select_by_mat(shell=True, unassigned=True, scope=scope)
+        return self.select_by_mat(shell=True, get_first=True, scope=scope)
 
     # ------------------------------------------------------------------ Tools list
     def list001_init(self, widget):
@@ -1300,20 +1457,9 @@ class MaterialsSlots(Slots):
 
         for category, items in self._TOOLS_ITEMS.items():
             cat = root.add(category)
-            for label, slot_name, *rest in items:
-                tooltip = rest[0] if rest else ""
-                requires = rest[1] if len(rest) > 1 else None
-                if slot_name and hasattr(self, f"{slot_name}_init"):
-                    item = self.add_slot_widget(
-                        cat.sublist,
-                        setObjectName=slot_name,
-                        setText=label,
-                        setToolTip=tooltip,
-                    )
-                else:
-                    item = cat.sublist.add(label, setToolTip=tooltip)
-                self.requires(item, requires)
-                gate = self._EXTERNAL_APP_GATES.get(slot_name)
+            for row in items:
+                item = self._add_tools_leaf(cat.sublist, *row)
+                gate = self._EXTERNAL_APP_GATES.get(row[1])
                 if gate is not None:
                     self.gate_on_app(item, lambda gate=gate: gate(self.tk))
 

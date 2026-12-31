@@ -117,6 +117,94 @@
          <property name="spacing">
           <number>1</number>
          </property>
+         <item row="0" column="1">
+          <widget class="QGroupBox" name="material_name_grp">
+           <property name="minimumSize">
+            <size>
+             <width>300</width>
+             <height>40</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>50</height>
+            </size>
+           </property>
+           <property name="title">
+            <string>Material Name</string>
+           </property>
+           <layout class="QHBoxLayout" name="horizontalLayout_5">
+            <property name="spacing">
+             <number>1</number>
+            </property>
+            <property name="leftMargin">
+             <number>0</number>
+            </property>
+            <property name="topMargin">
+             <number>1</number>
+            </property>
+            <property name="rightMargin">
+             <number>1</number>
+            </property>
+            <property name="bottomMargin">
+             <number>1</number>
+            </property>
+            <item>
+             <widget class="QLineEdit" name="txt002">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="minimumSize">
+               <size>
+                <width>75</width>
+                <height>19</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>75</width>
+                <height>19</height>
+               </size>
+              </property>
+              <property name="toolTip">
+               <string>Optional prefix for the material name.</string>
+              </property>
+              <property name="placeholderText">
+               <string>Prefix</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLineEdit" name="txt000">
+              <property name="minimumSize">
+               <size>
+                <width>0</width>
+                <height>19</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>999</width>
+                <height>19</height>
+               </size>
+              </property>
+              <property name="toolTip">
+               <string>Name the material.
+
+If None is given, the material name is derived from the given texture names.</string>
+              </property>
+              <property name="placeholderText">
+               <string>&lt;Material Name&gt;</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+         </item>
          <item row="0" column="3">
           <widget class="QGroupBox" name="extension_grp">
            <property name="minimumSize">
@@ -218,177 +306,6 @@
                 <string>GIF</string>
                </property>
               </item>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item row="1" column="3">
-          <widget class="QGroupBox" name="normal_output_grp">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>40</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>40</height>
-            </size>
-           </property>
-           <property name="title">
-            <string>Normal Map</string>
-           </property>
-           <layout class="QHBoxLayout" name="horizontalLayout_7">
-            <property name="spacing">
-             <number>1</number>
-            </property>
-            <property name="leftMargin">
-             <number>1</number>
-            </property>
-            <property name="topMargin">
-             <number>1</number>
-            </property>
-            <property name="rightMargin">
-             <number>0</number>
-            </property>
-            <property name="bottomMargin">
-             <number>1</number>
-            </property>
-            <item>
-             <widget class="ComboBox" name="cmb001">
-              <property name="minimumSize">
-               <size>
-                <width>80</width>
-                <height>19</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>80</width>
-                <height>19</height>
-               </size>
-              </property>
-              <property name="toolTip">
-               <string>Select the normal map output type.</string>
-              </property>
-              <property name="editable">
-               <bool>false</bool>
-              </property>
-              <property name="maxVisibleItems">
-               <number>30</number>
-              </property>
-              <property name="maxCount">
-               <number>20</number>
-              </property>
-              <property name="insertPolicy">
-               <enum>QComboBox::InsertAtTop</enum>
-              </property>
-              <property name="sizeAdjustPolicy">
-               <enum>QComboBox::AdjustToContents</enum>
-              </property>
-              <property name="frame">
-               <bool>false</bool>
-              </property>
-              <item>
-               <property name="text">
-                <string>OpenGL</string>
-               </property>
-              </item>
-              <item>
-               <property name="text">
-                <string>DirectX</string>
-               </property>
-              </item>
-             </widget>
-            </item>
-           </layout>
-          </widget>
-         </item>
-         <item row="0" column="1">
-          <widget class="QGroupBox" name="material_name_grp">
-           <property name="minimumSize">
-            <size>
-             <width>300</width>
-             <height>40</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>50</height>
-            </size>
-           </property>
-           <property name="title">
-            <string>Material Name</string>
-           </property>
-           <layout class="QHBoxLayout" name="horizontalLayout_5">
-            <property name="spacing">
-             <number>1</number>
-            </property>
-            <property name="leftMargin">
-             <number>0</number>
-            </property>
-            <property name="topMargin">
-             <number>1</number>
-            </property>
-            <property name="rightMargin">
-             <number>1</number>
-            </property>
-            <property name="bottomMargin">
-             <number>1</number>
-            </property>
-            <item>
-             <widget class="QLineEdit" name="txt002">
-              <property name="sizePolicy">
-               <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
-                <horstretch>0</horstretch>
-                <verstretch>0</verstretch>
-               </sizepolicy>
-              </property>
-              <property name="minimumSize">
-               <size>
-                <width>75</width>
-                <height>19</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>75</width>
-                <height>19</height>
-               </size>
-              </property>
-              <property name="toolTip">
-               <string>Optional prefix for the material name.</string>
-              </property>
-              <property name="placeholderText">
-               <string>Prefix</string>
-              </property>
-             </widget>
-            </item>
-            <item>
-             <widget class="QLineEdit" name="txt000">
-              <property name="minimumSize">
-               <size>
-                <width>0</width>
-                <height>19</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>999</width>
-                <height>19</height>
-               </size>
-              </property>
-              <property name="toolTip">
-               <string>Name the material.
-
-If None is given, the material name is derived from the given texture names.</string>
-              </property>
-              <property name="placeholderText">
-               <string>&lt;Material Name&gt;</string>
-              </property>
              </widget>
             </item>
            </layout>
@@ -505,32 +422,87 @@ If None is given, the material name is derived from the given texture names.</st
            </layout>
           </widget>
          </item>
-         <item row="8" column="0" colspan="4">
-          <widget class="QPushButton" name="b000">
-           <property name="enabled">
-            <bool>true</bool>
-           </property>
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
+         <item row="1" column="3">
+          <widget class="QGroupBox" name="normal_output_grp">
            <property name="minimumSize">
             <size>
-             <width>200</width>
-             <height>38</height>
+             <width>0</width>
+             <height>40</height>
             </size>
            </property>
            <property name="maximumSize">
             <size>
              <width>16777215</width>
-             <height>38</height>
+             <height>40</height>
             </size>
            </property>
-           <property name="text">
-            <string>Create Network</string>
+           <property name="title">
+            <string>Normal Map</string>
            </property>
+           <layout class="QHBoxLayout" name="horizontalLayout_7">
+            <property name="spacing">
+             <number>1</number>
+            </property>
+            <property name="leftMargin">
+             <number>1</number>
+            </property>
+            <property name="topMargin">
+             <number>1</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="bottomMargin">
+             <number>1</number>
+            </property>
+            <item>
+             <widget class="ComboBox" name="cmb001">
+              <property name="minimumSize">
+               <size>
+                <width>80</width>
+                <height>19</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>80</width>
+                <height>19</height>
+               </size>
+              </property>
+              <property name="toolTip">
+               <string>Select the normal map output type.</string>
+              </property>
+              <property name="editable">
+               <bool>false</bool>
+              </property>
+              <property name="maxVisibleItems">
+               <number>30</number>
+              </property>
+              <property name="maxCount">
+               <number>20</number>
+              </property>
+              <property name="insertPolicy">
+               <enum>QComboBox::InsertAtTop</enum>
+              </property>
+              <property name="sizeAdjustPolicy">
+               <enum>QComboBox::AdjustToContents</enum>
+              </property>
+              <property name="frame">
+               <bool>false</bool>
+              </property>
+              <item>
+               <property name="text">
+                <string>OpenGL</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>DirectX</string>
+               </property>
+              </item>
+             </widget>
+            </item>
+           </layout>
           </widget>
          </item>
          <item row="2" column="0" colspan="4">
@@ -646,47 +618,45 @@ If None is given, the material name is derived from the given texture names.</st
            </item>
           </layout>
          </item>
-        </layout>
-       </widget>
-      </item>
-      <item>
-       <widget class="CollapsableGroup" name="output_grp">
-        <property name="title">
-         <string>• • •</string>
-        </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
-        </property>
-        <layout class="QVBoxLayout" name="verticalLayout_3">
-         <property name="leftMargin">
-          <number>0</number>
-         </property>
-         <property name="topMargin">
-          <number>0</number>
-         </property>
-         <property name="rightMargin">
-          <number>0</number>
-         </property>
-         <property name="bottomMargin">
-          <number>0</number>
-         </property>
-         <item>
-          <widget class="QTextBrowser" name="txt001">
-           <property name="verticalScrollBarPolicy">
-            <enum>Qt::ScrollBarAlwaysOff</enum>
+         <item row="8" column="0" colspan="4">
+          <widget class="QPushButton" name="b000">
+           <property name="enabled">
+            <bool>true</bool>
            </property>
-           <property name="sizeAdjustPolicy">
-            <enum>QAbstractScrollArea::AdjustIgnored</enum>
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
            </property>
-           <property name="openExternalLinks">
-            <bool>false</bool>
+           <property name="minimumSize">
+            <size>
+             <width>200</width>
+             <height>38</height>
+            </size>
            </property>
-           <property name="openLinks">
-            <bool>false</bool>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>38</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Create Network</string>
            </property>
           </widget>
          </item>
         </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="LogPane" name="output_grp">
+        <property name="outputName">
+         <string notr="true">txt001</string>
+        </property>
+        <property name="outputScrollBar">
+         <bool>false</bool>
+        </property>
        </widget>
       </item>
       <item>
@@ -727,10 +697,9 @@ If None is given, the material name is derived from the given texture names.</st
    <header>uitk.widgets.comboBox.ComboBox.h</header>
   </customwidget>
   <customwidget>
-   <class>CollapsableGroup</class>
+   <class>LogPane</class>
    <extends>QGroupBox</extends>
-   <header>uitk.widgets.collapsableGroup.CollapsableGroup.h</header>
-   <container>1</container>
+   <header>uitk.widgets.log_pane</header>
   </customwidget>
  </customwidgets>
  <resources/>

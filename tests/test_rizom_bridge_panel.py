@@ -23,16 +23,12 @@ import shutil
 import tempfile
 import types
 import unittest
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
-import tentacle
 from _host import MAYA_AVAILABLE, maya_module
 from tentacle.slots.tools._app_bridge.host_bridge import HostBridge
 from tentacle.slots.tools.rizom_bridge import RizomBridgeSlots
-
-UI_PATH = Path(tentacle.__file__).resolve().parent / "ui" / "tools" / "rizom_bridge.ui"
 
 
 # ---------------------------------------------------------------------------
@@ -164,9 +160,7 @@ class TestRizomBridgeShape(unittest.TestCase):
         self.assertGreater(meta.get("timeout") or 0, 0)
 
     def test_the_help_names_the_button_the_ui_shows(self):
-        root = ET.parse(UI_PATH).getroot()
-        button = root.find(".//widget[@name='b000']/property[@name='text']/string")
-        self.assertEqual(button.text, "Process Selected")
+        self.assertEqual(RizomBridgeSlots.RUN_LABEL, "Process Selected")
         self.assertIn(
             "<b>Process Selected</b>", " ".join(RizomBridgeSlots.HELP_SPEC["steps"])
         )
@@ -383,7 +377,7 @@ class TestRizomBridgePanelLoads(unittest.TestCase):
     def _load(self, name="mayatk"):
         from uitk import Switchboard
 
-        sb = Switchboard(ui_source=str(UI_PATH), slot_source=RizomBridgeSlots)
+        sb = Switchboard(slot_source=RizomBridgeSlots)
         sb.tk = _qt_toolkit(self.scripts, name)  # set before any panel is built
         ui = sb.get_ui("rizom_bridge")
         slots = sb.get_slots_instance(ui)
@@ -419,7 +413,7 @@ class TestRizomBridgePanelLoads(unittest.TestCase):
         inits)."""
         from uitk import Switchboard
 
-        sb = Switchboard(ui_source=str(UI_PATH), slot_source=RizomBridgeSlots)
+        sb = Switchboard(slot_source=RizomBridgeSlots)
         sb.tk = _qt_toolkit(self.scripts, "mayatk")
         ui = sb.loaded_ui.rizom_bridge
         # Don't load (or persist) a saved geometry: a controlled height.

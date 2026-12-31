@@ -48,7 +48,7 @@ bl_info = {
     "name": "Tentacle Marking Menu",
     "author": "m3trik",
     "version": (0, 1, 0),
-    "blender": (4, 1, 0),
+    "blender": (5, 1, 0),
     "location": "3D View ▸ activation key (default Z)",
     "description": "Qt marking menu (tentacle) for Blender: press the activation key in the 3D view.",
     "category": "Interface",
@@ -115,10 +115,14 @@ _Config.bootstrap_paths()
 
 from tentacle.tcl import Tcl  # noqa: E402  (needs bootstrap_paths; stdlib only)
 
+import pythontk as ptk  # noqa: E402  (needs bootstrap_paths; lazy resolver)
 import blendertk as btk  # noqa: E402  (needs bootstrap_paths; lazy resolver)
 
 btk.HostedApp.name = Tcl.APP_NAME
 btk.QtBootstrap.ensure_qt()
+# What runs in Blender stays GPL-compatible: the Maya toolkit's conversion is never loaded here,
+# where that package happens to be installed.
+ptk.FileConversions.WITHHELD.add("mayatk")
 
 
 class BlenderHost:

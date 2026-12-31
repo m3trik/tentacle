@@ -50,7 +50,7 @@ tool at work, how it runs, and what sets it apart. The logic behind each is a li
 - [Texture Combine](texture_combine.md): Merge several materials into one atlas and one material, in place, or move UVs or textures between meshes.
 - [Shell Xform](shell_xform.md): Move, flip, rotate, align, orient, and distribute the selected UV shells.
 - [RizomUV Bridge](rizom_bridge.md): Round-trip the selected meshes through RizomUV with a Lua preset, or send them one way to keep working there.
-- [Texture Path Editor](texture_path_editor.md): Inspect and fix texture paths: every texture in the scene in one table, its path editable in place.
+- [Texture Path Editor](texture_path_editor.md): Every texture in the scene in one table, its path editable in place.
 
 ## Scene and export
 
@@ -68,7 +68,7 @@ tool at work, how it runs, and what sets it apart. The logic behind each is a li
 
 - [Bevel](bevel.md): Add chamfer bevels to the selected polygon edges.
 - [Bridge](bridge.md): Connect two open edge loops with new polygon faces.
-- [Mirror](mirror.md): Mirror selected meshes across an axis, optionally merging seam vertices and discarding the original half.
+- [Mirror](mirror.md): Mirror the selected objects across an axis: meshes, curves, and the locators, groups, joints or empties of a rig.
 - [Cut on Axis](cut_on_axis.md): Slice selected meshes along an axis, then optionally delete or mirror the cut half.
 - [Snap](snap.md): Snap vertices to other vertices, surfaces, or the world grid.
 - [Duplicate Linear](duplicate_linear.md): Duplicate selected objects along a linear path with per-copy translate, rotate, and scale offsets.

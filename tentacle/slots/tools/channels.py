@@ -861,46 +861,29 @@ class ChannelsSlots(Slots):
         """Bind every table signal this panel handles to this instance, once.
 
         Disconnect-then-connect, so a binding left by a dead slots instance
-        goes. The scrub / wheel / batch signals carry only our handlers, so
-        their old bindings are dropped by tracked reference: a blanket
-        ``disconnect()`` on a signal with nothing attached makes PySide warn.
+        goes.
         """
-        for signal, slot in (
-            (widget.cellChanged, self._handle_cell_edit),
-            (widget.itemSelectionChanged, self._on_table_selection_changed),
-        ):
-            try:
-                signal.disconnect()
-            except (RuntimeError, TypeError):
-                pass
-            signal.connect(slot)
+        try:
+            widget.cellChanged.disconnect()
+        except (RuntimeError, TypeError):
+            pass
+        widget.cellChanged.connect(self._handle_cell_edit)
 
-        conns = getattr(widget, "_ch_scrub_conns", None)
-        if conns is None:
-            conns = {}
-            widget._ch_scrub_conns = conns
-        for name, slot in (
-            ("cellScrubStarted", self._on_scrub_started),
-            ("cellScrubMoved", self._on_scrub_moved),
-            ("cellScrubFinished", self._on_scrub_finished),
-            ("cellWheelScrolled", self._on_wheel_scrolled),
-            ("editBatchStarted", self._on_edit_batch_started),
-            ("editBatchFinished", self._on_edit_batch_finished),
-        ):
-            sig = getattr(widget, name, None)
-            if sig is None:
-                continue  # an older TableWidget without the signal
-            old = conns.get(name)
-            # A Connection goes falsy once it breaks; the STATIC
-            # QObject.disconnect is the API that takes one.
-            if old:
-                try:
-                    QtCore.QObject.disconnect(old)
-                except (RuntimeError, TypeError):
-                    pass
-            conns[name] = sig.connect(slot)
-        if self._footer_controller is not None:
-            widget.itemSelectionChanged.connect(self._footer_controller.update)
+        def picked():
+            self._on_table_selection_changed()
+            if self._footer_controller is not None:
+                self._footer_controller.update()
+
+        self.Signals.rewire(
+            widget,
+            itemSelectionChanged=picked,
+            cellScrubStarted=self._on_scrub_started,
+            cellScrubMoved=self._on_scrub_moved,
+            cellScrubFinished=self._on_scrub_finished,
+            cellWheelScrolled=self._on_wheel_scrolled,
+            editBatchStarted=self._on_edit_batch_started,
+            editBatchFinished=self._on_edit_batch_finished,
+        )
 
         # The context menu: our enable/disable pass first, then the table's
         # own popup (Qt fires slots in connection order).

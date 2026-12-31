@@ -6,7 +6,7 @@ import template, or run a template in a headless one and wait for its result.
 One Slots class for both hosts. Each library ships the cross-DCC bridge named
 after its TARGET app -- mayatk's ``BlenderBridge`` sends to Blender, blendertk's
 ``MayaBridge`` to Maya -- and the panel's engine is the host's
-(``self.tk.EnvUtils.foreign_scene_bridge()``), so it is the Blender Bridge in
+(``self.tk.ForeignSceneBridge``), so it is the Blender Bridge in
 Maya and the Maya Bridge in Blender: its title, button and help name the target
 app (the engine's ``spec.app.name``). On the bridge panels' shared base
 (:class:`HostBridge`: parameter rows, presets, log pane, Scope); the parameter
@@ -27,7 +27,7 @@ manages, so there is no artifact to point the panel at.
 import traceback
 from pathlib import Path
 
-from pythontk import RIG_MODE_PARAM, RIG_MODES, ROUND_TRIP
+from pythontk import REDUCE_KEYS_PARAM, RIG_MODE_PARAM, RIG_MODES, ROUND_TRIP, FileDependencies, SceneCensus
 
 from tentacle import DOCS_BASE_URL
 
@@ -38,9 +38,22 @@ from ._app_bridge.toolkit_prompt import offer_toolkit
 
 class DccBridgeSlots(HostBridge):
     UI_NAME = "dcc_bridge"
+    UI_DESCRIPTION = (
+        "Send the selection to a fresh session of the other DCC (Blender from Maya, Maya from Blender) "
+        "through a chosen import template."
+    )
+    RUN_LABEL = "Send"
+    RUN_TOOLTIP = (
+        "Export the selected object(s) and open them in a fresh session of the other DCC using the chosen "
+        "template."
+    )
+    TEMPLATE_TOOLTIP = "Select an import template bundled with the host library's bridge to the other DCC."
+    LOG_TOOLTIP = "Bridge log."
     LOG_TAG = "dcc_bridge"
     REQUIRE_OUTPUT_DIR = False
     DOCS_URL = DOCS_BASE_URL + "docs/tools/dcc_bridge.md"
+    #: How many of a trip's differences the log lists.
+    TRIP_LINES = 40
 
     #: Help for a template only some engines ship, shown where the engine lists
     #: it: ``{template: (section title, [paragraph, ...])}``.
@@ -100,9 +113,19 @@ class DccBridgeSlots(HostBridge):
     # ------------------------------------------------------------------ engine
     @property
     def bridge_class(self):
-        """The host's bridge to the other DCC (``EnvUtils.foreign_scene_bridge``):
+        """The host's bridge to the other DCC (the toolkit's ``ForeignSceneBridge``):
         mayatk's ``BlenderBridge`` in Maya, blendertk's ``MayaBridge`` in Blender."""
-        return self.tk.EnvUtils.foreign_scene_bridge()
+        return self.tk.ForeignSceneBridge
+
+    def set_run_on(self, machine: str) -> bool:
+        """The shared choice, which this panel's holds for scenes brought in too: what reads
+        a compressed one here, for the files it names, is offered with it."""
+        chosen = super().set_run_on(machine)
+        if chosen and machine and machine in self.tk.ForeignSceneBridge.importer().machines():
+            self.ensure_optional_package(
+                FileDependencies.ZSTD_PACKAGE, feature=f"Opening a compressed {self.target_app} scene on {machine}"
+            )
+        return chosen
 
     @property
     def target_app(self) -> str:
@@ -132,6 +155,18 @@ class DccBridgeSlots(HostBridge):
             "using the chosen template."
         )
 
+    def header_menu_items(self) -> tuple:
+        """The bridges' items, and the check of a trip (:meth:`check_trip`)."""
+        app = self.target_app
+        item = (
+            "Check the Trip",
+            "btn_check_trip",
+            f"Send the scoped objects to {app} and back in the background, and list in the log "
+            "what returns otherwise than it left. Your scene is not changed.",
+            "check_trip",
+        )
+        return (item, *super().header_menu_items())
+
     def help_spec(self) -> dict:
         """The header help, naming the target app; a template only some engines
         ship (:attr:`TEMPLATE_HELP`) adds its section where the engine lists it."""
@@ -148,6 +183,15 @@ class DccBridgeSlots(HostBridge):
                 f"Click <b>Send to {app}</b>.",
             ],
             "sections": [
+                (
+                    "Check the Trip (header menu)",
+                    [
+                        f"Sends the scoped objects to {app} and back with no window, and "
+                        "lists in the log each thing that returns otherwise than it left "
+                        "(a lost node, a key, a changed value), or says the scene is "
+                        "<b>intact</b>. Your scene is not changed.",
+                    ],
+                ),
                 (
                     "import (send_to): options",
                     [
@@ -166,7 +210,8 @@ class DccBridgeSlots(HostBridge):
                 section
                 for name, section in self.TEMPLATE_HELP.items()
                 if name in listed
-            ],
+            ]
+            + ([self.RUN_ON_HELP] if self.machines() else []),
             "notes": [
                 "Each template exposes only its own options, so the panel changes when "
                 "you switch entries. The dropdown also picks up custom templates dropped "
@@ -186,6 +231,11 @@ class DccBridgeSlots(HostBridge):
         """
         return tuple(self.bridge_class.run_spec.modes)
 
+    @property
+    def _away(self) -> str:
+        """The other computer the engine makes its blocking runs on, by name; empty where it is this one."""
+        return getattr(self.bridge, "run_on", "")
+
     # ------------------------------------------------------------- b000: send
     def b000(self):
         """Send the selected objects to the other DCC with the chosen template."""
@@ -202,8 +252,11 @@ class DccBridgeSlots(HostBridge):
             )
             return
         template, mode = pair
+        engine = self.bridge_class
+        blocking = mode in self._blocking_modes()
 
-        if not self.bridge.app_path:
+        # Another computer has the app, and is sent this one's copy of the toolkit.
+        if not (blocking and self._away) and not self.bridge.app_path:
             self.bridge.logger.error(self.bridge.app_spec.not_found_message)
             return
 
@@ -215,8 +268,6 @@ class DccBridgeSlots(HostBridge):
         # no way to supply. ``auto`` templates derive it (their artifact is
         # pipeline plumbing, like the bake's return manifest); only artist-named
         # artifacts get the save dialog.
-        engine = self.bridge_class
-        blocking = mode in self._blocking_modes()
         auto_output = False
         if blocking:
             template_file = engine.template_path(template)
@@ -257,19 +308,54 @@ class DccBridgeSlots(HostBridge):
         except Exception:
             self.bridge.logger.error("Bridge raised:\n" + traceback.format_exc())
 
+    # ------------------------------------------------------- the trip's check
+    def check_trip(self):
+        """Send the scoped objects to the other DCC and back, and log how what returns
+        differs from what left (the engine's ``check_trip``)."""
+        selection = self.scoped_objects(self.collect_param_values())
+        if not selection:
+            return
+        logger = self.bridge.logger
+        if not (self._away or self.bridge.app_path):
+            logger.error(self.bridge.app_spec.not_found_message)
+            return
+        logger.info(f"--- Checking the trip of {len(selection)} object(s) ---")
+        try:
+            with self.sb.progress(text=f"Working: to {self.target_app} and back"):
+                found = self.bridge.check_trip(selection)
+        except Exception:
+            logger.error("The check could not run:\n" + traceback.format_exc())
+            return
+        if not found:
+            logger.success(f"The scene returns from {self.target_app} intact.")
+            return
+        noun = "difference" if len(found) == 1 else "differences"
+        kinds = ", ".join(f"{count} {kind}" for kind, count in SceneCensus.tally(found).items())
+        logger.warning(f"{len(found)} {noun} after a trip to {self.target_app} and back: {kinds}.")
+        for line in SceneCensus.report(found[: self.TRIP_LINES]).splitlines():
+            logger.info(line)
+        if len(found) > self.TRIP_LINES:
+            logger.info(f"... and {len(found) - self.TRIP_LINES} more.")
+
     def _with_rig_mode(self, selection, params):
-        """*params* with how the rig logic travels (``RIG_MODE``), asked only where
-        some moves what is sent; None when the user canceled."""
+        """*params* with how the rig logic travels (``RIG_MODE``) and whether the
+        keys it bakes are thinned (``REDUCE_KEYS``), asked only where some moves
+        what is sent; None when the user canceled."""
         if not self.bridge.has_rig_logic(selection):
             return params
-        rig_mode = ask_rig_mode(
-            self.sb.message_box,
+        answer = ask_rig_mode(
+            self.sb,
             f"The send of {len(selection)} object(s)",  # singular: "... has rig logic"
             RIG_MODES,
-            where=f"in {self.target_app}",
             verb="Send",
+            where=f"in {self.target_app}",
+            title=f"Send to {self.target_app}",
+            note="With Include Animation off, a bake or a raw send carries the pose alone.",
         )
-        return None if rig_mode is None else {**params, RIG_MODE_PARAM: rig_mode}
+        if answer is None:
+            return None
+        rig_mode, reduce_keys = answer
+        return {**params, RIG_MODE_PARAM: rig_mode, REDUCE_KEYS_PARAM: reduce_keys}
 
     def _run_blocking(self, template, mode, selection, params, out_path, auto_output):
         """Run a blocking template headlessly and report its artifact.
@@ -289,7 +375,8 @@ class DccBridgeSlots(HostBridge):
             params=params,
             timeout=engine.template_timeout(engine.template_path(template)),
         )
-        with self.sb.progress(text=f"Working: {template} (this can take minutes)"):
+        where = f" on {self._away}" if self._away else ""
+        with self.sb.progress(text=f"Working: {template}{where} (this can take minutes)"):
             result = (
                 self.bridge.round_trip(out=out_path, **common)
                 if mode == ROUND_TRIP
@@ -305,6 +392,10 @@ class DccBridgeSlots(HostBridge):
             # it as written invites the artist to go looking for a deliverable
             # that is not one. What the run produced is reported below.
             self.bridge.logger.info(f"Artifact: {result['output']}")
+        elif result.get("lost_records"):
+            self.bridge.logger.warning(
+                f"Wrote {result['output']} without {', '.join(result['lost_records'])}"
+            )
         else:
             self.bridge.logger.success(f"Wrote {result['output']}")
         # The return leg (reassembly onto the scene) already ran in the engine, by

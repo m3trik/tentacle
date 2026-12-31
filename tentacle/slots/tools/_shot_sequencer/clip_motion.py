@@ -160,6 +160,8 @@ class ClipMotionMixin:
         labels: list = []
         spans: list = []
         looks: set = set()
+        clips = [clip for cid, _s, _d in resizes if (clip := widget.get_clip(cid))]
+        rows = [(c.data.get("obj"), a) for c in clips if (a := c.data.get("attr_name"))]
         was_syncing = self._syncing
         self._syncing = True
         try:
@@ -194,7 +196,8 @@ class ClipMotionMixin:
             self._set_footer(
                 "Nothing resized: the timeline was redrawn during the drag"
                 if gone
-                else "Nothing resized: nothing to scale in that clip"
+                else "Nothing resized: nothing to scale in that clip",
+                of=rows,
             )
             return
         # Full edit epilogue: resize_object can move shot boundaries and
@@ -209,7 +212,7 @@ class ClipMotionMixin:
         if looks:
             # A clip that split at a look is no fault: its build places it.
             said += f" · {self._looks_note(looks)}"
-        self._set_footer(said)
+        self._set_footer(said, of=rows)
 
     def _apply_clip_move(self, clip_id: int, new_start: float, left: set) -> bool:
         """Move a single clip's keys without rebuilding the widget.
@@ -474,11 +477,16 @@ class ClipMotionMixin:
         # rounded twice could land it a frame off.
         park = float(math.floor((min(floors) - head_growth - 1000.0) - hi))
         move(lo, hi, park)
+        if seq is not None:
+            seq.parked = hi + park
         try:
             self._expand_shot_for_clip(clip, grow_lo + delta, hi + delta)
         except Exception:
             move(lo + park, hi + park, -park)  # declined: back where it was
             raise
+        finally:
+            if seq is not None:
+                del seq.parked
         move(lo + park, hi + park, delta - park)
 
     def _expand_shot_range(
@@ -644,18 +652,20 @@ class ClipMotionMixin:
                 f"Moved {self.host.leaf_name(obj_name)} → {new_start:.0f}", left
             )
 
-    def _say_moved(self, said: str, left) -> None:
+    def _say_moved(self, said: str, left, of=()) -> None:
         """A move's footer: *said*, and the looks it left (:meth:`_clip_looks`)."""
-        self._set_footer(f"{said} · {self._looks_note(left)}" if left else said)
+        self._set_footer(f"{said} · {self._looks_note(left)}" if left else said, of=of)
 
-    def _say_nothing_moved(self, left, shot_id=None) -> None:
+    def _say_nothing_moved(self, left, shot_id=None, of=()) -> None:
         """A drag that moved nothing because every key under it is a look's
-        (*left*): the dragged clip or key is drawn back, and the footer says
-        why.  Nothing is said, or redrawn, of a drag with no look under it."""
-        if not left:
+        (*left*) or stays on its curve (*of*, :meth:`_set_footer`): the dragged
+        clip or key is drawn back, and the footer says why.  Nothing is said, or
+        redrawn, of a drag with neither under it."""
+        if not left and not of:
             return
         self._sync_to_widget(shot_id=shot_id)
-        self._set_footer(f"Nothing moved: {self._looks_note(left)}")
+        note = self._looks_note(left) if left else ""
+        self._set_footer(f"Nothing moved: {note}" if note else "Nothing moved", of=of)
 
     def on_clips_batch_moved(self, moves) -> None:
         """Handle a batch of clip moves (group drag), syncing once at the end.
@@ -705,17 +715,18 @@ class ClipMotionMixin:
 
     # -- per-key handlers ---------------------------------------------------
 
-    def _gesture_plan(self, widget, groups, left: set):
+    def _gesture_plan(self, widget, groups, left: set, kept: list):
         """Resolve one key gesture into per-curve merged moves.
 
         A key the Shot Manifest keyed is no part of the plan: its build
         places it (``ShotSequencer.looks_on``), and its look goes into
-        *left*.
+        *left*.  Nor is one its curve keeps (``ShotSequencer._open_curves``),
+        whose row goes into *kept*.
 
         Returns ``(curve_moves, shot_extents, labels, moved)``:
 
         * ``curve_moves`` -- ``{curve_id: {"curve": curve, "obj": obj,
-          "plug": "obj.attr", "pairs": [(old, new, shot_id), ...]}}``, merged
+          "pairs": [(old, new, shot_id), ...]}}``, merged
           across clips and keyed by ``SequencerHost.curve_id`` (Maya's curve
           node name; Blender's fcurve data pointer -- bpy hands out a fresh
           wrapper per access, and linked duplicates' clips name one shared
@@ -746,6 +757,10 @@ class ClipMotionMixin:
             if not obj_name or not attr_name:
                 continue
             curves = host.curves_for_attr(obj_name, attr_name)
+            open_curves = seq._open_curves(curves) if seq else curves
+            if len(open_curves) < len(curves):
+                kept.append((obj_name, attr_name))
+            curves = open_curves
             if not curves:
                 continue
             sid = clip.data.get("shot_id")
@@ -764,7 +779,6 @@ class ClipMotionMixin:
                     {
                         "curve": crv,
                         "obj": obj_name,
-                        "plug": f"{obj_name}.{attr_name}",
                         "pairs": [],
                     },
                 )
@@ -853,7 +867,7 @@ class ClipMotionMixin:
                         for old, new, psid in entry["pairs"]
                     ]
 
-    def _commit_curve_moves(self, curve_moves, ledger=None) -> None:
+    def _commit_curve_moves(self, curve_moves) -> None:
         """Land every merged move, one primitive call per curve
         (``SequencerHost.commit_curve_moves``).
 
@@ -862,11 +876,17 @@ class ClipMotionMixin:
         intra-call collisions -- which is exactly why the gesture is merged
         per curve first.
 
-        *ledger* rides along so a gap hold or boundary sample the drag picks
-        up moves with its key: a key dragged AWAY from a seam has to be
-        findable at its new frame for the hold to be released there.
+        The sequencer's ledger rides along so a gap hold or boundary sample the
+        drag picks up moves with its key: a key dragged AWAY from a seam has to
+        be findable at its new frame for the hold to be released there.
         """
-        self.host.commit_curve_moves(curve_moves, ledger=ledger, eps=KEY_MATCH_EPS)
+        seq = self.sequencer
+        self.host.commit_curve_moves(
+            curve_moves,
+            ledger=seq.ledger if seq is not None else None,
+            eps=KEY_MATCH_EPS,
+            sequencer=seq,
+        )
 
     def on_keys_moved(self, clip_id: int, changes: list) -> None:
         """Move individual keyframes on the curves, then refresh.
@@ -901,11 +921,12 @@ class ClipMotionMixin:
         origin_shot_id = origin.data.get("shot_id") if origin else None
 
         left: set = set()
+        kept: list = []
         curve_moves, shot_extents, labels, moved = self._gesture_plan(
-            widget, groups, left
+            widget, groups, left, kept
         )
         if not curve_moves:
-            self._say_nothing_moved(left, origin_shot_id)
+            self._say_nothing_moved(left, origin_shot_id, of=kept)
             return
 
         was_syncing = self._syncing
@@ -917,9 +938,7 @@ class ClipMotionMixin:
             with self._edit_bracket("Move Keys"):
                 self._expand_and_compensate(curve_moves, shot_extents)
                 seq = self.sequencer
-                self._commit_curve_moves(
-                    curve_moves, ledger=seq.ledger if seq is not None else None
-                )
+                self._commit_curve_moves(curve_moves)
                 # The drag may have grown a bound and it may have moved the
                 # seam: the system's own samples follow, in the same step.
                 if seq is not None:
@@ -938,7 +957,9 @@ class ClipMotionMixin:
         names = set(labels)
         # A status line names a node as the outliner does: its own name, not its path.
         where = self.host.leaf_name(names.pop()) if len(names) == 1 else f"{len(names)} curves"
-        self._say_moved(f"Moved {moved} key{'s' if moved != 1 else ''} on {where}", left)
+        self._say_moved(
+            f"Moved {moved} key{'s' if moved != 1 else ''} on {where}", left, of=kept
+        )
 
     def on_keys_deleted(self, clip_id: int, times: list) -> None:
         """Delete individual keyframes from the curves, then refresh.
@@ -996,12 +1017,10 @@ class ClipMotionMixin:
         finally:
             self._syncing = was_syncing
 
-        if not deleted:
-            return
-
-        shot_id = clip.data.get("shot_id")
-        self._sync_to_widget(shot_id=shot_id)
-        n = len(times)
+        if deleted:
+            self._sync_to_widget(shot_id=clip.data.get("shot_id"))
+        n = len(times) if deleted else 0
         self._set_footer(
-            f"Deleted {n} key{'s' if n != 1 else ''} on {obj_name}.{attr_name}"
+            f"Deleted {n} key{'s' if n != 1 else ''} on {obj_name}.{attr_name}",
+            of=[(obj_name, attr_name)],
         )

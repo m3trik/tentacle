@@ -5,11 +5,11 @@
 <!-- help:texture_path_editor -->
 <!-- Generated from the panel's HELP_SPEC by m3trik/scripts/sync_tool_help.py: change the panel, never this block. -->
 
-Inspect and fix texture paths: every texture in the scene in one table, its path editable in place. Path commands act on the selected rows, else on every texture.
+Every texture in the scene in one table, its path editable in place. Path commands act on the selected rows, else on every row shown.
 
 1. Pick out the problem rows: **Select Broken Paths** and **Select Absolute Paths** (header menu).
 2. Fix them from the header menu: **Resolve Missing Textures**, **Set Directory…** and **Normalize Paths** (choices in each one's option box ▸); **Collect Textures…** opens its own panel.
-3. Or right-click a row: browse for its file, rename the file on disk, Select File Node, Show in Hypershade.
+3. Or right-click: the same commands, each naming its rows; on a row, browse, rename, Select File Node, Show in Hypershade.
 
 > Editing only a path's file name renames the file too, inside the project.
 

@@ -4,12 +4,12 @@
 suffix-by-type, each with an option box (▸).
 
 One Slots class for both hosts over the host toolkit's ``Naming`` engine
-(``self.tk``). The header ``Scope`` combo governs every operation:
-``Selection`` / ``Scene`` act on scene objects through the engine, ``Directory``
-/ ``Files`` on files (the name operations — Find, Rename, Convert Case, Strip
-Chars — run on file stems through :class:`pythontk.FileNaming`; the two
-scene-only suffix operations report that they do not apply). A file scope opens
-a browser on Find; the matched files become the working set the other
+(``self.tk``). The ``Scope`` combo governs every operation: ``Selection`` /
+``Selection + Children`` / ``Scene`` act on scene objects through the engine,
+``Directory`` / ``Files`` on files (the name operations — Find, Rename, Convert
+Case, Strip Chars — run on file stems through :class:`pythontk.FileNaming`; the
+two scene-only suffix operations report that they do not apply). A file scope
+opens a browser on Find; the matched files become the working set the other
 operations act on. ``Base Names`` (file scopes only) holds each file's
 texture-map suffix and UDIM tile back so one operation carries a whole texture
 set. ``Dry Run`` (under the scope) previews every operation and arms the
@@ -49,8 +49,8 @@ class NamingSlots(Slots):
             (
                 "Header menu",
                 [
-                    "<b>Scope</b>: <i>Selection</i>, <i>Scene</i>, <i>Directory</i> or <i>Files</i>, for every "
-                    "operation. <b>Base Names</b> holds back a file's map suffix and UDIM tile.",
+                    "<b>Scope</b>: <i>Selection</i>, <i>Selection + Children</i>, <i>Scene</i>, <i>Directory</i> "
+                    "or <i>Files</i>, for every operation. <b>Base Names</b> holds back a file's map suffix and UDIM tile.",
                     "<b>Dry Run</b> previews any operation in the output panel; <b>Apply</b> in the footer commits it.",
                 ],
             ),
@@ -61,7 +61,9 @@ class NamingSlots(Slots):
     }
     DOCS_URL = DOCS_BASE_URL + "docs/tools/naming.md"
 
-    SCOPES = ("Selection", "Scene", "Directory", "Files")
+    SCOPES = ("Selection", "Selection + Children", "Scene", "Directory", "Files")
+    #: The Scope combo's items while it saved its row: what a saved row names.
+    _SCOPES_BY_ROW = ("Selection", "Scene", "Directory", "Files")
 
     # Suffix-by-type option box: display groups of (engine keyword, field
     # objectName). uitk's NamingConventionEditor builds these rows. Both hosts'
@@ -135,7 +137,8 @@ class NamingSlots(Slots):
 
     msg_intro = (
         "<u>Naming</u><br>• Pick a <b>Scope</b> at the top: the current "
-        "selection, the whole scene, or files on disk.<br>• <b>Find</b> lists matches "
+        "selection, with or without its children, the whole scene, or files on "
+        "disk.<br>• <b>Find</b> lists matches "
         "(and selects them, or browses for files); the other operations report "
         "every <code>old → new</code> change here.<br>• Tick <b>Dry Run</b> to "
         "preview any operation without changing anything, then press "
@@ -159,14 +162,9 @@ class NamingSlots(Slots):
 
         # Route the engine's report (old → new groups, summaries, warnings) and
         # this panel's own lines into the output panel: one logger, the
-        # engine's. setup_logging_redirect is what enables the clickable
-        # action:// select-links on object names.
-        logger = self.logger
-        logger.hide_logger_name(True)
-        logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
-        logger.setup_logging_redirect(self.ui.txt002)
-        if hasattr(self.ui.txt002, "anchorClicked"):
-            self.ui.txt002.anchorClicked.connect(self._on_log_link_clicked)
+        # engine's.
+        self.logger.hide_logger_name(True)
+        self._log_to(self.ui.txt002)
 
     @property
     def logger(self):
@@ -174,16 +172,14 @@ class NamingSlots(Slots):
         report through, and so where this panel reports too."""
         return self.tk.Naming.logger
 
-    def _on_log_link_clicked(self, url) -> None:
-        """Dispatch clickable ``action://`` links from the output panel."""
-        self.tk.UiUtils.dispatch_log_link(url, self.logger)
-
     # ------------------------------------------------------------------
     # Header
     # ------------------------------------------------------------------
 
     def cmb_scope_init(self, widget):
         """The Scope combo, at the top of the window: what every operation acts on."""
+        widget.restore_by = "text"  # a new scope never moves a saved one
+        widget.legacy_items = self._SCOPES_BY_ROW
         widget.addItems(list(self.SCOPES))
         widget.current_text_prefix = "Scope:  "
         widget.setToolTip(
@@ -192,6 +188,8 @@ class NamingSlots(Slots):
                 body="What every operation acts on.",
                 bullets=[
                     "<b>Selection</b>: the current selection.",
+                    "<b>Selection + Children</b>: the current selection and "
+                    "everything parented under it, at any depth.",
                     "<b>Scene</b>: your objects in the scene, meaning transforms and "
                     "the node types Suffix By Type names (materials, shading "
                     "groups, sets, layers, deformers). Never Maya's default, "
@@ -232,7 +230,7 @@ class NamingSlots(Slots):
                 "every map keeps the token that identifies it.",
                 notes=[
                     "File scopes only (a scene name has no map-type suffix); "
-                    "the option is disabled in the Selection / Scene scopes.",
+                    "the option is disabled in the other scopes.",
                     "A name with no recognized map suffix is untouched, so a "
                     "mixed directory is safe.",
                 ],
@@ -352,7 +350,9 @@ class NamingSlots(Slots):
     def _scene_targets(self) -> List:
         """Scene objects in scope, or an empty list (already reported)."""
         scene = self.scope == "Scene"
-        objects = self.tk.Naming.scope_objects(scene=scene)
+        objects = self.tk.Naming.scope_objects(
+            scene=scene, children=self.scope == "Selection + Children"
+        )
         if not objects:
             self.logger.warning(
                 "The scene has no renameable objects."
@@ -433,7 +433,7 @@ class NamingSlots(Slots):
         if self.file_scope:
             self.logger.notice(
                 f"{operation} applies to scene objects only: set Scope to "
-                "'Selection' or 'Scene'."
+                "'Selection', 'Selection + Children' or 'Scene'."
             )
             return True
         return False

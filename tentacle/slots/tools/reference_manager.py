@@ -66,39 +66,15 @@ class ReferenceManagerSlots(Slots):
         )
         mgr.connect_cleanup(self.ui, owner=self)
 
-        self._setup_footer_actions()
+        footer = getattr(self.ui, "footer", None)
+        if footer is not None:
+            footer.add_slot_buttons(self.FOOTER_ACTIONS)
         self.controller.workspaces.update_workspace_footer()
         self._initializing = False
 
         self.sb.defer_with_timer(self.controller.sync_selection_to_references, ms=100)
 
     # ------------------------------------------------------------------ wiring helpers
-    @staticmethod
-    def _rewire_signal(widget, signal, slot, key):
-        """Connect *signal* to *slot*, first dropping ONLY this panel's prior
-        connection for *key*.
-
-        The widget outlives a slots reload, so a bare ``connect`` would leave the old
-        instance bound beside the new one; a blanket ``disconnect()`` would strip the
-        widget's own internal connections too (the table's context menu, the item
-        delegate's editor lifecycle). The stored ``Connection`` is dropped through the
-        static ``QObject.disconnect`` (the signal form warns on a Connection it cannot
-        match); a Connection whose receiver was collected is falsy and skipped.
-        """
-        from qtpy import QtCore
-
-        conns = getattr(widget, "_rm_signal_conns", None)
-        if conns is None:
-            conns = {}
-            widget._rm_signal_conns = conns
-        old = conns.get(key)
-        if old:
-            try:
-                QtCore.QObject.disconnect(old)
-            except (RuntimeError, TypeError):
-                pass
-        conns[key] = signal.connect(slot)
-
     #: The footer's icon buttons, left to right, ``None`` a divider: what each does to
     #: the scene's references, from keeping their contents to keeping nothing, then Save in
     #: the corner. Each is named for the slot it runs (the switchboard wires it).
@@ -135,24 +111,6 @@ class ReferenceManagerSlots(Slots):
         "txt_subfolder_structure",
     )
 
-    def _setup_footer_actions(self):
-        """Build the footer's icon buttons (:attr:`FOOTER_ACTIONS`), once."""
-        footer = getattr(self.ui, "footer", None)
-        if footer is None or not hasattr(footer, "add_action_button"):
-            return
-        if getattr(footer, "_rm_actions_built", False):
-            return
-        footer._rm_actions_built = True
-        for action in self.FOOTER_ACTIONS:
-            if action is None:
-                footer.add_divider()
-                continue
-            name, icon, title, body = action
-            button = footer.add_action_button(
-                icon_name=icon, tooltip=self.sb.tooltip.fmt(title=title, body=body)
-            )
-            button.setObjectName(name)
-
     # ------------------------------------------------------------------ footer
     def btn_unreference_all(self):
         """Remove every reference from the scene."""
@@ -183,11 +141,9 @@ class ReferenceManagerSlots(Slots):
         # Pin chrome: a tap of the marking-menu key keeps the panel (uitk's
         # tap-to-pin default), holding it still auto-hides on release.
         widget.config_buttons("refresh", "menu", "collapse", "pin")
-        self._rewire_signal(
+        self.Signals.rewire(
             widget,
-            widget.refresh_requested,
-            lambda *_: self.controller.refresh_file_list(invalidate=True),
-            "hdr_refresh",
+            refresh_requested=lambda *_: self.controller.refresh_file_list(invalidate=True),
         )
         if widget.is_initialized:
             self._wire_header_menu(widget.menu)
@@ -266,11 +222,8 @@ class ReferenceManagerSlots(Slots):
         for t in self.controller.INCLUDE_TYPES:
             chk = getattr(menu, f"chk_include_{t}", None)
             if chk is not None:
-                self._rewire_signal(
-                    chk,
-                    chk.toggled,
-                    lambda *_: self.controller.refresh_file_list(),
-                    f"include_{t}",
+                self.Signals.rewire(
+                    chk, toggled=lambda *_: self.controller.refresh_file_list()
                 )
         self.controller.files.wire_structure_tooltip(menu)
 
@@ -427,15 +380,15 @@ class ReferenceManagerSlots(Slots):
                 },
             },
         )
-        for key, signal, slot in (
-            ("dbl", widget.itemDoubleClicked, c.item_double_clicked),
-            ("sel", widget.itemSelectionChanged, c.handle_item_selection),
+        self.Signals.rewire(
+            widget,
+            itemDoubleClicked=c.item_double_clicked,
+            itemSelectionChanged=c.handle_item_selection,
             # The right-clicked row: the menu's actions act on it, not the selection.
-            ("ctx", widget.customContextMenuRequested, c.capture_context_row),
-            ("chg", widget.itemChanged, c.item_changed),
-            ("editor", widget.itemDelegate().closeEditor, c.editor_closed),
-        ):
-            self._rewire_signal(widget, signal, slot, key)
+            customContextMenuRequested=c.capture_context_row,
+            itemChanged=c.item_changed,
+        )
+        self.Signals.rewire(widget.itemDelegate(), closeEditor=c.editor_closed)
 
     # The row context menu (objectNames are the switchboard's auto-wired slots).
     def btn_open_scene(self):
@@ -706,11 +659,9 @@ class ReferenceManagerSlots(Slots):
             if was is not None:
                 switch.set_on(bool(was))
                 self.ui.settings.remove(f"{name}/toggled")
-        self._rewire_signal(
+        self.Signals.rewire(
             switch,
-            switch.toggled,
-            lambda *_: self.controller.refresh_file_list(invalidate=False),
-            name,
+            toggled=lambda *_: self.controller.refresh_file_list(invalidate=False),
         )
 
     def txt_suffix_init(self, widget):

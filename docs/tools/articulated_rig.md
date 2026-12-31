@@ -34,8 +34,7 @@ Opened from the Rigging menu (**Quick Rig ▸ Articulated Rig**), in Maya and Bl
   Authored pivots are not read: on real props they are often left at a bounding box's middle.
 - **One set of numbers everywhere.** Each control sits in its joint's rest frame, so its value is the joint's
   angle (or a slide's offset) with no conversion. What an animator keys is what Unity and the WebXR preview
-  play, and what a hand that grabs the prop there writes, solved by one model that every port is tested
-  against the same cases.
+  play, and what a hand that grabs the prop there writes.
 - **The end control needs nothing installed.** In Maya its solve is an expression written for the rig, so a
   scene plays and moves on its end control in any Maya, with no plug-in to load. In Blender, blendertk solves it
   and bakes it into the file at every save: a file opened without blendertk plays its IK, but moving the end
@@ -79,8 +78,7 @@ rig.pose_to("LAMP_HEAD", target=(20, 40, 10))                   # land a part on
 rig.teardown()
 ```
 
-The engine is `mtk.ArticulatedRig` and `btk.ArticulatedRig`; the model, the analysis and the plan they share are
-pythontk's `ArticulationModel`, `ArticulationAnalysis` and `ArticulationPlan`. `api.describe` gives every call.
+The engine is `mtk.ArticulatedRig` and `btk.ArticulatedRig`: `api.describe` gives every call.
 
 ## Links
 

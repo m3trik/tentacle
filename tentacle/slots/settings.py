@@ -7,8 +7,9 @@ Scripts) and the uitk editor launchers. Every marking-menu binding (the key, the
 menu each chord opens) and its reset is the Marking Menu Shortcuts editor's. The
 updater drives pip through the host's own interpreter
 (``self.tk.EnvUtils.python_executable``: mayapy, or Blender's bundled Python);
-Reload Scripts is the launcher's (``Tcl.reload``), which tears tentacle down and
-rebuilds it the way its host requires.
+Reload Scripts is the launcher's (``Tcl.reload``, reached through
+``self.launcher``), which tears tentacle down and rebuilds it the way its host
+requires.
 """
 
 import html
@@ -36,39 +37,25 @@ class SettingsSlots(Slots):
         self.ui = self.sb.loaded_ui.settings
         self.submenu = self.sb.loaded_ui.settings_submenu
 
-    @classmethod
-    def ecosystem_dists(cls, installed=None):
+    def ecosystem_dists(self, installed=None):
         """The distributions to check for updates in THIS host.
 
-        Base dependencies + the running host's engine extra + ``tentacletk``, straight
-        from the installed metadata (see :meth:`tentacle.Tcl.declared_dists`), so the
-        set tracks ``pyproject.toml`` and never reports the other DCC's engine as
-        missing. Falls back to :attr:`ECOSYSTEM_DISTS` when metadata is unreadable -- a
-        source checkout, or a vendored copy -- where reporting the engine-free base beats
-        reporting nothing.
+        The launcher's (``Tcl.update_dists``): base dependencies, the running
+        host's engine extra, any other engine already *installed*, and
+        ``tentacletk``, straight from the installed metadata, so the set tracks
+        ``pyproject.toml`` and never reports the other DCC's engine as missing.
+        Falls back to :attr:`ECOSYSTEM_DISTS` when there is no launcher (a
+        script) or its metadata is unreadable (a source checkout, a vendored
+        copy), where reporting the engine-free base beats reporting nothing.
 
         Parameters:
             installed (dict): ``{dist: version}`` as returned by
-                    ``PackageManager.list_packages``. Any OTHER host's engine that is
-                    already present is added, so it keeps being maintained: every
-                    install made before the engines became extras hard-pinned BOTH,
-                    and dropping the other one would freeze it at its installed
-                    version forever. Present-only, so a missing engine is still
-                    never installed.
+                    ``PackageManager.list_packages``.
         """
         try:
-            from tentacle import Tcl
-
-            dists = list(Tcl.declared_dists())
-            if not dists:
-                return cls.ECOSYSTEM_DISTS
-            for host in Tcl.HOSTS:
-                for dist in Tcl.engine_dists(host):
-                    if dist in (installed or ()) and dist not in dists:
-                        dists.append(dist)
-            return tuple(dists)
+            return tuple(self.launcher.update_dists(installed)) or self.ECOSYSTEM_DISTS
         except Exception:
-            return cls.ECOSYSTEM_DISTS
+            return self.ECOSYSTEM_DISTS
 
     def header_init(self, widget):
         """Initialize header"""
@@ -101,10 +88,10 @@ class SettingsSlots(Slots):
         rebuild it on the host's next idle tick (``Tcl.reload``). The host reports
         the outcome (its adapter's ``report``), never this panel, which the reload
         retires."""
-        from tentacle import Tcl
-
         try:
-            Tcl.reload()
+            if self.launcher is None:
+                raise RuntimeError("Reload Scripts runs from tentacle's launcher.")
+            self.launcher.reload()
         except Exception as error:
             self.sb.logger.error(f"Tentacle reload failed: {error}")
             self.sb.message_box(

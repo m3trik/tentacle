@@ -7,7 +7,7 @@ library name it calls resolves.
 
 - **A Maya install.** The tests import `maya.cmds` and `maya.mel`, and skip without them, so a plain
   `python run_tests.py` on a machine without Maya stays green.
-- **Never a Maya a person opened**: `--in-maya` launches a fresh one (`force_new_instance=True`), and
+- **Never a Maya a person opened**: `--in-maya` launches a fresh one, and
   `--include-slots` runs `maya.standalone` in process ([mayatk/AGENTS.md](https://github.com/m3trik/mayatk/blob/main/AGENTS.md)).
 
 | File | Checks |
@@ -32,9 +32,9 @@ From the workspace root, through tentacle's main runner:
 | `maya.standalone` | `mayapy.exe tentacle\tests\run_tests.py --include-slots` | fast Maya iteration; `test_overlay_safety` skips, since batch Maya's Qt cannot make a widget |
 | **Maya GUI** | **`python tentacle\tests\run_tests.py --in-maya`** | **before sign-off: the only mode that runs every test** |
 
-`--in-maya` launches a fresh, hidden Maya through `mayatk.MayaConnection` on an unused port, runs the main suite and
-the slot tests over the command port, then closes it. `--keep-maya` keeps it open; `--show` puts it on your desktop;
-`--timeout` bounds the wait (2400 s by default).
+`--in-maya` starts a fresh, hidden Maya through mayatk's runner (`MayaWindowSceneFiles`), runs the main suite and the
+slot tests inside it, printed as they come, then ends it. `--keep-maya` leaves it open, shown, until you close it;
+`--show` puts it on your desktop; `--timeout` bounds the run (2400 s by default).
 
 This folder alone: `mayapy.exe tentacle\tests\slots\run_in_maya.py` runs every `test_*.py` here in `maya.standalone`,
 in a throwaway Maya project inside the test sandbox.

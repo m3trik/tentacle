@@ -53,7 +53,7 @@ class NormalsSlots(Slots):
             setText="Unlock Normals",
             setObjectName="chk_unlock_normals",
             setChecked=True,
-            setToolTip="Unlock the normals before applying hardness.\n"
+            setToolTip="Unlock the normals of the edges being set, and no others.\n"
             "Required for imported assets (FBX/Marmoset): locked normals\n"
             "silently block the smoothing update.\n"
             "When off, meshes with locked normals are left untouched and named.",

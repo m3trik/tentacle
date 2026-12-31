@@ -272,6 +272,9 @@ class _Footer:
 
     setText = setStatusText
 
+    def add_slot_buttons(self, buttons):
+        """The buttons are built on a real one (``TestFooterLoaded``)."""
+
 
 class _Settings(dict):
     def value(self, key, default=None):
@@ -739,7 +742,7 @@ class TestRowToggles(_PanelCase):
         slots.controller.references.toggle_reference_at_row(row)
         kwargs = engine.bake_scene.call_args.kwargs
         self.assertEqual(kwargs["project"], "C:/proj")
-        self.assertEqual(kwargs["rig_mode"], "auto")
+        self.assertNotIn("rig_mode", kwargs)  # nothing was asked: the engine's own way
         engine.add_reference.assert_called_once_with(
             "room", "C:/proj/cache/bridge/abc.ma"
         )
@@ -1172,7 +1175,19 @@ class TestWorkspaces(_PanelCase):
             w.update_workspace_combo()
             self.assertEqual(slots.ui.cmb000.currentIndex(), 0, "first")
 
-    def test_the_combo_lists_the_roots_workspaces_not_the_selected_ones(self):
+    def test_a_root_with_no_project_to_list_is_no_fault(self):
+        """A new project has no scene yet, so nothing is listed: the panel warned of
+        it each time it opened. Added: 2026-12-30"""
+        slots, _ = _panel(_engine())  # finds none
+        slots.ui.txt000.setText("C:/r")
+        log = mock.Mock()
+        with mock.patch.object(os.path, "isdir", return_value=True), mock.patch.object(
+            slots.controller, "logger", log
+        ):
+            slots.controller.workspaces.update_workspace_combo()
+        log.warning.assert_not_called()
+        log.info.assert_called_once_with("No workspaces in C:/r")
+
         engine = _engine()
         engine.find_available_workspaces.return_value = [("a", "C:/r/a")]
         slots, _ = _panel(engine)
@@ -1227,6 +1242,17 @@ class TestWorkspaces(_PanelCase):
 
 
 class TestForeignConversions(_PanelCase):
+    def test_a_scene_is_converted_where_the_bridges_panel_says(self):
+        for kept, passed in (("desktop", {"run_on": "desktop"}), ("", {}), ("gone", {})):
+            slots, sb = _panel(_engine())
+            converter = slots.controller.tk.ForeignSceneBridge.importer.return_value.return_value
+            converter.machines.return_value = ["desktop"]
+            converter.lacks = (None, None)
+            sb.ui_settings.return_value.value.return_value = kept
+            options = slots.controller.files.resolve_conversion("C:/proj/mesh.blend")
+            self.assertEqual({k: v for k, v in options.items() if k == "run_on"}, passed)
+            sb.ui_settings.assert_called_once_with("dcc_bridge")
+
     def test_a_bake_reports_into_the_footer_and_a_stop_is_no_failure(self):
         engine = _engine()
 
@@ -1278,28 +1304,48 @@ class TestForeignConversions(_PanelCase):
         slots.controller.files.bake_foreign_path("C:/p/mesh.blend")
         self.assertIn("Blender not found", sb.boxes[-1])
 
-    def test_the_rig_prompt_offers_the_engines_modes(self):
+    def test_the_rig_card_offers_the_engines_modes(self):
+        """One card, Convert or Cancel, the rig's choice under it: raw only where
+        the engine offers it, and "+ optimize" a bake whose keys are thinned."""
         for facts, answer, expected, offers_raw in (
-            (MAYA_FACTS, "Yes", "rig", False),
-            (MAYA_FACTS, "No", "bake", False),
-            (MAYA_FACTS, "Cancel", None, False),
-            (BLENDER_FACTS, "Ignore", "raw", True),
+            (MAYA_FACTS, "rig", {"rig_mode": "rig", "reduce_keys": None}, False),
+            (MAYA_FACTS, "bake", {"rig_mode": "bake", "reduce_keys": None}, False),
+            (MAYA_FACTS, "bake_optimize", {"rig_mode": "bake", "reduce_keys": "extremes"}, False),
+            (MAYA_FACTS, None, None, False),
+            (BLENDER_FACTS, "raw", {"rig_mode": "raw", "reduce_keys": None}, True),
         ):
             with self.subTest(facts=facts["PRESET_DIR"], answer=answer):
                 engine = _engine(facts)
                 engine.scene_has_complex_animation.return_value = True
-                slots, sb = _panel(engine, answers=(answer,))
+                slots, sb = _panel(engine)
+                sb.choice_dialog.side_effect = lambda *a, **k: answer
                 self.assertEqual(
                     slots.controller.files.resolve_rig_mode("C:/p/rig.ma"), expected
                 )
-                self.assertEqual("Ignore" in sb.message_box.call_args.args, offers_raw)
+                offered = [value for value, _text, _note in sb.choice_dialog.call_args.args[0]]
+                self.assertEqual("raw" in offered, offers_raw)
+                self.assertEqual(sb.choice_dialog.call_args.kwargs["ok_text"], "Convert")
+
+    def test_the_rig_card_opens_on_the_last_choice(self):
+        engine = _engine(BLENDER_FACTS)
+        engine.scene_has_complex_animation.return_value = True
+        slots, sb = _panel(engine)
+        kept = {}
+        sb.SettingsManager.return_value.value.side_effect = lambda key, default=None: kept.get(key, default)
+        sb.SettingsManager.return_value.setValue.side_effect = kept.__setitem__
+        sb.choice_dialog.side_effect = lambda *a, **k: "raw"
+        slots.controller.files.resolve_rig_mode("C:/p/rig.ma")
+        self.assertEqual(sb.choice_dialog.call_args.kwargs["current"], "rig")
+        slots.controller.files.resolve_rig_mode("C:/p/rig.ma")
+        self.assertEqual(sb.choice_dialog.call_args.kwargs["current"], "raw")
 
     def test_no_rig_logic_asks_nothing(self):
         slots, sb = _panel()
         self.assertEqual(
-            slots.controller.files.resolve_rig_mode("C:/p/a.blend"), "auto"
+            slots.controller.files.resolve_rig_mode("C:/p/a.blend"), {}
         )
         self.assertEqual(sb.boxes, [])
+        sb.choice_dialog.assert_not_called()
 
     def test_an_unreferenced_usd_row_imports_without_a_question(self):
         engine = _engine()

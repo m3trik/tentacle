@@ -86,27 +86,20 @@ class NurbsSlots(Slots):
             "expand_overlay" if widget.ui.has_tags("submenu") else "hover_menu"
         )
         root = widget.add("Nurbs")
-        for category, rows in self._LIST000_ITEMS.items():
-            cat = root.sublist.add(category)
-            items = cat.sublist.add([label for label, _action, _requires in rows])
-            for item, (_label, _action, requires) in zip(items, rows):
-                self.requires(item, requires)
+        self._add_list_rows(root.sublist, self._LIST000_ITEMS)
 
     @Slots.Signals("on_item_interacted")
     def list000(self, item):
         """Run a Nurbs leaf: its curve action, or its viewport tool. A category row
         (one with a populated sublist) is navigation only."""
-        if getattr(item, "sublist", None) and item.sublist.get_items():
+        row = self._picked_row(item, self._LIST000_ITEMS)
+        if row is None:
             return
-        text = item.item_text()
-        parent = item.parent_item_text() or ""
-        for label, action, _requires in self._LIST000_ITEMS.get(parent, ()):
-            if label == text:
-                if action in self._TOOLS:
-                    self.activate_tool(action)
-                else:
-                    self._curve_action(label, action)
-                return
+        label, action, _requires = row
+        if action in self._TOOLS:
+            self.activate_tool(action)
+        else:
+            self._curve_action(label, action)
 
     # ------------------------------------------------------------------ buttons
     def b030(self):

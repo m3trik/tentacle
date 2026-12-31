@@ -65,12 +65,7 @@ class MatConverterSlots(Slots):
         # classmethod logging through MatConverter's class logger, so that is the
         # one mirrored (it sets its own level each run: INFO for this panel's
         # verbose runs).
-        self.logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
-        self.logger.setup_logging_redirect(self.ui.txt001)
-
-        # Connect clickable log links (action:// URIs in QTextBrowser)
-        if hasattr(self.ui.txt001, "anchorClicked"):
-            self.ui.txt001.anchorClicked.connect(self._on_log_link_clicked)
+        self._log_to(self.ui.txt001)
 
         # Where the run resolves an Output Folder and discovers maps.
         try:
@@ -89,10 +84,6 @@ class MatConverterSlots(Slots):
     def logger(self):
         """The engine's logger: the run report and this panel's notes share it."""
         return self.engine.logger
-
-    def _on_log_link_clicked(self, url) -> None:
-        """Dispatch clickable ``action://`` links from the log panel."""
-        self.tk.UiUtils.dispatch_log_link(url, self.logger)
 
     # ------------------------------------------------------------------
     # Dry run / Apply

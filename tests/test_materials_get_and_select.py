@@ -3,8 +3,8 @@
 """Tests for the materials submenu's "Get + Select" one-shot (``b003``) and the
 select-by-material primitive behind every select entry point.
 
-``MaterialsSlots.select_by_mat(shell, in_selection, get_first, add, unassigned)``: the
-panel's material table (its Select icon, its row menu), the header's Objects Without
+``MaterialsSlots.select_by_mat(shell, in_selection, get_first, add, unassigned, scope)``: the
+panel's material table (its Select icon, its row menu), the footer's Objects Without
 Material and the submenu's ``b003`` all call it with plain values, and it asks the host
 toolkit (``self.tk``) for one operation -- ``MatUtils.select_by_mat`` or
 ``MatUtils.select_unassigned`` -- reporting what came back.
@@ -190,21 +190,57 @@ class TestSelectByMatAsksTheHost(_SlotsCase):
 
     def test_the_signature_is_plain_values_all_off(self):
         params = inspect.signature(MaterialsSlots.select_by_mat).parameters
-        self.assertEqual([p for p in params if p != "self"], list(PRIMITIVE_PARAMS))
+        self.assertEqual(
+            [p for p in params if p != "self"], [*PRIMITIVE_PARAMS, "scope"]
+        )
         self.assertTrue(all(params[p].default is False for p in PRIMITIVE_PARAMS))
+        self.assertEqual(params["scope"].default, "scene")
+
+    def test_a_scope_is_the_hosts_to_keep(self):
+        self.slots._current = "matA"
+        self.slots.select_by_mat(in_selection=True, scope="visible")
+        self.tk.MatUtils.select_by_mat.assert_called_once_with(
+            "matA", ["obj1"], shell=False, add=False, scope="visible"
+        )
+        self.slots.select_by_mat(unassigned=True, scope="selected")
+        self.tk.MatUtils.select_unassigned.assert_called_once_with(
+            None, add=False, scope="selected"
+        )
+
+    def test_get_and_select_keeps_to_the_panels_scope(self):
+        """It searched the scene whatever the scope said, and so selected what the
+        panel leaves out. Added: 2026-12-22"""
+        self.tk.MatUtils.get_mat_names.return_value = ["matA"]
+        for scope in ("scene", "visible", "selected"):
+            with self.subTest(scope=scope):
+                self.tk.MatUtils.select_by_mat.reset_mock()
+                self.slots._scope = lambda scope=scope: scope
+                self.slots.b003()
+                self.tk.MatUtils.select_by_mat.assert_called_once_with(
+                    "matA", None, shell=True, add=False, scope=scope
+                )
+                # Its own input is all Selected holds: said, or it reads as dead.
+                said = [m for m in self.messages() if "Scope: Selected" in m]
+                self.assertEqual(len(said), int(scope == "selected"))
+        self.tk.MatUtils.get_mat_names.return_value = []
+        self.slots._scope = lambda: "visible"
+        self.slots.b003()
+        self.tk.MatUtils.select_unassigned.assert_called_once_with(
+            None, add=False, scope="visible"
+        )
 
     def test_the_current_material_across_the_scene(self):
         self.slots._current = "matA"
         self.assertEqual(self.slots.select_by_mat(shell=True), ["obj1"])
         self.tk.MatUtils.select_by_mat.assert_called_once_with(
-            "matA", None, shell=True, add=False
+            "matA", None, shell=True, add=False, scope="scene"
         )
 
     def test_within_the_selection_and_added(self):
         self.slots._current = "matA"
         self.slots.select_by_mat(in_selection=True, add=True)
         self.tk.MatUtils.select_by_mat.assert_called_once_with(
-            "matA", ["obj1"], shell=False, add=True
+            "matA", ["obj1"], shell=False, add=True, scope="scene"
         )
 
     def test_within_an_empty_selection_is_the_whole_scene(self):
@@ -221,14 +257,18 @@ class TestSelectByMatAsksTheHost(_SlotsCase):
     def test_the_unassigned_search_is_the_hosts(self):
         self.slots._current = "matA"
         self.assertEqual(self.slots.select_by_mat(unassigned=True, add=True), ["obj2"])
-        self.tk.MatUtils.select_unassigned.assert_called_once_with(None, add=True)
+        self.tk.MatUtils.select_unassigned.assert_called_once_with(
+            None, add=True, scope="scene"
+        )
         self.tk.MatUtils.select_by_mat.assert_not_called()
         self.assertEqual(self.slots._current_mat(), "matA", "no material is never current")
 
-    def test_the_header_offers_it(self):
-        """Objects Without Material (b033, the header menu) is the panel's form."""
+    def test_the_footer_offers_it(self):
+        """Objects Without Material (b033, a footer button) is the panel's form."""
         self.slots.b033()
-        self.tk.MatUtils.select_unassigned.assert_called_once_with(None, add=False)
+        self.tk.MatUtils.select_unassigned.assert_called_once_with(
+            None, add=False, scope="scene"
+        )
 
     def test_no_current_material_asks_for_one(self):
         self.assertEqual(self.slots.select_by_mat(), [])

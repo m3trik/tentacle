@@ -109,23 +109,11 @@ Selected: restricts the scan to the current selection.</string>
        </property>
        <item>
         <widget class="SpinBox" name="spn_sample_by">
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>19</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
-          </size>
-         </property>
          <property name="toolTip">
           <string>Keyframe sample interval. 1 = a key every frame.</string>
          </property>
-         <property name="buttonSymbols">
-          <enum>QAbstractSpinBox::NoButtons</enum>
+         <property name="compact">
+          <bool>true</bool>
          </property>
          <property name="prefix">
           <string>Sample By:	</string>
@@ -343,58 +331,16 @@ and reopening the scene.</string>
      </layout>
     </item>
     <item>
-     <widget class="CollapsableGroup" name="output_grp">
-      <property name="font">
-       <font>
-        <weight>75</weight>
-        <bold>true</bold>
-       </font>
+     <widget class="LogPane" name="output_grp">
+      <property name="outputName">
+       <string notr="true">txt000</string>
       </property>
-      <property name="title">
-       <string>• • •</string>
+      <property name="outputMinimumHeight">
+       <number>140</number>
       </property>
-      <property name="alignment">
-       <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set>
+      <property name="outputScrollBar">
+       <bool>false</bool>
       </property>
-      <layout class="QVBoxLayout" name="outputLayout">
-       <property name="spacing">
-        <number>1</number>
-       </property>
-       <property name="leftMargin">
-        <number>0</number>
-       </property>
-       <property name="topMargin">
-        <number>0</number>
-       </property>
-       <property name="rightMargin">
-        <number>0</number>
-       </property>
-       <property name="bottomMargin">
-        <number>0</number>
-       </property>
-       <item>
-        <widget class="QTextBrowser" name="txt000">
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>140</height>
-          </size>
-         </property>
-         <property name="verticalScrollBarPolicy">
-          <enum>Qt::ScrollBarAlwaysOff</enum>
-         </property>
-         <property name="sizeAdjustPolicy">
-          <enum>QAbstractScrollArea::AdjustIgnored</enum>
-         </property>
-         <property name="openExternalLinks">
-          <bool>false</bool>
-         </property>
-         <property name="openLinks">
-          <bool>false</bool>
-         </property>
-        </widget>
-       </item>
-      </layout>
      </widget>
     </item>
     <item>
@@ -444,12 +390,6 @@ and reopening the scene.</string>
    <header>uitk.widgets.footer</header>
   </customwidget>
   <customwidget>
-   <class>CollapsableGroup</class>
-   <extends>QGroupBox</extends>
-   <header>uitk.widgets.collapsableGroup.CollapsableGroup.h</header>
-   <container>1</container>
-  </customwidget>
-  <customwidget>
    <class>ComboBox</class>
    <extends>QComboBox</extends>
    <header>uitk.widgets.comboBox.ComboBox.h</header>
@@ -463,6 +403,11 @@ and reopening the scene.</string>
    <class>PushButton</class>
    <extends>QPushButton</extends>
    <header>uitk.widgets.pushButton</header>
+  </customwidget>
+  <customwidget>
+   <class>LogPane</class>
+   <extends>QGroupBox</extends>
+   <header>uitk.widgets.log_pane</header>
   </customwidget>
  </customwidgets>
  <resources/>

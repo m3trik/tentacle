@@ -128,7 +128,7 @@ class SmartBakeSlots(Slots, ptk.LoggingMixin):
     def header_init(self, widget) -> None:
         """Configure header menu, refresh button, and help text."""
         widget.config_buttons("refresh", "menu", "collapse", "hide")
-        widget.refresh_requested.connect(self._refresh_session_state)
+        self.Signals.rewire(widget, refresh_requested=self._refresh_session_state)
         reset = widget.menu.add(
             "QPushButton",
             setText="Reset to Defaults",

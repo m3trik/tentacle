@@ -23,7 +23,9 @@ Run::
 """
 
 import ast
+import contextlib
 import logging
+import math
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -38,6 +40,7 @@ from tentacle.slots.tools._shot_sequencer import controller as _controller
 from tentacle.slots.tools._shot_sequencer.clip_motion import (
     ClipMotionMixin as _ClipMotionMixin,
 )
+from tentacle.slots.tools._shot_sequencer.graph_sync import GraphSync
 from tentacle.slots.tools._shot_sequencer.marker_manager import MarkerManagerMixin
 from tentacle.slots.tools._shot_sequencer.shot_nav import ShotNavMixin
 from test_shots_panel import _pure_host, _refusing_engine_calls
@@ -118,36 +121,6 @@ def _make_cube(name, keys, attr="translateX"):
 
 def _process_events():
     QtWidgets.QApplication.processEvents()
-
-
-#: Per-key tangent properties a move must carry through untouched.
-TANGENT_PROPS = (
-    "inAngle",
-    "outAngle",
-    "inWeight",
-    "outWeight",
-    "inTangentType",
-    "outTangentType",
-    "weightLock",
-    "lock",
-)
-
-
-def snapshot_curve(crv):
-    """Full per-key state of *crv* -- value, every tangent property, breakdown."""
-    times = cmds.keyframe(crv, q=True) or []
-    breakdowns = set(cmds.keyframe(crv, q=True, breakdown=True) or [])
-    recs = []
-    for t in times:
-        rec = {
-            "time": t,
-            "value": cmds.keyframe(crv, q=True, time=(t, t), valueChange=True)[0],
-            "breakdown": any(abs(t - b) < 1e-6 for b in breakdowns),
-        }
-        for name in TANGENT_PROPS:
-            rec[name] = cmds.keyTangent(crv, q=True, time=(t, t), **{name: True})[0]
-        recs.append(rec)
-    return recs
 
 
 @unittest.skipUnless(HAS_MAYA and HAS_QT, _SKIP_MSG)
@@ -914,6 +887,28 @@ class TestADragOntoAKeyedNeighbourLeavesItWhole(unittest.TestCase):
             self._keys(node),
             [(-1030.0, 0.0), (-1000.0, 1.0), (-980.0, 5.0), (-960.0, 6.0)],
         )
+
+    def test_a_clip_dragged_back_lays_no_shot_over_the_keys_before_the_first(self):
+        """Bug (2026-12-29): the drag parks its own keys there, and with them every
+        other key was left where the first shot came to lie."""
+        node, seq = self._scene(
+            [("A", 0, 50), ("B", 60, 100)], ((10, 0), (40, 1), (70, 5), (90, 6))
+        )
+        other = cmds.createNode("transform")
+        for t, v in ((-30, 0), (-10, 4), (0, 2), (20, 1)):
+            cmds.setKeyframe(other, attribute="translateX", time=t, value=v)
+        data = {
+            "obj": node,
+            "attr_name": "translateX",
+            "shot_id": 1,
+            "orig_start": 70.0,
+            "orig_end": 90.0,
+        }
+        self._clip_host(seq, data).on_clip_moved(1, 45.0)
+        self.assertEqual(
+            [(s.start, s.end) for s in seq.sorted_shots()], [(-15.0, 35.0), (45.0, 100.0)]
+        )
+        self.assertEqual(self._keys(other), [(-30.0, 0.0), (-20.0, 4.0), (-15.0, 2.0), (5.0, 1.0)])
 
     def test_a_sub_row_clip_carries_its_keys_claims(self):
         """A claim is a (curve, time) pair, so it moves with its key -- as the
@@ -1884,7 +1879,7 @@ class TestKeyMoveTangentFidelity(unittest.TestCase):
             inWeight=5.5,
         )
         cmds.keyframe(crv, edit=True, time=(5, 5), breakdown=True)
-        return cube, crv
+        return cube
 
     @staticmethod
     def _curve_of(cube):
@@ -1892,33 +1887,26 @@ class TestKeyMoveTangentFidelity(unittest.TestCase):
             f"{cube}.translateX", type="animCurve", s=True, d=False
         )[0]
 
-    def _assert_shifted_identically(self, before, after, delta, msg="", props=None):
-        self.assertEqual(
-            len(before), len(after), f"{msg}: key count changed {before} -> {after}"
-        )
-        for b, a in zip(before, after):
-            self.assertAlmostEqual(
-                b["time"] + delta,
-                a["time"],
-                places=4,
-                msg=f"{msg}: key {b['time']} did not land at {b['time'] + delta}",
-            )
-            self._assert_same_state(b, a, msg, props)
+    @classmethod
+    def _keys(cls, cube, until=math.inf):
+        """The keys of its curve up to a frame, their tangents and flags with them, and each one's
+        ``weightLock``, which no other application has."""
+        crv = cls._curve_of(cube)
+        curve = mtk.AnimUtils.get_key_curves([crv])[0]
+        curve.keys = [key for key in curve.keys if key.time <= until]
+        for key in curve.keys:
+            key.samples = None  # what Maya draws of a handle past its span, which the handles say
+        return curve, cmds.keyTangent(crv, q=True, weightLock=True)[: len(curve)]
 
-    def _assert_same_state(self, b, a, msg="", props=None):
-        for name in props or TANGENT_PROPS + ("value", "breakdown"):
-            bv, av = b[name], a[name]
-            if isinstance(bv, float):
-                self.assertAlmostEqual(
-                    bv,
-                    av,
-                    places=4,
-                    msg=f"{msg}: t={b['time']} {name} {bv!r} -> {av!r}",
-                )
-            else:
-                self.assertEqual(
-                    bv, av, msg=f"{msg}: t={b['time']} {name} {bv!r} -> {av!r}"
-                )
+    def _assert_moved(self, before, after, times, but=()):
+        """*after* is *before*, each key at its one of *times*; what may differ *but* is not asked."""
+        (was, locks), (now, locks_now) = before, after
+        moved = was.copy()
+        for key, time in zip(moved.keys, times):
+            key.time = time
+        moved = ptk.KeyCurve(moved.keys, weighted=was.weighted)
+        self.assertEqual([str(c) for c in now.changes_from(moved, 1e-4) if c.what not in but], [])
+        self.assertEqual(locks_now, [lock for _time, lock in sorted(zip(times, locks))])
 
     # -- clip_motion.on_keys_moved ----------------------------------------
 
@@ -1967,38 +1955,24 @@ class TestKeyMoveTangentFidelity(unittest.TestCase):
 
     def test_on_keys_moved_preserves_full_tangent_state(self):
         """Dragging keys in the clip view must not reset their tangents."""
-        cube, crv = self._hand_tuned_cube("clipTanFidelity")
-        before = snapshot_curve(crv)
+        cube = self._hand_tuned_cube("clipTanFidelity")
+        before = self._keys(cube)
         host = self._clip_motion_host(str(cube), "translateX", ShotSequencer())
 
         host.on_keys_moved(0, [(1.0, 21.0), (5.0, 25.0), (10.0, 30.0)])
 
-        after = snapshot_curve(self._curve_of(cube))
-        self._assert_shifted_identically(before, after, 20, "on_keys_moved")
+        self._assert_moved(before, self._keys(cube), (21, 25, 30))
 
     def test_on_keys_moved_preserves_tangents_for_a_sparse_selection(self):
         """Dragging some keys past one that stays put keeps every tangent."""
-        cube, crv = self._hand_tuned_cube("clipSparse")
-        before = snapshot_curve(crv)
+        cube = self._hand_tuned_cube("clipSparse")
+        before = self._keys(cube)
         host = self._clip_motion_host(str(cube), "translateX", ShotSequencer())
 
         # Keys 1 and 10 move +20; the key at 5 stays where it is.
         host.on_keys_moved(0, [(1.0, 21.0), (10.0, 30.0)])
 
-        after = snapshot_curve(self._curve_of(cube))
-        self.assertEqual(
-            [round(r["time"], 4) for r in after],
-            [5.0, 21.0, 30.0],
-            "the unselected key must stay put while the others move past it",
-        )
-        stayed = [r for r in after if abs(r["time"] - 5.0) < 1e-6]
-        moved = [r for r in after if abs(r["time"] - 5.0) >= 1e-6]
-        self._assert_shifted_identically(
-            [before[0], before[2]], moved, 20, "sparse drag"
-        )
-        self._assert_shifted_identically(
-            [before[1]], stayed, 0, "sparse drag (untouched key)"
-        )
+        self._assert_moved(before, self._keys(cube), (21, 5, 30))
 
     def test_on_keys_moved_tolerates_drag_times_off_by_rounding(self):
         """Drag times arrive from the widget, so they match only to a tolerance.
@@ -2008,8 +1982,8 @@ class TestKeyMoveTangentFidelity(unittest.TestCase):
         a no-op.  Mixed deltas so this runs through the cut-and-recreate path,
         which is where the pairing happens.
         """
-        cube, crv = self._hand_tuned_cube("clipDrifted")
-        before = snapshot_curve(crv)
+        cube = self._hand_tuned_cube("clipDrifted")
+        before = self._keys(cube)
         host = self._clip_motion_host(str(cube), "translateX", ShotSequencer())
 
         drift = 1e-5  # finer than the 1e-3 key window, coarser than 6dp rounding
@@ -2017,33 +1991,18 @@ class TestKeyMoveTangentFidelity(unittest.TestCase):
             0, [(1.0 + drift, 21.0), (5.0 - drift, 26.0), (10.0 + drift, 32.0)]
         )
 
-        after = snapshot_curve(self._curve_of(cube))
-        self.assertEqual(
-            [round(r["time"], 4) for r in after],
-            [21.0, 26.0, 32.0],
-            "a drag whose times differ from the curve's only by rounding must "
-            "still move the keys",
-        )
-        for b, a in zip(before, after):
-            self._assert_same_state(b, a, "drifted drag times")
+        self._assert_moved(before, self._keys(cube), (21, 26, 32))
 
     def test_on_keys_moved_preserves_tangents_for_mixed_deltas(self):
         """Per-key deltas that differ still have to carry the tangent state."""
-        cube, crv = self._hand_tuned_cube("clipMixedDelta")
-        before = snapshot_curve(crv)
+        cube = self._hand_tuned_cube("clipMixedDelta")
+        before = self._keys(cube)
         host = self._clip_motion_host(str(cube), "translateX", ShotSequencer())
 
         # 1 -> 21 (+20), 5 -> 26 (+21), 10 -> 32 (+22)
         host.on_keys_moved(0, [(1.0, 21.0), (5.0, 26.0), (10.0, 32.0)])
 
-        after = snapshot_curve(self._curve_of(cube))
-        self.assertEqual(
-            [round(r["time"], 4) for r in after],
-            [21.0, 26.0, 32.0],
-            "mixed-delta drag must land every key on its own destination",
-        )
-        for b, a in zip(before, after):
-            self._assert_same_state(b, a, "on_keys_moved mixed deltas")
+        self._assert_moved(before, self._keys(cube), (21, 26, 32))
 
 
 @unittest.skipUnless(HAS_MAYA and HAS_QT, _SKIP_MSG)
@@ -2583,9 +2542,12 @@ class TestARefusedDragIsAnswered(unittest.TestCase):
         self._drag(lambda c: c.on_gap_resized(20.0, 15.0))
         self._drag(lambda c: c.on_gap_left_resized(10.0, 15.0))
 
-    def test_the_cap_handles_move_their_bound(self):
-        self._drag(lambda c: c.on_gap_resized(0.0, -5.0))  # the first shot's head
-        self._drag(lambda c: c.on_gap_left_resized(30.0, 35.0))  # the last's tail
+    def test_the_outer_edges_move_no_key_so_nothing_refuses_them(self):
+        ctl = _answering_controller(self.seq)
+        ctl.on_gap_resized(0.0, -5.0)
+        ctl.on_gap_left_resized(30.0, 35.0)
+        self.assertEqual(self._bounds(), [(-5.0, 10.0), (20.0, 35.0)])
+        self.assertNotIn("warning", [h[0] for h in ctl.heard])
 
     def test_a_gap_body_drag_slides_both_shots(self):
         self._drag(lambda c: c.on_gap_moved(10.0, 20.0, 15.0, 25.0))
@@ -2626,6 +2588,9 @@ class TestADeferredRebuildWaitsForALiveDrag(unittest.TestCase):
         class _Widget:
             def has_active_drag(self):
                 return dragging[0]
+
+            def selection_kept(self):
+                return contextlib.nullcontext()
 
             def get_clip(self, clip_id):
                 return None  # redrawn since the press: the id is retired
@@ -2785,7 +2750,7 @@ class TestAnObjectsEditSaysWhichLookStayed(unittest.TestCase):
                 return True
 
             @staticmethod
-            def commit_curve_moves(curve_moves, ledger=None, eps=1e-3):
+            def commit_curve_moves(curve_moves, ledger=None, eps=1e-3, sequencer=None):
                 calls.append(
                     ("keys", sorted((o, n) for e in curve_moves.values() for o, n, _s in e["pairs"]))
                 )
@@ -3053,11 +3018,10 @@ class TestEveryRefusableBracketAnswersTheRefusal(unittest.TestCase):
 
 @unittest.skipUnless(HAS_MAYA and HAS_QT, _SKIP_MSG)
 class TestARefusedGapDragInMaya(unittest.TestCase):
-    """The refusal a gap drag meets in Maya (measured headless 2026-11-01): an
-    animator key in the gap at 15 holds another pose than B's opening key, so
-    a plain drag of B's gap edge to 15 slides that key onto it, and mayatk's
-    plan apply refuses before it writes anything (``_reconcile_boundaries``).
-    It came out of ``on_gap_resized`` as a traceback at the end of the drag."""
+    """A plain drag of B's gap edge onto the animator's key in the gap, at 15.
+    The key makes room, unless it is a locked animation layer's: the engine then
+    refuses before it writes anything.  A refusal came out of
+    ``on_gap_resized`` as a traceback at the end of the drag (2026-11-01)."""
 
     def setUp(self):
         cmds.file(new=True, force=True)
@@ -3075,20 +3039,38 @@ class TestARefusedGapDragInMaya(unittest.TestCase):
         ShotStore.clear_active()
 
     def _scene(self):
-        keys = cmds.keyframe(self.cube, q=True, at="translateX", tc=True, vc=True)
+        keys = {c: cmds.keyframe(c, q=True, tc=True, vc=True) for c in cmds.ls(type="animCurve")}
         return [(s.start, s.end) for s in self.seq.sorted_shots()], keys
 
-    def test_a_gap_edge_dragged_onto_a_gap_key_is_refused_and_says_why(self):
+    def _lock_a_gap_key(self):
+        layer = cmds.animLayer("held")
+        cmds.animLayer(layer, edit=True, attribute=f"{self.cube}.translateX")
+        cmds.setKeyframe(self.cube, attribute="translateX", time=15, value=9, animLayer=layer)
+        cmds.animLayer(layer, edit=True, lock=True)
+
+    def test_a_gap_key_makes_room(self):
+        """Bug (2026-12-27): refused, for the pose it holds is not B's."""
+        ctl = _answering_controller(self.seq)
+        ctl.on_gap_resized(20.0, 15.0)
+        bounds, keys = self._scene()
+        self.assertEqual(bounds, [(0.0, 10.0), (15.0, 25.0)])
+        moved = [0.0, 0.0, 10.0, 5.0, 12.5, 7.0, 15.0, 0.0, 25.0, 9.0]
+        self.assertEqual(keys, {"refuseGap_translateX": moved})
+        self.assertEqual([h for h in ctl.heard if h[0] == "warning"], [])
+
+    def test_a_gap_edge_dragged_onto_a_locked_key_is_refused_and_says_why(self):
+        self._lock_a_gap_key()
         before = self._scene()
         ctl = _answering_controller(self.seq)
         ctl.on_gap_resized(20.0, 15.0)  # must not raise
         self.assertEqual(self._scene(), before, "refused before it wrote")
         warned = [h[1] for h in ctl.heard if h[0] == "warning"]
         self.assertEqual(len(warned), 1, ctl.heard)
-        self.assertIn("refuseGap_translateX", warned[0], "it names the curve")
+        self.assertIn("refuseGap.translateX", warned[0], "it names the channel")
         self.assertEqual(ctl.heard[-1], ("footer", warned[0]))
 
-    def test_the_band_moved_onto_a_gap_key_is_refused_too(self):
+    def test_the_band_moved_onto_a_locked_key_is_refused_too(self):
+        self._lock_a_gap_key()
         before = self._scene()
         b = self.seq.shot_by_name("B").shot_id
         ctl = _answering_controller(self.seq, active=b)
@@ -4309,6 +4291,72 @@ class TestARefreshDueInADragLeavesItWhole(_ControllerCase):
         self.assertEqual(self._keys(self.a), [0.0, 30.0])
 
 
+class TestADelayedRefreshKeepsTheSelection(_ControllerCase):
+    """Bug: Maya reports the panel's own key edit again at the next idle, and
+    the panel redraws a second time about a second later. The key clicked
+    meanwhile lost its selection, its tangent handles went, and dragging one
+    drew a marquee (seen 2026-12-29, recording the panel's own demo).
+    Fixed: 2026-12-29 -- a delayed refresh puts the selection back
+    (``SequencerWidget.selection_kept``), and tells the scene nothing."""
+
+    def setUp(self):
+        super().setUp()
+        self.ctrl._sync_to_widget()
+        _process_events()
+
+    def _row(self):
+        return next(
+            i
+            for i in self.widget._clip_items.values()
+            if i._data.sub_row == "translateX"
+        )
+
+    def _refresh(self, name):
+        """The refresh *name* arms, fired now."""
+        getattr(self.ctrl, f"_arm_{name}_debounce")()
+        getattr(self.ctrl, f"_{name}_debounce").stop()
+        getattr(self.ctrl, f"_on_{name}_debounce_fire")()
+
+    def test_a_clicked_key_keeps_its_handles(self):
+        track = next(t for t in self.widget.tracks() if t.name.endswith("ctlA"))
+        self.widget.expand_track(track.track_id)
+        self.widget.key_selection_changed.connect(self.ctrl.on_key_selection_changed)
+        self.widget.selection_changed.connect(self.ctrl.on_selection_changed)
+        for name in ("keyframe", "rebuild"):
+            with self.subTest(refresh=name):
+                before = self._row()
+                self.widget.select_keys(
+                    [{"data": {"attr_name": "translateX"}, "times": [40.0]}]
+                )
+                self.assertTrue(before._tangent_handle_items, "the fixture")
+                cmds.select(str(self.b), replace=True)  # must be left alone
+                self._refresh(name)
+                row = self._row()
+                self.assertIsNot(row, before, "it was redrawn")
+                self.assertEqual(
+                    self.widget.selected_keys(),
+                    [{"clip_id": row._data.clip_id, "times": [40.0]}],
+                )
+                self.assertTrue(row._tangent_handle_items)
+                self.assertEqual(cmds.ls(sl=True), [str(self.b).split("|")[-1]])
+
+    def test_a_clicked_clip_stays_selected(self):
+        def bar():
+            return next(
+                i
+                for i in self.widget._clip_items.values()
+                if str(i._data.data.get("obj", "")).endswith("ctlA")
+                and not i._data.sub_row
+            )
+
+        before = bar()
+        before.setSelected(True)
+        self.assertTrue(before.isSelected(), "the fixture")
+        self._refresh("keyframe")
+        self.assertIsNot(bar(), before, "it was redrawn")
+        self.assertEqual(self.widget.selected_clips(), [bar()._data.clip_id])
+
+
 class TestAnExportCreditsNoKeyToTheActiveShot(_ControllerCase):
     """Bug: with the Shot Sequencer open, an export's own key edits -- its
     tie and snap, put back after the write -- were banked as the user's
@@ -4420,6 +4468,25 @@ class TestCopyToShotFromThePanel(_ControllerCase):
         self.assertEqual(footers[-1], "Copied 1 clip to S1")
         cmds.undo()
         self.assertEqual(self._keys(self.a), [0.0, 40.0], "one undo takes it back")
+
+    def test_the_shots_a_copy_leaves_later_are_named(self):
+        """Bug (2026-12-28): where the poses of two touching shots differ after it
+        a frame stays between them, which the log alone said."""
+        footers = []
+        self.ctrl._set_footer = lambda text, **_kw: footers.append(text)
+        s0, s1 = self._shot("S0"), self._shot("S1")
+        seqs = self.ctrl.sequencer.collect_shot_sequences(s0.shot_id, include_audio=False)
+        send = self.ctrl.sequencer.copy_sequences_to_shot
+
+        def copy(sequences, dest):
+            send(sequences, dest)
+            self.ctrl.sequencer.store.update_shot(dest, start=s1.start + 1)
+
+        with patch.object(
+            self.ctrl.sequencer, "copy_sequences_to_shot", side_effect=copy
+        ):
+            self.ctrl._send_to_shot(seqs, s1.shot_id, copy=True)
+        self.assertTrue(footers[-1].endswith(" · S1 starts 1f later"), footers)
 
     def test_audio_alone_is_not_copied(self):
         footers = []
@@ -5877,8 +5944,6 @@ class TestGraphSync(_ControllerCase):
 
     def setUp(self):
         super().setUp()
-        GraphSync = mtk.SequencerHost.graph_sync_cls()
-
         cmds.currentTime(0)
         self.ctrl._sync_combobox()
         self.ctrl._sync_to_widget()
@@ -6007,8 +6072,6 @@ class TestGraphSync(_ControllerCase):
         from qtpy import QtCore
         from mayatk.core_utils.script_job_manager import ScriptJobManager
 
-        GraphSync = mtk.SequencerHost.graph_sync_cls()
-
         mgr = ScriptJobManager.instance()
 
         def owned(owner):
@@ -6017,10 +6080,11 @@ class TestGraphSync(_ControllerCase):
 
         other = SequencerWidget()
         sync = GraphSync(self.ctrl, other)
-        self.assertTrue(owned(sync), "precondition: subscribed")
+        self.assertTrue(owned(sync._watch), "precondition: subscribed")
         other.deleteLater()
         QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.DeferredDelete)
-        self.assertEqual(owned(sync), [])
+        self.assertEqual(owned(sync._watch), [])
+        self.assertNotIn(sync._on_scene_swap, ShotStore._invalidation_listeners)
 
     def test_a_real_drag_on_the_canvas_moves_the_key(self):
         from qtpy import QtCore, QtGui
@@ -6214,6 +6278,17 @@ class TestGraphSync(_ControllerCase):
         self.assertEqual(ids, ["ctlA", "ctlB"])
         return next(e["id"] for e in self.g._outline if e["label"] == "ctlB")
 
+    def test_another_scene_leaves_nothing_of_the_last_one_drawn(self):
+        """Another scene reuses curve names, and says so of no curve: the
+        graph reads every one again once the store follows the swap."""
+        self.sync._watch.remove()  # the new scene's curves were never edited here
+        cmds.keyframe(self.crv, edit=True, relative=True, valueChange=3.0)
+        self.sync.sync()
+        self.assertEqual([k.value for k in self.g.curve(self.crv).keys], [0.0, 5.0])
+        self.assertIn(self.sync._on_scene_swap, ShotStore._invalidation_listeners)
+        self.sync._on_scene_swap()
+        self.assertEqual([k.value for k in self.g.curve(self.crv).keys], [3.0, 8.0])
+
     def test_a_curve_edited_while_hidden_is_read_when_shown(self):
         b_id = self._show_both_shots()
         self.assertIn(self.crv, self.g._curves, "shown, so cached")
@@ -6227,7 +6302,7 @@ class TestGraphSync(_ControllerCase):
     def test_the_graph_follows_maya_selection(self):
         self._show_both_shots()
         cmds.select(self.b)
-        self.sync._on_maya_selection()
+        self.sync._on_scene_selection()
         _process_events()
         b_curve = cmds.listConnections(f"{self.b}.translateX", type="animCurve")[0]
         self.assertEqual(self.g.displayed_curve_ids(), [b_curve])
@@ -6250,8 +6325,263 @@ class TestGraphSync(_ControllerCase):
             "keyed across the shot, no key inside: it animates there",
         )
 
+    def test_step_leaves_the_in_tangent_as_it_is(self):
+        """Bug: Step set on both sides made the in side ``auto`` (Maya has no
+        step IN tangent), so the span before the key changed its shape; the
+        graph's own menu set the out side alone.
+        Fixed: 2026-12-26"""
+        for view in ("graph", "tracks"):
+            cmds.keyTangent(self.crv, edit=True, time=(40, 40), inTangentType="linear")
+            if view == "graph":
+                self.g.tangent_type_requested.emit("step", [(self.crv, [40.0])])
+            else:
+                self.ctrl._set_key_tangents([(self.a, "translateX", [40.0], None)], "step")
+            self.assertEqual(
+                [
+                    cmds.keyTangent(self.crv, q=True, time=(40, 40), **{flag: True})[0]
+                    for flag in ("inTangentType", "outTangentType")
+                ],
+                ["linear", "step"],
+                view,
+            )
+
+    def _through_a_conversion(self):
+        """ctlA's rotateX keyed by a unitless curve: Maya puts a unit conversion
+        between the two."""
+        crv = cmds.createNode("animCurveTU", name="spin")
+        for t, v in ((0, 0.0), (40, 1.0)):
+            cmds.setKeyframe(crv, time=t, value=v)
+        cmds.connectAttr(f"{crv}.output", f"{self.a}.rotateX")
+        self.assertEqual(
+            cmds.nodeType(cmds.listConnections(f"{self.a}.rotateX", d=False)[0]),
+            "unitConversion",
+        )
+        return crv
+
+    def test_a_channel_behind_a_unit_conversion_takes_the_key_edits(self):
+        """Bug: the graph drew such a channel, but the key menu and the key
+        shortcuts found no curve on it and did nothing.
+        Fixed: 2026-12-26"""
+        crv = self._through_a_conversion()
+        self.sync.sync()
+        self.assertIn(crv, self.g.displayed_curve_ids())
+        self.g.select_keys([(crv, 40.0)])
+        self.ctrl._copy_keys_shortcut()
+        cmds.currentTime(20)
+        self.ctrl._paste_keys_shortcut()
+        self.assertEqual(
+            cmds.keyframe(crv, q=True, timeChange=True), [0.0, 20.0, 40.0]
+        )
+
+    def test_two_objects_on_one_curve_each_bring_it_up(self):
+        """Bug: a curve two objects share counted as the last one's alone, so
+        selecting the other left the display as it was.
+        Fixed: 2026-12-26"""
+        twin = cmds.polyCube(name="ctlTwin")[0]
+        cmds.connectAttr(f"{self.crv}.output", f"{twin}.translateX")
+        cmds.setKeyframe(twin, attribute="translateY", time=10, value=1.0)
+        self._shot("S0").objects.append(twin)
+        self.sync.sync()
+        cmds.select(self.a)
+        self.sync._follow_selection()
+        self.assertEqual(self.g.displayed_curve_ids(), [self.crv])
+        self.g.keys_edited.emit([(self.crv, [(40.0, -5.0, 0.0)])])
+        self.assertEqual(self._times(), [0.0, 35.0], "one curve, moved once")
+
+    def test_a_shared_curves_keys_act_for_the_object_on_display(self):
+        """Bug: Move to Shot on a curve two objects share put the FIRST of
+        them in the shot, whichever was selected.
+        Fixed: 2026-12-26"""
+        twin = cmds.createNode("transform", name="ctlTwin")
+        cmds.connectAttr(f"{self.crv}.output", f"{twin}.translateX")
+        self._shot("S0").objects.append(twin)
+        self.sync.sync()
+        for picked in (twin, self.a):
+            cmds.select(picked)
+            self.sync._follow_selection()
+            self.g.select_keys([(self.crv, 40.0)])
+            acted = [t[0].split("|")[-1] for t in self.sync.key_targets()]
+            self.assertEqual(acted, [str(picked)])
+
+    def test_a_curve_wired_to_the_time_keeps_its_rows(self):
+        """Bug: a channel whose curve has its ``.input`` connected lost its
+        track row, though its keys still moved with the shot.
+        Fixed: 2026-12-26"""
+        cmds.connectAttr("time1.outTime", f"{self.crv}.input")
+        self.ctrl._sub_row_cache.clear()
+        rows = self.ctrl._provide_sub_rows(1, str(self.a))
+        self.assertEqual([name for name, _segs in rows], ["translateX"])
+        self.sync.sync()
+        self.assertEqual(self.g.displayed_curve_ids(), [self.crv])
+
+    def test_live_update_keeps_a_pose_not_keyed_yet(self):
+        """Bug: the end of a live drag read the whole frame again, and a pose
+        set by hand and not keyed yet went back to its keys.
+        Fixed: 2026-12-26"""
+        cmds.currentTime(0)
+        cmds.setAttr(f"{self.b}.translateX", 9.0)
+        preview = self.g.curve(self.crv).copy()
+        preview.keys[0].value = 3.0
+        for end, shown in (
+            (self.g.preview_cancelled.emit, 0.0),
+            (lambda: self.sync.on_keys_edited([(self.crv, [(0.0, 0.0, 3.0)])]), 3.0),
+        ):
+            self.g.curves_previewed.emit([(self.crv, preview)])
+            self.assertAlmostEqual(cmds.getAttr(f"{self.a}.translateX"), 3.0, places=4)
+            end()
+            self.assertAlmostEqual(cmds.getAttr(f"{self.a}.translateX"), shown, places=4)
+            self.assertAlmostEqual(cmds.getAttr(f"{self.b}.translateX"), 9.0, places=4)
+
+    def _layered(self):
+        """ctlA's translateX on a layer of its own too, keyed on the same frames:
+        the layer's curve."""
+        cmds.animLayer("Arms")
+        cmds.animLayer("Arms", edit=True, attribute=f"{self.a}.translateX")
+        for t, v in ((0, 1.0), (40, -3.0)):
+            cmds.setKeyframe(self.a, at="translateX", time=t, value=v, animLayer="Arms")
+        self.sync.sync()
+        return next(c for c in cmds.ls(type="animCurve") if "Arms_input" in c)
+
+    def test_an_edit_of_a_layered_channel_takes_the_picked_curve_alone(self):
+        """Bug (2026-12-26): a tangent type and a Break went to the other
+        layer's key on that frame too, and Copy took the base's value."""
+        arms = self._layered()
+        entry = next(e for e in self.g._outline if e["label"] == "ctlA")
+        self.assertEqual(
+            {c["curve_id"]: c["label"] for c in entry["children"]},
+            {self.crv: "translateX · BaseAnimation", arms: "translateX · Arms"},
+        )
+        said = []
+        set_footer = self.ctrl._set_footer
+        self.ctrl._set_footer = lambda text, **k: (said.append(text), set_footer(text, **k))
+        self.sync.on_tangent_type("flat", [(arms, [40.0])])
+        self.sync.on_tangents_broken(True, [(arms, [40.0])])
+        self.assertEqual(said, ["Tangents flat on 1 key", "Tangents broken on 1 key"])
+        locks = [cmds.keyTangent(c, q=True, time=(40, 40), lock=True) for c in (self.crv, arms)]
+        self.assertEqual(locks, [[True], [False]])
+        self.g.select_keys([(arms, 40.0)])
+        self.ctrl._copy_keys_shortcut()
+        (_obj, _attr, (key,)), = self.ctrl._key_clipboard["rows"]
+        on_layer = cmds.keyframe(arms, q=True, time=(40, 40), valueChange=True)
+        self.assertEqual([key["value"]], on_layer)
+        self.assertNotEqual(on_layer, [5.0], "the base's")
+
+    def test_a_locked_layers_curve_takes_no_edit_and_is_named(self):
+        """Bug (2026-12-26): the graph, and Delete on the clip, wrote the keys
+        of a locked animation layer."""
+        arms = self._layered()
+        cmds.animLayer("Arms", edit=True, lock=True)
+        self.addCleanup(cmds.animLayer, "Arms", edit=True, lock=False)
+        texts = []
+        self.ctrl.ui.footer.setText = lambda text, **k: texts.append(text)
+        state = lambda: [
+            cmds.keyframe(arms, q=True, timeChange=True),
+            cmds.keyframe(arms, q=True, valueChange=True),
+            cmds.keyTangent(arms, q=True, inAngle=True, outTangentType=True, lock=True),
+        ]
+        was = state()
+        for edit in (
+            lambda: self.sync.on_keys_edited([(arms, [(40.0, 5.0, 1.0)])]),
+            lambda: self.sync.on_keys_deleted([(arms, [40.0])]),
+            lambda: self.sync.on_keys_inserted([(arms, 20.0)]),
+            lambda: self.sync.on_tangents_edited([(arms, [(40.0, "in", -5.0, 3.0, True)])]),
+            lambda: self.sync.on_tangent_type("step", [(arms, [40.0])]),
+            lambda: self.sync.on_tangents_broken(True, [(arms, [40.0])]),
+            lambda: self.ctrl._edit_key_tangents(
+                [(self.a, "translateX", [40.0], None)], {"lock": False}, "broken"
+            ),
+        ):
+            del texts[:]
+            edit()
+            self.assertEqual(state(), was)
+            self.assertIn(f"{arms} not edited: locked", " ".join(texts))
+        self.assertEqual(
+            cmds.keyTangent(self.crv, q=True, time=(40, 40), lock=True), [False]
+        )
+
+    def test_a_paste_a_locked_layer_does_not_take_says_so(self):
+        """Bug (2026-12-27): the footer said the objects were gone."""
+        arms = self._layered()
+        self.g.select_keys([(arms, 40.0)])
+        self.ctrl._copy_keys_shortcut()
+        cmds.animLayer("Arms", edit=True, lock=True)
+        self.addCleanup(cmds.animLayer, "Arms", edit=True, lock=False)
+        texts = []
+        self.ctrl.ui.footer.setText = lambda text, **k: texts.append(text)
+        note = f"{arms} not edited: locked, or from another file"
+        cmds.currentTime(45)
+        self.ctrl._paste_selected_keys([])  # back onto the copied row
+        self.assertEqual(texts[-1], f"Nothing pasted · {note}")
+        self.ctrl._copy_selected_keys([(self.a, "translateX", [40.0], None)])
+        self.ctrl._paste_selected_keys([])  # the tracks' row: both layers
+        self.assertEqual(texts[-1], f"Pasted 1 key onto 1 row · {note}")
+        self.assertEqual(self._times(), [0.0, 40.0, 45.0])
+        self.assertEqual(cmds.keyframe(arms, q=True, timeChange=True), [0.0, 40.0])
+
+    def test_keys_dragged_over_a_baked_curve_move_no_other_shot(self):
+        """Bug (2026-12-27): the keys in the way were pushed on through the
+        next shot (``SequencerHost.commit_curve_moves``, *sequencer*)."""
+        for t in range(0, 151, 3):
+            cmds.setKeyframe(self.a, attribute="translateX", time=t, value=t * 7 % 5)
+        self.sync.sync()
+        s1 = self._shot("S1")
+
+        def plays():
+            frames = range(int(s1.start), int(s1.end) + 1)
+            return [round(cmds.getAttr(f"{self.a}.translateX", time=t), 3) for t in frames]
+
+        was, held = plays(), self._times()
+        self.sync.on_keys_edited([(self.crv, [(t, 7.0, 0.0) for t in (30.0, 33.0, 36.0)])])
+        self.assertNotEqual(self._times(), held)
+        self.assertEqual((s1.start, plays()), (60.0, was))
+
+    def test_a_locked_curve_is_left_out_of_an_edit_and_named(self):
+        """Bug: a move over a locked curve raised with the free ones already
+        changed: no word in the footer, and keys drawn where they were not.
+        Fixed: 2026-12-26"""
+        cmds.setKeyframe(self.a, attribute="translateY", time=[0, 40], value=1.0)
+        other = cmds.listConnections(f"{self.a}.translateY", type="animCurve")[0]
+        self.sync.sync()
+        cmds.setAttr(f"{self.crv}.keyTimeValue", lock=True)
+        said = []
+        self.ctrl._set_footer = lambda text, *a, **k: said.append(text)
+        note = f" · {self.crv} not edited: locked, or from another file"
+        self.sync.on_keys_edited([(self.crv, [(40.0, -5.0, 1.0)])])
+        self.assertEqual(said[-1], f"Nothing moved{note}")
+        self.sync.on_keys_edited(
+            [(c, [(40.0, -5.0, 1.0)]) for c in (self.crv, other)]
+        )
+        self.assertEqual(said[-1], f"Moved 1 key in the graph{note}")
+        self.assertEqual((self._times(), self._values()), ([0.0, 40.0], [0.0, 5.0]))
+        self.assertEqual(self.g.curve(self.crv).times(), [0.0, 40.0])
+        self.assertEqual(self.g.curve(other).times(), [0.0, 35.0])
+        self.g.keys_deleted.emit([(c, [0.0]) for c in (self.crv, other)])
+        self.assertEqual(said[-1], f"Deleted 1 key{note}")
+
+    def test_an_edit_that_raises_is_drawn_as_it_left_the_scene(self):
+        """A refusal answers in the footer; any other error is raised once
+        what it wrote is drawn.  Fixed: 2026-12-26"""
+        said = []
+        self.ctrl._set_footer = lambda text, *a, **k: said.append(text)
+        refusal = ptk.ShotBoundaryConflict([("poses", 1.0, [0.0, 1.0])])
+        for time, error in ((20, refusal), (30, RuntimeError("half way"))):
+
+            def refuse(*_args, **_kwargs):
+                cmds.setKeyframe(self.a, attribute="translateX", time=time, value=7.0)
+                raise error
+
+            self.ctrl._expand_and_compensate = refuse
+            move = [(self.crv, [(40.0, -5.0, 0.0)])]
+            if error is refusal:
+                self.sync.on_keys_edited(move)
+            else:
+                self.assertRaises(RuntimeError, self.sync.on_keys_edited, move)
+            self.assertEqual(said[-1], str(error))
+            self.assertIn(time, self.g.curve(self.crv).times())
+            self.assertFalse(self.ctrl._syncing)
+
     def test_a_queued_follow_after_detach_does_nothing(self):
-        self.sync._on_maya_selection()
+        self.sync._on_scene_selection()
         self.sync.detach()
         cmds.select(self.a)
         _process_events()  # the queued follow fires on a detached sync

@@ -28,7 +28,6 @@ Opened from the Lighting menu (**HDR Manager**), in Maya and Blender.
 - **Every control is live**: rotation, intensity, exposure and resolution change the scene as they move.
 - **The backdrop is separate from the light.** The rotation slider's buttons show or hide the HDR in the render and,
   in Maya, the viewport; the lighting stays.
-- **Add HDR(s)…** copies, moves or links the files, and uses one already in the project where it is.
 
 ## Scripting
 

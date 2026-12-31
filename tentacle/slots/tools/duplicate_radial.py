@@ -16,7 +16,8 @@ class DuplicateRadialSlots(Slots):
         "body": "Duplicate selected objects in a radial / circular pattern around a chosen pivot.",
         "steps": [
             "Select one or more objects.",
-            "Set <b>Copies</b>, <b>Start Angle</b>, <b>End Angle</b>, and the <b>Rotate Axis</b> (X / Y / Z).",
+            "Set <b>Copies</b> (the positions, the source's own included), <b>Start Angle</b>, <b>End Angle</b>, "
+            "and the <b>Rotate Axis</b> (X / Y / Z).",
             "Pick the <b>Pivot</b>: Object or World.",
             "Optionally set per-copy <b>Translate</b> / <b>Rotate</b> / <b>Scale</b> offsets and a <b>Pivot "
             "Offset</b>.",
@@ -27,9 +28,7 @@ class DuplicateRadialSlots(Slots):
                 "Options",
                 [
                     "<b>Instance</b>: copies share one mesh; cheaper, and edits propagate.",
-                    "<b>Keep Original</b>: leave the source object in place (off discards it after the "
-                    "pattern is built).",
-                    "<b>Combine</b>: merge the result into a single mesh.",
+                    "<b>Combine</b>: merge the copies into a single mesh.",
                     "<b>Suffix</b>: append a location-based alphabetical suffix to the copy names.",
                 ],
             ),
@@ -41,10 +40,11 @@ class DuplicateRadialSlots(Slots):
     }
     DOCS_URL = DOCS_BASE_URL + "docs/tools/duplicate_radial.md"
 
-    # With keep_original=False, duplicate_radial deletes the original
-    # transform. MUTATES_SELECTION=True tells Maya's Preview to duplicate+hide
-    # the captured selection before perform_operation so rollback (and the next
-    # refresh, which re-targets the same names) can restore it.
+    # The source is the pattern's first position, so duplicate_radial moves it
+    # there (a start angle, or a per-copy rotate, scale or translate). MUTATES_SELECTION=True
+    # tells Maya's Preview to duplicate+hide the captured selection before
+    # perform_operation so rollback (and the next refresh, which re-targets the
+    # same names) can restore it.
     MUTATES_SELECTION = True
 
     def __init__(self, switchboard):
@@ -74,7 +74,7 @@ class DuplicateRadialSlots(Slots):
         )
         self.sb.connect_multi(self.ui, "s000-16", "valueChanged", self.preview.refresh)
         self.sb.connect_multi(self.ui, "chk002-4", "toggled", self.preview.refresh)
-        self.sb.connect_multi(self.ui, "chk006-8", "toggled", self.preview.refresh)
+        self.sb.connect_multi(self.ui, "chk007-8", "toggled", self.preview.refresh)
         self.sb.connect_multi(
             self.ui, "cmb_inst", "currentIndexChanged", self.preview.refresh
         )
@@ -160,7 +160,6 @@ class DuplicateRadialSlots(Slots):
             rotate=(self.ui.s003.value(), self.ui.s004.value(), self.ui.s005.value()),
             scale=(self.ui.s006.value(), self.ui.s007.value(), self.ui.s008.value()),
             pivot=self._resolve_pivot(self.ui.cmb000.currentIndex()),
-            keep_original=self.ui.chk006.isChecked(),
             instance=self.ui.cmb_inst.currentData() == "instance",
             combine=self.ui.chk007.isChecked(),
             suffix=self.ui.chk008.isChecked(),

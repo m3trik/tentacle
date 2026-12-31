@@ -3,7 +3,7 @@
 """The Hierarchy Sync panel's state: the reference path, the paths the user
 ignored in each tree, the trees' refresh, and the diff's log and report.
 
-The host half -- the reference held in the scene, the analysis, the repairs
+The host half -- the reference held for the diff, the analysis, the repairs
 and the scene edits -- is the host library's ``HierarchySyncSession``
 (:attr:`HierarchySyncController.session`, built from ``Slots.tk``); the trees'
 drawing is the renderer's
@@ -113,6 +113,23 @@ class HierarchySyncController(ptk.LoggingMixin):
         self.ui.tree000.clear()
         self.logger.debug("Reference scene released on window hide.")
 
+    def load_reference(self, reference_path: str) -> Optional[list]:
+        """Load the reference, or reuse the held one, with the footer's bar: a file
+        that only the host application reads takes a minute. Holding Esc cancels.
+
+        Returns:
+            Its nodes, or ``None`` when it did not load or was canceled (logged).
+        """
+        name = Path(reference_path).name
+        try:
+            with self.sb.progress(ui=self.ui, text=f"Loading {name}", busy=True) as tick:
+                return self.session.load_reference(
+                    reference_path, progress=self.sb.progress_adapter(tick)
+                )
+        except ptk.OperationCancelled:
+            self.logger.notice(f"Loading {name} was canceled.")
+            return None
+
     # ------------------------------------------------------------------ trees
     def populate_reference_tree(self, tree_widget, reference_path: str = None) -> None:
         """Fill the reference tree from *reference_path*, loading it (or
@@ -130,10 +147,10 @@ class HierarchySyncController(ptk.LoggingMixin):
             return
         try:
             self.importing_reference = True
-            nodes = self.session.load_reference(reference_path)
+            nodes = self.load_reference(reference_path)
             if not nodes:
                 self.tree.show_reference_error(
-                    tree_widget, name, "Failed to load reference"
+                    tree_widget, name, "Reference not loaded"
                 )
                 return
             self.tree.populate_reference_tree(tree_widget, nodes, name)

@@ -101,12 +101,6 @@
           <verstretch>0</verstretch>
          </sizepolicy>
         </property>
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>165</height>
-         </size>
-        </property>
         <property name="title">
          <string/>
         </property>
@@ -246,22 +240,13 @@
          </item>
          <item>
           <widget class="QGroupBox" name="hdr_levels_group">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>74</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>74</height>
-            </size>
-           </property>
            <property name="title">
             <string>HDR Levels</string>
            </property>
            <layout class="QVBoxLayout" name="verticalLayout_3">
+            <property name="spacing">
+             <number>1</number>
+            </property>
             <property name="leftMargin">
              <number>0</number>
             </property>
@@ -276,17 +261,8 @@
             </property>
             <item>
              <widget class="DoubleSpinBox" name="spn_intensity">
-              <property name="minimumSize">
-               <size>
-                <width>0</width>
-                <height>19</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>16777215</width>
-                <height>19</height>
-               </size>
+              <property name="compact">
+               <bool>true</bool>
               </property>
               <property name="toolTip">
                <string>Linear multiplier on the environment's light output. 1.0 = unchanged.</string>
@@ -313,17 +289,8 @@
             </item>
             <item>
              <widget class="DoubleSpinBox" name="spn_exposure">
-              <property name="minimumSize">
-               <size>
-                <width>0</width>
-                <height>19</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>16777215</width>
-                <height>19</height>
-               </size>
+              <property name="compact">
+               <bool>true</bool>
               </property>
               <property name="toolTip">
                <string>Exposure in photographic stops (log2). 0 = unchanged; +1 doubles, -1 halves.</string>
@@ -350,17 +317,8 @@
             </item>
             <item>
              <widget class="SpinBox" name="spn_resolution">
-              <property name="minimumSize">
-               <size>
-                <width>0</width>
-                <height>19</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>16777215</width>
-                <height>19</height>
-               </size>
+              <property name="compact">
+               <bool>true</bool>
               </property>
               <property name="toolTip">
                <string>HDR importance-sampling resolution. Higher = cleaner light/shadows from bright spots (e.g. a sun baked into the HDR), at the cost of a longer sampling precompute. Blender: sets a manual Cycles map size (until then Cycles sizes it from the image).</string>
@@ -420,17 +378,8 @@
          </property>
          <item>
           <widget class="SpinBox" name="spn_samples">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="toolTip">
             <string>Light samples for the environment. Raise to clean up soft-IBL noise, at the cost of render time. Default 1.</string>
@@ -451,17 +400,8 @@
          </item>
          <item>
           <widget class="DoubleSpinBox" name="spn_diffuse">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="toolTip">
             <string>Scale the environment's contribution to diffuse lighting. 1.0 = unchanged; 0 = no diffuse fill from the HDR (Blender, Cycles: on above 0, off at 0).</string>
@@ -488,17 +428,8 @@
          </item>
          <item>
           <widget class="DoubleSpinBox" name="spn_specular">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="toolTip">
             <string>Scale the environment's contribution to specular reflections. 1.0 = unchanged; 0 = kill HDR reflections while keeping diffuse (Blender, Cycles: on above 0, off at 0).</string>

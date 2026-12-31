@@ -194,7 +194,7 @@
      </size>
     </property>
     <property name="toolTip">
-     <string>Get the material from the current selection, then select every object using it. For faces / selection-scoped / additive searches, use Select in the main panel (its option box).</string>
+     <string>Get the material from the current selection, then select every object using it, within the main panel's scope (Scene, Visible or Selected). For its faces, only within the selection, or added to it, use the material's row in the main panel.</string>
     </property>
     <property name="text">
      <string>Get + Select</string>

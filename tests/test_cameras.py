@@ -11,8 +11,8 @@ What's worth pinning at this layer:
   failed switch is reported.
 - b007 (Align View): nothing selected is reported and makes no camera.
 - b010-b013: each arms its navigation mode; a refusal is shown.
-- list000: the categories and their leaves in order, Select Camera only with a
-  camera to pick, and each leaf's operation.
+- list000: the categories and their leaves in order, Look Through with the
+  user's cameras, then the host's own under Default, and each leaf's operation.
 
 The DCC-agnostic ``toggle_camera_view`` dispatch lives on the shared base
 ``tentacle.slots._slots.Slots`` and is pinned, without Maya, in
@@ -21,7 +21,7 @@ The DCC-agnostic ``toggle_camera_view`` dispatch lives on the shared base
 import unittest
 from unittest import mock
 
-from _host import MAYA_AVAILABLE, maya_module
+from _host import MAYA_AVAILABLE, maya_module, qt_widgets_available
 from tentacle.slots._slots import Slots
 from tentacle.slots.cameras import CamerasSlots
 
@@ -29,6 +29,7 @@ from tentacle.slots.cameras import CamerasSlots
 def _item(text, parent, data=None):
     """A list000 leaf: its text, its category's text and its data."""
     item = mock.MagicMock()
+    item.sublist.get_items.return_value = []
     item.item_text.return_value = text
     item.parent_item_text.return_value = parent
     item.item_data.return_value = data
@@ -108,27 +109,51 @@ class TestNavigationTools(_SlotsCase):
         self.sb.message_box.assert_called_once_with("interactive session")
 
 
-class TestList000(_SlotsCase):
-    def _build(self, cameras):
-        self.cams.get_cameras.return_value = cameras
-        widget = mock.MagicMock()
-        self.slots.list000_init(widget)
-        return widget
+@unittest.skipUnless(qt_widgets_available(), "builds the real list widget")
+class TestList000Rows(_SlotsCase):
+    """The rows of a real list, and what a pick of each camera row does."""
+
+    def _build(self, cameras, defaults=()):
+        """list000 over a real list: ``{category: [leaf, or {category: [leaf]}]}``."""
+        from qtpy import QtWidgets
+        from uitk.widgets.expandableList import ExpandableList
+
+        self.cams.get_cameras.side_effect = lambda default=False: list(
+            defaults if default else cameras
+        )
+        self.app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        self.widget = ExpandableList()
+        self.addCleanup(self.widget.deleteLater)
+        self.widget.is_initialized = False
+        self.slots.list000_init(self.widget)
+
+        def tree(sublist):
+            rows = []
+            for row in sublist._row_widgets():
+                below = tree(row.sublist)
+                rows.append({row.item_text(): below} if below else row.item_text())
+            return rows
+
+        return {name: rows for row in tree(self.widget) for name, rows in row.items()}
+
+    def _row(self, text):
+        (row,) = [r for r in self.widget.get_items() if r.item_text() == text]
+        return row
 
     def test_the_categories_in_order_and_their_leaves(self):
-        widget = self._build(["shotCam"])
+        built = self._build(["shotCam"], ["persp", "top"])
         self.assertEqual(
-            [c.args[0] for c in widget.add.call_args_list],
-            ["Create Camera", "Select Camera", "Visibility Settings", "Camera Options"],
+            list(built),
+            ["Create Camera", "Look Through", "Visibility Settings", "Camera Options"],
         )
-        added = widget.add.return_value.sublist.add.call_args_list
         self.assertEqual(
-            added[0].args[0],
-            {"Standard Camera": 35, "Wide Angle Camera": 18, "Telephoto Camera": 85},
+            built["Create Camera"],
+            ["Standard Camera", "Wide Angle Camera", "Telephoto Camera"],
         )
-        self.assertEqual(added[1].args[0], ["shotCam"])
+        self.assertEqual(self._row("Telephoto Camera").item_data(), 85)
+        self.assertEqual(built["Look Through"], ["shotCam", {"Default": ["persp", "top"]}])
         self.assertEqual(
-            added[2].args[0],
+            built["Visibility Settings"],
             [
                 "Exclusive to Camera",
                 "Hidden from Camera",
@@ -138,19 +163,43 @@ class TestList000(_SlotsCase):
                 "Remove All",
             ],
         )
-        self.assertEqual(added[3].args[0], ["Auto Adjust Clipping", "Reset Clipping"])
+        self.assertEqual(
+            built["Camera Options"], ["Auto Adjust Clipping", "Reset Clipping"]
+        )
 
-    def test_no_camera_to_pick_leaves_out_select_camera(self):
-        widget = self._build([])
-        self.assertNotIn("Select Camera", [c.args[0] for c in widget.add.call_args_list])
+    def test_a_scene_with_only_the_hosts_cameras_still_offers_look_through(self):
+        """A new Maya scene: the category was missing."""
+        built = self._build([], ["persp", "top"])
+        self.assertEqual(built["Look Through"], [{"Default": ["persp", "top"]}])
 
+    def test_a_host_without_cameras_of_its_own_has_no_default_row(self):
+        self.assertEqual(self._build(["Camera"])["Look Through"], ["Camera"])
+
+    def test_no_camera_at_all_leaves_out_look_through(self):
+        self.assertNotIn("Look Through", self._build([]))
+
+    def test_a_picked_camera_is_looked_through_and_the_selection_kept(self):
+        self._build(["shotCam"], ["persp"])
+        for name in ("shotCam", "persp"):
+            self.slots.list000(self._row(name))
+            self.cams.look_through.assert_called_with(name)
+
+    def test_the_default_row_only_expands(self):
+        self._build(["shotCam"], ["persp"])
+        self.slots.list000(self._row("Default"))
+        self.cams.look_through.assert_not_called()
+        self.sb.message_box.assert_not_called()
+
+    def test_a_camera_named_default_is_a_camera(self):
+        self._build(["Default"])
+        self.slots.list000(self._row("Default"))
+        self.cams.look_through.assert_called_once_with("Default")
+
+
+class TestList000(_SlotsCase):
     def test_create_camera_takes_the_leafs_focal_length(self):
         self.slots.list000(_item("Telephoto Camera", "Create Camera", 85))
         self.cams.create_camera.assert_called_once_with(focal_length=85.0)
-
-    def test_select_camera_selects_and_looks_through(self):
-        self.slots.list000(_item("shotCam", "Select Camera"))
-        self.cams.look_through.assert_called_once_with("shotCam", select=True)
 
     def test_each_visibility_leaf_runs_its_operation(self):
         for text, operation in (
@@ -211,12 +260,30 @@ class TestCamerasInMaya(_SlotsCase):
         self.assertFalse(self.cmds.objExists("alignToPoly"))
         self.assertTrue(self.sb.message_box.called)
 
-    def test_select_camera_lists_user_cameras_only(self):
+    def test_look_through_lists_the_users_cameras_apart_from_mayas(self):
         cam = self.cmds.camera(name="shot_cam")[0]
         widget = mock.MagicMock()
         self.slots.list000_init(widget)
-        added = [c.args[0] for c in widget.add.return_value.sublist.add.call_args_list]
-        self.assertIn([cam], added)
+        added = widget.add.return_value.sublist.add
+        self.assertIn([cam], [c.args[0] for c in added.call_args_list])
+        added.return_value.sublist.add.assert_called_once_with(
+            ["persp", "top", "front", "side"]
+        )
+
+    def test_looking_through_a_camera_keeps_the_selection(self):
+        if self.cmds.about(batch=True):
+            self.skipTest("lookThru needs a model panel")
+        cam = self.cmds.camera(name="shot_cam")[0]
+        cube = self.cmds.polyCube()[0]
+        current = self.sb.tk.CamUtils.get_current_cam
+        try:
+            for name, category in ((cam, "Look Through"), ("top", "Default")):
+                self.cmds.select(cube)
+                self.slots.list000(_item(name, category))
+                self.assertEqual(self.cmds.ls(selection=True), [cube])
+                self.assertEqual(current().split("|")[1], name)
+        finally:
+            self.sb.tk.CamUtils.look_through("persp")
 
     def test_create_camera_sets_the_focal_length(self):
         before = set(self.cmds.ls(type="camera"))

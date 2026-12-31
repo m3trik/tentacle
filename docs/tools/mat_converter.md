@@ -26,7 +26,6 @@ Opened from the Materials menu (**Material Converter**), in Maya and Blender.
 ## How it behaves
 
 - **The scope** is the selection's materials, every material in the scene, or those using texture files you pick.
-- **A loose map on disk wins** over unpacking one from a packed map.
 - **In Maya** it can retype the shader first, and copy or move the source maps to an output folder.
 
 ## Scripting

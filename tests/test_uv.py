@@ -248,13 +248,13 @@ class TestPack(_SlotsCase):
         meshes instead: the summary says so, and why, never silently."""
         self.tk.UvUtils.pack_uvs.return_value = self._result(
             fallbacks=["a", "b"],
-            fallback_reason="u3dLayout put 12 texel(s) of shells on each other",
+            fallback_reason="u3dLayout put 12 triangle(s) of shells on each other",
         )
         self.slots.tb000(_widget(**PACK_DEFAULTS))
         text = self.messages()[0]
         self.assertIn("Successfully packed 2 mesh(es)", text)
         self.assertIn("Packed with xatlas instead (2 mesh(es))", text)
-        self.assertIn("u3dLayout put 12 texel(s) of shells on each other.", text)
+        self.assertIn("u3dLayout put 12 triangle(s) of shells on each other.", text)
 
     def test_a_refusal_is_shown_with_the_engine_note(self):
         self.tk.UvUtils.pack_uvs.side_effect = RuntimeError("pip install --user xatlas")

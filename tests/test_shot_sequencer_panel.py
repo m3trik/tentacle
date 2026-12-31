@@ -123,7 +123,8 @@ class _PanelCase(unittest.TestCase):
         ``(slots, sb, the controller class)``."""
         sb = sb or _sb()
         with mock.patch.object(slots_module, "ShotSequencerController") as ctl_cls:
-            slots = ShotSequencerSlots(sb)
+            with mock.patch.object(slots_module, "GraphSync") as self.graph_cls:
+                slots = ShotSequencerSlots(sb)
         return slots, sb, ctl_cls
 
 
@@ -298,11 +299,10 @@ class TestTheSlotsBuildThePanel(_PanelCase):
             ],
         )
 
-    def test_the_graph_half_is_the_hosts(self):
+    def test_the_graph_is_fed_beside_the_controller(self):
         slots, sb, _cls = self._slots()
         widget = slots.controller._get_sequencer_widget.return_value
-        graph_cls = sb.tk.SequencerHost.graph_sync_cls.return_value
-        graph_cls.assert_called_once_with(slots.controller, widget)
+        self.graph_cls.assert_called_once_with(slots.controller, widget)
         # Kept on the panel's own window, as its controller is -- never written
         # into uitk's widget.
         self.assertIs(
@@ -310,7 +310,7 @@ class TestTheSlotsBuildThePanel(_PanelCase):
             slots.graph_sync,
         )
 
-    def test_a_reinit_detaches_the_previous_graph_half(self):
+    def test_a_reinit_detaches_the_previous_graph_sync(self):
         sb = _sb()
         slots, _sb_, _cls = self._slots(sb)
         widget = slots.controller._get_sequencer_widget.return_value
@@ -318,15 +318,17 @@ class TestTheSlotsBuildThePanel(_PanelCase):
         sb.loaded_ui.shot_sequencer._shot_seq_controller = None
         with mock.patch.object(slots_module, "ShotSequencerController") as ctl_cls:
             ctl_cls.return_value._get_sequencer_widget.return_value = widget
-            ShotSequencerSlots(sb)
+            with mock.patch.object(slots_module, "GraphSync"):
+                ShotSequencerSlots(sb)
         old_graph.detach.assert_called_once_with()
 
     def test_no_widget_wires_nothing_and_still_populates(self):
         sb = _sb()
         with mock.patch.object(slots_module, "ShotSequencerController") as ctl_cls:
             ctl_cls.return_value._get_sequencer_widget.return_value = None
-            slots = ShotSequencerSlots(sb)
-        sb.tk.SequencerHost.graph_sync_cls.assert_not_called()
+            with mock.patch.object(slots_module, "GraphSync") as graph_cls:
+                slots = ShotSequencerSlots(sb)
+        graph_cls.assert_not_called()
         slots.controller._setup_transport_controls.assert_called_once_with()
         slots.controller._sync_combobox.assert_called_once_with()
         slots.controller._sync_to_widget.assert_called_once_with()

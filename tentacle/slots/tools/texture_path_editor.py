@@ -39,15 +39,15 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
     HELP_SPEC = {
         "title": "Texture Path Editor",
         "body": (
-            "Inspect and fix texture paths: every texture in the scene in one table, its path editable in place. "
-            "Path commands act on the selected rows, else on every texture."
+            "Every texture in the scene in one table, its path editable in place. "
+            "Path commands act on the selected rows, else on every row shown."
         ),
         "steps": [
             "Pick out the problem rows: <b>Select Broken Paths</b> and <b>Select Absolute Paths</b> (header menu).",
             "Fix them from the header menu: <b>Resolve Missing Textures</b>, <b>Set Directory…</b> and "
             "<b>Normalize Paths</b> (choices in each one's option box ▸); <b>Collect Textures…</b> opens its own "
             "panel.",
-            "Or right-click a row: browse for its file, rename the file on disk, {select_file_node}, {graph}.",
+            "Or right-click: the same commands, each naming its rows; on a row, browse, rename, {select_file_node}, {graph}.",
         ],
         "notes": [
             "Editing only a path's file name renames the file too, inside the project.",
@@ -60,6 +60,14 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
 
     #: Selection payload keys -> the table's columns.
     _ROW_SELECTION_COLUMNS = {"shader": 0, "path": 1, "file_node": 2}
+    #: The header's Path Management commands the row menu carries: ``(slot, text)``.
+    _ROW_SCOPE_COMMANDS = (
+        ("tb_set_texture_directory", "Set Directory…"),
+        ("tb_find_and_copy_textures", "Collect Textures…"),
+        ("tb_normalize_paths", "Normalize Paths"),
+        ("make_paths_absolute", "Make Paths Absolute"),
+        ("tb_resolve_missing_textures", "Resolve Missing Textures"),
+    )
 
     #: Shader-column label of a lightmap row whose objects wear no material.
     _LIGHTMAP_ROW_LABEL = "<lightmap>"
@@ -156,7 +164,7 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
         """
         labels = self.labels
         widget.config_buttons("refresh", "menu", "collapse", "hide")
-        widget.refresh_requested.connect(self.refresh_texture_table)
+        self.Signals.rewire(widget, refresh_requested=self.refresh_texture_table)
 
         widget.menu.add("Separator", setTitle="General")
         btn_open = widget.menu.add(
@@ -571,10 +579,6 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                     None if hidden else self._fill_info_columns(w, [column])
                 )
             )
-            widget.context_menu_about_to_show.connect(
-                lambda w=widget: self._fit_row_menu(w)
-            )
-
             widget.menu.add("Separator", setTitle="Path Management")
             widget.menu.add(
                 "QPushButton",
@@ -641,18 +645,31 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
                 ),
             )
 
-            for action, method in (
-                ("row_browse_for_file", self.row_browse_for_file),
-                ("row_rename_file", self.row_rename_file),
-                ("select_material", self.select_material),
-                ("select_file_node", self.select_file_node),
-                ("row_show_in_hypershade", self.row_show_in_hypershade),
-                ("delete_file_node", self.delete_file_node),
+            # The header's Path Management commands, on the rows the menu opens
+            # on: the marked rows, else every row shown (each says which).
+            widget.menu.add("Separator", setTitle="Scope")
+            for name, text in self._ROW_SCOPE_COMMANDS:
+                widget.menu.add(
+                    "QPushButton", setText=text, setObjectName=f"row_{name}"
+                )
+                widget.register_menu_action(
+                    f"row_{name}",
+                    lambda _rows, name=name: self._run_header_command(name),
+                    columns=self._ROW_SELECTION_COLUMNS,
+                    scope=True,
+                )
+
+            columns = self._ROW_SELECTION_COLUMNS
+            for action, method, fitted in (
+                ("row_browse_for_file", self.row_browse_for_file, {"text": lambda rows: "Browse for Folder..." if len(rows) > 1 else "Browse for File..."}),
+                ("row_rename_file", self.row_rename_file, {"rows": 1}),
+                ("select_material", self.select_material, {}),
+                ("select_file_node", self.select_file_node, {}),
+                ("row_show_in_hypershade", self.row_show_in_hypershade, {}),
+                ("delete_file_node", self.delete_file_node, {"text": self._delete_text}),
             ):
                 widget.register_menu_action(
-                    action,
-                    lambda selection, fn=method: fn(selection),
-                    columns=self._ROW_SELECTION_COLUMNS,
+                    action, lambda selection, fn=method: fn(selection), columns=columns, **fitted
                 )
 
             self._setup_scene_change_callback(widget)
@@ -1032,35 +1049,39 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
             contexts.append(context)
         return contexts
 
-    def _get_scope_nodes(self):
-        """``(nodes, scope label)``: the selected rows' nodes if any are selected,
-        otherwise every node the table lists (Exclude Arnold Nodes honored, so a
-        command never touches rows the table is hiding).
+    def _scope(self):
+        """``(contexts, marked)``: what each row in scope stands for (the marked
+        rows, else every row shown: uitk's ``TableWidget.scope``, so a command
+        never touches a row the table hides), and whether rows are marked."""
+        table = getattr(self.ui, "tbl000", None)
+        if table is None:
+            return [], False
+        rows = table.scope(columns=self._ROW_SELECTION_COLUMNS)
+        contexts = self._get_selected_contexts(rows, require_file_nodes=False)
+        return contexts, bool(table.selected_rows())
 
-        A selection holding no live node is NOT escalated to the whole scene: it
-        returns nothing, and the command says so.
+    def _get_scope_nodes(self):
+        """``(nodes, scope label)``: the nodes of the rows in scope (:meth:`_scope`).
+
+        A marking holding no live node is NOT escalated to every row: it returns
+        nothing, and the command says so.
         """
-        contexts = self._get_selected_contexts(require_file_nodes=False)
-        if contexts:
-            nodes = list(dict.fromkeys(n for c in contexts for n in c["file_nodes"]))
-            if nodes:
-                return nodes, f"{len(nodes)} selected row(s)"
-            if any(c.get("lightmap") for c in contexts):
-                # A lightmap-only selection is a valid scope for the commands
-                # that take one; the node commands get an empty list.
-                return [], f"{len(contexts)} selected lightmap row(s)"
-            return [], "selected (no valid textures)"
-        nodes = list(self.engine.file_nodes(exclude_arnold=self._exclude_arnold()))
-        return nodes, f"all {len(nodes)} texture(s)"
+        contexts, marked = self._scope()
+        nodes = list(dict.fromkeys(n for c in contexts for n in c["file_nodes"]))
+        if not marked:
+            return nodes, f"all {len(nodes)} texture(s)"
+        if nodes:
+            return nodes, f"{len(nodes)} selected row(s)"
+        if any(c.get("lightmap") for c in contexts):
+            # A lightmap-only marking is a valid scope for the commands that
+            # take one; the node commands get an empty list.
+            return [], f"{len(contexts)} selected lightmap row(s)"
+        return [], "selected (no valid textures)"
 
     def _get_scope_lightmaps(self):
-        """The lightmap rows in scope: the selected ones when the selection holds
-        any (texture rows alone take none along), otherwise every lightmap row
-        shown -- so the toggle that hides them keeps them out of "all" too."""
-        contexts = self._get_selected_contexts(require_file_nodes=False)
-        if contexts:
-            return [c["lightmap"] for c in contexts if c.get("lightmap")]
-        return list(self._lightmap_rows.values())
+        """The lightmap rows in scope (:meth:`_scope`): texture rows alone take
+        none along, and the toggle that hides them keeps them out of "all"."""
+        return [c["lightmap"] for c in self._scope()[0] if c.get("lightmap")]
 
     # ------------------------------------------------------------------
     # Lightmap rows
@@ -1338,40 +1359,24 @@ class TexturePathEditorSlots(Slots, ptk.LoggingMixin):
     # Row menu
     # ------------------------------------------------------------------
 
-    def _fit_row_menu(self, widget) -> None:
-        """Fit the row menu to the selection, just before it opens.
-
-        Browse is a file pick for one row and a folder pick for several (its
-        label says which); Rename File renames one row's file and is disabled
-        otherwise; Delete on lightmap rows only is the baker's Revert Selected.
-        """
-        selection = (
-            widget.get_selection(
-                columns=self._ROW_SELECTION_COLUMNS, include_current=True
-            )
-            or []
-        )
-        rows = len(selection)
+    def _delete_text(self, rows) -> str:
+        """Delete's text for *rows*: the baker's Revert on lightmap rows alone."""
         lightmap_rows = sum(
             1
-            for entry in selection
+            for entry in rows
             if str(self._selection_value(entry, "path") or "").strip()
             in self._lightmap_rows
         )
-        QPushButton = self.sb.QtWidgets.QPushButton
-        delete = widget.menu.findChild(QPushButton, "delete_file_node")
-        if delete is not None:
-            delete.setText(
-                "Revert to Source..."
-                if rows and lightmap_rows == rows
-                else self.labels["delete"]
-            )
-        browse = widget.menu.findChild(QPushButton, "row_browse_for_file")
-        if browse is not None:
-            browse.setText("Browse for Folder..." if rows > 1 else "Browse for File...")
-        rename = widget.menu.findChild(QPushButton, "row_rename_file")
-        if rename is not None:
-            rename.setEnabled(rows == 1)
+        if rows and lightmap_rows == len(rows):
+            return "Revert to Source..."
+        return self.labels["delete"]
+
+    def _run_header_command(self, name: str) -> None:
+        """Run the header's command *name* with its option box as it is set."""
+        if name == "make_paths_absolute":
+            self.make_paths_absolute()
+            return
+        getattr(self, name)(getattr(self._header_menu(), name, None))
 
     def row_browse_for_file(self, selection=None):
         """Repath the row's texture to a picked file (several rows: a folder)."""

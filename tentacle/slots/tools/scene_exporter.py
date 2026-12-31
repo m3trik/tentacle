@@ -196,12 +196,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         self._init_override_button(self.ui.b009)
 
         self.logger.hide_logger_name(True)  # Hide the logger name in output
-        self.logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
-        self.logger.setup_logging_redirect(self.ui.txt003)
-
-        # Connect clickable log links (action:// URIs in QTextBrowser)
-        if hasattr(self.ui.txt003, "anchorClicked"):
-            self.ui.txt003.anchorClicked.connect(self._on_log_link_clicked)
+        self._log_to(self.ui.txt003)
 
         # What the saved state asked of a row since retired, said once (the
         # restore skips a key no widget takes; a preset load says the same
@@ -335,15 +330,11 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
         return choices.get(answer, ptk.TaskFactory.CHECK_ABORT)
 
     def _on_log_link_clicked(self, url) -> None:
-        """Dispatch clickable ``action://`` links from the log panel.
-
-        ``show?ui=<panel>`` opens a panel -- a note's remedy, such as the
+        """``show?ui=<panel>`` opens a panel -- a note's remedy, such as the
         Shots window a stale-shot warning links (the ``NOTE_PANELS`` this
-        panel declares on its task manager);
-        opening one takes the switchboard, which this panel holds and the
-        shared dispatcher does not. Everything else goes to the host's
-        ``UiUtils.dispatch_log_link``.
-        """
+        panel declares on its task manager); opening one takes the
+        switchboard, which this panel holds and the host's dispatcher does
+        not. Every other link is the base's."""
         if url.scheme() == "action" and url.host() == "show":
             from urllib.parse import parse_qs
 
@@ -351,7 +342,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             if panel:
                 self.sb.handlers.marking_menu.show(panel)
             return
-        self.tk.UiUtils.dispatch_log_link(url, self.logger)
+        super()._on_log_link_clicked(url)
 
     @property
     def workspace(self) -> str:
@@ -809,7 +800,7 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
                 f"_{data_nodes.EXPORT}.json"
             ),
             empty_message=f"<hl>No {data_nodes.EXPORT} channels</hl>: "
-            "the export has no scene metadata to ship.",
+            "no tool has stored scene metadata yet. The export states the rest from the scene.",
         )
 
     def cmb004_init(self, widget) -> None:
@@ -937,7 +928,12 @@ class SceneExporterSlots(Slots, ptk.LoggingMixin):
             )
         footer = getattr(self.ui, "footer", None)
         if footer is not None:
-            if exported:
+            if exported and exporter.lost_records:
+                footer.setText(
+                    f"Exported without {', '.join(exporter.lost_records)}: see the log",
+                    level="warning",
+                )
+            elif exported:
                 footer.setText("Export complete", level="success")
             elif exporter.export_cancelled:
                 footer.setText("Export canceled", level="warning")

@@ -91,7 +91,7 @@ _DEFAULTS = {
     **{f"s{i:03d}": 0.0 for i in range(17)},
     **{"s006": 1.0, "s007": 1.0, "s008": 1.0, "s009": 4, "s014": 360.0},
     **{"s015": 0.5, "s016": 0.5, "cmb000": 0, "cmb_inst": "copy"},
-    **{"chk002": False, "chk003": True, "chk006": False, "chk007": False},
+    **{"chk002": False, "chk003": True, "chk007": False},
     "chk008": False,
 }
 
@@ -106,6 +106,8 @@ class TestDuplicateRadialPanelInMaya(unittest.TestCase):
         self.cmds.file(new=True, force=True)
 
     def test_a_commit_leaves_one_array_group_holding_every_copy(self):
+        """Four positions: the source stands on the first, outside the group, and
+        the group holds the three copies."""
         cmds = self.cmds
         cube = cmds.polyCube(name="radSrc")[0]
         cmds.move(3, 0, 0, cube)
@@ -116,7 +118,9 @@ class TestDuplicateRadialPanelInMaya(unittest.TestCase):
         arrays = [t for t in cmds.ls(type="transform") if t.endswith("_array")]
         self.assertEqual(len(arrays), 1, arrays)
         meshes = cmds.listRelatives(arrays[0], allDescendents=True, type="mesh")
-        self.assertEqual(len(meshes or []), 4)
+        self.assertEqual(len(meshes or []), 3)
+        self.assertTrue(cmds.objExists(cube))
+        self.assertNotIn(arrays[0], cmds.ls(cube, long=True)[0])
 
 
 if __name__ == "__main__":

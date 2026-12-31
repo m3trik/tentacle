@@ -201,46 +201,6 @@
          <property name="spacing">
           <number>1</number>
          </property>
-         <item row="0" column="2">
-          <widget class="DoubleSpinBox" name="s003">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>The texel density.</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignCenter</set>
-           </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Density: </string>
-           </property>
-           <property name="suffix">
-            <string> px</string>
-           </property>
-           <property name="decimals">
-            <number>2</number>
-           </property>
-           <property name="maximum">
-            <double>10000.000000000000000</double>
-           </property>
-           <property name="value">
-            <double>5.000000000000000</double>
-           </property>
-          </widget>
-         </item>
          <item row="0" column="0">
           <widget class="QPushButton" name="b003">
            <property name="enabled">
@@ -303,6 +263,34 @@
            </property>
           </widget>
          </item>
+         <item row="0" column="2">
+          <widget class="DoubleSpinBox" name="s003">
+           <property name="toolTip">
+            <string>The texel density.</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+           <property name="compact">
+            <bool>true</bool>
+           </property>
+           <property name="prefix">
+            <string>Density: </string>
+           </property>
+           <property name="suffix">
+            <string> px</string>
+           </property>
+           <property name="decimals">
+            <number>2</number>
+           </property>
+           <property name="maximum">
+            <double>10000.000000000000000</double>
+           </property>
+           <property name="value">
+            <double>5.000000000000000</double>
+           </property>
+          </widget>
+         </item>
         </layout>
        </widget>
       </item>
@@ -333,43 +321,6 @@
          <property name="spacing">
           <number>1</number>
          </property>
-         <item row="8" column="0" colspan="2">
-          <widget class="PushButton" name="tb007">
-           <property name="enabled">
-            <bool>true</bool>
-           </property>
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Consolidate UV sets: keep the best (or active) set, remove empty/extra sets, and optionally rename the survivor to map1.</string>
-           </property>
-           <property name="text">
-            <string>Cleanup UV Sets</string>
-           </property>
-           <property name="iconSize">
-            <size>
-             <width>18</width>
-             <height>18</height>
-            </size>
-           </property>
-          </widget>
-         </item>
          <item row="0" column="0">
           <widget class="QPushButton" name="b005">
            <property name="enabled">
@@ -410,40 +361,6 @@
            </property>
           </widget>
          </item>
-         <item row="2" column="0" colspan="2">
-          <widget class="PushButton" name="tb022">
-           <property name="enabled">
-            <bool>true</bool>
-           </property>
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>999</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Cut UVs along hard edges (always on). Optionally also cut along existing UV shell borders or auto-detected seams.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-           </property>
-           <property name="text">
-            <string>Cut Hard Edges</string>
-           </property>
-           <property name="autoDefault">
-            <bool>true</bool>
-           </property>
-           <property name="default">
-            <bool>false</bool>
-           </property>
-           <property name="flat">
-            <bool>false</bool>
-           </property>
-          </widget>
-         </item>
          <item row="0" column="1">
           <widget class="QPushButton" name="b011">
            <property name="enabled">
@@ -472,6 +389,71 @@
            </property>
            <property name="text">
             <string>Sew</string>
+           </property>
+           <property name="autoDefault">
+            <bool>true</bool>
+           </property>
+           <property name="default">
+            <bool>false</bool>
+           </property>
+           <property name="flat">
+            <bool>false</bool>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="0" colspan="2">
+          <widget class="PushButton" name="tb009">
+           <property name="enabled">
+            <bool>true</bool>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Cut auto seams on cylinder / tube / turned meshes (cap rings + ~90° step rings + one lengthwise seam), then optionally unfold each section flat. Maya: Invert Seam moves the lengthwise seam to the opposite side.</string>
+           </property>
+           <property name="text">
+            <string>Cut Cylinder</string>
+           </property>
+           <property name="iconSize">
+            <size>
+             <width>18</width>
+             <height>18</height>
+            </size>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="0" colspan="2">
+          <widget class="PushButton" name="tb022">
+           <property name="enabled">
+            <bool>true</bool>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>999</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Cut UVs along hard edges (always on). Optionally also cut along existing UV shell borders or auto-detected seams.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           </property>
+           <property name="text">
+            <string>Cut Hard Edges</string>
            </property>
            <property name="autoDefault">
             <bool>true</bool>
@@ -554,10 +536,16 @@ Use the option box to choose the unwrap engine/mode.</string>
            </property>
           </widget>
          </item>
-         <item row="1" column="0" colspan="2">
-          <widget class="PushButton" name="tb009">
+         <item row="8" column="0" colspan="2">
+          <widget class="PushButton" name="tb007">
            <property name="enabled">
             <bool>true</bool>
+           </property>
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
            </property>
            <property name="minimumSize">
             <size>
@@ -572,10 +560,10 @@ Use the option box to choose the unwrap engine/mode.</string>
             </size>
            </property>
            <property name="toolTip">
-            <string>Cut auto seams on cylinder / tube / turned meshes (cap rings + ~90° step rings + one lengthwise seam), then optionally unfold each section flat. Maya: Invert Seam moves the lengthwise seam to the opposite side.</string>
+            <string>Consolidate UV sets: keep the best (or active) set, remove empty/extra sets, and optionally rename the survivor to map1.</string>
            </property>
            <property name="text">
-            <string>Cut Cylinder</string>
+            <string>Cleanup UV Sets</string>
            </property>
            <property name="iconSize">
             <size>

@@ -184,6 +184,36 @@ One number: every level. One per level (0.5, 1, 2): as many as Targets lists, ea
         </widget>
        </item>
        <item>
+        <widget class="LineEdit" name="txt005">
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>19</height>
+          </size>
+         </property>
+         <property name="toolTip">
+          <string>How much of its outline, seen from all around, a part of a combined mesh (a rod, a bolt, a grille) may lose, in percent. Each part goes to the fewest triangles that hold; one that would sink into the part it sits on is kept rounder, or that part is, unless that costs more triangles than it has.
+
+Blank: 25 at LOD1, 50 at LOD2, 75 from LOD3 on. One number: every level. One per level (10, 25, 50): as many as the levels. 100: off, thin parts may collapse.</string>
+         </property>
+         <property name="text">
+          <string/>
+         </property>
+         <property name="placeholderText">
+          <string>each level's own</string>
+         </property>
+         <property name="prefix" stdset="0">
+          <string>Part Thinning %:</string>
+         </property>
+        </widget>
+       </item>
+       <item>
         <widget class="LineEdit" name="txt004">
          <property name="minimumSize">
           <size>
@@ -198,15 +228,17 @@ One number: every level. One per level (0.5, 1, 2): as many as Targets lists, ea
           </size>
          </property>
          <property name="toolTip">
-          <string>How far a small part of a combined mesh (a wiper, a bolt) may stray from its own shape, in percent of the part's size (default 8), before a level is left without it. A large part is held to Mesh Deviation instead.
+          <string>How far a small part of a combined mesh (a wiper, a bolt) may stray from its own shape, in percent of the part's size, before it is made again on its own. A large part is held to Mesh Deviation instead.
 
-One number: every level. One per level (4, 8, 16): as many as the levels. Blank: every part stays.</string>
+Blank: 8 at LOD1, 16 at LOD2, 24 from LOD3 on. With a Part Thinning stated, about a third of it. One number: every level. One per level (4, 8, 16): as many as the levels.
+
+With Part Thinning at 100 a part past it is left out instead, and blank leaves every part as it came.</string>
          </property>
          <property name="text">
-          <string>8</string>
+          <string/>
          </property>
          <property name="placeholderText">
-          <string>off</string>
+          <string>each level's own</string>
          </property>
          <property name="prefix" stdset="0">
           <string>Part Deviation %:</string>
@@ -216,7 +248,7 @@ One number: every level. One per level (4, 8, 16): as many as the levels. Blank:
        <item>
         <widget class="QCheckBox" name="chk000">
          <property name="toolTip">
-          <string>Hold the outline of open mesh borders.</string>
+          <string>Hold the outline of open mesh borders. A pipe's open end still loses sides with its pipe.</string>
          </property>
          <property name="text">
           <string>Preserve Borders</string>
@@ -229,7 +261,7 @@ One number: every level. One per level (4, 8, 16): as many as the levels. Blank:
        <item>
         <widget class="QCheckBox" name="chk001">
          <property name="toolTip">
-          <string>Hold hard edges. Off by default: a level strays further from LOD0 at the same count, most on a mesh whose every edge is hard.</string>
+          <string>Hold hard edges in place. Off by default: a level strays further from LOD0 at the same count, most on a mesh whose every edge is hard. Its edges are hard where LOD0's are either way.</string>
          </property>
          <property name="text">
           <string>Preserve Hard Edges</string>

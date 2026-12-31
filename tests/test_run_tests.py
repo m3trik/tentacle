@@ -10,6 +10,7 @@ is launched here: the dispatcher is checked as the source it generates.
 
 import importlib.util
 import io
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -119,66 +120,144 @@ class TestPointedRuns(unittest.TestCase):
                     rt.main()
             self.assertIs(gui.call_args.kwargs["show"], wanted)
 
-    def test_the_in_maya_run_hides_its_maya_unless_shown_or_kept(self):
-        """The fresh Maya starts on a private desktop (``connect(hidden=True)``):
-        it takes neither the user's focus nor their input. ``--show`` shows it,
-        and so does ``--keep-maya``: a Maya left open is the user's from then on,
-        and a hidden one would end with the runner."""
-        import tempfile
-
+    def _runner_class(self):
+        """mayatk's whole-Maya runner, whose ``operation_host`` these tests replace."""
         sys.path.insert(0, str(TEST_DIR.parent.parent))
         try:
-            from mayatk.env_utils.maya_connection import MayaConnection
+            from mayatk import MayaWindowSceneFiles
         except ImportError as error:
             self.skipTest(f"needs mayatk: {error}")
-        # Its dispatcher goes to a scratch folder, never a real run's temp_tests.
-        scratch = tempfile.TemporaryDirectory()
-        self.addCleanup(scratch.cleanup)
-        for show, keep_maya, hidden in (
-            (False, False, True),
-            (True, False, False),
-            (False, True, False),
+        return MayaWindowSceneFiles
+
+    def test_the_in_maya_run_hides_its_maya_unless_shown_or_kept(self):
+        """The fresh Maya starts on a private desktop: it takes neither the
+        user's focus nor their input. ``--show`` shows it, and so does
+        ``--keep-maya``, which leaves it open, for as long as its person wants
+        it, until they close it. One that never starts says why, with what
+        Maya printed."""
+        import pythontk as ptk
+
+        maya = self._runner_class()
+        for show, keep_maya, shown in (
+            (False, False, False),
+            (True, False, True),
+            (False, True, True),
         ):
-            conn = mock.Mock()
-            conn.connect.return_value = False
-            with mock.patch.object(MayaConnection, "get_instance", return_value=conn), \
-                    mock.patch.object(sys, "stdout", io.StringIO()), \
-                    mock.patch.object(sys, "stderr", io.StringIO()):
+            sent = []
+
+            def host(timeout, on_output, show):
+                def run(entry, request, scope=None, on_progress=None):
+                    on_output("a plug-in failed\n")
+                    sent.append((timeout, show, request.args["code"]))
+                    return ptk.Outcome.refused(entry["id"], "no Maya here", False)
+
+                return mock.Mock(run=run)
+
+            with mock.patch.object(maya, "operation_host", host), \
+                    mock.patch.object(sys, "stdout", io.StringIO()) as out:
                 code = rt._run_in_maya_gui(
-                    Path(scratch.name), TEST_DIR.parent.parent, 0, no_badge=True,
+                    TEST_DIR, TEST_DIR.parent.parent, 0, no_badge=True,
                     keep_maya=keep_maya, root_dir=TEST_DIR.parent,
-                    modules=["test_run_tests"], show=show,
+                    modules=["test_run_tests"], timeout=900, show=show,
                 )
             with self.subTest(show=show, keep_maya=keep_maya):
                 self.assertEqual(code, 2)
-                self.assertIs(conn.connect.call_args.kwargs.get("hidden"), hidden)
+                self.assertIn("no Maya here", out.getvalue())
+                self.assertIn("a plug-in failed", out.getvalue())
+                (timeout, was_shown, source), = sent
+                self.assertIs(was_shown, shown)
+                self.assertEqual(timeout, None if keep_maya else 900)
+                self.assertIs("QEventLoop" in source, keep_maya)
 
-    def test_a_refused_flag_read_is_judged_by_the_run_s_own_counts(self):
-        """Maya's port can refuse the last read (the call answers ``None``): the
-        counts the run wrote decide, and a file without them is a failed run
-        (2026-11-13: ``3866 passed, 0 failed`` exited 1)."""
+    def test_two_in_maya_runs_at_once_each_report_their_own_modules(self):
+        """Regression: every run wrote one ``temp_tests/_in_maya_dispatcher.py``
+        and read one ``_in_maya_results.txt``, so a run started while another's
+        Maya was opening gave that Maya its own modules: a run of six panel
+        modules reported 350 passes of the other session's. Here the second run
+        starts and ends between the first one's dispatch and the moment its
+        Maya reads it. Fixed: 2026-12-24."""
+        import os
+        import subprocess
         import tempfile
+
+        import pythontk as ptk
+
+        maya = self._runner_class()
+        # Inside Maya ``sys.executable`` is Maya itself, which would open a second one.
+        python = ptk.AppLauncher.companion_python(sys.executable) or sys.executable
+
+        class FakeMaya:
+            """A fresh Maya as the runner starts one: a process of its own that
+            runs what it is given, heard as it prints."""
+
+            def __init__(self, while_opening=lambda: None):
+                self.while_opening = while_opening
+
+            def host(self, timeout, on_output, show):
+                self.heard = on_output
+                return self
+
+            def run(self, entry, request, scope=None, on_progress=None):
+                code = request.args["code"]
+                self.folder = Path(re.search(r"insert\(0, '(.+?)'\)", code).group(1).replace("\\\\", "\\"))
+                self.while_opening()
+                done = subprocess.run(
+                    [python, "-c", code],
+                    capture_output=True, text=True, encoding="utf-8", errors="replace",
+                    env=dict(os.environ, PYTHONIOENCODING="utf-8", QT_QPA_PLATFORM="offscreen"),
+                )
+                self.heard("Maya is starting\n")
+                for line in done.stdout.splitlines(True):
+                    self.heard(line)
+                return ptk.Outcome(op=entry["id"], status="done")
 
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
-        results = Path(scratch.name) / "results.txt"
-        green = "PASSED\n--- METRICS ---\ntests=3\nfailures=0\nerrors=0\nskipped=1\npassed=2\n"
-        red = green.replace("errors=0", "errors=1")
-        for flag, text, passed in (
-            ("True", red, True),      # Maya's own word wins
-            ("False", green, False),
-            (None, green, True),      # no word: the counts
-            ("", green, True),
-            (None, red, False),
-            (None, "Traceback (most recent call last):\n", False),
-            (None, None, False),      # no file at all
+        tests = Path(scratch.name)
+        for name, body in (("test_first", "pass"), ("test_second", "self.fail()")):
+            (tests / f"{name}.py").write_text(
+                "import unittest\n\nclass T(unittest.TestCase):\n"
+                f"    def test_of_{name}(self):\n        {body}\n",
+                encoding="utf-8",
+            )
+
+        def run(name, fake):
+            said = io.StringIO()
+            with mock.patch.object(maya, "operation_host", fake.host), \
+                    mock.patch.object(sys, "stdout", said):
+                code = rt._run_in_maya_gui(
+                    tests, TEST_DIR.parent.parent, 2, no_badge=True, keep_maya=False,
+                    root_dir=tests, modules=[name], timeout=60,
+                )
+            return code, said.getvalue()
+
+        second, second_maya = [], FakeMaya()
+        first_maya = FakeMaya(lambda: second.append(run("test_second", second_maya)))
+        first = run("test_first", first_maya)
+        for name, other, wanted, (code, said) in (
+            ("test_first", "test_second", 0, first),
+            ("test_second", "test_first", 1, second[0]),
         ):
-            if text is None:
-                results.unlink(missing_ok=True)
-            else:
-                results.write_text(text, encoding="utf-8")
-            with self.subTest(flag=flag, text=(text or "")[:20]):
-                self.assertIs(bool(rt._run_passed(flag, results)), passed)
+            with self.subTest(name):
+                self.assertIn(f"test_of_{name}", said)
+                self.assertNotIn(f"test_of_{other}", said)
+                self.assertIn("1 tests", said)
+                self.assertNotIn("Maya is starting", said)  # its own chatter is no result
+                self.assertEqual(code, wanted)
+        self.assertNotEqual(first_maya.folder, second_maya.folder)
+        # The second one's clean-up left the first its files; each took its own.
+        self.assertFalse(first_maya.folder.exists() or second_maya.folder.exists())
+
+    def test_an_in_maya_run_is_judged_by_the_counts_it_wrote(self):
+        """A file without them (the dispatcher's own traceback) is a failed run."""
+        green = "PASSED\n--- METRICS ---\ntests=3\nfailures=0\nerrors=0\nskipped=1\npassed=2\n"
+        for text, passed in (
+            (green, True),
+            (green.replace("errors=0", "errors=1"), False),
+            ("Traceback (most recent call last):\n", False),
+        ):
+            with self.subTest(text=text[:20]):
+                self.assertIs(rt._run_passed(text), passed)
 
     def test_an_unknown_module_exits_two_before_any_run(self):
         argv = ["run_tests.py", "definitely_not_a_module"]
@@ -189,6 +268,17 @@ class TestPointedRuns(unittest.TestCase):
                 rt.main()
         self.assertEqual(exited.exception.code, 2)
         ran.assert_not_called()
+
+    def test_runs_of_the_same_second_log_apart(self):
+        import tempfile
+
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        for pid in (1, 2):
+            with mock.patch.object(rt.os, "getpid", return_value=pid), \
+                    mock.patch.object(sys, "stdout", io.StringIO()):
+                rt.TestRunner(Path(scratch.name))._save_log("2026-01-01 00:00:00")
+        self.assertEqual(len(list(Path(scratch.name, "logs").iterdir())), 2)
 
     def test_each_status_mark_is_written_once(self):
         """The runner used to add its own mark after TextTestResult's: two tests

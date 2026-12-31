@@ -20,6 +20,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import pythontk as ptk
 from _host import MAYA_AVAILABLE, maya_module
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools._app_bridge.host_bridge import HostBridge
@@ -144,6 +145,71 @@ class TestHostBridgeShape(unittest.TestCase):
         self.assertIs(vars(HostBridge)["tk"], vars(Slots)["tk"])
         qobject = Slots.__mro__[1]
         self.assertFalse(issubclass(HostBridge, qobject))
+
+
+class _RemoteBridge(_ProbeBridge):
+    """An engine with a blocking run: it names the machines that can make it."""
+
+    run_on = ""
+    NAMED = ["desktop", "render"]
+
+    @classmethod
+    def machines(cls):
+        return list(cls.NAMED)
+
+
+class _Settings(dict):
+    """The window's settings store."""
+
+    def value(self, key, default=None):
+        return self.get(key, default)
+
+    def setValue(self, key, value):
+        self[key] = value
+
+
+class TestHostBridgeRunsElsewhere(unittest.TestCase):
+    """The header menu's *Run on*: where an engine's blocking runs are made."""
+
+    def setUp(self):
+        installed = mock.patch.object(ptk.SSHClient, "available", return_value=True)
+        self.installed = installed.start()
+        self.addCleanup(installed.stop)
+
+    def panel(self, bridge=_RemoteBridge, **kept):
+        tk = _toolkit()
+        tk.ProbeBridge = bridge
+        slots = _stub(tk=tk)
+        slots._bridge = None
+        slots.ui = types.SimpleNamespace(settings=_Settings(kept))
+        return slots
+
+    def test_an_engine_with_no_such_run_or_a_person_with_no_machine_is_offered_nothing(self):
+        menu = mock.MagicMock()
+        for bridge in (_ProbeBridge, type("NoMachine", (_RemoteBridge,), {"NAMED": []})):
+            self.panel(bridge).add_run_on(menu)
+        menu.add.assert_not_called()
+
+    def test_it_runs_here_until_a_machine_is_chosen_which_the_next_session_keeps(self):
+        slots = self.panel()
+        self.assertEqual((slots.run_on, slots.bridge.run_on), ("", ""))
+        slots.set_run_on("render")
+        self.assertEqual((slots.run_on, slots.bridge.run_on), ("render", "render"))
+        again = self.panel(**slots.ui.settings)
+        self.assertEqual((again.run_on, again.bridge.run_on), ("render", "render"))
+
+    def test_a_machine_no_longer_named_is_this_computer(self):
+        slots = self.panel(run_on="gone")
+        self.assertEqual((slots.run_on, slots.bridge.run_on), ("", ""))
+
+    def test_the_package_that_connects_is_offered_and_without_it_the_run_stays_here(self):
+        self.installed.return_value = False
+        for agreed in (False, True):
+            slots = self.panel()
+            slots.ensure_optional_package = mock.MagicMock(return_value=agreed)
+            self.assertEqual(slots.set_run_on("desktop"), agreed)
+            self.assertEqual(slots.run_on, "desktop" if agreed else "")
+            self.assertEqual(slots.ensure_optional_package.call_args.args[0], ptk.SSHClient.PACKAGE)
 
 
 class TestHostBridgeDefaults(unittest.TestCase):

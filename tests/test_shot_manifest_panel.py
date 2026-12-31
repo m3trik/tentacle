@@ -65,7 +65,10 @@ def _make_steps(*names, behaviors=None):
 
 def _fresh_store():
     """Create and activate a fresh ShotStore."""
-    ShotStore._persistence = None  # clear class-level persistence from prior tests
+    # Drops a prior test's backend with its scene jobs.  Dropped by reference alone, it
+    # kept listening: Maya fires "new scene" when idle, so an earlier test's scene took
+    # the store away in the middle of a later test.
+    ShotStore.clear_active()
     store = ShotStore()
     ShotStore._active = store
     return store
@@ -5052,6 +5055,17 @@ class TestExportButton(unittest.TestCase, _ControllerHarness):
     def test_the_loaded_sheet_is_never_written(self):
         self._load()
         self.sb.save_file_dialog.return_value = self.sheet
+        self.ctrl._export_save()
+        with open(self.sheet, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "Step,Step Contents,Asset Names\n")
+        self.assertIn("never writes it", self._footer())
+
+    def test_the_loaded_sheet_is_known_behind_another_path(self):
+        """A link here, a mapped drive and its UNC path alike."""
+        self._load()
+        alias = os.path.join(self.dir, "alias.csv")
+        os.link(self.sheet, alias)
+        self.sb.save_file_dialog.return_value = alias
         self.ctrl._export_save()
         with open(self.sheet, encoding="utf-8") as fh:
             self.assertEqual(fh.read(), "Step,Step Contents,Asset Names\n")

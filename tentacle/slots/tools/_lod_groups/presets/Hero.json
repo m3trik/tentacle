@@ -1,0 +1,13 @@
+{
+    "_meta": {
+        "version": 1,
+        "description": "Handled or seen close up: two levels that keep nearly all of the shape."
+    },
+    "txt000": "50%, 25%",
+    "txt003": "0.5, 1",
+    "txt005": "6, 12",
+    "txt004": "",
+    "chk000": true,
+    "chk001": false,
+    "chk002": false
+}

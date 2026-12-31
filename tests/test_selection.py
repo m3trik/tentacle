@@ -78,6 +78,16 @@ class _SlotsCase(unittest.TestCase):
 
 
 class TestSelectByType(_SlotsCase):
+    def test_the_settings_row_is_set_apart_from_the_types(self):
+        self.tk.Selection.get_selection_categories.return_value = {"Geometry": ["Meshes"]}
+        self.slots.add_slot_widget = mock.MagicMock()
+        for submenu in (True, False):
+            widget = mock.MagicMock()
+            widget.ui.has_tags.return_value = submenu
+            self.slots.list000_init(widget)
+            self.assertTrue(self.slots.add_slot_widget.call_args.kwargs["set_tinted"])
+            widget.add.return_value.sublist.add.assert_called_once_with("Geometry")
+
     def test_a_leaf_selects_by_type_in_the_scope_and_mode(self):
         self.set_scope("visible", "add")
         self.tk.Selection.select_by_type.return_value = ["cam"]

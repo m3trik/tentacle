@@ -126,7 +126,7 @@ class LightRigSlots(Slots, ptk.LoggingMixin):
     # ------------------------------------------------------------- widgets
     def header_init(self, widget) -> None:
         widget.config_buttons("refresh", "menu", "collapse", "hide")
-        widget.refresh_requested.connect(self.refresh)
+        self.Signals.rewire(widget, refresh_requested=self.refresh)
         widget.menu.add(
             "QPushButton",
             setText="Open Rig Folder",

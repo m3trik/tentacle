@@ -16,7 +16,8 @@ Mesh Deviation; Target reduces to a Target held to a Mesh Deviation where one
 is typed, stated as LOD Groups states a level (``ptk.MeshReduction``); Planar
 dissolves the edges between near-coplanar faces. The two algorithms honor
 different switches in each host -- Maya's quadric-error reduce holds borders,
-hard edges and UV borders, Blender's planar dissolve does -- so a mode shows
+hard edges and UV borders, Blender's keeps hard edges alone and its planar
+dissolve holds all three -- so a mode shows
 only the switches the host's ``EditUtils.DECIMATE_OPTIONS`` says its
 algorithm honors. Symmetry is one combobox: off, or the object axis a reduce
 is held symmetric about (``ptk.MeshReduction.SYMMETRY_AXES``).
@@ -216,7 +217,7 @@ class SubdivisionSlots(Slots):
         )
         for name, text, checked, tip in (
             ("chk010", "Preserve Borders", True, "Hold open mesh borders fixed."),
-            ("chk011", "Preserve Hard/Crease Edges", True, "Hold hard and crease edges (Blender: sharp edges)."),
+            ("chk011", "Preserve Hard/Crease Edges", True, "Keep hard and crease edges (Blender: sharp edges, which a reduce can move)."),
             ("chk012", "Preserve UV Borders", True, "Hold UV borders."),
             ("chk013", "Preserve Quads", True, "Bias the reduction toward keeping quads."),
         ):

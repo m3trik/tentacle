@@ -78,8 +78,8 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             ),
         ],
         "notes": [
-            "Export with the <b>Scene Exporter</b> (Blender: the FBX with <b>Custom Properties</b> on): the "
-            "wiring rides its hidden <i>data_export</i> node.",
+            "Export with the <b>Scene Exporter</b> (Blender: the FBX with <b>Custom Properties</b> on) and the "
+            "lightmaps' wiring ships in the file.",
             "Maya needs Arnold (mtoa); Blender's Cycles ships with it.",
         ],
     }
@@ -239,8 +239,6 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         self._presets = None
         # The default tier's values, read once (:meth:`_default_tier`).
         self._tier: Optional[Dict[str, Any]] = None
-        # One restartable single-shot timer per key (:meth:`_later`).
-        self._timers: Dict[str, Any] = {}
         # Which page's widgets show (uitk FieldVisibility; :meth:`tabs_init`).
         self._pages = None
 
@@ -255,15 +253,10 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         log.restore_state = False  # a report, not a setting
         owners = (getattr(self.tk, name, None) for name in self._LOGGED)
         loggers = (getattr(owner, "logger", None) for owner in owners)
-        for logger in (self.logger, *filter(None, loggers)):
+        loggers = (self.logger, *filter(None, loggers))
+        for logger in loggers:
             logger.hide_logger_name(True)
-            logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
-            logger.setup_logging_redirect(log)
-        log.anchorClicked.connect(self._on_log_link_clicked)
-
-    def _on_log_link_clicked(self, url) -> None:
-        """Act on an ``action://`` link in the log (``UiUtils.dispatch_log_link``)."""
-        self.tk.UiUtils.dispatch_log_link(url, logger=self.logger)
+        self._log_to(log, *loggers)
 
     def _initialize_ui(self) -> None:
         """Wire what reads several widgets at once, once all of them exist.
@@ -376,19 +369,9 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
             footer.add_widget(fix, background=True)
             controls = footer._lightmap_manage = (combo, fix)
         combo, fix = controls
-        # Re-wired on every init, its own handlers only: a reloaded panel keeps
-        # the widgets, not the connections (the Manage table's rule).
-        prior = getattr(footer, "_lightmap_handlers", {})
-        wired = {"activated": self._on_select, "clicked": self.fix_all}
-        for (name, handler), widget in zip(wired.items(), (combo, fix)):
-            signal = getattr(widget, name)
-            if name in prior:
-                try:
-                    signal.disconnect(prior[name])
-                except (TypeError, RuntimeError):
-                    pass
-            signal.connect(handler)
-        footer._lightmap_handlers = wired
+        # On every init: a reloaded panel keeps the widgets, not the connections.
+        self.Signals.rewire(combo, activated=self._on_select)
+        self.Signals.rewire(fix, clicked=self.fix_all)
 
     def _on_select(self, index: int) -> None:
         """The footer's Select: run the pick, then show its label again."""
@@ -426,17 +409,6 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         if self._page() != "manage" or not self.ui.isVisible():
             return
         self._later("scene", self._UNDO_SETTLE_MS, self._refresh_scene_sets)
-
-    def _later(self, key: str, ms: int, callback: Callable[[], Any]) -> None:
-        """Run *callback* *ms* after the last call under *key*, once: one
-        single-shot timer per key, restarted by each call -- a read per burst
-        of events, not per event."""
-        timer = self._timers.get(key)
-        if timer is None:
-            timer = self._timers[key] = self.sb.QtCore.QTimer(self.ui)
-            timer.setSingleShot(True)
-            timer.timeout.connect(lambda: callback())
-        timer.start(ms)
 
     # ------------------------------------------------------------------
     # Header
@@ -1529,13 +1501,7 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
         if not widget.is_initialized:
             widget.is_initialized = True
             QtWidgets = self.sb.QtWidgets
-            widget.setColumnCount(len(self._MAP_COLUMNS))
-            widget.setHorizontalHeaderLabels(list(self._MAP_COLUMNS))
-            header = widget.horizontalHeader()
-            header.setStretchLastSection(False)
-            header.setSectionResizeMode(0, QtWidgets.QHeaderView.Stretch)
-            for col in range(1, len(self._MAP_COLUMNS)):
-                header.setSectionResizeMode(col, QtWidgets.QHeaderView.ResizeToContents)
+            widget.set_columns(self._MAP_COLUMNS)
             widget.verticalHeader().setVisible(False)
             widget.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
             widget.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
@@ -1579,22 +1545,12 @@ class LightmapBakerSlots(Slots, ptk.LoggingMixin):
                 setObjectName="open_map_folder",
                 setToolTip="Open the highlighted map's folder in the file manager.",
             )
-        # Re-wired on every init: a reloaded panel keeps the widget, not the
-        # connection (the Texture Combine table's rule).
-        prior = getattr(widget, "_lightmap_handlers", {})
-        wired = {
-            "itemSelectionChanged": self._select_map_readers,
-            "context_menu_about_to_show": self._fit_map_menu,
-        }
-        for name, handler in wired.items():
-            signal = getattr(widget, name)
-            if name in prior:
-                try:
-                    signal.disconnect(prior[name])
-                except (TypeError, RuntimeError):
-                    pass
-            signal.connect(handler)
-        widget._lightmap_handlers = wired
+        # On every init: a reloaded panel keeps the widget, not the connections.
+        self.Signals.rewire(
+            widget,
+            itemSelectionChanged=self._select_map_readers,
+            context_menu_about_to_show=self._fit_map_menu,
+        )
 
     def _fit_map_menu(self) -> None:
         """Fit the table menu to the highlighted rows, just before it opens:

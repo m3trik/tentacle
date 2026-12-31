@@ -20,10 +20,6 @@ Drive wheel rotation from a control's linear movement. Wheel diameter (Wheel Hei
 
 Opened from the Rigging menu (**Quick Rig ▸ Wheel Rig**), in Maya and Blender.
 
-## How it behaves
-
-- **Get Wheel Size** (the Wheel Height option box) measures the selected wheel across the axes it turns in.
-
 ## Scripting
 
 ```python

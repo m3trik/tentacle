@@ -133,11 +133,8 @@
            <height>19</height>
           </size>
          </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
-          </size>
+         <property name="compact">
+          <bool>true</bool>
          </property>
          <property name="toolTip">
           <string>Minimum gap (frames) between generated shots.
@@ -200,11 +197,8 @@ Unused in Zero = Shot End mode.</string>
            <height>19</height>
           </size>
          </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
-          </size>
+         <property name="compact">
+          <bool>true</bool>
          </property>
          <property name="toolTip">
           <string>Default frames allocated to a new shot before
@@ -460,11 +454,8 @@ Shrink &amp; Extend: resize to fit contents exactly.</string>
            <height>19</height>
           </size>
          </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
-          </size>
+         <property name="compact">
+          <bool>true</bool>
          </property>
          <property name="toolTip">
           <string>Move the selected shot to this position in the timeline order (option box ▸ to apply).</string>
@@ -518,11 +509,8 @@ Option box ▸ for the mode, the shot, and what stays in place.</string>
            <height>19</height>
           </size>
          </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
-          </size>
+         <property name="compact">
+          <bool>true</bool>
          </property>
          <property name="toolTip">
           <string>Empty room to add to the selected shot.

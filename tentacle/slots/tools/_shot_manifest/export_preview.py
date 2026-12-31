@@ -15,7 +15,7 @@ One copy for both hosts: every host call goes through the controller's
 import os
 from typing import Any, Dict, List
 
-from pythontk import BuilderStep, ManifestExport
+from pythontk import BuilderStep, FileUtils, ManifestExport
 
 from .manifest_data import COL_STATUS, ERROR_COLOR
 
@@ -355,9 +355,7 @@ class ExportPreviewMixin:
             return ""
         if ManifestExport.format_of(path) != fmt:
             path += ext
-        if sheet and os.path.normcase(os.path.abspath(path)) == os.path.normcase(
-            os.path.abspath(sheet)
-        ):
+        if sheet and FileUtils.is_same_file(path, sheet):
             self._export_done(
                 "That is the loaded sheet: the manifest never writes it. "
                 "Export under another name.",

@@ -1,50 +1,59 @@
 # !/usr/bin/python
 # coding=utf-8
-"""The one question rig logic raises when a scene crosses to another app: transfer
-the rig, bake it to keys, or (where the engine offers it) send it raw.
+"""The one question rig logic raises when a scene crosses to another app: what
+becomes of the rig. One card, the act (Send, Convert) or Cancel, the choice under it.
 
 Asked only when the caller's probe finds rig logic, by the Reference Manager's
-conversion of a foreign scene and the DCC Bridge's send alike. There is no Rig
-setting row anywhere: a scene with no rig is never asked.
+conversion of a foreign scene and the DCC Bridge's send alike. Neither has
+a Rig setting row: a scene with no rig is never asked, and its keys land as set.
+The card opens on the last choice.
 """
 
-import html
-from typing import Callable, Optional, Sequence
+from typing import Any, Optional, Sequence, Tuple
 
-#: Each answer's ``rig_mode`` (``ptk.RIG_MODES``). ``message_box`` takes standard
-#: Qt button names only, so the outcomes ride Yes / No / Ignore.
-ANSWERS = {"Yes": "rig", "No": "bake", "Ignore": "raw"}
+import pythontk as ptk
+
+#: Where the last choice is kept: ``(namespace, key)``.
+REMEMBERED = ("rig_transfer", "choice")
+
+#: The choices, in the order offered: pythontk's, which a file conversion offers too.
+CHOICES = ptk.RIG_CHOICES
 
 
 def ask_rig_mode(
-    message: Callable[..., str],
+    sb: Any,
     subject: str,
     modes: Sequence[str],
     verb: str = "Convert",
     where: str = "here",
-) -> Optional[str]:
-    """Ask how *subject*'s rig logic travels.
+    title: str = "",
+    note: str = "",
+) -> Optional[Tuple[str, Any]]:
+    """Ask what becomes of *subject*'s rig logic.
 
     Parameters:
-        message: The panel's message box: ``message(text, *buttons)`` -> the
-            button pressed.
+        sb: The panel's switchboard (its ``choice_dialog`` and ``SettingsManager``).
         subject: What has the rig logic, as plain text (a file's name, a send).
-        modes: The engine's ``RIG_MODES``; Ignore is offered only where it
-            holds ``"raw"``.
-        verb: What Ignore does with the scene: "Convert", "Send".
+        modes: The engine's ``RIG_MODES``: a choice is offered only where they hold it.
+        verb: The act, on the card's button: "Convert", "Send".
         where: Where the rig is rebuilt: "here", "in Blender".
+        title: The card's heading (default: *verb*).
+        note: A sentence of the caller's own, after what has the rig logic.
 
     Returns:
-        str: ``"rig"``, ``"bake"`` or ``"raw"``; None when the user canceled.
+        ``(rig_mode, reduce_keys)``; None when the user canceled.
     """
-    text = (
-        f"<hl>{html.escape(subject, quote=False)}</hl> has rig logic (constraints, "
-        "IK, drivers or set-driven keys).<br><br><b>Yes</b> = Transfer the rig as "
-        f"editable relationships where they can be rebuilt {where}, baking the rest.<br>"
-        "<b>No</b> = Bake everything to keyframes."
+    offered = [choice for choice in CHOICES if choice[1] in modes]
+    kept = sb.SettingsManager(namespace=REMEMBERED[0])
+    answer = sb.choice_dialog(
+        [(name, text.format(verb=verb), note.format(where=where)) for name, _m, _r, text, note in offered],
+        title=title or verb,
+        label=" ".join(filter(None, (f"{subject} has rig logic (constraints, IK, drivers or set-driven keys).", note))),
+        current=kept.value(REMEMBERED[1], offered[0][0]),
+        ok_text=verb,
     )
-    buttons = ["Yes", "No"]
-    if "raw" in modes:
-        text += f"<br><b>Ignore</b> = {verb} raw (the rig logic is lost)."
-        buttons.append("Ignore")
-    return ANSWERS.get(message(text, *buttons, "Cancel"))
+    chosen = next((choice for choice in offered if choice[0] == answer), None)
+    if chosen is None:
+        return None
+    kept.setValue(REMEMBERED[1], answer)
+    return chosen[1], chosen[2]

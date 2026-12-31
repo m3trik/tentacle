@@ -640,6 +640,7 @@ class WidgetSyncMixin:
                         summary_times=collector.summary_times(
                             m["segs"],
                             lambda crv, o=obj_name: host.claimed_key_times(seq, o, crv),
+                            collector.has_key_at,
                         ),
                         **clip_extra,
                     )
@@ -781,6 +782,16 @@ class WidgetSyncMixin:
         self._sub_row_cache.clear()
         self._sync_to_widget()
 
+    def _pure_holds(self, obj_name, attr_name, shot, segs) -> set:
+        """The ``(start, end)`` of each of *segs* that overlaps no active span of the
+        attribute: one that extends a motion by its hold keeps the normal styling."""
+        active = self.host.motion_segments(
+            [obj_name], (shot.start, shot.end), attributes=[attr_name], ignore_holds=True
+        )
+        spans = [(seg["start"], seg["end"]) for seg in active]
+        runs = {(seg["start"], seg["end"]) for seg in segs}
+        return {(s, e) for s, e in runs if not any(lo < e and hi > s for lo, hi in spans)}
+
     def _provide_sub_rows(self, track_id, track_name):
         """Return per-attribute sub-row data for a track.
 
@@ -820,10 +831,13 @@ class WidgetSyncMixin:
         # short name never errors) and its animated attributes, each mapped
         # to its first curve -- the names drive the per-attribute iteration
         # below, the curves feed the full-range background previews.
-        resolved, attr_to_curve = host.attribute_curves(obj_name)
-        if resolved is None or not attr_to_curve:
+        resolved, channels = host.attribute_curves(obj_name)
+        if not channels:
             return []
         obj_name = resolved
+        attr_to_curve: dict = {}
+        for attr_name, crv, _key in channels:
+            attr_to_curve.setdefault(str(attr_name), crv)  # a row is the whole channel
 
         collector = host.segment_collector()
         widget = self._get_sequencer_widget()
@@ -853,26 +867,7 @@ class WidgetSyncMixin:
             if not segs:
                 continue
 
-            # Determine which segments are pure holds by comparing
-            # against active-only results.  A segment is a pure hold
-            # only when it has zero overlap with any active span.
-            # Motion-extended segments (motion + trailing hold) keep
-            # normal styling since they contain real motion.
-            hold_ranges: set = set()
-            if show_holds:
-                active_segs = host.motion_segments(
-                    [obj_name],
-                    (shot.start, shot.end),
-                    attributes=[attr_name],
-                    ignore_holds=True,
-                )
-                active_spans = [(a["start"], a["end"]) for a in active_segs]
-                for seg in segs:
-                    ss, se = seg["start"], seg["end"]
-                    # Pure hold: no overlap with any active span
-                    if not any(a_s < se and a_e > ss for a_s, a_e in active_spans):
-                        hold_ranges.add((ss, se))
-
+            hold_ranges = self._pure_holds(obj_name, attr_name, shot, segs) if show_holds else set()
             color = color_map.get(attr_name)
             segments = []
             for seg in segs:

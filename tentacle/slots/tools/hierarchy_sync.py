@@ -4,8 +4,8 @@
 pull what the scene lacks or fix what drifted.
 
 One Slots class for both hosts. The host half is the host library's
-``HierarchySyncSession`` (``self.tk``): it holds the reference in the scene
-(Maya: imported into a temporary namespace; Blender: linked as a library),
+``HierarchySyncSession`` (``self.tk``): it holds the reference (Maya: its
+objects, read from the file; Blender: the file, linked as a library),
 analyzes, pulls and repairs, and does the trees' scene edits -- rename,
 reparent, delete, select. The panel's own state (the reference path, the
 ignored paths, the trees' refresh, the diff's log) is the controller's
@@ -42,10 +42,10 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
         ),
         "steps": [
             "Click the <b>folder icon</b> in the source tree header to browse for a reference scene ({formats}).",
-            "Press <b>Diff</b> to compare the current scene against the reference. Differences are highlighted "
-            "in both trees and logged below.",
+            "Press <b>Diff</b> to compare the current scene against the reference, which stays out of it. "
+            "Differences are highlighted in both trees and logged below.",
             "Select objects in the reference tree and press <b>Pull</b> to bring them in at their reference "
-            "hierarchy position.",
+            "hierarchy position, with the materials and animation they use.",
             "Press <b>Fix</b> to repair: stub missing objects, quarantine extras, fix reparented and renamed "
             "objects.",
         ],
@@ -102,12 +102,10 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
         self.controller = HierarchySyncController(self)
         # The panel's log takes the panel's lines and everything the host's
         # session and engines report.
-        for logger in (self.logger, *self.session.loggers()):
+        loggers = (self.logger, *self.session.loggers())
+        for logger in loggers:
             logger.hide_logger_name(True)
-            logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
-            logger.setup_logging_redirect(self.ui.txt003)
-        if hasattr(self.ui.txt003, "anchorClicked"):
-            self.ui.txt003.anchorClicked.connect(self._on_log_link_clicked)
+        self._log_to(self.ui.txt003, *loggers)
 
         # Middle-mouse drag in the current-scene tree reparents in the scene.
         self._tree001_drag_filter = self.sb.TreeDragReparentFilter(
@@ -136,10 +134,6 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
     def session(self):
         """The host's ``HierarchySyncSession`` (the controller's)."""
         return self.controller.session
-
-    def _on_log_link_clicked(self, url) -> None:
-        """Run a log link (``action://``: select a node, open the report)."""
-        self.tk.UiUtils.dispatch_log_link(url, self.logger)
 
     def _on_scene_changed(self) -> None:
         """A scene opened: the analysis is stale; while visible, show the new scene."""
@@ -668,6 +662,14 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
             filter_lights=self.ui.chk_filter_lights.isChecked(),
         )
 
+    def _loaded(self, reference_path: str) -> bool:
+        """Have the reference loaded, for what is asked of it next. ``False`` when it did
+        not load or was canceled, which is logged; one that is not there, the session
+        refuses itself."""
+        if not os.path.exists(reference_path):
+            return True
+        return self.controller.load_reference(reference_path) is not None
+
     # ------------------------------------------------------------------ Diff / Pull / Fix
     def tb001(self, state=None):
         """Diff: analyze, color the trees, log the differences, and select and
@@ -690,6 +692,8 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
 
         self.logger.log_divider()
         self.logger.progress("Running diff analysis")
+        if not self._loaded(reference_path):
+            return
         if not self.session.analyze(
             reference_path, dry_run=self.ui.chk002.isChecked(), **self._diff_filters()
         ):
@@ -774,27 +778,30 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
             f"Pull: '{pull_mode}' mode, "
             + ("with children" if pull_children else "individual only")
         )
-        if not self.session.pull(
+        if not self._loaded(reference_path):
+            return
+        report = self.session.pull(  # it logs what was left out, and why
             targets,
             reference_path,
             fuzzy_matching=self.ui.chk_fuzzy_matching.isChecked(),
             dry_run=dry_run,
             pull_children=pull_children,
             pull_mode=pull_mode,
-        ):
-            return
+        )
+        if report.pulled:
+            self.sb.QtWidgets.QApplication.processEvents()  # let the host settle
+            self.logger.progress("Refreshing the trees to show the pulled objects...")
+            self.controller.refresh_trees(restore_selection=False)
 
-        self.sb.QtWidgets.QApplication.processEvents()  # let the host settle
-        self.logger.progress("Refreshing the trees to show the pulled objects...")
-        self.controller.refresh_trees(restore_selection=False)
-
-        if pull_children:
-            count, noun = len(renderer.condense_to_roots(targets)), "hierarchies"
-        else:
-            count, noun = len(targets), "objects"
-        summary = f"Pulled {count} {noun} ({pull_mode})"
+        noun = "hierarchy" if pull_children else "object"
+        summary = f"Pulled {ptk.StrUtils.counted(len(report.pulled), noun)} ({pull_mode})"
+        if report.left:
+            names = ", ".join(ptk.HierarchyPath.shortest(report.left).values())
+            names = ptk.StrUtils.truncate(names, 100, "end")
+            summary += f", left out {len(report.left)}: {names}"
         if not dry_run:
-            self.logger.success(f"{summary}.")
+            say = self.logger.warning if report.left else self.logger.success
+            say(f"{summary}.")
         if self.ui.footer:
             self.ui.footer.setText(f"Dry run: {summary}" if dry_run else summary)
 
@@ -888,7 +895,7 @@ class HierarchySyncSlots(Slots, ptk.LoggingMixin):
         log_level = self.ui.cmb001.currentData()
         if log_level:
             self.logger.setLevel(log_level)
-        if self.session.analyze(
+        if self._loaded(reference_path) and self.session.analyze(
             reference_path, dry_run=self.ui.chk002.isChecked(), **self._diff_filters()
         ):
             self.controller.refresh_trees()

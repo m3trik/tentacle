@@ -19,7 +19,7 @@ covered by their own tests; tentacle's part, ``Tcl.KEEP_REACHABLE``, by
 import logging
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from _host import MAYA_AVAILABLE, maya_module
 from tentacle.slots.settings import SettingsSlots
@@ -42,6 +42,9 @@ class _FakeSb:
         self.tk = SimpleNamespace(
             EnvUtils=SimpleNamespace(python_executable=lambda: python)
         )
+        from tentacle.tcl import Tcl
+
+        self.launcher = Tcl  # what Tcl.build sets beside sb.tk
 
     def message_box(self, text, *buttons):
         self.boxes.append((text, buttons))
@@ -72,11 +75,20 @@ class TestReloadScripts(unittest.TestCase):
     panel's to report (Maya reports through Maya, its reload never raises)."""
 
     def test_reload_goes_through_the_launcher(self):
+        """The launcher the switchboard carries (``sb.launcher``, set by
+        ``Tcl.build``): a Slots class never imports the launcher (2026-12-18)."""
         sb = _FakeSb()
-        with patch("tentacle.tcl.Tcl.reload", return_value=3) as reload:
-            _settings_instance(sb).tb001()
-        reload.assert_called_once_with()
+        sb.launcher = SimpleNamespace(reload=Mock(return_value=3))
+        _settings_instance(sb).tb001()
+        sb.launcher.reload.assert_called_once_with()
         self.assertEqual(sb.boxes, [])
+
+    def test_without_a_launcher_the_reload_says_so(self):
+        sb = _FakeSb()
+        sb.launcher = None
+        _settings_instance(sb).tb001()
+        (text, _buttons), = sb.boxes
+        self.assertIn("launcher", text)
 
     def test_a_failed_reload_is_reported_escaped(self):
         sb = _FakeSb()
@@ -89,7 +101,7 @@ class TestReloadScripts(unittest.TestCase):
 
 class _UpdaterHost(SettingsSlots):
     """The slot class with ``ecosystem_dists`` PINNED: the real one reads this
-    interpreter's installed metadata (``Tcl.declared_dists``), so leaving it live
+    interpreter's installed metadata (the launcher's ``Tcl.update_dists``), so leaving it live
     would make every updater assertion depend on what the test host has installed.
     The derivation itself is covered by :class:`TestEcosystemDistsDerivation`.
     """
@@ -228,9 +240,9 @@ class TestEcosystemDistsDerivation(unittest.TestCase):
             self.skipTest("no installed metadata (source checkout)")
 
         with patch("tentacle.tcl.Tcl.host", classmethod(lambda cls: "maya")):
-            maya = SettingsSlots.ecosystem_dists()
+            maya = Tcl.update_dists()
         with patch("tentacle.tcl.Tcl.host", classmethod(lambda cls: "blender")):
-            blender = SettingsSlots.ecosystem_dists()
+            blender = Tcl.update_dists()
 
         self.assertIn("mayatk", maya)
         self.assertNotIn("blendertk", maya)
@@ -250,7 +262,7 @@ class TestEcosystemDistsDerivation(unittest.TestCase):
             "tentacletk": "1.0",
         }
         with patch("tentacle.tcl.Tcl.host", classmethod(lambda cls: "maya")):
-            dists = SettingsSlots.ecosystem_dists(installed)
+            dists = Tcl.update_dists(installed)
         self.assertIn("blendertk", dists)
         self.assertIn("mayatk", dists)
 
@@ -261,9 +273,9 @@ class TestEcosystemDistsDerivation(unittest.TestCase):
             self.skipTest("no installed metadata (source checkout)")
         installed = {"pythontk": "1.0", "uitk": "1.0", "mayatk": "1.0", "tentacletk": "1.0"}
         with patch("tentacle.tcl.Tcl.host", classmethod(lambda cls: "maya")):
-            self.assertNotIn("blendertk", SettingsSlots.ecosystem_dists(installed))
+            self.assertNotIn("blendertk", Tcl.update_dists(installed))
         with patch("tentacle.tcl.Tcl.host", classmethod(lambda cls: "maya")):
-            self.assertNotIn("blendertk", SettingsSlots.ecosystem_dists())
+            self.assertNotIn("blendertk", Tcl.update_dists())
 
     def test_the_updater_passes_the_installed_map_through(self):
         seen = {}
@@ -285,16 +297,16 @@ class TestEcosystemDistsDerivation(unittest.TestCase):
         self.assertIn("tentacletk", SettingsSlots.ECOSYSTEM_DISTS)
 
     def test_empty_metadata_falls_back_instead_of_checking_nothing(self):
+        panel = _settings_instance(_FakeSb())
         with patch("tentacle.tcl.Tcl.declared_dists", return_value=()):
-            self.assertEqual(
-                SettingsSlots.ecosystem_dists(), SettingsSlots.ECOSYSTEM_DISTS
-            )
+            self.assertEqual(panel.ecosystem_dists(), SettingsSlots.ECOSYSTEM_DISTS)
 
-    def test_an_unimportable_launcher_falls_back(self):
+    def test_a_failing_or_absent_launcher_falls_back(self):
+        panel = _settings_instance(_FakeSb())
         with patch("tentacle.tcl.Tcl.declared_dists", side_effect=RuntimeError("boom")):
-            self.assertEqual(
-                SettingsSlots.ecosystem_dists(), SettingsSlots.ECOSYSTEM_DISTS
-            )
+            self.assertEqual(panel.ecosystem_dists(), SettingsSlots.ECOSYSTEM_DISTS)
+        panel.sb.launcher = None
+        self.assertEqual(panel.ecosystem_dists(), SettingsSlots.ECOSYSTEM_DISTS)
 
     def test_the_updater_consumes_the_derived_list_not_the_constant(self):
         """If ``check_for_update`` reverted to reading the class constant, the

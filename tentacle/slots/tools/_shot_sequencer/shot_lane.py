@@ -443,7 +443,9 @@ class ShotLaneMixin:
         if edit.refused:
             return
         if abs(head) < 1e-6 and abs(tail) < 1e-6:
-            self._set_footer("Nothing to trim: the shot already fits its content.")
+            self._set_footer(
+                "Nothing to trim: the shot, or another object, plays up to its edge."
+            )
             return
         self._after_shot_change(shot_id)
         self._set_footer(

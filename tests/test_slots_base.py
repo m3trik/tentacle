@@ -356,6 +356,160 @@ class TestAddSlotWidget(unittest.TestCase):
         self.assertIn(w, root.sublist.get_items())
 
 
+@unittest.skipUnless(
+    _can_create_widgets(),
+    "QWidget tests need an interactive-Qt context "
+    "(plain Python or interactive Maya — not mayapy.standalone / batch).",
+)
+class TestListRows(unittest.TestCase):
+    """What the expandable lists' handlers share: a table of rows by category
+    fills the list, and the item picked finds its row again."""
+
+    setUpClass = TestAddSlotWidget.setUpClass
+    _slot, _list = TestAddSlotWidget._slot, TestAddSlotWidget._list
+
+    ROWS = {
+        "View": [("Grid", "_grid", None), ("Outline", "_outline", "maya")],
+        "Color": [("Grid", "_color_grid", "blender")],
+    }
+
+    def _filled(self):
+        slot, ui, _registered = self._slot()
+        slot.requires = lambda widget, host: tagged.append((widget.item_text(), host))
+        tagged = []
+        lst = self._list(ui)
+        root = lst.add("Display")
+        slot._add_list_rows(root.sublist, self.ROWS)
+        categories = [row for row in root.sublist.get_items() if row.sublist.get_items()]
+        return slot, root, categories, tagged
+
+    def test_the_rows_fill_the_list_and_keep_their_host_tags(self):
+        _slot, _root, categories, tagged = self._filled()
+        self.assertEqual([c.item_text() for c in categories], ["View", "Color"])
+        self.assertEqual(
+            [[leaf.item_text() for leaf in c.sublist.get_items()] for c in categories],
+            [["Grid", "Outline"], ["Grid"]],
+        )
+        self.assertEqual(tagged, [("Grid", None), ("Outline", "maya"), ("Grid", "blender")])
+
+    def test_a_picked_item_finds_its_row_by_category(self):
+        slot, _root, categories, _tagged = self._filled()
+        view, color = categories
+        self.assertEqual(slot._picked_row(view.sublist.get_items()[0], self.ROWS)[1], "_grid")
+        self.assertEqual(
+            slot._picked_row(color.sublist.get_items()[0], self.ROWS)[1], "_color_grid"
+        )
+        self.assertIsNone(slot._picked_row(view.sublist.get_items()[0], {}))
+
+    def test_a_category_is_no_pick(self):
+        slot, root, categories, _tagged = self._filled()
+        for item in (root, *categories):
+            self.assertTrue(slot._is_category(item))
+            self.assertIsNone(slot._picked_row(item, {"Display": [("View", "_view")], "": [("Display", "_d")]}))
+        self.assertFalse(slot._is_category(categories[0].sublist.get_items()[0]))
+
+    def test_a_tools_leaf_is_a_label_unless_its_slot_has_an_init(self):
+        """The init builds the option box, which a plain label has no room for."""
+        slot, ui, registered = self._slot()
+        slot.requires = lambda widget, host: tagged.append((widget, host))
+        slot.tb001_init = lambda widget: None
+        tagged = []
+        category = self._list(ui).add("Setup")
+        plain = slot._add_tools_leaf(category.sublist, "Reload", "b013", "Reloads.", "maya")
+        wired = slot._add_tools_leaf(category.sublist, "Info", "tb001")
+        self.assertEqual([w for w, _parent in registered], [wired])
+        self.assertEqual((wired.objectName(), wired.text(), wired.toolTip()), ("tb001", "Info", ""))
+        self.assertEqual((plain.item_text(), plain.toolTip()), ("Reload", "Reloads."))
+        self.assertEqual(tagged, [(plain, "maya"), (wired, None)])
+
+
+class TestLater(unittest.TestCase):
+    """``_later``: one read per burst of events."""
+
+    class _Timer:
+        made = []
+
+        def __init__(self, parent):
+            self.parent, self.started, self.fire = parent, [], None
+            self.timeout = self
+            self.made.append(self)
+
+        def connect(self, callback):
+            self.fire = callback
+
+        def setSingleShot(self, on):
+            self.single = on
+
+        def start(self, ms):
+            self.started.append(ms)
+
+    def test_a_key_has_one_timer_which_each_call_restarts(self):
+        from types import SimpleNamespace
+
+        self._Timer.made = []
+        slot = Slots.__new__(Slots)
+        slot.ui = object()
+        slot.sb = SimpleNamespace(QtCore=SimpleNamespace(QTimer=self._Timer))
+        ran = []
+        slot._later("scene", 0, lambda: ran.append("scene"))
+        slot._later("scene", 200, lambda: ran.append("again"))
+        slot._later("state", 0, lambda: ran.append("state"))
+        scene, state = self._Timer.made
+        self.assertEqual((scene.started, state.started), ([0, 200], [0]))
+        self.assertTrue(scene.single and scene.parent is slot.ui)
+        scene.fire()
+        state.fire()
+        self.assertEqual(ran, ["scene", "state"])
+
+
+class TestPanelLog(unittest.TestCase):
+    """``_log_to``: a panel's log view shows loggers and runs the links in it."""
+
+    class _Log(QtCore.QObject):
+        anchorClicked = QtCore.Signal(object)
+
+    class _Logger:
+        def __init__(self):
+            self.calls = []
+
+        def set_text_handler(self, handler):
+            self.calls.append(("handler", handler))
+
+        def setup_logging_redirect(self, target):
+            self.calls.append(("redirect", target))
+
+    def _slot(self, ran):
+        from types import SimpleNamespace
+
+        slot = Slots.__new__(Slots)
+        slot.logger = self._Logger()
+        utils = SimpleNamespace(dispatch_log_link=lambda url, logger: ran.append((url, logger)))
+        slot.sb = SimpleNamespace(
+            tk=SimpleNamespace(UiUtils=utils),
+            registered_widgets=SimpleNamespace(TextEditLogHandler="handler class"),
+        )
+        return slot
+
+    def test_each_logger_streams_into_the_view_the_panels_by_default(self):
+        slot, log, engine = self._slot([]), self._Log(), self._Logger()
+        slot._log_to(log)
+        streamed = [("handler", "handler class"), ("redirect", log)]
+        self.assertEqual(slot.logger.calls, streamed)
+        slot._log_to(log, engine)
+        self.assertEqual(engine.calls, streamed)
+        self.assertEqual(slot.logger.calls, streamed, "only what it was asked")
+
+    def test_a_link_runs_once_on_the_host_for_the_panel_that_is_there(self):
+        """The view outlives the panel's instance: a reload left the dead one's
+        handler beside the new, and a link ran twice."""
+        ran, log = [], self._Log()
+        dead, slot = self._slot(ran), self._slot(ran)
+        for panel in (dead, slot, slot):  # reloaded, then an engine added
+            panel._log_to(log)
+        log.anchorClicked.emit("action://select?node=a")
+        self.assertEqual(ran, [("action://select?node=a", slot.logger)])
+
+
 class TestLegacyRepeatLastRemoved(unittest.TestCase):
     """The old per-slot shortcut machinery must stay deleted."""
 
@@ -873,6 +1027,7 @@ class TestRecheckAppGates(unittest.TestCase):
         self.assertEqual(good.refreshes, 1)
 
 
+@unittest.skipUnless(_can_create_widgets(), "no widgets under a batch Maya")
 class TestToolkit(unittest.TestCase):
     """A shared Slots class reaches the host through ``self.tk``, the toolkit
     the host's entry point sets on the switchboard -- never the host itself."""

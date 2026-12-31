@@ -4,7 +4,8 @@
 
 The panel is a material table (``tbl000``): one row per material, its swatch and name,
 optional Type / Users / Textures columns, then Status / Select / Assign icon columns, a
-filter field (``txt000``) and + (``b006``) above it, a summary in the footer. The table,
+filter field (``txt000``) above it, a summary and the verbs that need no row (+ among
+them) in the footer. The table,
 the current material, the row menu, the status fixes and the header menu are the class's;
 every scene read and write is the host toolkit's ``MatUtils`` (``self.tk``), by name.
 
@@ -34,6 +35,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import pythontk as ptk  # noqa: E402
 from qtpy import QtCore, QtGui, QtTest, QtWidgets  # noqa: E402
 
 QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
@@ -42,6 +44,8 @@ from uitk.widgets.expandableList import ExpandableList  # noqa: E402
 from uitk.widgets.footer import Footer  # noqa: E402
 from uitk.widgets.header import Header  # noqa: E402
 from uitk.widgets.lineEdit import LineEdit  # noqa: E402
+from uitk.widgets.mixins.switch_look import SwitchLook  # noqa: E402
+from uitk.widgets.optionBox.options.action import ActionOption  # noqa: E402
 from uitk.widgets.tableWidget import TableWidget  # noqa: E402
 
 from tentacle.slots._slots import Slots  # noqa: E402
@@ -53,12 +57,12 @@ UI_DIR = ROOT / "tentacle" / "ui"
 
 #: Every widget-named slot the per-host forks served (and their inits).
 WIDGET_SLOTS = (
-    "b003", "b004", "b006", "b006_init", "b007", "b008", "b009", "b010", "b011",
+    "b003", "b004", "b006", "b007", "b008", "b009", "b010", "b011",
     "b013", "b014", "b015", "b016", "b018", "b019", "b020", "b021", "b022", "b023",
     "b024", "b025", "b027", "b028", "b029", "b030", "b031", "b032", "b033",
     "lbl002", "lbl004", "lbl006", "list000", "list000_init", "list001",
     "list001_init", "tb001", "tb001_init", "tb002", "tb002_init", "tbl000_init",
-    "txt000_init", "header_init",
+    "txt000_init", "header_init", "footer_init",
 )
 
 
@@ -130,8 +134,9 @@ class TestPanelUi(unittest.TestCase):
 
     def test_the_panel_is_a_filtered_table(self):
         names = self._names("materials.ui")
-        self.assertLessEqual({"header", "txt000", "b006", "tbl000", "footer"}, names)
-        for retired in ("cmb002", "b002", "tb000", "list000", "list001", "group000"):
+        self.assertLessEqual({"header", "txt000", "tbl000", "footer"}, names)
+        for retired in ("cmb002", "b002", "tb000", "list000", "list001", "group000",
+                        "cmb_mat_scope", "b006"):  # the filter's button, the footer's
             self.assertNotIn(retired, names, retired)
 
     def test_the_submenu_keeps_assign_get_and_tools(self):
@@ -142,8 +147,9 @@ class TestPanelUi(unittest.TestCase):
         if not compiled.exists():
             self.skipTest("materials_ui.py not built in this checkout")
         text = compiled.read_text(encoding="utf-8")
-        self.assertIn("tbl000", text, "run `python -m uitk.compile tentacle/ui/materials.ui`")
-        self.assertNotIn("cmb002", text)
+        self.assertIn("tbl000", text)
+        for name in ("cmb002", "cmb_mat_scope", "b006"):
+            self.assertNotIn(name, text, "run `python -m uitk.compile tentacle/ui/materials.ui`")
 
 
 class _FakeListWidget:
@@ -195,6 +201,16 @@ class TestAssignRootText(_NoMigration):
         self.assertEqual(root.item_text(), "Assign")
         self.assertEqual(
             [w.item_text() for w in root.sublist.get_items()], ["New", "Random", "Crate", "Wood"]
+        )
+
+    def test_new_and_random_are_set_apart_from_the_materials(self):
+        slots, sb = _mock_slots()
+        sb.tk.MatUtils.get_scene_mat_names.return_value = ["Crate", "Wood"]
+        widget = ExpandableList()
+        slots.list000_init(widget)
+        rows = widget.get_items()[0].sublist.get_items()
+        self.assertEqual(
+            [w.item_text() for w in rows if w.property("tinted")], ["New", "Random"]
         )
 
 
@@ -259,7 +275,9 @@ class TestRemoveDuplicateMaterials(_NoMigration):
     def test_it_reports_what_the_merge_removed(self):
         slots, sb = self._slots({"Crate1": "Crate", "Crate2": "Crate"}, merged=1)
         slots.b014()
-        sb.tk.MatUtils.find_duplicate_materials.assert_called_once_with()
+        sb.tk.MatUtils.find_duplicate_materials.assert_called_once_with(
+            sb.tk.MatUtils.get_scene_mat_names.return_value
+        )
         sb.tk.MatUtils.merge_duplicate_materials.assert_called_once_with(
             {"Crate1": "Crate", "Crate2": "Crate"}
         )
@@ -408,6 +426,8 @@ class _Window(QtWidgets.QMainWindow):
 class _Jobs:
     """A ScriptJobManager stand-in: records subscriptions, fires events."""
 
+    VIEW_EVENTS = ("ViewportRedrawn", "ModelPanelSetFocus")
+
     def __init__(self):
         self.subs = []
 
@@ -438,8 +458,12 @@ class _FakeMatUtils:
         self.host = host
         self.merged = None  # what a merge reports; None: every pair it was given
 
-    def get_scene_mat_names(self, exclude_defaults=False, exc_renderer=None):
-        rows = list(self.host.rows)
+    def get_scene_mat_names(
+        self, exclude_defaults=False, exc_renderer=None, scope="scene"
+    ):
+        on = {"scene": set(self.host.rows), "visible": self.host.visible,
+              "selected": self.host.on_selection}[scope]
+        rows = [n for n in self.host.rows if n in on]
         return [n for n in rows if n != "Old"] if exclude_defaults else rows
 
     def get_mat_swatch_color(self, name):
@@ -455,7 +479,8 @@ class _FakeMatUtils:
         }
 
     def find_duplicate_materials(self, materials=None):
-        return {"Crate1": "Crate"} if "Crate1" in self.host.rows else {}
+        among = self.host.rows if materials is None else materials
+        return {"Crate1": "Crate"} if {"Crate", "Crate1"} <= set(among) else {}
 
     def get_mat_names(self, objects=None):
         return sorted(self.host.on_selection)
@@ -478,14 +503,16 @@ class _FakeMatUtils:
         self.host.rows = [name if n == material else n for n in self.host.rows]
         return name
 
-    def select_by_mat(self, material, objects=None, shell=False, add=False):
+    def select_by_mat(self, material, objects=None, shell=False, add=False, scope="scene"):
         self.host.calls.append(("select", material, dict(
             shell=shell, in_selection=objects is not None, add=add, unassigned=False)))
+        self.host.scopes.append(scope)
         return []
 
-    def select_unassigned(self, objects=None, add=False):
+    def select_unassigned(self, objects=None, add=False, scope="scene"):
         self.host.calls.append(("select", None, dict(
             shell=True, in_selection=objects is not None, add=add, unassigned=True)))
+        self.host.scopes.append(scope)
         return []
 
     def show_mat_attributes(self, material):
@@ -532,10 +559,11 @@ class _PanelHost(MaterialsSlots):
         window = _Window()
         central = QtWidgets.QWidget()
         layout = QtWidgets.QVBoxLayout(central)
+        window.header = Header()
         window.txt000 = LineEdit()
         window.tbl000 = TableWidget()
         window.footer = Footer()
-        for widget in (window.txt000, window.tbl000, window.footer):
+        for widget in (window.header, window.txt000, window.tbl000, window.footer):
             layout.addWidget(widget)
         window.setCentralWidget(central)
         window.resize(320, 260)
@@ -555,6 +583,7 @@ class _PanelHost(MaterialsSlots):
         sb = type("_SB", (), {})()
         sb.QtWidgets, sb.QtCore, sb.QtGui = QtWidgets, QtCore, QtGui
         sb.IconManager = IconManager
+        sb.tooltip = ptk.TooltipFormat
         sb.registered_widgets = type("_W", (), {"ExpandableList": ExpandableList})
         sb.message_box = messages.append
         sb.loaded_ui = type("_L", (), {"materials": window, "materials_submenu": None})
@@ -570,6 +599,8 @@ class _PanelHost(MaterialsSlots):
         self.messages = messages
         self.jobs = jobs
         self.on_selection = {"Crate"}
+        self.visible = {"Crate", "Crate1"}
+        self.scopes = []  # the scope each select was held to
         self.unused = {"Old"}
         self.rows = ["Crate", "Crate1", "Old", "Wood"]
         self.mat_utils = tk.MatUtils = _FakeMatUtils(self)
@@ -587,8 +618,11 @@ class _TableCase(_NoMigration):
         super().setUp()
         self.host = _PanelHost()
         self.table = self.host.ui.tbl000
+        self.host.header_init(self.host.ui.header)
         self.host.txt000_init(self.host.ui.txt000)
+        self.host.footer_init(self.host.ui.footer)
         self.host.tbl000_init(self.table)
+        self.addCleanup(self._pick, "scene")  # the choice is saved: hand it back
         self.host.ui.show()
         self._settle()
 
@@ -616,8 +650,25 @@ class _TableCase(_NoMigration):
     def _names(self):
         return [self.table.item(r, 0).text() for r in range(self.table.rowCount())]
 
+    def _click_scope(self):
+        """Click the filter field's scope button: on to the next scope."""
+        QtTest.QTest.mouseClick(self.host._scope_button.widget, QtCore.Qt.LeftButton)
+        self._settle()
+
+    def _pick(self, scope):
+        for _ in self.host._SCOPES:
+            if self.host._scope() == scope:
+                return
+            self._click_scope()
+        self.assertEqual(self.host._scope(), scope)
+
     def _wait_for_refill(self):
         QtTest.QTest.qWait(self.host._REFILL_DELAY_MS * 3)
+        self._settle()
+
+    def _wait_for_view(self):
+        """Until the view has settled and the table has looked at it."""
+        QtTest.QTest.qWait(self.host._VIEW_DELAY_MS * 2)
         self._settle()
 
 
@@ -690,8 +741,9 @@ class TestMaterialTable(_TableCase):
         self.assertEqual(self.host.calls, [("random",)])
 
     def test_the_new_button_makes_a_new_material_and_alt_a_random_one(self):
-        button = QtWidgets.QPushButton()
-        button.clicked.connect(lambda: self.host.b006(button))
+        button = self.host.ui.footer.findChild(QtWidgets.QPushButton, "b006")
+        self.assertIsNotNone(button, "in the footer")
+        button.clicked.connect(lambda: self.host.b006(button))  # the switchboard's
         for modifier, expected in (
             (QtCore.Qt.NoModifier, ("new",)),
             (QtCore.Qt.AltModifier, ("random",)),
@@ -930,8 +982,323 @@ class TestMaterialTable(_TableCase):
         self.assertEqual(self.host.calls[-1][:2], ("select", "Crate"))
 
 
+class TestTheFooterButtons(_TableCase):
+    """The verbs that need no row, beside the summary. Added: 2026-12-22"""
+
+    def _in_order(self):
+        """What the footer shows, left to right: a button's name, ``|`` a divider."""
+        layout = self.host.ui.footer.main_layout
+        widgets = [layout.itemAt(i).widget() for i in range(layout.count())]
+        return [
+            "|" if isinstance(w, QtWidgets.QFrame) else w.objectName()
+            for w in widgets
+            if isinstance(w, QtWidgets.QPushButton)
+            or (w is not None and w.property("footerFit") == "divider")
+        ]
+
+    def test_find_then_clean_up_then_new_in_the_corner(self):
+        self.assertEqual(self._in_order(), ["b033", "|", "b014", "b015", "|", "b006"])
+
+    def test_each_is_an_icon_named_by_its_tooltip_that_runs_a_slot(self):
+        for name, title in (
+            ("b033", "Objects Without Material"),
+            ("b014", "Remove Duplicate Materials"),
+            ("b015", "Delete All Unused Materials"),
+            ("b006", "New Material"),
+        ):
+            with self.subTest(name=name):
+                button = self.host.ui.footer.findChild(QtWidgets.QPushButton, name)
+                self.assertFalse(button.icon().isNull())
+                self.assertEqual(button.text(), "")
+                self.assertIn(title, button.toolTip())
+                self.assertTrue(callable(getattr(self.host, name)))
+
+    def test_a_reloaded_slots_instance_adds_no_second_set(self):
+        self.host.footer_init(self.host.ui.footer)
+        self.assertEqual(self._in_order().count("b006"), 1)
+
+
+class TestTheScope(_TableCase):
+    """The filter field's scope button: the scene's materials, or only those on
+    what is visible or selected, and everything the panel does to objects held
+    to it. Added: 2026-12-22"""
+
+    def _shown(self):
+        return [n for r, n in enumerate(self._names()) if not self.table.isRowHidden(r)]
+
+    def test_each_click_moves_to_the_next_scope_and_says_which_it_is(self):
+        button = self.host._scope_button.widget
+        for scope, label, following in (
+            ("scene", "Scope: Scene", "Click for Visible"),
+            ("visible", "Scope: Visible", "Click for Selected"),
+            ("selected", "Scope: Selected", "Click for Scene"),
+        ):
+            with self.subTest(scope=scope):
+                self.assertEqual(self.host._scope(), scope)
+                self.assertIn(label, button.toolTip())
+                self.assertIn(following, button.toolTip())
+                self.assertEqual(
+                    SwitchLook.is_checked(button), scope != "scene",
+                    "lit while it leaves something out",
+                )
+                self._click_scope()
+        self.assertEqual(self.host._scope(), "scene")
+
+    def test_it_is_in_the_filter_field_of_both_hosts(self):
+        """Blender serves no list filter: the button is its field's only one."""
+        for context in ("maya", "blender"):
+            with self.subTest(context=context):
+                host = _PanelHost(context)
+                self.addCleanup(host.ui.deleteLater)
+                host.txt000_init(host.ui.txt000)
+                self.assertIn(host._scope_button, host.ui.txt000.option_box.get_options())
+
+    def test_a_reloaded_slots_instance_takes_the_button_over(self):
+        """The field outlives it: one button, bound to the new instance."""
+        self._pick("visible")
+        field = self.host.ui.txt000
+        self.host.txt000_init(field)
+        buttons = [o for o in field.option_box.get_options() if type(o) is ActionOption]
+        self.assertEqual(buttons, [self.host._scope_button])
+        self.assertEqual(self.host._scope(), "visible", "the choice is kept")
+
+    def test_it_limits_the_list_and_the_footer_says_to_what(self):
+        for scope, names, summary in (
+            ("visible", ["Crate", "Crate1"], "2 visible · 1 duplicate"),
+            ("selected", ["Crate"], "1 on selection"),
+            ("scene", ["Crate", "Crate1", "Old", "Wood"],
+             "4 materials · 1 missing · 1 duplicate · 1 unused"),
+        ):
+            with self.subTest(scope=scope):
+                self._pick(scope)
+                self.assertEqual(self._names(), names)
+                self.assertEqual(self.host.ui.footer.statusText(), summary)
+
+    def test_every_select_is_held_to_it(self):
+        """The reported fault: a select from a list of visible objects' materials
+        took the hidden ones too."""
+        for scope in ("scene", "visible", "selected"):
+            with self.subTest(scope=scope):
+                self._pick(scope)
+                self.host.scopes.clear()
+                self._click("Crate", self.host.COL_SELECT)
+                self.table.selectRow(self._row("Crate"))
+                for slot in (self.host.b029, self.host.b030, self.host.b031, self.host.b033):
+                    slot()
+                self.assertEqual(self.host.scopes, [scope] * 5)
+
+    def test_a_select_that_finds_nothing_names_the_scope(self):
+        self._pick("visible")
+        self._click("Crate", self.host.COL_SELECT)
+        self.assertIn("Visible", self.host.messages[-1])
+        self._pick("scene")
+        self._click("Crate", self.host.COL_SELECT)
+        self.assertNotIn("cope", self.host.messages[-1])
+
+    def test_the_submenus_get_and_select_keeps_to_it(self):
+        """It searched the scene, and so selected what the panel leaves out.
+        Added: 2026-12-22"""
+        for scope in ("visible", "scene"):
+            self._pick(scope)
+            self.host.scopes.clear()
+            self.host.b003()
+            self.assertEqual(self.host.scopes, [scope])
+
+    def test_selected_follows_the_selection(self):
+        self._pick("selected")
+        self.host.on_selection = {"Wood", "Old"}
+        self.host.jobs.fire("SelectionChanged")
+        self._settle()
+        self.assertEqual(self._names(), ["Old", "Wood"])
+        self.host.on_selection = set()
+        self.host.jobs.fire("SelectionChanged")
+        self._settle()
+        self.assertEqual(self._names(), [])
+        self.assertEqual(
+            self.host.ui.footer.statusText(), "No materials (Scope: Selected)"
+        )
+
+    def test_a_selection_wearing_the_same_materials_moves_no_row(self):
+        """And leaves an action's report in the footer."""
+        self._pick("selected")
+        self.host._refresh_material_lists("Deleted 1 material (Undo restores).")
+        self._settle()
+        item = self.table.item(0, 0)
+        self.host.jobs.fire("SelectionChanged")
+        self._settle()
+        self.assertIs(self.table.item(0, 0), item, "not rebuilt")
+        self.assertEqual(
+            self.host.ui.footer.statusText(), "Deleted 1 material (Undo restores)."
+        )
+
+    def test_the_other_scopes_keep_their_rows_through_a_selection(self):
+        for scope in ("scene", "visible"):
+            with self.subTest(scope=scope):
+                self._pick(scope)
+                item = self.table.item(0, 0)
+                self.host.on_selection = {"Wood"}
+                self.host.jobs.fire("SelectionChanged")
+                self._settle()
+                self.assertIs(self.table.item(0, 0), item, "not rebuilt")
+
+    def test_hidden_the_panel_waits_for_its_next_show(self):
+        self._pick("selected")
+        self.host.ui.hide()
+        self.host.on_selection = {"Wood"}
+        self.host.jobs.fire("SelectionChanged")
+        self._settle()
+        self.assertEqual(self._names(), ["Crate"])
+
+    def _count_looks(self):
+        """Count each time the table reads the scene's materials."""
+        mats, looks = self.host.sb.tk.MatUtils, []
+        read = mats.get_scene_mat_names
+        mats.get_scene_mat_names = lambda *a, **k: looks.append(1) or read(*a, **k)
+        self.addCleanup(setattr, mats, "get_scene_mat_names", read)
+        return looks
+
+    def test_the_table_follows_what_the_viewport_shows(self):
+        """It took a click in the window: an isolate or a hide left the rows.
+        Added: 2026-12-22"""
+        self._pick("visible")
+        self.assertEqual(self._names(), ["Crate", "Crate1"])
+        for event in self.host.jobs.VIEW_EVENTS:
+            for shown in ({"Wood"}, {"Crate", "Crate1"}):
+                with self.subTest(event=event, shown=shown):
+                    self.host.visible = shown
+                    self.host.jobs.fire(event)
+                    self._wait_for_view()
+                    self.assertEqual(self._names(), sorted(shown))
+
+    def test_a_material_made_elsewhere_joins_the_scene_list(self):
+        """One assigned from Maya's own menus redraws the viewport too.
+        Added: 2026-12-22"""
+        self._pick("scene")
+        self.host.rows = [*self.host.rows, "Brick"]
+        self.host.jobs.fire("ViewportRedrawn")
+        self._wait_for_view()
+        self.assertIn("Brick", self._names())
+
+    def test_an_orbit_looks_once_as_it_ends_and_leaves_the_rows(self):
+        """A viewport redraws per frame. Added: 2026-12-22"""
+        self._pick("visible")
+        self._wait_for_view()
+        looks, refills = self._count_looks(), []
+        refresh = self.host._refresh_material_lists
+        self.host._refresh_material_lists = lambda *a, **k: refills.append(1) or refresh(*a, **k)
+        # A longer wait than the panel's, so a busy machine is not taken for the end.
+        self.host.ui.tbl000._materials_view_timer.setInterval(1000)
+        for _ in range(12):
+            self.host.jobs.fire("ViewportRedrawn")
+            QtTest.QTest.qWait(100)
+        self.assertEqual(looks, [], "nothing while it moves")
+        for _ in range(100):  # up to 20 s for the look, then time for a second one
+            if looks:
+                break
+            QtTest.QTest.qWait(200)
+        self._wait_for_view()
+        self.assertEqual((len(looks), refills), (1, []))
+
+    def test_a_hidden_panel_looks_at_nothing(self):
+        """Added: 2026-12-22"""
+        self._pick("visible")
+        self._wait_for_view()
+        looks = self._count_looks()
+        self.host.jobs.fire("ViewportRedrawn")
+        self.host.ui.hide()  # before the view settled
+        self._wait_for_view()
+        self.host.jobs.fire("ViewportRedrawn")
+        self._wait_for_view()
+        self.assertEqual(looks, [])
+
+    def test_an_object_shown_or_hidden_meanwhile_is_caught_on_activation(self):
+        self._pick("visible")
+        self.host.visible = {"Wood"}
+        self.host.ui.on_activated.emit()
+        self._settle()
+        self.assertEqual(self._names(), ["Wood"])
+
+    def test_the_text_the_list_filters_and_it_hold_together(self):
+        self.host.visible = {"Crate", "Crate1", "Old"}
+        self._pick("visible")
+        self.assertEqual(self._shown(), ["Crate", "Crate1", "Old"])
+        self.host.ui.header.menu.chk_hide_defaults.setChecked(True)
+        self._settle()
+        self.assertEqual(self._shown(), ["Crate", "Crate1"])
+        QtTest.QTest.keyClicks(self.host.ui.txt000, "crate1")
+        self.assertEqual(self._shown(), ["Crate1"])
+        self._pick("selected")  # Crate alone, which the text leaves out
+        self.assertEqual(self._shown(), [])
+        self._pick("scene")
+        self.assertEqual(self._shown(), ["Crate1"], "the text is kept")
+
+    def test_remove_duplicates_stays_within_it(self):
+        self._pick("selected")  # Crate alone: its duplicate is elsewhere
+        self.host.b014()
+        self.assertEqual(self.host.calls, [])
+        self.assertIn("Selected", self.host.messages[-1])
+        self._pick("visible")
+        self.host.b014()
+        self.assertEqual(self.host.calls, [("merge", {"Crate1": "Crate"})])
+
+    def test_remove_duplicates_takes_only_the_rows_the_text_shows(self):
+        """A duplicate the filter hides is left alone; one it shows is merged,
+        though its original is hidden."""
+        QtTest.QTest.keyClicks(self.host.ui.txt000, "wood")
+        self.host.b014()
+        self.assertEqual(self.host.calls, [])
+        self.host.ui.txt000.clear()
+        QtTest.QTest.keyClicks(self.host.ui.txt000, "crate1")
+        self.host.b014()
+        self.assertEqual(self.host.calls, [("merge", {"Crate1": "Crate"})])
+
+    def test_delete_all_unused_is_the_scenes_whatever_the_scope(self):
+        """An unused material is on no object, so a scope would find none."""
+        asked = []
+        self.host.mat_utils.delete_unused_materials = lambda: asked.append(1) or ["Old"]
+        self._pick("selected")
+        self.host.b015()
+        self.assertEqual(asked, [1])
+
+    def test_an_assign_rereads_the_list(self):
+        """The material it replaced is no longer on the selection."""
+        self.host.on_selection = {"Crate", "Wood"}
+        self._pick("selected")
+        self.host.mat_utils.assign_mat = lambda objects, name, create=True: setattr(
+            self.host, "on_selection", {name}
+        )
+        self._click("Wood", self.host.COL_ASSIGN)
+        self.assertEqual(self._names(), ["Wood"])
+
+
+class TestAnAssignUpdatesItsRow(_TableCase):
+    def test_a_material_just_assigned_is_not_offered_for_deletion(self):
+        """Its status still read unused, "click to delete it", until the window
+        was next activated. Added: 2026-12-22"""
+
+        def assign(objects, name, create=True):
+            self.host.unused = set()
+            self.host.on_selection = {name}
+
+        self.host.mat_utils.assign_mat = assign
+        self._click("Old", self.host.COL_ASSIGN)
+        row = self._row("Old")
+        self.assertIsNone(self.table.actions.get(row, self.host.COL_STATUS))
+        self.assertTrue(self.table.item(row, self.host.COL_NAME).font().bold())
+
+    def test_an_assign_from_the_submenu_reads_nothing_into_a_closed_panel(self):
+        """Its next show refills it. Added: 2026-12-22"""
+        self.host.ui.hide()
+        read = []
+        self.host.mat_utils.get_mat_facts = lambda names: read.append(names) or {}
+        self.host._assign_named("Old")
+        self._settle()
+        self.assertEqual(self.host.calls, [("assign", "Old")])
+        self.assertEqual(read, [])
+
+
 class TestTheListFilters(_NoMigration):
-    """The filter field's option box holds the list filters the host serves."""
+    """The header menu holds the list filters the host serves, under the Tools."""
 
     class _Filtered(_PanelHost):
         _LIST_FILTERS = (
@@ -940,26 +1307,67 @@ class TestTheListFilters(_NoMigration):
 
     def _host(self, context):
         host = self._Filtered(context)
+        host.header_init(host.ui.header)
         host.txt000_init(host.ui.txt000)
         host.tbl000_init(host.ui.tbl000)
         self.addCleanup(host.ui.deleteLater)
         return host
 
     def test_a_list_filter_narrows_the_list(self):
-        """A checkbox in the filter field's option box, its keywords passed to
+        """A checkbox in the header menu, its keywords passed to
         ``MatUtils.get_scene_mat_names``, the list refilled when toggled."""
         host = self._host("maya")
-        host.ui.txt000.option_box.menu.chk_hide_old.setChecked(True)
+        host.ui.header.menu.chk_hide_old.setChecked(True)
         QtWidgets.QApplication.instance().processEvents()
-        table = host.ui.tbl000
-        names = [table.item(r, 0).text() for r in range(table.rowCount())]
-        self.assertEqual(names, ["Crate", "Crate1", "Wood"])
+        self.assertEqual(self._listed(host), ["Crate", "Crate1", "Wood"])
 
-    def test_a_host_serving_none_gets_no_option_box(self):
-        """Blender has none: an empty option box would be a dead button."""
+    @staticmethod
+    def _listed(host):
+        table = host.ui.tbl000
+        return [table.item(r, 0).text() for r in range(table.rowCount())]
+
+    @staticmethod
+    def _items(host):
+        return [type(item).__name__ for item in host.ui.header.menu.get_items()]
+
+    def test_they_sit_under_a_title_below_the_tools(self):
+        """Moved out of the filter field's option box, which holds the scope
+        button alone. Added: 2026-12-22"""
+        host = self._host("maya")
+        self.assertEqual(self._items(host), ["ExpandableList", "Separator", "QCheckBox"])
+        self.assertIsNone(host.ui.txt000.option_box.get_menu(create=False))
+
+    def test_a_host_serving_none_gets_the_tools_alone(self):
+        """Blender has none: a title over nothing would be a dead row."""
         host = self._host("blender")
+        self.assertEqual(self._items(host), ["ExpandableList"])
         self.assertIsNone(host.ui.txt000.option_box.get_menu(create=False))
         self.assertEqual(host._list_filter_options(), {})
+
+    def test_toggling_one_leaves_the_menu_open(self):
+        """Both are set, and the list seen to change, in one visit; a tool still
+        closes the menu. Added: 2026-12-22"""
+        host = self._host("maya")
+        menu = host.ui.header.menu
+        self.assertFalse(menu._resolve_hide_on_trigger(menu.chk_hide_old))
+        self.assertTrue(menu._resolve_hide_on_trigger(menu.list001))
+
+    def test_a_slots_reload_takes_over_the_menu_it_finds(self):
+        """The header outlives the slots: a second init adds nothing, and a
+        toggle reaches the new instance once. Added: 2026-12-22"""
+        host = self._host("maya")
+        before = self._items(host)
+        host.ui.header.menu.chk_hide_old.setChecked(True)
+        reloaded = self._Filtered("maya")
+        self.addCleanup(reloaded.ui.deleteLater)
+        fresh, told = reloaded, []
+        fresh.header_init(host.ui.header)
+        self.assertEqual(self._items(host), before)
+        self.assertTrue(host.ui.header.menu.chk_hide_old.isChecked(), "its state is kept")
+        for name, slots in (("old", host), ("new", fresh)):
+            slots._refresh_material_lists = lambda name=name: told.append(name)
+        host.ui.header.menu.chk_hide_old.setChecked(False)
+        self.assertEqual(told, ["new"])
 
 
 class TestCallSlot(unittest.TestCase):
@@ -996,7 +1404,7 @@ class TestHeaderMenu(_NoMigration):
     def _roots(tools):
         return [w.item_text() for w in tools.get_items() if w.parent_item_text() is None]
 
-    def test_the_header_holds_tools_and_the_scene_wide_verbs(self):
+    def test_the_header_holds_the_tools_alone(self):
         host = _PanelHost()
         header = Header()
         host.header_init(header)
@@ -1005,8 +1413,7 @@ class TestHeaderMenu(_NoMigration):
         names = {
             b.objectName() for b in header.menu.findChildren(QtWidgets.QPushButton)
         }
-        self.assertLessEqual({"b033", "b014", "b015"}, names)
-        self.assertNotIn("b004", names, "random is Alt + New or an Assign icon")
+        self.assertTrue({"b004", "b006", "b014", "b015", "b033"}.isdisjoint(names), names)
         self.assertIn("refresh", header.buttons)
         tools.ui = host.ui
         host.list001_init(tools)

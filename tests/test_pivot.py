@@ -209,6 +209,7 @@ class TestBakePivot(_SlotsCase):
         self.xform.bake_pivot.return_value = []
         self.slots.b004()
         self.assertIn("requires a selection", self._message())
+        self.assertIn("constraint", self._message())  # one that something else places is left out
         self.xform.bake_pivot.side_effect = RuntimeError("edit mode")
         self.slots.b004()
         self.assertEqual(self._message(), "edit mode")

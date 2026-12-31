@@ -1,11 +1,10 @@
-"""The Shot Sequencer's graph view in a real Blender: blendertk's ``GraphSync``
-over the shared panel's controller (``tentacle/slots/tools/_shot_sequencer``).
+"""The Shot Sequencer's graph view in a real Blender: the panel's ``GraphSync``
+over its controller (``tentacle/slots/tools/_shot_sequencer``).
 
 Every edit the graph editor raises is checked in BLENDER -- the keys, the
 handles, the interpolation, the infinity, the shot bounds -- with a real
-(offscreen) ``SequencerWidget``, the tentacle controller with ``tk = blendertk``
-and the host's ``GraphSync`` (``btk.SequencerHost.graph_sync_cls()``).  Maya's
-twin is the tentacle Maya tests' graph cases.
+(offscreen) ``SequencerWidget`` and the controller with ``tk = blendertk``.
+Maya's twin is the tentacle Maya tests' graph cases.
 
 Requires a real Blender binary (it ``import bpy``), so it is **not** a CI/unittest
 target. Run it against a *fresh* Blender (never an existing session)::
@@ -59,10 +58,15 @@ def run():
     from tentacle.slots.tools._shot_sequencer.controller import (
         ShotSequencerController,
     )
+    from tentacle.slots.tools._shot_sequencer.graph_sync import GraphSync
     from uitk import ComboBox, SequencerWidget
 
     ShotSequencer = btk.ShotSequencer
-    GraphSync = btk.SequencerHost.graph_sync_cls()
+    curve_key = btk.BlenderShotsHost.curve_key
+
+    def row(name):
+        """The graph's id of *name*'s curve."""
+        return btk.SequencerHost.attribute_curves(name)[1][0][2]
 
     class _Sb:
         """The switchboard as the controller reads it: uitk's public names
@@ -135,7 +139,7 @@ def run():
             self.widget.set_editor("graph")
             pump()
             self.g = self.widget.editor("graph")
-            self.crv = "ctlA|location|0"
+            self.crv, self.crv_b = row("ctlA"), row("ctlB")
 
         def close(self):
             self.sync.detach()
@@ -220,9 +224,12 @@ def run():
     # was carried off its take, and the next build put it back (mayatk's twin).
     def looked():
         c = Case()
-        key = btk.BlenderShotsHost.curve_key("ctlA", "location", 0)
         c.ctrl.sequencer.ledger.record_authored(
-            key, 40.0, c.shot("S0").shot_id, "hide", "ctlA"
+            curve_key("ctlA", "location", 0),
+            40.0,
+            c.shot("S0").shot_id,
+            "hide",
+            "ctlA",
         )
         said = []
         c.ctrl._set_footer = lambda text, *a, **k: said.append(text)
@@ -259,7 +266,7 @@ def run():
     c.b.keyframe_insert(data_path="location", index=0, frame=50)
     c.ctrl._shot_display_mode = "all"
     c.sync.sync()
-    c.g.keys_edited.emit([("ctlB|location|0", [(50.0, 5.0, 0.0)])])
+    c.g.keys_edited.emit([(c.crv_b, [(50.0, 5.0, 0.0)])])
     b_times = [round(kp.co[0], 4) for kp in loc_x(c.b).keyframe_points]
     check(
         "a seam key moved into the later shot grows neither shot",
@@ -276,7 +283,7 @@ def run():
     c.ctrl._segment_cache[s1] = ["stale"]
     c.ctrl._shot_display_mode = "all"
     c.sync.sync()
-    c.g.keys_inserted.emit([("ctlB|location|0", 80.0)])
+    c.g.keys_inserted.emit([(c.crv_b, 80.0)])
     check(
         "a graph edit drops every shot's cached segments",
         c.ctrl._segment_cache.get(s1) != ["stale"],
@@ -405,7 +412,7 @@ def run():
     c.sync._follow_selection()
     check(
         "the display follows Blender's selection",
-        c.g.displayed_curve_ids() == ["ctlB|location|0"],
+        c.g.displayed_curve_ids() == [c.crv_b],
         c.g.displayed_curve_ids(),
     )
     c.g.auto_load = False
@@ -414,7 +421,7 @@ def run():
     c.sync._follow_selection()
     check(
         "pinned (Auto Load off), it stays",
-        c.g.displayed_curve_ids() == ["ctlB|location|0"],
+        c.g.displayed_curve_ids() == [c.crv_b],
         c.g.displayed_curve_ids(),
     )
     c.close()
@@ -437,6 +444,16 @@ def run():
         abs(c.a.location.x) < 1e-4,
         c.a.location.x,
     )
+    bpy.context.scene.frame_set(20, subframe=0.5)
+    preview.keys[0].value = 3.0
+    c.g.curves_previewed.emit([(c.crv, preview)])
+    c.g.preview_cancelled.emit()
+    check(
+        "live: a cancel leaves the playhead where it was, its subframe too",
+        bpy.context.scene.frame_current_final == 20.5,
+        bpy.context.scene.frame_current_final,
+    )
+    bpy.context.scene.frame_set(0)
     c.sync.sync()
     check(
         "the active shot is the graph's focus range",
@@ -458,9 +475,9 @@ def run():
     c.close()
 
     # -- linked duplicates: one curve, moved once ------------------------------
-    # Alt+D shares the action slot: the outline lists each sharer's channel
-    # under its own id, so a selection over both named the one curve twice and
-    # the commit moved it once per id (a clip drag's twin, 2026-10-12).
+    # Alt+D shares the action slot: the outline lists the channel under each
+    # sharer, one curve by one id, so an edit reaches it once (a clip drag's
+    # twin, 2026-10-12).
     c = Case()
     for f, v in ((10, 1.0), (20, 2.0)):
         c.a.location.x = v
@@ -470,12 +487,223 @@ def run():
     bpy.context.scene.collection.objects.link(link)
     c.store.update_shot(c.shot("S0").shot_id, objects=["ctlA", "ctlLink"])
     c.sync.sync()
-    rows = [(10.0, 10.0, 0.0), (20.0, 10.0, 0.0)]
-    c.g.keys_edited.emit([(c.crv, rows), ("ctlLink|location|0", rows)])
+    check(
+        "linked duplicates: each sharer lists the one curve",
+        [(e["label"], [ch["curve_id"] for ch in e["children"]]) for e in c.g._outline]
+        == [("ctlA", [c.crv]), ("ctlLink", [c.crv])],
+        c.g._outline,
+    )
+    preview = c.g.curve(c.crv).copy()
+    preview.keys[0].value = 3.0
+    bpy.context.scene.frame_set(0)
+    c.g.curves_previewed.emit([(c.crv, preview)])
+    check(
+        "linked duplicates: a live drag shows on every sharer",
+        [round(o.location.x, 4) for o in (c.a, link)] == [3.0, 3.0],
+        (c.a.location.x, link.location.x),
+    )
+    c.g.preview_cancelled.emit()
+    c.g.select_all()
+    c.g.keys_edited.emit(
+        [
+            (cid, [(t, 10.0, 0.0) for t in times if t in (10.0, 20.0)])
+            for cid, times in c.g.selected_keys()
+        ]
+    )
     check(
         "linked duplicates: a move over both sharers' curves moves the curve once",
         points(c.a) == [(0.0, 0.0), (20.0, 1.0), (30.0, 2.0), (40.0, 5.0)],
         points(c.a),
+    )
+    bpy.ops.object.select_all(action="DESELECT")
+    link.select_set(True)
+    c.sync._follow_selection()
+    check(
+        "linked duplicates: selecting one shows the curve",
+        c.g._page.displayed_rows() == [("ctlLink", c.crv)],
+        c.g._page.displayed_rows(),
+    )
+    c.close()
+
+    # -- the curve an id names is the one its object plays ---------------------
+    # Bug: the graph named a curve by its ACTION, so with a linked and a local
+    # action of one name, or another action chosen while the graph was open, a
+    # drag moved the keys of the wrong one.  Fixed: 2026-12-26
+    def played(action):
+        return [
+            (round(k.co[0], 4), round(k.co[1], 4))
+            for k in AnimUtils._slot_fcurves(action, action.slots[0])[0].keyframe_points
+        ]
+
+    c = Case()
+    c.b.animation_data.action.name = named = "shared"
+    library = os.path.join(tmp.dir_path(), "actions.blend")
+    bpy.data.libraries.write(library, {c.b.animation_data.action})
+    c.b.animation_data.action.name = "elsewhere"
+    c.a.animation_data.action.name = named
+    with bpy.data.libraries.load(library, link=True) as (_there, taken):
+        taken.actions = [named]
+    linked = taken.actions[0]
+    c.b.animation_data.action = linked
+    c.b.animation_data.action_slot = linked.slots[0]
+    local = c.a.animation_data.action
+    check(
+        "precondition: a linked and a local action of one name",
+        local.name == linked.name and local != linked,
+        [(a.name, a.library) for a in bpy.data.actions],
+    )
+    c.ctrl._shot_display_mode = "all"
+    c.ctrl._sync_to_widget()
+    crv_a, crv_b = row("ctlA"), row("ctlB")
+    check(
+        "a linked action of a local one's name: each object draws its own keys",
+        [c.g.curve(cid).times() for cid in (crv_a, crv_b)]
+        == [[0.0, 40.0], [60.0, 100.0]],
+        [c.g.curve(cid).times() for cid in (crv_a, crv_b)],
+    )
+    said = []
+    c.ctrl._set_footer = lambda text, *a, **k: said.append(text)
+    before = played(local), played(linked)
+    kept = "shared.location not edited: locked, or from another file"
+    c.g.keys_edited.emit([(crv_b, [(60.0, 0.0, 2.0)])])
+    c.g.keys_deleted.emit([(crv_b, [60.0])])
+    check(
+        "... an edit of the linked one changes neither, and says why",
+        (played(local), played(linked)) == before
+        and said == [f"Nothing moved · {kept}", f"Deleted 0 keys · {kept}"],
+        (played(local), played(linked), said),
+    )
+    c.g.keys_edited.emit(
+        [(crv_a, [(0.0, 0.0, 1.0)]), (crv_b, [(60.0, 0.0, 1.0)])]
+    )
+    check(
+        "... and an edit of both edits the local one's own keys",
+        (played(local)[0], played(linked)) == ((0.0, 1.0), before[1])
+        and said[2:] == [f"Moved 1 key in the graph · {kept}"],
+        (played(local), played(linked), said[2:]),
+    )
+    c.close()
+
+    c = Case()
+    first = c.a.animation_data.action
+    first.use_fake_user = True
+    chosen = c.b.animation_data.action.copy()
+    chosen.name = "chosen"
+    kp = AnimUtils._slot_fcurves(chosen, chosen.slots[0])[0].keyframe_points[0]
+    kp.co[0] = 0.0
+    c.a.animation_data.action = chosen
+    c.a.animation_data.action_slot = chosen.slots[0]
+    c.g.keys_edited.emit([(c.crv, [(0.0, 0.0, 9.0)])])
+    check(
+        "another action chosen while the graph is open: a drag edits that one",
+        (played(first), played(chosen)[0]) == ([(0.0, 0.0), (40.0, 5.0)], (0.0, 9.0)),
+        (played(first), played(chosen)),
+    )
+    c.close()
+
+    c = Case()
+    c.a.name = "hero"  # no rebuild has heard of it yet
+    c.g.keys_edited.emit([(c.crv, [(40.0, 0.0, 1.0)])])
+    check(
+        "a renamed object's curve is still its own",
+        points(c.a) == [(0.0, 0.0), (40.0, 6.0)],
+        points(c.a),
+    )
+    c.close()
+
+    # -- a shared curve's keys act for the object on display -------------------
+    # Bug: Move to Shot put the FIRST object that shares the curve in the shot,
+    # not the selected one.  Fixed: 2026-12-26
+    c = Case()
+    link = c.a.copy()
+    link.name = "ctlLink"
+    bpy.context.scene.collection.objects.link(link)
+    c.store.update_shot(c.shot("S0").shot_id, objects=["ctlA", "ctlLink"])
+    c.sync.sync()
+    for who in ("ctlLink", "ctlA"):
+        c.g.focus_objects([who])
+        c.g.select_keys([(c.crv, 40.0)])
+        check(
+            f"a shared curve's keys act for {who} while it is on display",
+            [t[0] for t in c.sync.key_targets()] == [who],
+            c.sync.key_targets(),
+        )
+    c.close()
+
+    # -- Live Update leaves every other pose alone -----------------------------
+    # Bug: the end of a live drag read the whole frame again, and a pose set by
+    # hand and not keyed yet went back to its keys.  Fixed: 2026-12-26
+    c = Case()
+    bpy.context.scene.frame_set(0)
+    c.b.location.x = 9.0
+    preview = c.g.curve(c.crv).copy()
+    preview.keys[0].value = 3.0
+    for what, end in (
+        ("cancel", c.g.preview_cancelled.emit),
+        ("commit", lambda: c.g.keys_edited.emit([(c.crv, [(0.0, 0.0, 3.0)])])),
+    ):
+        c.g.curves_previewed.emit([(c.crv, preview)])
+        end()
+        bpy.context.view_layer.update()
+        check(
+            f"live: a {what} keeps a pose not keyed yet",
+            round(c.b.location.x, 4) == 9.0,
+            c.b.location.x,
+        )
+    check("live: a commit shows its keys", round(c.a.location.x, 4) == 3.0, c.a.location.x)
+    c.close()
+
+    # -- an edit that is refused says so ---------------------------------------
+    # Bug: a refused move raised out of the mouse release: no word in the
+    # footer, and the keys drawn where they were not.  Fixed: 2026-12-26
+    c = Case()
+    said = []
+    c.ctrl._set_footer = lambda text, *a, **k: said.append(text)
+
+    def refuse(*_args, **_kwargs):
+        c.a.location.x = 7.0
+        c.a.keyframe_insert(data_path="location", index=0, frame=20)
+        raise ptk.ShotBoundaryConflict([("poses", 1.0, [0.0, 1.0])])
+
+    c.ctrl._expand_and_compensate = refuse
+    c.sync.on_keys_edited([(c.crv, [(40.0, -5.0, 0.0)])])
+    check(
+        "a refused move: the footer says why",
+        len(said) == 1 and "poses onto one frame" in said[0],
+        said,
+    )
+    check(
+        "... and the graph draws what the scene has",
+        c.g.curve(c.crv).times() == [0.0, 20.0, 40.0],
+        c.g.curve(c.crv).times(),
+    )
+    c.close()
+
+    # -- a cycle beside another modifier ---------------------------------------
+    # Bug: Blender before 5.2 takes a Cycles modifier only as the first one; on a
+    # curve with a Noise the graph's Cycle raised.  Fixed: 2026-12-26
+    c = Case()
+    said = []
+    c.ctrl._set_footer = lambda text, *a, **k: said.append(text)
+    c.ctrl._shot_display_mode = "all"
+    c.sync.sync()
+    noisy = loc_x(c.a).modifiers
+    noisy.new("NOISE")
+    beside = noisy.new("CYCLES")  # None where this Blender takes it first alone
+    if beside is not None:
+        noisy.remove(beside)
+    c.g.infinity_requested.emit("post", "cycle", [c.crv, row("ctlB")])
+    kinds = [[m.type for m in loc_x(o).modifiers] for o in (c.a, c.b)]
+    check(
+        "a cycle on a curve with another modifier: beside it where Blender takes that, "
+        "else that one stays; the other cycles",
+        kinds == [["NOISE"] if beside is None else ["NOISE", "CYCLES"], ["CYCLES"]],
+        kinds,
+    )
+    check(
+        "... and the footer names one that stays",
+        ("before its Noise" in "".join(said[-1:])) == (beside is None),
+        said,
     )
     c.close()
 
@@ -485,8 +713,9 @@ def run():
     # controller subscribes its own again on the store's invalidation.
     c = Case()
     resubscribed = []
-    subscribe = c.sync._subscribe
-    c.sync._subscribe = lambda: (resubscribed.append(1), subscribe())
+    watch = c.sync._watch
+    subscribe = watch._subscribe
+    watch._subscribe = lambda: (resubscribed.append(1), subscribe())
     ShotStore.invalidate()  # what a scene open runs
     check(
         "a scene swap subscribes the selection follow again",

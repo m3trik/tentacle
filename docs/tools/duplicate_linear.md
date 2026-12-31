@@ -28,7 +28,6 @@ Opened from the Duplicate menu (**Duplicate Linear**), in Maya and Blender.
 
 ## How it behaves
 
-- **Instances by default**, so an edit to one copy shows in all; **Copy** makes each its own.
 - **Preview** shows the run and takes it back when you turn it off; **Create** leaves one undo step.
 
 ## Scripting

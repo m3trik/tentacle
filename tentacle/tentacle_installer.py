@@ -14,11 +14,12 @@ Maya (2025+)
     always runs the file that was dropped and refreshes that copy. Dropped again, it offers
     **Update / Uninstall** (**Install**, after a first attempt that failed).
 
-Blender (4.1+)
+Blender (5.1+)
     *Edit > Preferences > Add-ons > Install from Disk*, pick this file, enable it. Blender copies
     it into its add-ons folder and calls :func:`register` on every start; the first one provisions
     ``tentacletk[blender]`` plus a Qt binding into Blender's per-user ``scripts/addons/modules``.
-    The add-on's preferences carry **Update** and **Uninstall**.
+    The add-on's preferences carry **Update** and **Uninstall**. An older Blender is told which
+    one tentacle needs, and nothing is installed into it.
 
 Command line (deployment scripts, no UI)::
 
@@ -84,7 +85,7 @@ bl_info = {
     "name": "Tentacle Marking Menu",
     "author": "m3trik",
     "version": (1, 4, 0),
-    "blender": (4, 1, 0),
+    "blender": (5, 1, 0),
     "location": "3D View > activation key (default Z); Preferences > Add-ons for update / uninstall",
     "description": "Installs tentacle on first start (no admin rights) and launches its marking menu.",
     "category": "Interface",
@@ -184,6 +185,25 @@ class TentacleInstaller:
             except Exception:
                 return True
         return True
+
+    @staticmethod
+    def _unsupported(host):
+        """Why tentacle cannot run in this *host*, or None.
+
+        Blender enables an add-on whose ``bl_info`` names a later version than its own; only
+        the add-on's entry in the preferences carries a warning.
+        """
+        if host != "blender":
+            return None
+        import bpy
+
+        needed = bl_info["blender"]
+        if bpy.app.version >= needed:
+            return None
+        return (
+            f"Tentacle needs Blender {needed[0]}.{needed[1]} or later; "
+            f"this is Blender {'.'.join(map(str, bpy.app.version))}."
+        )
 
     @staticmethod
     def loaded():
@@ -1199,6 +1219,10 @@ class TentacleInstaller:
             )
             cls._say(host, message)
             return message
+        unsupported = cls._unsupported(host) if verb == "update" else None
+        if unsupported:
+            cls._say(host, unsupported, error=True)
+            return unsupported
         if verb == "install":
             cls.ensure_and_launch(host)
             if cls._worker_alive():
@@ -1635,6 +1659,10 @@ class TentacleInstaller:
                 cls._say(host, message, error=True)
                 return None
             cls._report_uninstall(host, target, names)
+            return None
+        unsupported = cls._unsupported(host)
+        if unsupported:
+            cls._say(host, unsupported, error=True)
             return None
         upgrade = pending == "update"
         # An install that imports but cannot run -- a recorded dependency gone, or one
@@ -2135,6 +2163,9 @@ class TentacleInstaller:
                 manifest = installer.read_manifest(target)
                 version = installer.installed_version(target)
                 layout = self.layout
+                unsupported = installer._unsupported("blender")
+                if unsupported:
+                    layout.label(text=unsupported, icon="ERROR")
                 if installer._in_progress(target):
                     layout.label(
                         text="Installing tentacle... progress is in the system console",
@@ -2236,6 +2267,10 @@ class TentacleInstaller:
                 "Run it with mayapy or blender --background, or drop it into the DCC."
             )
             return 2
+        unsupported = cls._unsupported(host) if verb != "uninstall" else None
+        if unsupported:
+            print(f"[tentacle] {unsupported}")
+            return 1
         if host == "maya":
             from maya import cmds
 

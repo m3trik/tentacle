@@ -43,6 +43,10 @@ Opened from the Rigging menu (**Quick Rig ▸ Shadow Rig**), in Maya and Blender
   member keyed to move on its own wants **Per object**). Per object, overlapping shadows of one source darken twice.
 - **Atlas: Auto** packs each rig type's tiles into one texture once two rigs of that type exist; a redraw rewrites
   its tile in place.
+- **A scene writes and deletes only the images it wrote.** A referenced or linked rig, a saved copy of a scene and an
+  imported rig read another scene's: the first redraw or pack writes new files here and leaves those. A scene from
+  before this rule starts the same way. A linked rig without a library override is redrawn in its own file. A
+  scene closed without a save leaves the images it drew in the texture folder.
 - **A Horizon rig shows its runtime look** in the viewport as soon as it is committed: Maya on DirectX 11 or OpenGL
   Core Profile, Blender as a viewport overlay. Legacy OpenGL, and a headless Blender, show the silhouette instead.
 - **WebXR draws the same opacity about twice as dark** as Maya's viewport: three.js blends in display space, Maya in

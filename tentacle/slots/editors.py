@@ -50,7 +50,7 @@ class EditorsSlots(Slots):
     @Slots.Signals("on_item_interacted")
     def list000(self, item):
         """Open the picked editor; a category row only expands."""
-        if getattr(item, "sublist", None) and item.sublist.get_items():
+        if self._is_category(item):
             return
         text = item.item_text()
         if text in self.tk.UiUtils.get_editor_types():

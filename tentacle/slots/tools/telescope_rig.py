@@ -45,33 +45,24 @@ class TelescopeRigSlots(Slots, ptk.LoggingMixin):
         self.ui = self.sb.loaded_ui.telescope_rig
         self.bundle = None  # most recent build, for a selection-less Remove
 
-        # The panel's own records stream to the log panel (txt003).
-        self._mirror_engine_log(self)
+        self._log_to(self.ui.txt003)
         self.logger.info("Telescope Rig Tool initialized.", preset="italic")
-
-        # Clickable log links (action:// URIs in the QTextBrowser).
-        if hasattr(self.ui.txt003, "anchorClicked"):
-            self.ui.txt003.anchorClicked.connect(self._on_log_link_clicked)
 
         self.ui.btn_build.clicked.connect(self.build_rig)
         self.ui.btn_remove.clicked.connect(self.remove_rig)
 
         self._init_tooltips()
 
-    def _on_log_link_clicked(self, url) -> None:
-        """Dispatch clickable ``action://`` links from the log panel."""
-        self.tk.UiUtils.dispatch_log_link(url, self.logger)
+    def _engine(self):
+        """The host's engine, its report shown in this panel's log.
 
-    def _mirror_engine_log(self, owner) -> None:
-        """Stream *owner*'s log into this panel's browser.
-
-        ``setup_logging_redirect`` also raises the logger to INFO, and that is
-        load-bearing for an engine: ``TelescopeRig()`` sets its class logger to
-        WARNING, where its report (run banner, build group, summary box) is
-        gated off. So each engine is mirrored AFTER it is constructed.
+        Shown AFTER it is built: that raises its class logger to INFO, and
+        ``TelescopeRig()`` sets WARNING, where the report (run banner, build
+        group, summary box) is gated off.
         """
-        owner.logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
-        owner.logger.setup_logging_redirect(self.ui.txt003)
+        rig = self.tk.TelescopeRig()
+        self._log_to(self.ui.txt003, rig.logger)
+        return rig
 
     def header_init(self, widget):
         """Configure header help text."""
@@ -179,8 +170,7 @@ class TelescopeRigSlots(Slots, ptk.LoggingMixin):
         aim_axis = self._aim_axis()
 
         try:
-            rig = self.tk.TelescopeRig()
-            self._mirror_engine_log(rig)
+            rig = self._engine()
 
             # ONE record for the whole read-back of the selection: separate
             # info lines render as blank-line-separated paragraphs above the
@@ -228,8 +218,7 @@ class TelescopeRigSlots(Slots, ptk.LoggingMixin):
             return
 
         try:
-            rig = self.tk.TelescopeRig()
-            self._mirror_engine_log(rig)
+            rig = self._engine()
             rig.teardown(bundles)  # every rig in one call: one undo step
             if self.bundle in bundles:  # equal: the same rig, found again
                 self.bundle = None

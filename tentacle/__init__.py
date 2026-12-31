@@ -31,8 +31,8 @@ MOVED_NAMES = {
     "SubdivisionSlots.b005": ("tentacle.slots.subdivision.SubdivisionSlots.tb000", "0.22.0"),
     # Import CAD is a plain Import row again: its settings are the Mesh
     # Converter's, which the Scene menu's Tools list opens (2026-12-14).
-    "SceneSlots.tb004": ("removed: Import CAD is an Import row; the Mesh Converter opens from Tools (tentacle.slots.scene.SceneSlots.b013)", "0.22.0"),
-    "SceneSlots.tb004_init": ("removed: Import CAD is an Import row; the Mesh Converter opens from Tools (tentacle.slots.scene.SceneSlots.b013)", "0.22.0"),
+    "SceneSlots.tb004": ("removed: Import CAD is an Import row; the File Converter opens from Tools (tentacle.slots.scene.SceneSlots.b013)", "0.22.0"),
+    "SceneSlots.tb004_init": ("removed: Import CAD is an Import row; the File Converter opens from Tools (tentacle.slots.scene.SceneSlots.b013)", "0.22.0"),
     # Audio Clips and the Blendshape Animator are animation tools: the
     # Animation menu's Tools list opens them (2026-12-14).
     "SceneSlots.b003": ("tentacle.slots.animation.AnimationSlots.b003", "0.22.0"),

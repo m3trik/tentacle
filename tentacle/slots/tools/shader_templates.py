@@ -64,23 +64,13 @@ class ShaderTemplatesSlots(Slots, ptk.LoggingMixin):
         # lines ARE the user feedback (the run banners, saved paths).
         self.logger.setLevel("INFO")
         self.logger.hide_logger_name(True)
-        self.logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
-        self.logger.setup_logging_redirect(self.ui.txt001)
-
-        # Dispatch the action:// links the run summaries emit (the created
-        # shader, the saved template).
-        if hasattr(self.ui.txt001, "anchorClicked"):
-            self.ui.txt001.anchorClicked.connect(self._on_log_link_clicked)
+        self._log_to(self.ui.txt001)
 
     @property
     def source_images_dir(self) -> str:
         """Where Load Texture Maps opens: the scene project's texture folder,
         resolved when asked (the scene can change while the panel is open)."""
         return self.tk.DataNodes.scene_source_images_dir()
-
-    def _on_log_link_clicked(self, url) -> None:
-        """Dispatch clickable ``action://`` links from the log panel."""
-        self.tk.UiUtils.dispatch_log_link(url, self.logger)
 
     def header_init(self, widget):
         """Initialize the header widget."""

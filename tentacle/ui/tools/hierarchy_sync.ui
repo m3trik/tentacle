@@ -190,40 +190,13 @@
        </layout>
       </item>
       <item>
-       <widget class="CollapsableGroup" name="output">
-        <property name="title">
-         <string>• • •</string>
+       <widget class="LogPane" name="output">
+        <property name="outputName">
+         <string notr="true">txt003</string>
         </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
+        <property name="outputScrollBar">
+         <bool>false</bool>
         </property>
-        <layout class="QVBoxLayout" name="verticalLayout_4">
-         <property name="spacing">
-          <number>1</number>
-         </property>
-         <property name="leftMargin">
-          <number>0</number>
-         </property>
-         <property name="topMargin">
-          <number>0</number>
-         </property>
-         <property name="rightMargin">
-          <number>0</number>
-         </property>
-         <property name="bottomMargin">
-          <number>0</number>
-         </property>
-         <item>
-          <widget class="QTextBrowser" name="txt003">
-           <property name="verticalScrollBarPolicy">
-            <enum>Qt::ScrollBarAlwaysOff</enum>
-           </property>
-           <property name="sizeAdjustPolicy">
-            <enum>QAbstractScrollArea::AdjustIgnored</enum>
-           </property>
-          </widget>
-         </item>
-        </layout>
        </widget>
       </item>
       <item>
@@ -259,12 +232,6 @@
    <header>widgets.pushbutton.h</header>
   </customwidget>
   <customwidget>
-   <class>CollapsableGroup</class>
-   <extends>QGroupBox</extends>
-   <header>uitk.widgets.collapsableGroup.CollapsableGroup.h</header>
-   <container>1</container>
-  </customwidget>
-  <customwidget>
    <class>Footer</class>
    <extends>QWidget</extends>
    <header>uitk.widgets.footer</header>
@@ -278,6 +245,11 @@
    <class>WidgetComboBox</class>
    <extends>QComboBox</extends>
    <header>uitk.widgets.widgetComboBox.WidgetComboBox.h</header>
+  </customwidget>
+  <customwidget>
+   <class>LogPane</class>
+   <extends>QGroupBox</extends>
+   <header>uitk.widgets.log_pane</header>
   </customwidget>
  </customwidgets>
  <resources/>

@@ -171,23 +171,11 @@ Unique: independent copies, grouped.</string>
          </item>
          <item row="3" column="0" colspan="2">
           <widget class="SpinBox" name="s000">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Number of copies along X (minimum 1).</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Dimensions X:	</string>
@@ -205,25 +193,13 @@ Unique: independent copies, grouped.</string>
          </item>
          <item row="4" column="0" colspan="2">
           <widget class="DoubleSpinBox" name="s003">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Extra spacing between copies along X (added to the bounding-box size).
 
 Use the lock button to move the other locked spacing fields by the same amount.</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Spacing X:	</string>
@@ -247,23 +223,11 @@ Use the lock button to move the other locked spacing fields by the same amount.<
          </item>
          <item row="5" column="0" colspan="2">
           <widget class="SpinBox" name="s001">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Number of copies along Y (minimum 1).</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Dimensions Y:	</string>
@@ -281,25 +245,13 @@ Use the lock button to move the other locked spacing fields by the same amount.<
          </item>
          <item row="6" column="0" colspan="2">
           <widget class="DoubleSpinBox" name="s004">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Extra spacing between copies along Y (added to the bounding-box size).
 
 Use the lock button to move the other locked spacing fields by the same amount.</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Spacing Y:	</string>
@@ -323,23 +275,11 @@ Use the lock button to move the other locked spacing fields by the same amount.<
          </item>
          <item row="7" column="0" colspan="2">
           <widget class="SpinBox" name="s002">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Number of copies along Z (minimum 1).</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Dimensions Z:	</string>
@@ -357,25 +297,13 @@ Use the lock button to move the other locked spacing fields by the same amount.<
          </item>
          <item row="8" column="0" colspan="2">
           <widget class="DoubleSpinBox" name="s005">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Extra spacing between copies along Z (added to the bounding-box size).
 
 Use the lock button to move the other locked spacing fields by the same amount.</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Spacing Z:	</string>

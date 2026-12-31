@@ -27,20 +27,15 @@ import shutil
 import tempfile
 import types
 import unittest
-import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 from unittest import mock
 
 import pythontk as ptk
 
-import tentacle
 from _host import MAYA_AVAILABLE, maya_module
 from tentacle.slots.tools._app_bridge.host_bridge import HostBridge
 from tentacle.slots.tools.substance_bridge import SubstanceBridgeSlots
 
-UI_PATH = (
-    Path(tentacle.__file__).resolve().parent / "ui" / "tools" / "substance_bridge.ui"
-)
 IMPORT = ("new_project", ptk.SEND_TO)
 RENDER = ("bake_lighting", ptk.SEND_TO)  # a script on a project: no selection
 
@@ -233,9 +228,7 @@ class TestSubstanceBridgeShape(unittest.TestCase):
         self.assertEqual(SubstanceBridgeSlots.HELP_SPEC["title"], "Substance Bridge")
 
     def test_the_help_names_the_send_button_the_ui_carries(self):
-        root = ElementTree.parse(UI_PATH).getroot()
-        button = next(w for w in root.iter("widget") if w.get("name") == "b000")
-        label = next(p.find("string").text for p in button if p.get("name") == "text")
+        label = SubstanceBridgeSlots.RUN_LABEL
         self.assertEqual(label, "Run in Painter")
         self.assertIn(f"<b>{label}</b>", SubstanceBridgeSlots.HELP_SPEC["steps"][-1])
 
@@ -537,7 +530,7 @@ class TestSubstanceBridgeSend(unittest.TestCase):
         slots.refresh_painters = lambda: None
         slots.b000()
         (task,) = tasks
-        self.assertEqual(task.name, "substance-script")
+        self.assertEqual(task.name, "painter-script")
         self.assertEqual(slots._bridge.reported, [{"state": "done", "job": "j1"}])
 
     def test_a_run_while_a_job_is_followed_sends_nothing(self):
@@ -634,12 +627,12 @@ class TestSubstanceBridgeSend(unittest.TestCase):
         slots.refresh_painters = lambda: None
         self.assertIsNone(slots.b000())
         (starting,) = tasks
-        self.assertEqual(starting.name, "substance-deliver")
+        self.assertEqual(starting.name, "painter-deliver")
         slots.b000()
         self.assertEqual(len(sends), 1, "no second launch while the first starts")
         self.assertIn("still starting", slots._bridge.logger.said("warning")[-1])
         starting.later()
-        self.assertEqual([t.name for t in tasks], ["substance-deliver", "substance-script"])
+        self.assertEqual([t.name for t in tasks], ["painter-deliver", "painter-script"])
         tasks[1].later()
         self.assertEqual(slots._bridge.reported, [{"state": "done", "job": "j1"}])
         self.assertFalse(slots._starting)
@@ -733,7 +726,7 @@ class TestSubstanceBridgePanelLoads(unittest.TestCase):
     def _load(self):
         from uitk import Switchboard
 
-        sb = Switchboard(ui_source=str(UI_PATH), slot_source=SubstanceBridgeSlots)
+        sb = Switchboard(slot_source=SubstanceBridgeSlots)
         sb.tk = _qt_toolkit(self.templates)  # before any panel is built
         ui = sb.get_ui("substance_bridge")
         slots = sb.get_slots_instance(ui)

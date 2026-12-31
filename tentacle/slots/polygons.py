@@ -540,6 +540,89 @@ class PolygonsSlots(Slots):
         if not moved:
             self.sb.message_box("No vertices within the snap tolerance.")
 
+    # ------------------------------------------------------------------ tb010  Straighten Topology
+    #: Which end of a tube turns to let its twist out: label -> the operation's ``turn``.
+    _TURNS = (
+        ("Turn: Automatic", "auto"),
+        ("Turn: Opposite End", "other"),
+        ("Turn: Both Halfway", "both"),
+        ("Turn: Neither End", "neither"),
+    )
+
+    def tb010_init(self, widget):
+        """Initialize Straighten Topology"""
+        menu = widget.option_box.menu
+        menu.setTitle("Straighten Topology")
+        cmb = menu.add(
+            "QComboBox",
+            setObjectName="cmb_turn",
+            setToolTip="Which end of a twisted tube, open or capped, turns to let the twist out:\n"
+            "• Automatic: the end that fewer edge loops are in line with. Where both are as good, "
+            "one of them.\n"
+            "• Opposite End: the end Automatic leaves in place.\n"
+            "• Both Halfway: each end turns by half, and they meet in the middle.\n"
+            "• Neither End: both stay, and the twist is spread evenly between them.\n"
+            "An end joined to other faces always stays, so the free end turns. Between two "
+            "such ends, or round a closed ring, the twist is spread evenly.",
+        )
+        for label, data in self._TURNS:
+            cmb.addItem(label, data)
+        menu.add(
+            "QSpinBox",
+            setPrefix="Circularize %: ",
+            setObjectName="spn_circularize",
+            set_limits=[0, 50],
+            setValue=0,
+            setSpecialValueText="Circularize: Off",
+            setToolTip="Make a true circle of each tube loop that is nearly one: how far "
+            "from round it may be, as a percent of its radius.\n"
+            "Loops farther from round (ovals, square ducts) keep their shape.\n"
+            "0: off.",
+        )
+        menu.add(
+            "QSpinBox",
+            setPrefix="Even Spacing %: ",
+            setObjectName="spn_spacing",
+            set_limits=[0, 100, 10],
+            setValue=0,
+            setSpecialValueText="Even Spacing: Off",
+            setToolTip="Slide a tube's loops along its path for a smoother transition: "
+            "evenly spaced where it is straight, closer together where it bends.\n"
+            "100: all the way. Ends, steps and sharp corners stay where they are.\n"
+            "0: off.",
+        )
+
+    def tb010(self, widget):
+        """Straighten Topology: run the selection's edge lines straight, keeping its shape."""
+        menu = widget.option_box.menu
+        results = self.run_operation(
+            self.tk.EditUtils.straighten_topology,
+            None,
+            turn=menu.cmb_turn.currentData(),
+            circularize=menu.spn_circularize.value() / 100,
+            spacing=menu.spn_spacing.value() / 100,
+            empty="<b>Nothing selected.</b><br>"
+            "Straighten Topology needs a mesh, or some of its faces, edges or vertices.",
+        )
+        if not results:
+            return
+        read = {id(result): result for result in results.values()}.values()  # instances share one
+        said = []
+        if not any(result.moved for result in read):
+            said.append(
+                "Nothing moved: the edges already run straight, or are held by faces or "
+                "vertices outside the selection."
+            )
+        left = sum(len(result.left) for result in read)
+        if left:
+            said.append(
+                f"<hl>{left}</hl> face(s) have no edge line to follow, and were left as they are. "
+                "A line runs from quad to quad: it ends at a triangle, at a face with more than "
+                "four sides and where a shape is too tight or broken up to read."
+            )
+        if said:
+            self.sb.message_box("<br>".join(said))
+
     # ------------------------------------------------------------------ component buttons
     def b000(self):
         """Circularize: reshape the selected vertices, edges or faces into an even circle."""

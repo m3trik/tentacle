@@ -23,7 +23,6 @@ import sys
 import tempfile
 import types
 import unittest
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
@@ -33,6 +32,7 @@ PKG = ROOT / "tentacle"
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from _tool_window import ToolWindow  # noqa: E402
 from tentacle.tcl import Tcl  # noqa: E402
 
 
@@ -47,6 +47,7 @@ def _fake_bpy():
     module = types.ModuleType("bpy")
     module.app = mock.MagicMock()
     module.app.background = False  # a Blender with a UI, unless a test says otherwise
+    module.app.version = (5, 1, 2)
     return module
 
 
@@ -197,7 +198,7 @@ class TestSharedRoots(unittest.TestCase):
         """A stale row (a renamed tool, a misspelt host) would silently serve everywhere."""
         from tentacle.slots.tools import HOSTS
 
-        tools = {p.stem for p in (PKG / "ui" / "tools").glob("*.ui")}
+        tools = ToolWindow.tools()
         for tool, hosts in HOSTS.items():
             with self.subTest(tool=tool):
                 self.assertIn(tool, tools)
@@ -248,26 +249,20 @@ class TestRenamedPanels(unittest.TestCase):
     }
     ROOTS = {"QtUi", "workspace_map"}
 
-    @staticmethod
-    def _ui_names(tool):
-        root = ET.parse(PKG / "ui" / "tools" / f"{tool}.ui").getroot()
-        return {w.get("name") for w in root.iter("widget")}
-
     def test_each_tool_is_a_tool_and_each_former_panel_is_gone(self):
         from tentacle.slots.tools import RENAMED_FROM
 
-        tools = {p.stem for p in (PKG / "ui" / "tools").glob("*.ui")}
         slots = {p.stem for p in (PKG / "slots" / "tools").glob("*.py")}
         for tool, formers in RENAMED_FROM.items():
             with self.subTest(tool=tool):
-                self.assertIn(tool, tools)
                 self.assertIn(tool, slots)
+                self.assertTrue(ToolWindow.layout(tool).is_file(), tool)
                 for former in formers:
-                    self.assertNotIn(former, tools | slots)
+                    self.assertNotIn(former, ToolWindow.tools())
 
     def test_the_former_panels_widget_names_live_on_in_their_tool(self):
         """Saved names keep their spelling: every widget a former panel stored
-        values under is in its tool's ``.ui``, renamed only where declared."""
+        values under is in its tool's window, renamed only where declared."""
         from tentacle.slots.tools import RENAMED_FROM
 
         self.assertEqual(
@@ -275,7 +270,7 @@ class TestRenamedPanels(unittest.TestCase):
             {former for formers in RENAMED_FROM.values() for former in formers},
         )
         for tool, formers in RENAMED_FROM.items():
-            names = self._ui_names(tool)
+            names = ToolWindow.names(tool)
             for former, renamed in formers.items():
                 for widget in set(self.FORMER_WIDGETS[former]) - self.ROOTS:
                     with self.subTest(former=former, widget=widget):
@@ -1197,6 +1192,14 @@ class TestOneLauncher(unittest.TestCase):
         src = (PKG / "tcl_blender.py").read_text(encoding="utf-8")
         self.assertNotIn("ScriptConsole._instance", src)
 
+    def test_blender_never_loads_the_maya_toolkits_conversion(self):
+        """Its license does not combine with Blender's: the entry it adds to file conversions is withheld there."""
+        src = (PKG / "tcl_blender.py").read_text(encoding="utf-8")
+        self.assertIn('ptk.FileConversions.WITHHELD.add("mayatk")', src)
+        declared = PKG.parents[1] / "mayatk" / "pyproject.toml"
+        if declared.exists():  # a checkout: the name withheld is the one mayatk declares
+            self.assertRegex(declared.read_text(encoding="utf-8"), r'"pythontk\.file_conversions"\]\nmayatk = ')
+
     def test_the_blender_stub_builds_through_the_launcher(self):
         src = (PKG / "tcl_blender.py").read_text(encoding="utf-8")
         self.assertIn('Tcl.build("blender"', src)
@@ -1967,7 +1970,7 @@ class TestReload(unittest.TestCase):
     def test_the_settings_slot_reloads_through_the_launcher(self):
         source = (PKG / "slots" / "settings.py").read_text(encoding="utf-8")
         body = source[source.index("def tb001") : source.index("def check_for_update")]
-        self.assertIn("Tcl.reload()", body)
+        self.assertIn("self.launcher.reload()", body)  # handed down by Tcl.build, never imported
 
     def test_the_blender_console_reload_is_the_launchers(self):
         src = (PKG / "tcl_blender.py").read_text(encoding="utf-8")

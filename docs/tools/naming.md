@@ -15,7 +15,7 @@ Batch find, rename, and suffix scene objects or files. Each operation button has
 
 **Header menu**
 
-- **Scope**: *Selection*, *Scene*, *Directory* or *Files*, for every operation. **Base Names** holds back a file's map suffix and UDIM tile.
+- **Scope**: *Selection*, *Selection + Children*, *Scene*, *Directory* or *Files*, for every operation. **Base Names** holds back a file's map suffix and UDIM tile.
 - **Dry Run** previews any operation in the output panel; **Apply** in the footer commits it.
 
 > A scene operation is one undo step; a file rename is not undoable. In Blender a locator is an Empty.

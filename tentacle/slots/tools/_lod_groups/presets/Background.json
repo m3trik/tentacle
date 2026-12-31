@@ -1,0 +1,13 @@
+{
+    "_meta": {
+        "version": 1,
+        "description": "Never seen close: three light levels."
+    },
+    "txt000": "25%, 10%, 4%",
+    "txt003": "2, 3, 4",
+    "txt005": "",
+    "txt004": "",
+    "chk000": true,
+    "chk001": false,
+    "chk002": false
+}

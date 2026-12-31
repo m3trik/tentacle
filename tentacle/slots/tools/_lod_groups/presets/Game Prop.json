@@ -1,0 +1,13 @@
+{
+    "_meta": {
+        "version": 1,
+        "description": "A prop seen from near to across a room: three levels."
+    },
+    "txt000": "50%, 25%, 10%",
+    "txt003": "2",
+    "txt005": "",
+    "txt004": "",
+    "chk000": true,
+    "chk001": false,
+    "chk002": false
+}

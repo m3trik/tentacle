@@ -18,9 +18,6 @@ class BevelSlots(Slots):
             "Set <b>Width</b> and <b>Segments</b> (1+).",
             "Toggle <b>Preview</b> to iterate non-destructively, or press <b>Create</b> to commit.",
         ],
-        "notes": [
-            "The other bevel options use the <i>Bevel.bevel</i> defaults.",
-        ],
     }
     DOCS_URL = DOCS_BASE_URL + "docs/tools/bevel.md"
 

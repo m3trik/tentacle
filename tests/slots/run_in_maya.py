@@ -15,7 +15,7 @@ What it does:
     3. Discovers and runs every test_*.py in this directory.
     4. Exits 0 on success, non-zero on failure.
 
-It launches no Maya through mayatk's MayaConnection. From tentacle's own
+It starts no Maya but its own process's. From tentacle's own
 run_tests.py it takes one helper, ``_sandbox_maya_workspace``; importing
 that module also activates the live-settings ``TestSandbox``.
 """

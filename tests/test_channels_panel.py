@@ -23,7 +23,7 @@ from unittest import mock
 from qtpy import QtCore
 
 import tentacle
-from _host import MAYA_AVAILABLE, maya_module
+from _host import MAYA_AVAILABLE, maya_module, qt_widgets_available, real_signals
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools import channels as channels_module
 from tentacle.slots.tools._channels.attribute_form import AttributeForm
@@ -190,9 +190,17 @@ def _panel(host="maya", tk=None, nodes=("|grp|cube",)):
     # No footer: its inline rename builds a real QLineEdit (the loaded panel's
     # test covers it), and a QWidget needs a QApplication.
     ui.footer = None
-    table = ui.tbl000
+    table = real_signals(
+        ui.tbl000,
+        "itemSelectionChanged",
+        "cellScrubStarted",
+        "cellScrubMoved",
+        "cellScrubFinished",
+        "cellWheelScrolled",
+        "editBatchStarted",
+        "editBatchFinished",
+    )
     table.is_initialized = False
-    table._ch_scrub_conns = {}
     table.rowCount.return_value = 0
     table.selectedItems.return_value = []
     table.signalsBlocked.return_value = False
@@ -219,7 +227,7 @@ class _PanelCase(unittest.TestCase):
     def modifiers(self, value):
         """Hold *value* as the live keyboard modifiers for this test."""
         patcher = mock.patch.object(
-            ChannelsSlots, "_keyboard_modifiers", return_value=value
+            ChannelsSlots, "_keyboard_modifiers", staticmethod(lambda: value)
         )
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -755,7 +763,6 @@ class TestChannelsPanelEditing(_PanelCase):
     def test_the_batch_signals_reach_the_panel(self):
         slots, sb = _panel()
         widget = mock.MagicMock()
-        widget._ch_scrub_conns = {}
         slots._wire_table_signals(widget)
         widget.editBatchStarted.connect.assert_called_once_with(
             slots._on_edit_batch_started
@@ -825,6 +832,7 @@ class TestChannelsPanelTarget(_PanelCase):
         renamed.assert_called_once_with("box")
         field.setReadOnly.assert_called_with(True)
 
+    @unittest.skipUnless(qt_widgets_available(), "builds real widgets")
     def test_the_inline_rename_watches_the_field_without_patching_it(self):
         """A double-click opens the field, Escape puts the name back -- through
         an event filter: the field's own handlers stay the class's."""

@@ -202,20 +202,8 @@
         </property>
         <item>
          <widget class="SpinBox" name="s000">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>16777215</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="buttonSymbols">
-           <enum>QAbstractSpinBox::NoButtons</enum>
+          <property name="compact">
+           <bool>true</bool>
           </property>
           <property name="prefix">
            <string>Num Joints:	</string>
@@ -233,20 +221,8 @@
         </item>
         <item>
          <widget class="SpinBox" name="s001">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>16777215</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="buttonSymbols">
-           <enum>QAbstractSpinBox::NoButtons</enum>
+          <property name="compact">
+           <bool>true</bool>
           </property>
           <property name="prefix">
            <string>Num Controls:	</string>
@@ -264,20 +240,8 @@
         </item>
         <item>
          <widget class="SpinBox" name="s002">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>16777215</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="buttonSymbols">
-           <enum>QAbstractSpinBox::NoButtons</enum>
+          <property name="compact">
+           <bool>true</bool>
           </property>
           <property name="prefix">
            <string>Joint Size:	</string>
@@ -307,7 +271,7 @@
           <property name="maximumSize">
            <size>
             <width>999</width>
-            <height>28</height>
+            <height>32</height>
            </size>
           </property>
           <property name="layoutDirection">

@@ -10,6 +10,8 @@ animator (``self.animator``), swaps in another when the selection or the
 option box loads a different setup, and lists the setup's tweens.
 """
 
+import html
+
 import pythontk as ptk
 from qtpy import QtCore, QtWidgets
 
@@ -29,7 +31,7 @@ COL_STATUS = 4
 MODE_WEIGHT = "Weight-based"
 MODE_FRAME = "Frame-based"
 
-#: An apply result (``ApplyStatus.value``) -> the Status column's key.
+#: An apply result (``ptk.TweenStatus.value``) -> the Status column's key.
 STATUS_KEYS = {
     "applied": "applied",
     "skipped_duplicate": "skipped",
@@ -87,6 +89,9 @@ class BlendshapeAnimatorSlots(Slots):
         # Per-row last-apply status, keyed by tween mesh name. Survives refreshes
         # so a tween that errored on apply stays red until the next attempt.
         self._row_status = {}
+        # The meshes that may have been changed since the rows were read: those selected or
+        # active, or that were until the last selection.
+        self._watched = set()
         self._mode_fields = None  # which input the edit-mode combo shows (cmb000_init)
         self._show_only_mismatches = False  # the tree's header filter toggle
         self._sel_token = None
@@ -104,7 +109,7 @@ class BlendshapeAnimatorSlots(Slots):
         self._update_setup_active()
         self._install_selection_sync()
         if bound and self.animator.has_setup():
-            self._set_status(f"Loaded existing setup on {self.animator.base_mesh}")
+            self._set_loaded()
         else:
             self._set_status(
                 "Ready. Select 2 meshes (source, target) and click Create Setup."
@@ -122,9 +127,10 @@ class BlendshapeAnimatorSlots(Slots):
 
     def _install_selection_sync(self) -> None:
         """Follow the selection: a selected base mesh with a setup rebinds the panel.
+        Follow an undo, which changes what the rows show.
 
-        Persistent (the callback re-reads the selection each time); it ends with
-        the window (``connect_cleanup``).
+        Persistent (each callback reads the scene again); it ends with the window
+        (``connect_cleanup``).
         """
         if self._sel_token is not None:
             return
@@ -133,6 +139,8 @@ class BlendshapeAnimatorSlots(Slots):
             self._sel_token = mgr.subscribe(
                 "SelectionChanged", self._on_selection_changed, owner=self
             )
+            for event in ("Undo", "Redo"):
+                mgr.subscribe(event, self._on_undo, owner=self)
             mgr.connect_cleanup(self.ui, owner=self)
         except RuntimeError:
             pass
@@ -159,13 +167,54 @@ class BlendshapeAnimatorSlots(Slots):
 
     def _on_selection_changed(self) -> None:
         """SelectionChanged: rebind to the selected base mesh's setup."""
+        self._watch()
         # A tree click selects its tween meshes too: don't bounce that back.
         if self._syncing_selection:
             return
         if self._try_bind_from_selection():
-            self._set_status(f"Loaded existing setup on {self.animator.base_mesh}")
-            self._refresh_tree()
+            self._set_loaded()
+            self._refresh_tree(every=True)
             self._update_setup_active()
+        elif self._forget_stale(every=self.animator.base_mesh in self._watched):
+            self._watched.clear()
+            self._refresh_tree()
+        self._watched.clear()  # read by now, but for those selected still
+        self._watch()
+
+    def _set_loaded(self, level: str = "info") -> None:
+        """Say which setup was loaded, whether its morph itself plays wrong, what else the
+        host found in it, and how many tweens of its base to look at: those of no morph, which
+        the list has not, and those that went to theirs by a guess."""
+        told = [
+            f"{len(names)} tween(s) {what}"
+            for names, what in (
+                (self.animator.strays, "of no morph"),
+                (self.animator.guesses, "taken by a guess"),
+            )
+            if names
+        ]
+        if self.animator.remarks:
+            told.insert(0, f"{len(self.animator.remarks)} remark(s) on its morph")
+        if self.animator.flaw:
+            told.insert(0, "its morph plays wrong")
+        self._set_status(
+            f"Loaded existing setup on {self.animator.base_mesh}"
+            + (f": {', '.join(told)} (see the log)" if told else ""),
+            level="warning" if told else level,
+        )
+
+    def _watch(self) -> None:
+        """Watch the meshes that may be changed now, those selected or active."""
+        self._watched.update(self.animator.worked_on())
+
+    def _on_undo(self) -> None:
+        """Undo, Redo: list the tweens there are now. What was applied may no longer
+        be, so none is shown as applied until it is again. One that went back past the
+        loading of the setup took what tells its tweens: it is written again first."""
+        self.animator.relink()
+        self._row_status.clear()
+        self._refresh_tree()
+        self._update_setup_active()
 
     # =========================================================================
     # Header
@@ -191,7 +240,8 @@ class BlendshapeAnimatorSlots(Slots):
             setToolTip=self.sb.tooltip.fmt(
                 title="Load From Existing",
                 body="Bind to the morph setup on the selected base mesh instead "
-                "of creating a new one.",
+                "of creating a new one. Where it has several, select the target or a "
+                "tween of the one meant along with it.",
             ),
         )
         menu.btn_from_existing.clicked.connect(self._action_from_existing)
@@ -219,37 +269,35 @@ class BlendshapeAnimatorSlots(Slots):
             name=self.ui.le000.text() or "morph",
             test_setup=False,
         )
-        if ok:
+        target = self.animator.target_mesh
+        said = f"Setup created: {self.animator.base_mesh} -> {target}"
+        if not ok:
+            self._set_status("Create Setup failed: see the log.", level="error")
+        elif self.animator.target_differs:
             self._set_status(
-                f"Setup created: {self.animator.base_mesh} -> "
-                f"{self.animator.target_mesh}",
-                level="success",
+                f"{said}. The morph does not hold the shape {target} has now: see the "
+                "log.",
+                level="warning",
             )
         else:
-            self._set_status("Create Setup failed: see the log.", level="error")
-        self._refresh_tree()
+            self._set_status(said, level="success")
+        self._refresh_tree(every=True)
         self._update_setup_active()
 
     def _action_from_existing(self) -> None:
-        ok = self._adopt(self.tk.BlendshapeAnimator.from_existing())
-        self._set_status(
-            f"Loaded existing setup on {self.animator.base_mesh}"
-            if ok
-            else "Load From Existing failed: see the log.",
-            level="success" if ok else "error",
-        )
-        self._refresh_tree()
+        if self._adopt(self.tk.BlendshapeAnimator.from_existing()):
+            self._set_loaded(level="success")
+        else:
+            self._set_status("Load From Existing failed: see the log.", level="error")
+        self._refresh_tree(every=True)
         self._update_setup_active()
 
     def _action_recover_setup(self) -> None:
-        ok = self._adopt(self.tk.BlendshapeAnimator.recover_setup())
-        self._set_status(
-            f"Recovered setup on {self.animator.base_mesh}"
-            if ok
-            else "Recover Setup failed: see the log.",
-            level="success" if ok else "error",
-        )
-        self._refresh_tree()
+        if self._adopt(self.tk.BlendshapeAnimator.recover_setup()):
+            self._set_outcome(f"Recovered setup on {self.animator.base_mesh}.")
+        else:
+            self._set_status("Recover Setup failed: see the log.", level="error")
+        self._refresh_tree(every=True)
         self._update_setup_active()
 
     # =========================================================================
@@ -326,8 +374,8 @@ class BlendshapeAnimatorSlots(Slots):
         return False
 
     def b001(self, widget) -> None:
-        """Add Tweens — by weight or by frame, as the edit-mode combo says (one
-        undo step per batch, in Maya)."""
+        """Add Tweens — by weight or by frame, as the edit-mode combo says: one undo
+        step per batch."""
         if not self._require_setup():
             return
         menu = widget.option_box.menu
@@ -412,9 +460,10 @@ class BlendshapeAnimatorSlots(Slots):
         menu.add(
             "QCheckBox",
             setText="Delete mismatched",
-            setChecked=True,
+            setChecked=False,
             setObjectName="delete_mismatched",
-            setToolTip="Delete tween meshes whose vertex count no longer matches the base.",
+            setToolTip="Delete tween meshes whose vertex count no longer matches the base.\n"
+            "The morph does not have their shape: what was sculpted on them goes too.",
         )
 
     def b004(self, widget) -> None:
@@ -426,18 +475,36 @@ class BlendshapeAnimatorSlots(Slots):
             delete_mismatched=menu.delete_mismatched.isChecked(),
             apply_valid_only=menu.apply_valid_only.isChecked(),
         )
-        self._set_status("Cleanup complete.", level="success")
+        self._set_outcome("Cleanup complete.")
         self._refresh_tree()
 
     def b005(self, widget) -> None:
-        """Recover Animation."""
+        """Recover Animation — say which frames, and how sure they are."""
         if not self._require_setup():
             return
-        ok = self.animator.recover_animation()
-        self._set_status(
-            "Animation recovered." if ok else "Animation recovery failed.",
-            level="success" if ok else "error",
-        )
+        kept = self.animator.frame_range()
+        remembered = None if kept else self.animator.remembered_range()
+        if not self.animator.recover_animation():
+            self._set_status("Animation recovery failed: see the log.", level="error")
+            return
+        start, end = self.animator.frame_range()
+        if kept:
+            said, level = f"The morph still has its keys ({start} to {end}).", "info"
+        elif remembered is None:
+            said, level = (
+                f"Keyed over the default range, {start} to {end}: no two frame-based "
+                "tweens say what it was.",
+                "warning",
+            )
+        elif remembered[2]:
+            said, level = (
+                f"Animation recovered: {start} to {end}, up to {remembered[2]} "
+                "frame(s) off. The tweens that say so are close together.",
+                "warning",
+            )
+        else:
+            said, level = f"Animation recovered: {start} to {end}.", "success"
+        self._set_status(said, level=level)
 
     # =========================================================================
     # Export section (b006, b007, b008)
@@ -452,9 +519,8 @@ class BlendshapeAnimatorSlots(Slots):
             setText="Skip duplicates",
             setChecked=True,
             setObjectName="skip_duplicates",
-            setToolTip="Treat a weight the morph already holds as a skip, not an "
-            "error (Maya's 'Weights must be unique'; Blender updates such a tween "
-            "in place, so never skips).",
+            setToolTip="Of several tweens at one weight the one made last counts.\n"
+            "Report the others as skipped, not as errors.",
         )
         menu.add(
             "QCheckBox",
@@ -470,7 +536,77 @@ class BlendshapeAnimatorSlots(Slots):
     def _record(self, results) -> None:
         """Remember each tween's apply result for the Status column."""
         for tween, status in results:
-            self._row_status[tween.mesh] = getattr(status, "value", status)
+            if tween.mesh:  # else it was deleted, applied
+                self._row_status[tween.mesh] = getattr(status, "value", status)
+
+    def _forget_stale(self, rows=None, every: bool = False) -> bool:
+        """Forget that a tween was applied where the morph has another shape than its mesh
+        by now, sculpted again since: its row is pending. Returns whether there was one.
+
+        Parameters:
+            rows: The tweens and their vertex counts, read from the scene when not given.
+            every: Ask for every tween, not only for those watched (:attr:`_watched`): a
+                dense mesh takes a while to read. A setup just bound may have been changed
+                while another was, and the morph itself while its base was selected.
+        """
+        asked = {m for m, status in self._row_status.items() if status == "applied"}
+        if not every:
+            asked &= self._watched
+        if not asked:
+            return False
+        if rows is None:
+            _base_count, rows = self.animator.tween_topology()
+        tweens = [tween for tween, _count in rows if tween.mesh in asked]
+        held = self.animator.in_morph(tweens)
+        stale = [tween.mesh for tween, holds in zip(tweens, held) if not holds]
+        for mesh in stale:
+            del self._row_status[mesh]
+        return bool(stale)
+
+    @staticmethod
+    def _listed(names) -> str:
+        """*names* for the footer: the first three, and how many more."""
+        more = f" and {len(names) - 3} more" if len(names) > 3 else ""
+        return ", ".join(names[:3]) + more
+
+    def _unapplied(self) -> str:
+        """What the last edit left out of the morph, by name: tweens, and a target whose
+        shape is another by now."""
+        names = [tween.mesh for tween, _status in self.animator.unapplied]
+        if self.animator.target_differs:
+            names.append(self.animator.target_mesh)
+        return self._listed(names)
+
+    def _to_see(self) -> str:
+        """How many shapes the last edit put another in place of, each kept as a mesh, and
+        that the log has more to read, if it has."""
+        count = len(self.animator.displaced)
+        said = f" Replaced {count} shape(s), each kept as a mesh." if count else ""
+        return f"{said} See the log." if count or self.animator.remarks else ""
+
+    def _set_outcome(
+        self, done: str, partly: str = "", in_view=(), kept=(), unclaimed=()
+    ) -> None:
+        """Say *done*; or *partly* (*done*, by default) and what stays in the scene
+        because the morph does not have its shape. And name *in_view*, what should be out
+        of sight and could not be put away, *kept*, what was hidden and not deleted, and
+        *unclaimed*, the targets of nobody knows which morph; and add :meth:`_to_see`."""
+        self._record(self.animator.results)
+        names, said = self._unapplied(), done
+        if names:
+            said = f"{partly or done} Not in the morph, so kept: {names}."
+        for what, meshes in (
+            ("Still in view", in_view),
+            ("Kept, hidden", kept),
+            ("Target of an unknown morph", unclaimed),
+        ):
+            if meshes:
+                said += f" {what}: {self._listed(meshes)}."
+        if names or in_view or kept or unclaimed or self._to_see():
+            said += self._to_see() or " See the log."
+            self._set_status(said, level="warning")
+        else:
+            self._set_status(said, level="success")
 
     @staticmethod
     def _count(results, value: str) -> int:
@@ -488,27 +624,40 @@ class BlendshapeAnimatorSlots(Slots):
         results = self.animator.apply_tweens(
             None, skip_duplicates=skip, validate_topology=validate
         )
-        self._record(results)
-        if results:
-            errors = self._count(results, "error")
+        self._record(self.animator.results)
+        if self.animator.flaw:
+            self._set_status(
+                "Nothing applied: the morph itself plays wrong. See the log.", level="error"
+            )
+        elif results:
+            names = self._unapplied()
+            told = f" Not in the morph: {names}." if names else ""
+            told += self._to_see() or (" See the log." if names else "")
             self._set_status(
                 f"Applied {self._count(results, 'applied')}/{len(results)}, "
-                f"skipped {self._count(results, 'skipped_duplicate')}, errors {errors}",
-                level="warning" if errors else "success",
+                f"skipped {self._count(results, 'skipped_duplicate')}, "
+                f"errors {self._count(results, 'error')}" + (f".{told}" if told else ""),
+                level="warning" if told else "success",
             )
         else:
-            self._set_status("No tweens to apply.")
+            told = self._to_see()
+            self._set_status(f"No tweens to apply.{told}", level="warning" if told else "info")
         self._refresh_tree()
 
     def b007(self, widget) -> None:
         """Remove Target Mesh."""
         if not self._require_setup():
             return
-        ok = self.animator.remove_target_for_export()
-        self._set_status(
-            "Target mesh removed." if ok else "Removal failed: see the log.",
-            level="success" if ok else "error",
-        )
+        if self.animator.remove_target_for_export():
+            self._set_status("Target mesh removed.", level="success")
+        elif self.animator.target_differs:
+            self._set_status(
+                f"{self.animator.target_mesh} stays: the morph does not play the shape it "
+                "has now. See the log.",
+                level="warning",
+            )
+        else:
+            self._set_status("The target stays: see the log.", level="warning")
 
     def b008_init(self, widget) -> None:
         """Finalize for Export — the option box holds its four flags."""
@@ -529,7 +678,8 @@ class BlendshapeAnimatorSlots(Slots):
             (
                 "delete_inbetween_meshes",
                 "Delete in-between meshes",
-                "Delete the tween meshes after applying their edits.",
+                "Delete the tween meshes after applying their edits. One whose shape "
+                "is not in the morph stays.",
             ),
         ):
             widget.option_box.menu.add(
@@ -551,10 +701,16 @@ class BlendshapeAnimatorSlots(Slots):
             hide_target_mesh=menu.hide_target_mesh.isChecked(),
             delete_inbetween_meshes=menu.delete_inbetween_meshes.isChecked(),
         )
-        self._set_status(
-            "Finalized for export." if ok else "Finalize failed.",
-            level="success" if ok else "error",
-        )
+        if ok or self._unapplied():
+            self._set_outcome(
+                "Finalized for export.",
+                "Finalized, but not whole.",
+                self.animator.left_in_view,
+                self.animator.kept,
+                self.animator.unclaimed,
+            )
+        else:
+            self._set_status("Finalize failed: see the log.", level="error")
         self._refresh_tree()
 
     # =========================================================================
@@ -596,7 +752,7 @@ class BlendshapeAnimatorSlots(Slots):
             "refresh",
             "refresh",
             tooltip="Re-scan tween meshes",
-            callback=self._refresh_tree,
+            callback=lambda: self._refresh_tree(every=True),
         )
         tree.header_actions.add(
             "filter",
@@ -634,14 +790,17 @@ class BlendshapeAnimatorSlots(Slots):
         mismatches = sum(1 for _, count in rows if count != base_count)
         return f"{len(rows)} tween(s), {mismatches} topology mismatch(es)"
 
-    def _refresh_tree(self) -> None:
-        """Rebuild the tree from the setup's tweens in the scene."""
+    def _refresh_tree(self, every: bool = False) -> None:
+        """Rebuild the tree from the setup's tweens in the scene, and ask of those watched,
+        or of *every* one, whether the morph has it still."""
+        self._watch()
         tree = self.ui.tree000
         tree.blockSignals(True)
         tree.setSortingEnabled(False)
         tree.clear()
         try:
             base_count, rows = self.animator.tween_topology()
+            self._forget_stale(rows, every)
             for tween, count in rows:
                 if count is None:
                     topology = "unknown"
@@ -757,17 +916,49 @@ class BlendshapeAnimatorSlots(Slots):
             self._set_status(f"Jumped to frame {single.target_frame}")
         elif chosen is act_reapply:
             results = self.animator.apply_tweens(list(tweens))
-            self._record(results)
-            self._set_status(
-                f"Re-applied {self._count(results, 'applied')}/{len(results)} tween(s)"
+            self._set_outcome(
+                f"Re-applied {self._count(results, 'applied')}/{len(results)} tween(s)."
             )
             self._refresh_tree()
         elif chosen is act_delete:
+            self._delete_tweens(tweens)
+
+    def _delete_tweens(self, tweens) -> None:
+        """Delete the meshes of *tweens*. Each is read first, for its row may be behind: one
+        whose shape the morph has not, or that is this morph's by a guess, is deleted only
+        once the person said so."""
+        held = self.animator.in_morph(tweens)
+        lost = [tween.mesh for tween, holds in zip(tweens, held) if not holds]
+        unsure = [
+            tween.mesh
+            for tween, guess in zip(tweens, self.animator.guessed(tweens))
+            if guess and tween.mesh not in lost
+        ]
+        for mesh in lost:
+            self._row_status.pop(mesh, None)
+        asked = [
+            text.format(html.escape(self._listed(names)))
+            for names, text in (
+                (lost, "The morph does not have the shape of {}: what was sculpted there is "
+                 "lost with the mesh."),
+                (unsure, "That this is the morph of {} is a guess: if it is another, what was "
+                 "sculpted there is lost with the mesh."),
+            )
+            if names
+        ]
+        if asked and not self.sb.confirm(
+            " ".join(asked),
+            yes="Delete",
+            no="Cancel",
+            default="Cancel",
+        ):
+            self._set_status("Nothing deleted.")
+        else:
             deleted = self.animator.delete_tweens(tweens)
             for name in deleted:
                 self._row_status.pop(name, None)
             self._set_status(f"Deleted {len(deleted)}/{len(tweens)} tween mesh(es)")
-            self._refresh_tree()
+        self._refresh_tree()
 
     def _toggle_filter_mismatches(self, checked: bool) -> None:
         self._show_only_mismatches = bool(checked)

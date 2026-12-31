@@ -68,7 +68,7 @@ class KeyStashSlots(Slots, ptk.LoggingMixin):
     def header_init(self, widget) -> None:
         """Configure header buttons, the refresh action and the help text."""
         widget.config_buttons("refresh", "collapse", "pin")
-        widget.refresh_requested.connect(self.refresh_from_scene)
+        self.Signals.rewire(widget, refresh_requested=self.refresh_from_scene)
         widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def _initialize_ui(self) -> None:

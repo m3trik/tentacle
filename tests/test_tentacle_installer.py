@@ -71,6 +71,22 @@ def _under(path, root):
     )
 
 
+def _in_blender(case, version=(5, 1, 2)):
+    """Stand a ``bpy`` of *version* in for as long as *case* runs, and hand it over."""
+    fake_bpy = types.ModuleType("bpy")
+    fake_bpy.app = types.SimpleNamespace(
+        version=version, background=True, factory_startup=False
+    )
+    fake_bpy.ops = mock.MagicMock()
+    had = sys.modules.get("bpy")
+    sys.modules["bpy"] = fake_bpy
+    if had is None:
+        case.addCleanup(sys.modules.pop, "bpy", None)
+    else:
+        case.addCleanup(sys.modules.__setitem__, "bpy", had)
+    return fake_bpy
+
+
 def _write_dist(target, name, version, record=()):
     """A minimal dist-info for *name* in *target*, the way ``pip --target`` leaves one.
 
@@ -451,6 +467,7 @@ class TestStructure(unittest.TestCase):
         )
         fake_bpy.utils = types.SimpleNamespace(register_class=lambda cls: None)
         fake_bpy.utils.unregister_class = lambda cls: None
+        fake_bpy.app = types.SimpleNamespace(version=(5, 1, 2))
         with (
             mock.patch.dict(sys.modules, {"bpy": fake_bpy}),
             mock.patch.object(installer, "target_dir", return_value=str(TEMP)),
@@ -1227,6 +1244,7 @@ class TestFlow(unittest.TestCase):
         for p in self.patches:
             p.start()
         self.path_before = list(sys.path)
+        _in_blender(self)
 
     def tearDown(self):
         for p in self.patches:
@@ -1851,7 +1869,9 @@ class TestFlow(unittest.TestCase):
 
         fake_bpy = types.ModuleType("bpy")
         fake_bpy.ops = mock.MagicMock()
-        fake_bpy.app = types.SimpleNamespace(factory_startup=False)
+        fake_bpy.app = types.SimpleNamespace(
+            factory_startup=False, version=(5, 1, 2)
+        )
         with (
             mock.patch.dict(sys.modules, {"bpy": fake_bpy}),
             mock.patch.object(self.installer, "host", return_value="blender"),
@@ -2417,6 +2437,118 @@ class TestFlow(unittest.TestCase):
             self.assertEqual(self.installer.main(["update"]), 1)
 
 
+class TestBlenderTooOld(unittest.TestCase):
+    """Blender enables an add-on whose ``bl_info`` names a later version than its own, with a
+    warning only its entry in the add-on list shows. The installer then downloaded everything
+    into it and started a menu that cannot run there."""
+
+    def setUp(self):
+        self.module = _load()
+        self.installer = self.module.TentacleInstaller
+        self.target = TEMP / "too_old_target"
+        shutil.rmtree(self.target, ignore_errors=True)
+        self.target.mkdir(parents=True)
+        self.addCleanup(shutil.rmtree, self.target, True)
+        self.bpy = _in_blender(self, (4, 5, 3))
+        self.seams = {}
+        for name, value in {
+            "target_dir": str(self.target),
+            "python_exe": "PY",
+            "is_installed": True,
+            "loaded": False,
+            "install": [],
+            "update": [],
+            "uninstall": ["tentacletk"],
+            "launch": None,
+            "_provision_async": None,
+            "_say": None,
+        }.items():
+            patch = mock.patch.object(self.installer, name, return_value=value)
+            self.seams[name] = patch.start()
+            self.addCleanup(patch.stop)
+        self.addCleanup(sys.path.__setitem__, slice(None), list(sys.path))
+
+    def _nothing_ran(self):
+        for name in ("install", "update", "launch", "_provision_async"):
+            self.seams[name].assert_not_called()
+
+    def _told(self):
+        """What the person was told, on the channel that shows a problem."""
+        self.assertTrue(self.seams["_say"].call_args.kwargs.get("error"))
+        return self.seams["_say"].call_args.args[1]
+
+    def test_a_start_names_both_versions_and_does_nothing_else(self):
+        self.assertIsNone(self.installer.ensure_and_launch("blender"))
+        self._nothing_ran()
+        self.assertEqual(
+            self._told(), "Tentacle needs Blender 5.1 or later; this is Blender 4.5.3."
+        )
+
+    def test_an_update_is_refused_and_not_left_for_the_next_start(self):
+        for loaded in (False, True):
+            with self.subTest(loaded=loaded):
+                self.seams["loaded"].return_value = loaded
+                self.assertIn("5.1 or later", self.installer.request("blender", "update"))
+                self.assertIn("5.1 or later", self._told())
+                self._nothing_ran()
+                self.assertFalse(
+                    self.installer.read_manifest(str(self.target)).get("pending")
+                )
+
+    def test_an_uninstall_still_works(self):
+        self.installer.request("blender", "uninstall")
+        self.installer.write_manifest(str(self.target), pending="uninstall")
+        self.installer.ensure_and_launch("blender")
+        self.assertEqual(self.seams["uninstall"].call_count, 2)
+        self._nothing_ran()
+
+    def test_the_command_line_says_so_and_fails(self):
+        for verb in ("install", "update"):
+            with (
+                self.subTest(verb=verb),
+                contextlib.redirect_stdout(io.StringIO()) as out,
+            ):
+                self.assertEqual(self.installer.main([verb]), 1)
+                self.assertIn("needs Blender 5.1 or later", out.getvalue())
+        self.bpy.ops.preferences.addon_install.assert_not_called()
+        self._nothing_ran()
+
+    def test_the_addons_own_preferences_say_so(self):
+        self.bpy.types = types.SimpleNamespace(
+            Operator=type("Operator", (), {}),
+            AddonPreferences=type("AddonPreferences", (), {}),
+        )
+        self.bpy.utils = mock.MagicMock()
+        self.installer.register_blender_ui("tentacle_installer")
+        prefs = self.installer._blender_ui[-1]()
+        prefs.layout = mock.MagicMock()
+        prefs.draw(None)
+        texts = [kw.get("text", "") for _, kw in prefs.layout.label.call_args_list]
+        self.assertTrue(any("5.1 or later" in text for text in texts), texts)
+
+    def test_the_stated_minimum_runs(self):
+        self.bpy.app.version = self.module.bl_info["blender"]
+        self.installer.write_manifest(str(self.target), pins=[])
+        self.installer.ensure_and_launch("blender")
+        self.seams["_say"].assert_not_called()
+        self.seams["launch"].assert_called_once_with("blender")
+
+    def test_maya_is_never_asked(self):
+        sys.modules.pop("bpy")
+        self.installer.ensure_and_launch("maya")
+        self.seams["_say"].assert_not_called()
+        self.seams["launch"].assert_called_once_with("maya")
+
+    def test_both_addon_files_state_one_minimum(self):
+        tree = ast.parse((PACKAGE / "tcl_blender.py").read_text(encoding="utf-8"))
+        stub = next(
+            ast.literal_eval(node.value)
+            for node in tree.body
+            if isinstance(node, ast.Assign) and node.targets[0].id == "bl_info"
+        )
+        self.assertEqual(stub["blender"], self.module.bl_info["blender"])
+
+
 #: ``importlib.machinery.EXTENSION_SUFFIXES`` of the interpreters a profile crosses:
 #: Blender 4.x (3.11) -> 5.1 (3.13), and 5.1's on Linux. The suite itself may run on
 #: either, so every check names the IMPORTING interpreter's list, never this one's.
@@ -2442,6 +2574,7 @@ class _TargetCase(unittest.TestCase):
         ):
             patch.start()
             self.addCleanup(patch.stop)
+        _in_blender(self)
         path_before = list(sys.path)
         self.addCleanup(sys.path.__setitem__, slice(None), path_before)
         self.addCleanup(shutil.rmtree, self.target, True)

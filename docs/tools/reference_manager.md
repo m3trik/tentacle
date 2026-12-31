@@ -33,6 +33,8 @@ Opened from the Scene menu (**Reference Manager**), in Maya and Blender.
   every row, another app's file too, so one Naming setup lists the same files in Maya and Blender. Maya's autosaves and numbered saves and the conversions a project keeps are never listed.
 - **Right-click the table's header** to show, hide or reorder its columns; the layout is remembered. Notes starts
   hidden, and the filter still reads it unless its option box is set to *Filter: Files*.
+- **A `.blend` can be converted on another computer**: pick it as **Run on** in the
+  [DCC Bridge](dcc_bridge.md#use-another-computer)'s header menu, in Maya.
 - **The footer names the session's workspace**, in the warning color while the files listed are another's. Hover it
   for both folders; the home button beside Workspaces sets the session's to the one listed.
 - **The header menu's presets** keep all of it: the Naming fields, their buttons, Hide Extension and Include Types.
