@@ -19,7 +19,7 @@ class CutOnAxisSlots(Slots):
             "Select one or more mesh objects.",
             "Check an <b>Axis</b> and pick a <b>Pivot</b>: Manip, Object, World or Center.",
             "Set <b>Amount</b> and <b>Offset</b>; <b>Spacing</b> and <b>Interpolation</b> shape how the cuts spread.",
-            "Toggle <b>Preview</b>, then press <b>Cut</b>. <b>Delete</b> and <b>Mirror</b> rebuild a symmetric half.",
+            "Toggle <b>Preview</b>, then press <b>Create</b>. <b>Delete</b> and <b>Mirror</b> rebuild a symmetric half.",
         ],
         "notes": [
             "<b>Manip</b> is Maya's manipulator pivot; in Blender, the Transform Pivot Point setting.",

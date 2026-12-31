@@ -3,7 +3,7 @@
 from pythontk.core_utils.module_resolver import bootstrap_package
 
 __package__ = "tentacle"
-__version__ = "0.22.0"
+__version__ = "0.23.0"
 
 #: Base of every panel's guide link (its Slots class's ``DOCS_URL``, shown at the foot of its help card): the public
 #: repo at ``main``, so a panel appends only its guide's repo-relative path, one place to repoint at a fork or a tag.
@@ -19,6 +19,8 @@ DEFAULT_INCLUDE = {
 #: MovedNameError naming the new home. ``{name: (new home, version)}``; a category
 #: composed into one Slots class lists the mixin its forks shared.
 MOVED_NAMES = {
+    # The footer's icon buttons are declared as rows (2026-12-30).
+    "MaterialsSlots.b006_init": ("uitk.Footer.add_slot_buttons (the row names the icon)", "0.23.0"),
     # The Arnold Preview Shader panel is gone (2026-11-11): Arnold renders,
     # previews and bakes bridge every material Arnold cannot translate on their
     # own, so the manual Add / Remove had no job left. The engine stays mayatk's.

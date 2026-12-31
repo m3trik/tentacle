@@ -10,7 +10,7 @@ Slice selected meshes along an axis, then optionally delete or mirror the cut ha
 1. Select one or more mesh objects.
 2. Check an **Axis** and pick a **Pivot**: Manip, Object, World or Center.
 3. Set **Amount** and **Offset**; **Spacing** and **Interpolation** shape how the cuts spread.
-4. Toggle **Preview**, then press **Cut**. **Delete** and **Mirror** rebuild a symmetric half.
+4. Toggle **Preview**, then press **Create**. **Delete** and **Mirror** rebuild a symmetric half.
 
 > **Manip** is Maya's manipulator pivot; in Blender, the Transform Pivot Point setting.
 <!-- /help:cut_on_axis -->

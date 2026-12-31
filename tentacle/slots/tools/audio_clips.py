@@ -523,7 +523,8 @@ class AudioClipsSlots(Slots):
         Anything else is named and skipped."""
         playable, convertible, unsupported = [], [], []
         playable_ext = set(self.engine.PLAYABLE_EXTENSIONS)
-        convertible_ext = self._convertible()
+        converts = self.ui.header.menu.chk_auto_convert.isChecked()
+        convertible_ext = self._convertible() if converts else set()
         for path in paths or ():
             ext = os.path.splitext(path)[1].lower()
             if ext in playable_ext:
@@ -539,7 +540,7 @@ class AudioClipsSlots(Slots):
             self.sb.message_box(
                 f"<strong>Unsupported audio</strong>.<br>Skipped:<br>{names}"
             )
-        if not convertible or not self.ui.header.menu.chk_auto_convert.isChecked():
+        if not convertible:
             return playable
         # FFmpeg converts them to WAV.
         if not self.sb.tool_offer("FFmpeg").settle(ptk.VidUtils.resolve_ffmpeg):

@@ -720,7 +720,7 @@ class ClipMotionMixin:
 
         A key the Shot Manifest keyed is no part of the plan: its build
         places it (``ShotSequencer.looks_on``), and its look goes into
-        *left*.  Nor is one its curve keeps (``ShotSequencer._open_curves``),
+        *left*.  Nor is one its curve keeps (``ShotSequencer.open_curves``),
         whose row goes into *kept*.
 
         Returns ``(curve_moves, shot_extents, labels, moved)``:
@@ -757,7 +757,7 @@ class ClipMotionMixin:
             if not obj_name or not attr_name:
                 continue
             curves = host.curves_for_attr(obj_name, attr_name)
-            open_curves = seq._open_curves(curves) if seq else curves
+            open_curves = seq.open_curves(curves) if seq else curves
             if len(open_curves) < len(curves):
                 kept.append((obj_name, attr_name))
             curves = open_curves

@@ -33,5 +33,5 @@ Opened from the Materials menu (**Image to Plane**), in Maya and Blender.
 import mayatk as mtk
 
 planes = mtk.ImageToPlane.create(["D:/ref/front.png", "D:/ref/side.png"], plane_height=180.0)
-mtk.ImageToPlane.remove(planes)
+mtk.ImageToPlane.remove(planes.values())
 ```

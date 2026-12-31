@@ -1,6 +1,10 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-31 -- Fixed: Audio Clips names the files it skips with **Auto Convert** off (`slots/tools/audio_clips.py`).** It left them out without a word. Test (red first): `test_audio_clips_panel.py`.
+- **2026-12-31 -- Docs: the help of Shots, Cut on Axis and Color ID, the Curtain and Image to Plane examples and the parity page say what the tools do.** The Shots help had said that deleting a shot never cuts a key; its **Delete** button does.
+- **2026-12-31 -- Removed: `MaterialsSlots.b006_init`.** The button is declared with its icon, by `Footer.add_slot_buttons`.
+- **2026-12-31 -- Changed: the Shot Sequencer calls the library's public names (`slots/tools/_shot_sequencer/`).** Needs the pythontk of the same day.
 - **2026-12-31 -- Added: *With Filename*, a flyout of *Copy Path* in the Workspace list's Scene Directory row, copies the scene file's full path (`slots/main.py`).** *Copy Path* itself still copies the folder.
   - Test (red first): `tests/test_main_workspace.py` `test_copy_paths_flyout_copies_the_path_with_the_filename`.
 - **2026-12-30 -- Changed: the Reference Manager says "No workspaces in ..." as a note, not a warning (`slots/tools/_reference_manager/workspaces.py`).** A new project has no scene yet, so the panel warned each time it opened there.

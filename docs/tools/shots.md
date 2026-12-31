@@ -13,7 +13,7 @@ Generation settings, shot properties, and gap control shared by the Shot Manifes
 
 > A button's option box (▸) holds its choices, and the button names the pick: **Swap With**'s shot, **Shift To**'s frame, **Delete Stale Shots**' scope.
 
-> **Swap With** trades two shots' places, keys and all, or copies one's animation over the other; deleting shots removes their records only, never a key.
+> **Swap With** trades two shots' places, keys and all, or copies one's animation over the other; **Delete** cuts the shot's keys and closes the gap unless its options say otherwise; the scoped **Delete Stale Shots** removes records only, never a key.
 <!-- /help:shots -->
 
 Opened from the Shot Manifest and the Shot Sequencer, in Maya and Blender.

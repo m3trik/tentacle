@@ -36,6 +36,6 @@ Opened from the Deformation menu (**Curtain Generator**), in Maya and Blender.
 ```python
 import mayatk as mtk
 
-rail = mtk.Curtain.rail_from_selection(["rail_crv"])
-mtk.Curtain.create(rail, height=4.0, hanging_points=7, fullness=2.0)
+points, closed = mtk.Curtain.rail_from_selection(["rail_crv"])
+mtk.Curtain.create(points, closed=closed, height=4.0, hanging_points=7, fullness=2.0)
 ```

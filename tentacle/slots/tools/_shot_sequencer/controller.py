@@ -203,10 +203,10 @@ class ShotSequencerController(
             for obj, attr in rows
             for curve in (host.curves_for_attr(obj, attr) if attr else host.object_curves(obj))
         ]
-        takes = seq._open_curves(curves) if curves else ()
+        takes = seq.open_curves(curves) if curves else ()
         return self._not_edited(
             {
-                seq._curve_label(str(host.curve_id(curve)), curve)
+                seq.curve_label(str(host.curve_id(curve)), curve)
                 for curve in curves
                 if curve not in takes
             }
@@ -215,7 +215,7 @@ class ShotSequencerController(
     @staticmethod
     def _not_edited(names) -> str:
         """What a footer adds for the curves an edit passed over
-        (``ShotSequencer._open_curves``)."""
+        (``ShotSequencer.open_curves``)."""
         if not names:
             return ""
         return f" · {', '.join(sorted(names))} not edited: locked, or from another file"

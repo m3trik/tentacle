@@ -7,9 +7,10 @@ How tentacle keeps every panel working in both hosts, and how a tool is ported f
 Parity is tracked per control, not per file, across three relationships:
 
 1. **Shared panels and marking-menu categories**: one tentacle `.ui` and one Slots class for both hosts (a tool:
-   `ui/tools/<tool>.ui` and `slots/tools/<tool>.py`; a category: `ui/<category>.ui` and `slots/<category>.py`),
-   reaching each host through `self.tk` or the tool's API. Every control works in both hosts, or carries a
-   `requires` tag that hides it where its host cannot serve it, never a stub.
+   `ui/tools/<tool>.ui` and `slots/tools/<tool>.py`, less the `.ui` for a bridge, whose window comes with its class;
+   a category: `ui/<category>.ui` and `slots/<category>.py`), reaching each host through
+   `self.tk` or the tool's API. Every control works in both hosts, or carries a `requires` tag that hides it where
+   its host cannot serve it, never a stub; the Bridge tool alone disables such an option and says why, to keep one layout.
 2. **The API halves**: mayatk and blendertk, by name and behavior, and by signature where a shared panel calls the
    operation ([CODE_STANDARD §5](https://github.com/m3trik/m3trik/blob/main/docs/design/CODE_STANDARD.md#5-public-api-contract-and-deprecation)).
    Every library call a shared panel makes resolves, and behaves alike, on both toolkits.

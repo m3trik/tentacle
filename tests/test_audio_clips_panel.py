@@ -417,6 +417,7 @@ class TestAudioClipsPanelList(_PanelCase):
         sb.tk.AudioClips.add_tracks.return_value = ["hat"]
         slots.btn_add_tracks()
         sb.tk.AudioClips.add_tracks.assert_called_once_with(["C:/a/hat.wav"])
+        self.assertIn("ride.mp3", sb.message_box.call_args[0][0])
 
     def test_blender_plays_every_offered_format_without_ffmpeg(self):
         slots, sb, _ = _panel(_engine(BLENDER_API))

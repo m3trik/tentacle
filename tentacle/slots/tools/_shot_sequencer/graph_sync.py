@@ -290,9 +290,9 @@ class GraphSync:
         """
         seq = self.controller.sequencer
         live = self.host.curves_by_id(ids)
-        takes = seq._open_curves([curve for curve, _key in live.values()])
+        takes = seq.open_curves([curve for curve, _key in live.values()])
         kept = {
-            cid: seq._curve_label(key, curve)
+            cid: seq.curve_label(key, curve)
             for cid, (curve, key) in live.items()
             if curve not in takes
         }
@@ -306,7 +306,7 @@ class GraphSync:
         if seq is None or not edits:
             return
         live, note = self._editable([cid for cid, _rows in edits])
-        planned, shot_extents, left, n = seq._plan_key_edits(
+        planned, shot_extents, left, n = seq.plan_key_edits(
             [(*live[cid], rows) for cid, rows in edits if cid in live]
         )
         values = {curve: rows for curve, (rows, _pairs) in planned.items() if rows}
@@ -454,7 +454,7 @@ class GraphSync:
             rows = self._owners.get(cid) if times else None
             if rows:
                 row = next((r for r in rows if (r[0], cid) in shown), rows[0])
-                targets.append((*row, sorted(times), seq._shot_at(min(times))))
+                targets.append((*row, sorted(times), seq.shot_at(min(times))))
         return targets
 
     def on_key_menu(self, menu, groups) -> None:
