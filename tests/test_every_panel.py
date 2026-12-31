@@ -11,15 +11,17 @@ import functools
 import unittest
 from unittest import mock
 
-import blendertk as btk
-
+from _host import blendertk_on_path
 from uitk.testing import PanelSweep
 
 from tentacle.testing import PanelStage
 
 
+@unittest.skipUnless(blendertk_on_path(), "opens the panels over blendertk")
 class TestEveryPanel(unittest.TestCase):
     def test_each_opens_and_complains_of_nothing(self):
+        import blendertk as btk
+
         sb = PanelStage.switchboard()  # one for them all: building it is the slow part
         panels = {
             name: functools.partial(sb.handlers.ui.get, name)

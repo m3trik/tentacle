@@ -6,6 +6,7 @@ person's settings."""
 import unittest
 from unittest import mock
 
+from _host import blendertk_on_path
 from uitk.testing import StageError, TestSandbox
 
 from tentacle import testing
@@ -25,6 +26,7 @@ class TestSwitchboard(unittest.TestCase):
 
 
 class TestOpenTool(unittest.TestCase):
+    @unittest.skipUnless(blendertk_on_path(), "opens the page over blendertk")
     def test_a_menu_page_opens_with_its_buttons(self):
         """The stage knew the tools alone: a page opened as a window with nothing in it.
         Added: 2026-12-24"""

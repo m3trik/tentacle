@@ -26,7 +26,7 @@ from unittest import mock
 import pythontk as ptk
 from uitk import OffscreenApp
 
-from _host import MAYA_AVAILABLE, maya_module
+from _host import MAYA_AVAILABLE, blendertk_on_path, maya_module
 from tentacle.slots._slots import Slots
 from tentacle.slots.duplicate import DuplicateSlots
 from tentacle.testing import PanelStage
@@ -231,6 +231,7 @@ class TestTb002AutoInstance(_SlotsCase):
         self.assertNotIn("No matching geometry found", self._message())
 
 
+@unittest.skipUnless(MAYA_AVAILABLE or blendertk_on_path(), "opens the page over a host's library")
 class TestTheOptionBox(unittest.TestCase):
     """Auto Instance's option menu on the real page, opened unseen in the host that runs
     this (in Blender too, by ``blender/duplicate_check.py``)."""

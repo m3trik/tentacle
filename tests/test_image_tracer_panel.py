@@ -36,7 +36,7 @@ def _panel(
     host_has_blue_pencil=True,
 ):
     """A Slots instance over a mock ui and a mock toolkit; returns it, the
-    switchboard and the patched ``QTimer.singleShot``."""
+    switchboard and the timer class it starts one of."""
     sb = mock.MagicMock()
     if not host_has_blue_pencil:
         del sb.tk.ImageTracer.open_blue_pencil  # Blender's ImageTracer has none
@@ -45,9 +45,7 @@ def _panel(
     ui.s000.value.return_value = scale
     ui.s001.value.return_value = simplify
     ui.header.menu.chk000.isChecked.return_value = blue_pencil
-    with mock.patch("qtpy.QtCore.QTimer.singleShot") as later:
-        slots = ImageTracerSlots(sb)
-    return slots, sb, later
+    return ImageTracerSlots(sb), sb, sb.QtCore.QTimer
 
 
 def _menu_entry(header, object_name):
@@ -164,8 +162,10 @@ class TestImageTracerPanel(_PanelCase):
         ui = sb.loaded_ui.image_tracer
         slots.chk000(True)
         ui.txt000.setEnabled.assert_called_with(False)
-        # Once the settings have restored, the box's state is re-applied.
-        later.assert_called_once_with(200, slots._sync_ui)
+        # Once the settings have restored, the box's state is re-applied, unless
+        # the panel has gone by then, and its timer with it.
+        later.assert_called_once_with(ui, singleShot=True, timeout=slots._sync_ui)
+        later.return_value.start.assert_called_once_with(200)
         ui.header.menu.chk000.isChecked.return_value = False
         slots._sync_ui()
         ui.txt000.setEnabled.assert_called_with(True)

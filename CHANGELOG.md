@@ -1,6 +1,8 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-31 -- Fixed: the Image Tracer closed right after it opened raises nothing (`slots/tools/image_tracer.py`).** It read a box of the closed panel a fifth of a second later. Test (red first, on Linux): `test_every_panel.py`.
+- **2026-12-31 -- Tests: what opens a panel over blendertk is skipped where only the Maya half is installed, as in this repo's CI.**
 - **2026-12-31 -- Fixed: Audio Clips names the files it skips with **Auto Convert** off (`slots/tools/audio_clips.py`).** It left them out without a word. Test (red first): `test_audio_clips_panel.py`.
 - **2026-12-31 -- Docs: the help of Shots, Cut on Axis and Color ID, the Curtain and Image to Plane examples and the parity page say what the tools do.** The Shots help had said that deleting a shot never cuts a key; its **Delete** button does.
 - **2026-12-31 -- Removed: `MaterialsSlots.b006_init`.** The button is declared with its icon, by `Footer.add_slot_buttons`.

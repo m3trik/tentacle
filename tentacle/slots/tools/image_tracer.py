@@ -44,10 +44,9 @@ class ImageTracerSlots(Slots):
         self._open_blue_pencil = getattr(self.tk.ImageTracer, "open_blue_pencil", None)
 
         # Re-apply chk000's restored state to the path field once the panel's
-        # settings have loaded.
-        from qtpy import QtCore
-
-        QtCore.QTimer.singleShot(200, self._sync_ui)
+        # settings have loaded, by a timer that goes with the panel: one closed
+        # before then has no box to read.
+        self.sb.QtCore.QTimer(self.ui, singleShot=True, timeout=self._sync_ui).start(200)
 
     def _sync_ui(self):
         """Enable the path field per the (restored) Use Blue Pencil box."""
