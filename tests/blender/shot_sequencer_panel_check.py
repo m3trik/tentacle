@@ -1187,10 +1187,11 @@ def _run_panel_checks():
 
     _st, _offs = _closing_case(
         "PlaceLanding",
-        [("A", 0, 40), ("B", 40, 80), ("C", 80, 120)],
-        ((10, 0), (25, 4), (40, -1), (55, 3), (80, 0), (95, 6), (120, 2)),
+        [("A", 0, 40), ("B", 40, 80), ("C", 80, 120), ("D", 120, 160)],
+        ((10, 0), (25, 4), (40, -1), (55, 3), (80, 0), (95, 6), (120, 2))
+        + ((135, 5), (150, -1)),
         lambda sq, st: sq.move_sequences_to_shot(
-            [{"kind": "anim", "obj": "PlaceLanding", "start": 10.0, "end": 40.0}],
+            [{"kind": "anim", "obj": "PlaceLanding", "start": 135.0, "end": 150.0}],
             st.shot_by_name("B").shot_id,
         ),
         {"C": (80, 120)},

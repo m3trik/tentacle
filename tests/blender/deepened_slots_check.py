@@ -500,7 +500,7 @@ try:
             r_obj.keyframe_insert(data_path="location", index=1, frame=f)  # static
         ry_key = btk.BlenderShotsHost.curve_key(r_obj.name, "location", 1)
         claims.edit_ledger.record_authored(ry_key, 0.0, 0, "show", r_obj.name)
-        slot.tb019(option_box(chk000=chk(True), chk030=chk(True), chk032=chk(False),
+        slot.tb019(option_box(chk000=chk(True), chk030=chk(True), d018=spin(0.0),
                               chk040=chk(False), d017=spin(0.001)))
         check("animation tb019 releases the claims of the keys and curves it deletes",
               not claims.edit_ledger.owns_any(r_key, 10.0)
@@ -680,6 +680,36 @@ try:
     pos_b = sorted(tuple(round(c, 4) for c in (b.matrix_world @ v.co)) for v in b.data.vertices)
     check("polygons tb009 snaps onto the active mesh", pos_a == pos_b)
 
+    # ---- polygons tb010 Straighten Topology (an open pipe, its top two loops turned 30 degrees)
+    reset()
+    import math
+
+    ring = [
+        (math.cos(t), math.sin(t), z)
+        for z, turn in ((0, 0), (1, 0), (2, 0), (3, 30), (4, 30))
+        for t in (math.radians(45 * i + turn) for i in range(8))
+    ]
+    quads = [
+        (r * 8 + i, r * 8 + (i + 1) % 8, r * 8 + 8 + (i + 1) % 8, r * 8 + 8 + i)
+        for r in range(4)
+        for i in range(8)
+    ]
+    mesh = bpy.data.meshes.new("Pipe")
+    mesh.from_pydata(ring, [], quads)
+    o = bpy.data.objects.new("Pipe", mesh)
+    bpy.context.collection.objects.link(o)
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    msgs = []
+    slot = make_slot(PolygonsSlots, sb=NS(message_box=msgs.append, tk=btk))
+    slot.tb010(
+        option_box(cmb_turn=combo("auto"), spn_circularize=spin(0), spn_spacing=spin(0))
+    )
+    off = max(
+        abs(mesh.vertices[r * 8].co[k] - mesh.vertices[0].co[k]) for r in range(5) for k in (0, 1)
+    )
+    check("polygons tb010 takes the twist out of a pipe", off < 1e-4 and not msgs, f"{off} {msgs}")
+
     # ---- polygons b034 Wedge (edit mode, face + hinge edge)
     reset()
     import bmesh as _bm
@@ -790,6 +820,7 @@ try:
         btk.assign_mat(add_cube(name, (3 * i, 0, 0)), dup_mat)
     slot = make_slot(
         MaterialsSlots,
+        ui=NS(),
         sb=NS(message_box=told.append, tk=btk),
         _refresh_material_lists=lambda: None,
     )
@@ -988,15 +1019,14 @@ try:
     ts.use_snap = False
     slot = make_slot(TransformSlots, sb=NS(message_box=lambda *a, **k: None, tk=btk),
                      ui=NS(tb003=NS(init_slot=lambda: None)))
-    elements, individual = btk.XformUtils._snap_elements, btk.XformUtils._snap_individual
     slot.chk024(True, None)
     check("transform chk024 enables EDGE snap",
-          ts.use_snap and ts.use_snap_translate and elements() == {"EDGE"},
-          f"snap={ts.use_snap} elems={elements()}")
+          ts.use_snap and ts.use_snap_translate and ts.snap_elements == {"EDGE"},
+          f"snap={ts.use_snap} elems={ts.snap_elements}")
     slot.chk025(True, None)  # single-element like Maya: surface replaces edge
     check("transform chk025 replaces with FACE snap",
-          ts.use_snap and elements() == {"FACE"},
-          f"elems={elements()}")
+          ts.use_snap and ts.snap_elements == {"FACE"},
+          f"elems={ts.snap_elements}")
     slot.chk025(False, None)
     check("transform constraint off disables snap", not ts.use_snap)
 
@@ -1005,12 +1035,12 @@ try:
     slot.chk026(True, None)
     check("transform chk026 (Make Live) enables FACE_NEAREST projection snap",
           ts.use_snap and ts.use_snap_translate
-          and individual() == {"FACE_NEAREST"},
-          f"snap={ts.use_snap} indiv={individual()}")
+          and ts.snap_elements_individual == {"FACE_NEAREST"},
+          f"snap={ts.use_snap} indiv={ts.snap_elements_individual}")
     slot.chk024(True, None)  # base Edge constraint cross-clears the projection axis (radio)
     check("transform chk026<->chk024 mutually exclusive (radio cluster)",
-          elements() == {"EDGE"} and individual() == set(),
-          f"base={elements()} indiv={individual()}")
+          ts.snap_elements == {"EDGE"} and ts.snap_elements_individual == set(),
+          f"all={ts.snap_elements} indiv={ts.snap_elements_individual}")
     slot.chk026(False, None)
     check("transform chk026 off disables snap", not ts.use_snap)
 

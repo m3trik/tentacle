@@ -10,8 +10,8 @@ mesh, finds the Painter the script runs in (by its instance record, or a launch)
 and queues it there over the ``substance_rpc`` plugin. Its parameter registry,
 script folders, ``(script, mode)`` list and script headers are the engine's. This
 module owns the help text, the preferred script, the Painter row's live entries,
-the Output Dir row's clear button, the Texture Affix row's graying, the ``b000``
-send and the wait on Painter's answer (off the host's main thread).
+the Output Dir row's clear button, the Texture Affix row's graying and the ``b000``
+send, whose job in Painter the shared base follows (off the host's main thread).
 """
 
 import html
@@ -27,7 +27,12 @@ from ._app_bridge.host_bridge import HostBridge
 
 class SubstanceBridgeSlots(HostBridge):
     UI_NAME = "substance_bridge"
+    UI_DESCRIPTION = "Send the selection to Substance Painter for texturing, using a chosen template."
+    RUN_LABEL = "Run in Painter"
+    RUN_TOOLTIP = "Run the chosen script in Substance Painter (on the selection, or on a project)."
+    TEMPLATE_TOOLTIP = "Select a Substance Painter template bundled with the Substance bridge."
     LOG_TAG = "substance_bridge"
+    JOB_APP = "Painter"
     # A blank field is never filled in by the panel, in either mode: the
     # bridge puts the mesh Painter's project is built from (and an Update
     # Mesh overwrites) in the scene project's cache/substance, and the
@@ -72,15 +77,13 @@ class SubstanceBridgeSlots(HostBridge):
             "Painter's <i>Hipoly Mesh</i>.",
             "<i>Install in Painter</i> (Utilities) lets a Painter you open run a script when you click Run, each "
             "step an undo entry there.",
-            "<i>Copy to My Scripts</i> (the dropdown's menu) copies a script to edit; its format is in the extapps "
-            "repo's Substance Scripts guide (<code>docs/tools/substance_scripts.md</code>).",
+            "<i>Copy to My Scripts</i> (the dropdown's menu) copies a script to edit; this tool's page links its "
+            "format.",
         ],
     }
     DOCS_URL = DOCS_BASE_URL + "docs/tools/substance_bridge.md"
 
     def __init__(self, switchboard):
-        self._running = None  # the send whose job the panel follows
-        self._starting = False  # a send waiting on Painter (starting, opening the project)
         super().__init__(switchboard)
         self._carry_former_presets()
         self._wire_texture_affix_dependency()
@@ -133,6 +136,9 @@ class SubstanceBridgeSlots(HostBridge):
         super()._on_template_changed()
         self.refresh_painters()
 
+    def _on_job_ended(self) -> None:
+        self.refresh_painters()
+
     # ----------------------------------------------------------------- Painters
     def refresh_painters(self) -> None:
         """The Painter row's entries: Auto, New Painter, and every running
@@ -143,13 +149,6 @@ class SubstanceBridgeSlots(HostBridge):
             # running now, so a saved row would land on another one.
             widget.restore_by = "data"
             self._set_param_choices("PAINTER", self.bridge_class.painter_choices())
-
-    def cancel_script(self) -> None:
-        """Ask Painter to stop the script this panel is following."""
-        if self._running is None:
-            self.bridge.logger.info("No script is running in Painter.")
-            return
-        self.bridge.cancel(self._running)
 
     # -------------------------------------------------------------- output dir
     def _configure_output_dir_options(self, edit) -> None:
@@ -211,15 +210,7 @@ class SubstanceBridgeSlots(HostBridge):
             self.bridge.logger.warning("No script chosen. Pick one from the dropdown above.")
             return
         template, mode = pair
-        if self._starting:
-            self.bridge.logger.warning("Painter is still starting or opening the project: Run again once the script is queued.")
-            return None
-        if self._running is not None:
-            # The panel follows one job: a second would take its place, and
-            # Cancel Script would reach the wrong one.
-            self.bridge.logger.warning(
-                "A script is still running in Painter: Run again when it ends, or stop it first (Cancel Script)."
-            )
+        if self._job_in_flight():
             return None
 
         # A script on a project works on one Painter already holds (or the
@@ -269,9 +260,6 @@ class SubstanceBridgeSlots(HostBridge):
         except Exception:
             self.bridge.logger.error("Bridge raised:\n" + traceback.format_exc())
             return
-        if result and result.get("pending"):
-            self._starting = True  # until _queued
-            return None  # Painter is starting or opening the project: _queued follows
         return self._queued(result, label)
 
     def _confirm_recorded_mesh(self, mode):
@@ -307,46 +295,3 @@ class SubstanceBridgeSlots(HostBridge):
                     self.bridge.logger.info("New Project picked: check its rows, then Run.")
                     break
         return None
-
-    def _in_background(self, work, then):
-        """The engine's waits (a launched Painter serving, a project opening)
-        off the UI thread; *then* gets what *work* returned, on it."""
-        task = self.sb.BackgroundTask(work, "substance-deliver")
-        task.when_done(self.ui, lambda: then(task.result()))
-
-    def _queued(self, result, label):
-        """Follow the queued script's job, when there is one."""
-        self._starting = False
-        if result and result.get("job"):
-            return self._watch(result, label)
-        return None
-
-    def _watch(self, result, label):
-        """Follow the script's job in Painter off the UI thread (a bake runs for
-        minutes; the engine's ``follow`` says nothing there), then let the
-        engine say how it ended, on the UI thread. The panel and its host stay
-        live."""
-        footer = getattr(self.ui, "footer", None)
-        task = self.sb.BackgroundTask(lambda: self.bridge_class.follow(result), "substance-script")
-
-        def done() -> None:
-            if self._running is result:
-                self._running = None
-            status = self.bridge.conclude(task, job=result.get("job"))
-            if footer is not None:
-                footer.finish_progress(f"{label}: {status.get('state', 'failed')} in Painter.")
-            self.refresh_painters()
-
-        self._running = result
-        try:
-            if footer is not None:
-                footer.start_progress(text=f"{label}: running in Painter…")
-            task.when_done(self.ui, done)
-        except Exception:
-            # Nothing follows the job now: the panel must not go on waiting for
-            # it, nor its footer say it is running.
-            self._running = None
-            if footer is not None:
-                footer.finish_progress(f"{label}: queued in Painter, not followed.")
-            raise
-        return task

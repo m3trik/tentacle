@@ -1,6 +1,164 @@
 # tentacle — Changelog
 
 ## 2026
+- **2026-12-31 -- Fixed: the Image Tracer closed right after it opened raises nothing (`slots/tools/image_tracer.py`).** It read a box of the closed panel a fifth of a second later. Test (red first, on Linux): `test_every_panel.py`.
+- **2026-12-31 -- Tests: what opens a panel over blendertk is skipped where only the Maya half is installed, as in this repo's CI.**
+- **2026-12-31 -- Fixed: Audio Clips names the files it skips with **Auto Convert** off (`slots/tools/audio_clips.py`).** It left them out without a word. Test (red first): `test_audio_clips_panel.py`.
+- **2026-12-31 -- Docs: the help of Shots, Cut on Axis and Color ID, the Curtain and Image to Plane examples and the parity page say what the tools do.** The Shots help had said that deleting a shot never cuts a key; its **Delete** button does.
+- **2026-12-31 -- Removed: `MaterialsSlots.b006_init`.** The button is declared with its icon, by `Footer.add_slot_buttons`.
+- **2026-12-31 -- Changed: the Shot Sequencer calls the library's public names (`slots/tools/_shot_sequencer/`).** Needs the pythontk of the same day.
+- **2026-12-31 -- Added: *With Filename*, a flyout of *Copy Path* in the Workspace list's Scene Directory row, copies the scene file's full path (`slots/main.py`).** *Copy Path* itself still copies the folder.
+  - Test (red first): `tests/test_main_workspace.py` `test_copy_paths_flyout_copies_the_path_with_the_filename`.
+- **2026-12-30 -- Changed: the Reference Manager says "No workspaces in ..." as a note, not a warning (`slots/tools/_reference_manager/workspaces.py`).** A new project has no scene yet, so the panel warned each time it opened there.
+  - Test (red first): `tests/test_reference_manager_panel.py` `test_a_root_with_no_project_to_list_is_no_fault`.
+- **2026-12-30 -- Tests: the Materials panel's orbit test holds on a busy machine (`tests/test_materials_mixin.py`).**
+- **2026-12-29 -- Changed: tentacle for Blender needs Blender 5.1 or later.** The docs said 4.1, which was never tested.
+  - Added: in an older Blender the installer says "Tentacle needs Blender 5.1 or later; this is Blender 4.1.1." in a popup, in the add-on's preferences and on the command line (exit code 1), and downloads nothing. It used to install everything there and start a menu that cannot run. Uninstall still works (`tentacle_installer.py`).
+  - Removed: Import Collada and Export Collada in the Scene menu. Blender 5.0 dropped the format, so neither was offered.
+  - Tests (red first): `test_tentacle_installer.py` `TestBlenderTooOld`.
+- **2026-12-29 -- Fixed: a clip, sound or key dragged back past its shot's start, which takes the shots before it along, lays the first one over no key that stands before it (`slots/tools/_shot_sequencer/clip_motion.py`).** Those keys are squeezed into the room that is left. The drag parks its own keys out of the way there, and now says so (`ShotSequencer.parked`). The first shot itself, grown by such a drag, still takes in the keys it grows over.
+  - Test (red first): `tests/test_shot_sequencer_controller.py` `test_a_clip_dragged_back_lays_no_shot_over_the_keys_before_the_first`.
+- **2026-12-29 -- Tests: the Shot Sequencer panel over two scenes of one Blender file (`tests/blender/shot_sequencer_live_check.py`).** The fix is blendertk's, of the same day.
+- **2026-12-29 -- Fixed: a key or clip clicked in the Shot Sequencer right after an edit stays selected (`slots/tools/_shot_sequencer/scene_callbacks.py`).** Maya reports the panel's own edit again about a second later, and the redraw that follows dropped the selection: the key's tangent handles went, and dragging one drew a marquee. Needs the uitk of the same day (`SequencerWidget.selection_kept`).
+  - Tests (red first): `tests/test_shot_sequencer_controller.py` `TestADelayedRefreshKeepsTheSelection`.
+- **2026-12-29 -- Changed: the Shots panel's Copy Over and the Shot Sequencer's Move / Copy to Shot say which shots start elsewhere after them** ("Copied A's animation over B · C and the shots after it start 1f later"). A frame kept between two shots whose poses differ was said in the log alone. (`ShotReport.with_shifts`)
+  - Tests (red first): `tests/test_shot_report.py` `TestShifts`, `tests/test_shots_panel.py`, `tests/test_shot_sequencer_controller.py`.
+- **2026-12-28 -- Tests: `tests/run_tests.py --in-blender` has the performance cores while nobody uses the machine.** Needs the pythontk of the same day (`AppLauncher.share_cores`).
+- **2026-12-27 -- Fixed: a paste a locked layer does not take says so (`slots/tools/_shot_sequencer/key_menu.py`).** The footer said the objects were gone. A paste that lands on some rows names the curves that took none.
+  - Fixed: keys dragged in the Shot Sequencer push none into another shot, in the tracks and in the Graph view.
+  - Tests (red first): `tests/test_shot_sequencer_controller.py` `test_a_paste_a_locked_layer_does_not_take_says_so`, `test_keys_dragged_over_a_baked_curve_move_no_other_shot`.
+- **2026-12-27 -- Fixed: a gap's edge, or a shot's band, can be dragged onto a key in the gap.** The key makes room; the drag was refused where the key held another pose than the shot's first. One on a locked animation layer still refuses it.
+  - Test (red first): `tests/test_shot_sequencer_controller.py` `test_a_gap_key_makes_room`.
+- **2026-12-27 -- Added: *Run on* goes for a `.blend` brought into Maya too: the Scene menu's Import BLEND and the Reference Manager (`slots/scene.py`, `slots/tools/_reference_manager/scene_files.py`).** A compressed `.blend` needs one more Python package, offered when a machine is picked. A `.mb` opened in Blender is read on this computer still. Needs the pythontk, mayatk and blendertk of the same day.
+  - Tests (red first): `test_dcc_bridge_panel.py`, `test_scene_mixin.py`, `test_reference_manager_panel.py`.
+- **2026-12-26 -- Changed: *Toggle Command Ports* calls `mayatk.CommandPorts` (`slots/scene.py`), and `tests/run_tests.py --in-maya` starts its Maya through `mayatk.MayaWindowSceneFiles`.** The suite's lines print as they come, and its verdict is read from its own results file. `--keep-maya` waits until you close that Maya. Needs the mayatk of the same day.
+  - Fixed: a runner test that, inside Maya, opened a second Maya and waited for it.
+- **2026-12-26 -- Added: the DCC Bridge has *Run on* in its header menu: the computer that bakes and saves (`slots/tools/_app_bridge/host_bridge.py`).** It lists the machines you named that have the other app, is not shown without one, and is kept between sessions. The package that connects to one is offered when you first pick it. *Send* opens on this computer. The Scene menu's export to the other app's format goes by the same choice. Needs the pythontk and uitk of the same day.
+  - Docs: `docs/tools/dcc_bridge.md`, *Use another computer*. Tests (red first): `test_host_bridge.py`, `test_dcc_bridge_panel.py`, `test_scene_mixin.py`.
+- **2026-12-26 -- Added: Naming has a Selection + Children scope (`slots/tools/naming.py` `SCOPES`).** Every operation takes the selection and all that is parented under it, at any depth; Selection stays the selection alone. Needs the mayatk and blendertk of the same day.
+  - Changed: the Scope is saved by its name, so a new one never moves the one you left it at. One saved before today comes back as it was.
+  - Tests (red first): `tests/test_naming_panel.py`.
+- **2026-12-26 -- Changed: Mirror mirrors the pivot, axes and channels of a copy too, so a mirrored rig works, and mirrors only what is selected, a locator, curve, joint, group or Empty too (`slots/tools/mirror.py`, `ui/tools/mirror.ui`).** Needs the mayatk and blendertk of the same day.
+  - Changed: a group selected alone gives an empty group. **Mirror Children** (new, off) takes everything under the selection.
+  - Added: **Mirror Keys** in the header menu (off) gives a copy its source's animation, mirrored.
+  - Fixed: the tooltip of Pivot was that of Merge.
+  - Tests (red first): `tests/test_tool_panels.py` `TestMirrorPanel`.
+- **2026-12-26 -- Rigging > Create Locator says where it rigs a group: on its pivot (`ui/rigging.ui`, `ui/rigging#submenu.ui`).** The fix is mayatk's and blendertk's.
+- **2026-12-26 -- Changed: the Shot Sequencer's Graph view is one class for Maya and Blender (`slots/tools/_shot_sequencer/graph_sync.py`, `GraphSync`).** mayatk and blendertk each had their own. Needs the mayatk, blendertk and uitk of the same day.
+  - Changed: Maya's Tangents menu in the graph lists what the key menu lists, and both have *Step Next*. Blender's lists the handle types first, then the interpolations.
+  - Changed: an undo step from the graph has one name in both hosts (*Graph Keys*, *Graph Delete Keys*, *Graph Insert Keys*, *Graph Tangents*, *Graph Weighting*, *Graph Infinity*).
+  - Fixed: in Maya, *Step* leaves the tangent into the key as it was. It was made *Auto*.
+  - Fixed: in Maya, a key edit works on a channel keyed through a unit conversion. The graph drew the curve, and the key menu and the shortcuts did nothing.
+  - Fixed: in Blender, a Live Update drag that is canceled leaves the playhead on its subframe.
+  - Fixed: an edit in the graph leaves out a curve that is locked, referenced or of a linked action, and the footer names it. In Maya it stopped half way with an error; in Blender it said the keys had moved, and none had.
+  - Fixed: an edit that is refused, or fails, says why in the footer, and the graph draws what the scene holds.
+  - Fixed: in Maya, Move to Shot and the key menu on a curve that two objects share act for the one on display. They acted for the first.
+  - Fixed: a Live Update drag, canceled or not, leaves a pose you set and have not keyed yet.
+  - Fixed: in Blender, a cycling infinity on a curve with another modifier (*Noise*) says that it cannot be set. It raised an error.
+  - Fixed: in Maya, each curve of a channel on animation layers is a row of its own in the graph, named by its layer. A tangent type, Break or Copy took the other layers' keys on that frame along.
+  - Fixed: an edit of keys passes over a locked layer's curve, and one of a referenced file or a linked action, from the tracks and the key menu too, and the footer names it.
+  - Tests (red first): `tests/test_shot_sequencer_controller.py` `TestGraphSync`, `tests/blender/shot_sequencer_graph_check.py`.
+- **2026-12-25 -- Changed: Auto Instance has Check UVs on by default (`slots/duplicate.py`).** Off, copies that read other parts of a texture all take the first one's UVs, and their texture can change; the tooltip says so. The message names how many meshes only their UVs keep apart. Everyone starts with it on: the box has a new name (`chk014`, it was `chk005`), so an "off" stored while that was the default does not reach it. One who turns it off from now on keeps it off.
+  - Added: a long run shows how far it is in the footer, and holding Esc stops it. A message then says whether anything was changed, that it stays, and that one Undo takes it back.
+  - Tests (red first): `tests/test_duplicate.py`, `blender/duplicate_check.py` (the option menu on the real page and a real run stopped, in Blender; the same run in Maya).
+- **2026-12-25 -- Changed: Hierarchy Sync shows how far the reading of a reference is, and holding Esc cancels it (`slots/tools/hierarchy_sync.py`, `_hierarchy_sync/controller.py`).** In Maya a `.mb`, an `.fbx` or a `.ma` with references takes about a minute the first time. The help card and the guide say that the reference stays out of the scene, and what a Pull brings. Needs the pythontk, mayatk and blendertk of this date.
+  - Tests (red first): `tests/test_hierarchy_sync_panel.py`.
+- **2026-12-25 -- Changed: the Scene Exporter and the bridge panels name a scene record the file went without (`slots/tools/scene_exporter.py`, `slots/tools/dcc_bridge.py`).** The footer says "Exported without ...: see the log", and a bridge's log "Wrote ... without ...". Both read as a plain success before. Needs the pythontk of the same day.
+  - Changed: Scene Metadata, empty, says that the export states the rest from the scene. It read as if the file would hold nothing.
+  - Tests: `tests/test_scene_exporter_panel.py`.
+- **2026-12-25 -- Added: LOD Groups has Part Thinning, and presets it ships (`slots/tools/lod_groups.py`, `ui/tools/lod_groups.ui`, `slots/tools/_lod_groups/presets/`).** Part Thinning is how much of its outline a part of a combined mesh may lose; blank, like Part Deviation now, is each level's own. The presets (Game Prop, Hero, Background, Lightest) hold values measured on real meshes, measured again as the tool changes.
+  - Tests (red first): `tests/test_lod_groups_panel.py`.
+- **2026-12-24 -- Changed: the Scene Exporter panel no longer says "Export complete" when the scene's records could not be published.** The run stops, the log says why, and the last file stays as it was.
+  - Test (red first): `tests/test_scene_exporter_panel.py`.
+- **2026-12-24 -- Changed: the Cameras list's Select Camera is Look Through, and in Maya it is always there (`slots/cameras.py`).** Your cameras come first; *Default* holds persp, top, front and side, and the cameras that the view buttons and Align View make. It was missing from a scene with no camera of yours. A pick keeps the selection. Needs the mayatk and blendertk whose `get_cameras` takes `default`.
+  - Tests (red first): `tests/test_cameras.py`.
+- **2026-12-24 -- Changed: Subdivision's Reduce offers Preserve Hard/Crease Edges in Blender too, where it keeps sharp edges sharp (`slots/subdivision.py`).** LOD Groups' tip and guide say that a level's edges are hard where LOD0's are, *Hard Edges* on or off. Needs the mayatk and blendertk that keep them.
+  - Tests: `tests/test_subdivision.py`.
+- **2026-12-24 -- Changed: Optimize Keys' Simplify is a number of its own, off at 0 (`slots/animation.py`).** The *Simplify Curves* checkbox and the one *Tolerance* it shared are *Simplify* and *Flat Tolerance*. It is off until set, also where the checkbox was on. At the first step up, 0.01, no joint of a motion capture moves more than 0.06 cm. Needs the mayatk and blendertk of this date.
+  - Tests (red first): `tests/test_animation.py`.
+- **2026-12-24 -- Fixed: Hierarchy Sync's Pull counts what was pulled, and names what was left out (`slots/tools/hierarchy_sync.py`).** It counted what was selected, so an object that was refused or not found read as pulled. The log says why each was left. Needs the pythontk, mayatk and blendertk whose pull answers it.
+  - Tests (red first): `tests/test_hierarchy_sync_panel.py`.
+- **2026-12-24 -- Fixed: two `--in-maya` test runs at once each run and report their own modules (`tests/run_tests.py`).** They shared one dispatcher and one results file; each has a temp folder of its own now. Two `--log` runs started in the same second write a log each.
+  - Docs: new pictures of Game Shader and Substance Bridge.
+  - Tests (red first): `tests/test_run_tests.py`.
+- **2026-12-24 -- Fixed: Auto Instance says what it left as it was, and why, when it finds nothing to instance too (`slots/duplicate.py`, `ui/duplicate.ui`).** The tooltips say what a copy keeps, that the tolerance is the farthest a vertex may be off, and what a copy takes with Require Same Material or Check UVs off.
+  - Test (red first): `tests/test_duplicate.py`.
+- **2026-12-24 -- Changed: the folding log of ten panels is uitk's `LogPane` (Articulated Rig, Game Shader, Hierarchy Sync, Lightmap Baker, Mat Converter, Naming, Scene Exporter, Shader Templates, Smart Bake, Telescope Rig).** Names, saved values and look are the same. Shader Templates' log can no longer be typed in or come back from the last session, and its links work. Needs the uitk whose `LogPane` has `outputMinimumHeight` and `outputYields`.
+  - Fixed: Tube Rig's `b001` had a maximum height under its minimum.
+  - Fixed: five test modules ended a headless Maya by building a widget there; those tests skip.
+  - Docs: new pictures of ten panels (`docs/tools/images/`).
+  - Tests (red first): `tests/test_ui_integrity.py` `TestLogsAreLogPanes`, `TestSizesAgree`, `tests/test_lightmap_baker_panel.py`.
+- **2026-12-24 -- Fixed: the Shadow Rig panel says when a rig is held by another file (`slots/tools/shadow_rig.py`).** Rebuild called it "built before the stamps". Pack Atlas and Atlas: Auto count the scene's own planes only. Needs the pythontk that has `ShadowRigBase.own_planes`.
+  - Fixed: Pack Atlas counts the planes it packed and names those it left out.
+  - Docs: the guide says a scene writes and deletes only the images it wrote.
+  - Tests (red first): `tests/test_shadow_rig_panel.py`.
+- **2026-12-24 -- Fixed: rows cut off in seven panels.** HDR Manager's Intensity, Exposure and Resolution showed 15 of their 19 px, Shader Templates' Create Network 35 of 40; the footers of Audio Clips, Channels, Image To Plane, Render Effects and Texture Path Editor hung out of the panel.
+  - Changed: the last seven number fields with a height of their own are uitk's `compact` ones (Lightmap Baker, Shell Xform, Image Tracer, Image To Plane). Names, saved values and look are the same, but the last two show `0.1` for `0.10`.
+  - Tests (red first): `tests/test_every_panel.py`, `tests/test_ui_integrity.py` `TestCompactFieldsSayCompact`.
+- **2026-12-27 -- Changed: Texture Combine says in one place what a Restore, an Update or a Re-combine left as it is, and why (`slots/tools/texture_combine.py`).** The set stays picked while any is left; the report names every material made. Combines from Edit Mode in Blender. Needs the pythontk whose picture remembers.
+  - Update says that an undo returns the layout, not the maps it wrote over: press Re-combine after one.
+  - Docs: `docs/tools/texture_combine.md` says how a renamed source and a copy of the combined material are treated.
+  - Texture Combine: Re-combine's report names what it could not paint again; `docs/tools/texture_combine.md` says what happens when a source map is not on disk.
+  - Docs: `docs/tools/texture_combine.md`: what stops a run, what is never written over, a copy of the combined material, closing without saving.
+  - Docs: `docs/tools/texture_combine.md`: a source given another file, what the next combine of a name replaces.
+  - Tests (red first): `tests/test_texture_combine_panel.py`, `tests/blender/texture_combine_check.py`.
+- **2026-12-24 -- Changed: the whole-number fields of nine panels are uitk's `SpinBox` (Bevel, Bridge, Curtain, Curve To Tube, Cut On Axis, Duplicate Linear and Radial, Preferences, Subdivision).** Names, saved values and look are the same. Typing `1.5` gives 1, where it gave 15. Needs the uitk whose `SpinBox` tells an int.
+  - Changed: HDR Manager, Shots and Texture Combine say `compact` in place of a height on each field.
+  - Tests (red first): `tests/test_ui_integrity.py` `TestCompactFieldsSayCompact`.
+- **2026-12-24 -- Fixed: the Blendshape Animator names the tweens whose shape is not in the morph, and keeps them (`slots/tools/blendshape_animator.py`).** Finalize says when it is not whole, and which meshes it could not put away; Create when the morph lacks the target's shape, Recover Animation which frames it keyed and how sure they are. Every row shows what came of it, and is *Pending* again once its mesh is sculpted after an apply; an undo refreshes the list. A click reads only the tweens it selects or leaves, so it stays quick on a dense mesh; the refresh button, a setup just loaded and a click on or off its base read all. On load the footer says how many tweens are of no morph, or went to theirs by a guess, and whether the morph itself plays wrong, as Apply All Edits does then; after Finalize, which meshes it kept hidden for a guess; after any edit, how many shapes it replaced and kept as a mesh, which the log names, and that the log has a remark on the morph itself, as on load. The row menu's Delete Tween Mesh asks first where the morph does not have the tween's shape, or where that this is its morph is a guess. After Finalize the footer also names a target that nothing says the morph of; the log says which morph has the shape of a target that stays, or that the mesh is the only copy. Cleanup's **Delete mismatched** is off by default. Needs the pythontk, mayatk and blendertk that have it.
+  - Tests: `tests/test_blendshape_animator_panel.py`.
+- **2026-12-24 -- Changed: Bake Pivot says that an object placed by a layer, a constraint or a driver is not baked (`slots/pivot.py`)**, where it asked for a selection.
+  - Test (red first): `tests/test_pivot.py`.
+- **2026-12-24 -- Changed: the DCC, Marmoset, Rizom and Substance bridge panels open on uitk's one parameter-panel layout, and their `.ui` files are gone (`slots/tools/*_bridge.py`).** Names, saved values and look are the same. Needs the uitk that has `ParamPanelSlots.build_ui`.
+  - Tests: `tests/_tool_window.py`, `test_slot_method_coverage`, `test_tcl_launcher`, the four bridge panel tests.
+- **2026-12-23 -- Fixed: Tab goes through a panel's fields in reading order (15 `.ui` files).** It followed the order they were dropped in Qt Designer: in Duplicate Linear, from Scale X to Create to Scale Z.
+  - Changed: 59 number fields say uitk's `compact` in place of a height and a button setting each. Names, saved values and look are the same. Needs the uitk that has it.
+  - Tests (red first): `tests/test_ui_integrity.py`.
+- **2026-12-23 -- Changed: the Tolerance of Optimize Keys says its units: degrees for a turn, scene units for a move (Maya: centimeters) (`slots/animation.py`).** At the same number, Simplify Curves in Maya keeps more keys on a turn than it did, and stays within it. A larger one leaves fewer keys: 0.1 leaves about as many as 0.001 did. Needs the mayatk and blendertk that measure so.
+- **2026-12-23 -- Changed: the translate, rotate and scale fields of Duplicate Linear and Duplicate Radial are uitk's `TransformSpinBox` (`ui/tools/duplicate_linear.ui`, `duplicate_radial.ui`).** Names, saved values, ranges and look are the same. Needs the uitk that has it.
+  - Tests: `tests/test_duplicate_fields.py`.
+- **2026-12-23 -- Fixed: Export Scene and the Shot Manifest's export never write over the open scene or the loaded sheet behind another path (`slots/scene.py`, `slots/tools/_shot_manifest/export_preview.py`).** A link, a mapped drive and a UNC path count. Tests: `test_scene_mixin` (red first), `test_shot_manifest_panel`.
+- **2026-12-23 -- Added: `tentacle.testing.PanelStage.open_tool("bevel")` opens any tool's real panel unseen, or a page of the menu by its name (`pages()`: `"animation"`), to work and photograph it (`testing.py`).** In plain Python, a headless Maya or a background Blender, for tests and agents; the steps are uitk's `PanelStage`'s. `PanelStage.switchboard()` is refused over the person's own settings. Needs the uitk that has it.
+  - Fixed: Channels no longer makes PySide warn as it opens (`slots/tools/channels.py` `_wire_table_signals`).
+  - Tests: `tests/test_every_panel.py` (each tool opens and complains of nothing; `PANELS=<tool>` for some), `tests/test_bevel_panel.py`.
+- **2026-12-23 -- Fixed: after a panel is rebuilt on the same window, its refresh button and its log's links run once (`slots/_slots.py` `_log_to`; `header_init` of eight tools).** The header and the log view outlive the panel's instance, and the old one's handlers stayed connected beside the new: Workspaces, HDR Manager, Key Stash, Light Rig, LOD Groups, Shot Sequencer, Smart Bake and Texture Path Editor refreshed twice, and a link in a log ran twice.
+  - Changed: nine panels' log wiring and link handler are the `Slots` base's (`_log_to`, `_on_log_link_clicked`); the Scene Exporter adds only its link that opens a panel.
+  - Tests (red first): `tests/test_slots_base.py` `TestPanelLog`, `tests/test_slot_integrity.py` `TestHeaderRefresh`, `tests/test_workspace_editor_panel.py`.
+- **2026-12-23 -- Changed: what the panels repeated is on the `Slots` base (`slots/_slots.py` `_later`, `_picked_row`, `_add_list_rows`, `_add_tools_leaf`) or in uitk (`Signals.rewire`, `TableWidget.set_columns`, `ParamPanelSlots.JOB_APP`).** The sequencer's two gap handles share one drag. Needs the uitk that has these names.
+  - Tests (red first): `tests/test_slots_base.py`.
+- **2026-12-23 -- Changed: Drop To Grid says that a locked object is not moved (`slots/transform.py`)**, where it asked for a selection.
+  - Tests: `tests/test_transform.py`.
+- **2026-12-23 -- Changed: Save As to the other app's format offers that app's toolkit only where the app runs for the file (`slots/scene.py` `_write_foreign`).** Blender writes a `.ma` itself, so saving one asks for nothing.
+  - Tests: `tests/test_scene_mixin.py`.
+- **2026-12-22 -- Added: Scene > Tools > Convert > File Converter converts `.blend` to `.ma` in Maya and `.ma` to `.blend` in Blender** (what each toolkit adds to the panel). Its tooltip says so (`slots/scene.py` `_tools_items`). Blender never loads mayatk's conversion, whose license does not combine with its own (`tcl_blender.py`).
+  - The rig prompt's choices are `ptk.RIG_CHOICES` (`slots/tools/_app_bridge/rig_prompt.py`), and the DCC Bridge's send alone speaks of its Include Animation: a Reference Manager conversion named a setting it has not.
+  - Tests: `tests/test_scene.py`, `test_dcc_bridge_panel.py`, `test_tcl_launcher.py`.
+- **2026-12-22 -- Changed: Scene > Tools > Convert lists the Mesh Converter by its new name, File Converter (`slots/scene.py` `_tools_items`).** Import CAD's tooltip names it so too.
+  - Tests: `tests/test_scene.py`.
+- **2026-12-22 -- Added: a scope button in the Materials panel's filter field: Scene, Visible or Selected (`slots/materials.py` `_SCOPES`, `txt000_init`).** The list holds only the materials in it, following the selection under Selected, and every select reaches only its objects, the submenu's Get + Select too. Visible is what the viewport shows, isolated or not. It holds together with the filter text and the list filters: Remove Duplicate Materials merges only the duplicates still listed. Delete All Unused Materials is always the scene's. The choice is kept between sessions.
+  - **Changed: New Material (+), Objects Without Material, Remove Duplicate Materials and Delete All Unused Materials are icon buttons in the footer (`_FOOTER_ACTIONS`)**, beside the summary that counts what they fix. + was beside the filter field, the others in the header menu.
+  - **Changed: Hide Default Materials and Hide Arnold Shaders (Maya) are in the header menu, under the Tools**, where they were in the filter field's option box; toggling one leaves the menu open. Saved settings carry over.
+  - The two panels' footer buttons are rows of data, built by uitk's new `Footer.add_slot_buttons`.
+  - **Fixed: a material just assigned still read "Nothing uses it: click to delete it"** until the window was next activated: an assign re-reads the list.
+  - **Fixed: the list waited for a click in its window** after an object was hidden, shown or isolated, or a material assigned from the app's own menus. It follows the viewport (`ScriptJobManager.VIEW_EVENTS`): 0.2 s after that settles it is held against the scene, and refilled only if its materials changed. Nothing runs during an orbit or a playback.
+  - `select_by_mat` takes a `scope`.
+  - Tests (red first): `tests/test_materials_mixin.py` `TestTheScope`, `TestTheFooterButtons`, `TestAnAssignUpdatesItsRow`; `tests/test_materials.py` `TestTheScopeInMaya` and `tests/blender/materials_scope_check.py` (the real panel in each host).
+- **2026-12-22 -- Fixed: the Reference Manager converts a scene with no rig again (`slots/tools/_reference_manager/scene_files.py`).** It asked the toolkit for a rig mode, `auto`, that is gone, so Reference and Import both failed.
+  - Tests (red first): `tests/test_reference_manager_panel.py`.
+- **2026-12-22 -- Added: Straighten Topology, in the Polygons menu (`slots/polygons.py` `tb010`, `ui/polygons.ui`).** It takes the twist out of tubes and runs uneven edge lines straight on any mesh of quads, keeping the shape and the bends. Its option box picks the end that turns, and can round near-circular loops and even out their spacing.
+  - Tests: `tests/test_polygons.py` `TestStraightenTopology`, `TestStraightenTopologyInMaya`; `tests/blender/deepened_slots_check.py`.
+- **2026-12-22 -- Changed: six marking-menu lists tint the rows that differ from the rest (`slots/materials.py`, `slots/main.py`, `slots/scene.py`, `slots/selection.py`, over uitk's `set_tinted`).** New and Random over the scene's materials; Set and Edit Workspace over the folders; Auto Set Workspace over the recent ones; Export Scene, the Scene Exporter and the options and presets rows in Export and Import; By Type's Settings.
+  - Tests (red first): `tests/test_materials_mixin.py`, `tests/test_main_workspace.py`, `tests/test_scene.py`, `tests/test_selection.py`.
+- **2026-12-21 -- Added: Check the Trip, in the bridge panel's header menu (`slots/tools/dcc_bridge.py` `check_trip`).** It sends the scene, or the selection, to the other app and back in instances of its own, and lists what did not come back as it left (`SceneCensus`).
+  - Tests: `tests/test_dcc_bridge_panel.py`.
+- **2026-12-18 -- Changed: the panels reach the other DCC's bridge as the toolkit's `ForeignSceneBridge` (`slots/scene.py`, `slots/tools/dcc_bridge.py`, `slots/tools/_reference_manager/scene_files.py`), and Settings reaches the launcher it drives through the switchboard (`slots/_slots.py` `Slots.launcher`, new; `tcl.py` `Tcl.update_dists`, new, the package list Update Package checks; `slots/settings.py`).** A Slots class never imports the launcher; Settings did, through the package root, where the layer check could not see it.
+- **2026-12-18 -- Changed: a send or conversion with rig logic asks in one card, the act (Send, Convert) or Cancel, the rig's choice under it (`slots/tools/_app_bridge/rig_prompt.py` `ask_rig_mode`, over uitk's `choice_dialog`).** Transfer the rig, Bake to keys, Bake to keys + optimize (thinned at Extremes), Send raw (where the engine offers it); each says what it does, and the card opens on the last choice. Only "+ optimize" thins: a transfer lands every key it carries.
+  - Tests: `tests/test_dcc_bridge_panel.py`, `tests/test_reference_manager_panel.py` (the card's choices, what each sends, the last choice kept).
+- **2026-12-18 -- Fixed: with no row marked, the Texture Path Editor's path commands act on every row shown (`slots/tools/texture_path_editor.py` `_scope`, over uitk's `TableWidget.scope`).** Set Directory, Collect, Normalize, Make Paths Absolute and Resolve Missing acted on the one row that had the keyboard.
+  - **Changed: the row menu carries the five path commands, each saying the rows it acts on** (`"Normalize Paths (all 7)"`); Browse, Rename and Delete are declared to fit the rows (`_fit_row_menu` is gone).
+  - Tests: `tests/test_texture_path_editor_panel.py` `TestScope`, `TestRowMenu`.
+- **2026-12-18 -- Changed: Duplicate Radial has no Keep Original box (`ui/tools/duplicate_radial.ui`, `slots/tools/duplicate_radial.py`).** The source is the pattern's first position and Copies counts it, so a kept source no longer has a copy standing on it.
+  - Tests: `tests/test_duplicate_radial_panel.py`, `tests/blender/panel_slots_check.py`.
 - **2026-12-17 -- Changed: the bridge panel's save dialog offers the ending its script declares first (`slots/tools/dcc_bridge.py` `_prompt_save_path`).** A bridge accepts what a script declares it writes (`ptk.ScriptLaunchBridge.resolve_save_path`), so the dialog no longer falls back to the bridge's own ending with a warning.
   - Tests (red first): `tests/test_dcc_bridge_panel.py` `test_a_script_is_offered_the_ending_it_declares`.
 - **2026-12-17 -- Changed: the panels' on/off icon buttons look as uitk's every switch: the check color and a highlight frame when on, the theme's off color when off (`slots/tools/channels.py`, `shell_xform.py`, `lightmap_baker.py`, `scene_exporter.py`, `reference_manager.py`).** Each set a gray of its own for off, and the Channels filter, invert and single-object buttons a blue for on. Shell Transform's two snap modes keep their own colors, framed.

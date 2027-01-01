@@ -100,12 +100,11 @@ try:
         object's animation (``ShotSequencer._animator_key_times``; blendertk's
         engine suite reads a moved object's keys the same way).
         """
-        obj = bpy.data.objects.get(obj_name)
         return sorted(
             {
                 round(float(t), 3)
-                for fc in AnimUtils.get_fcurves(obj)
-                for t in ctl.sequencer._animator_key_times(obj_name, fc)
+                for key, fc in ctl.sequencer._object_curves(obj_name)
+                for t in ctl.sequencer._animator_key_times(key, fc)
             }
         )
 
@@ -651,6 +650,33 @@ try:
         store.sorted_shots()[-1].shot_id
     )  # empty shot: trim is a no-op, must not raise
     pump()
+
+    # ---- another scene in the window: its own shots, and an edit stays there --------
+    first, window = bpy.context.scene, bpy.context.window
+    kept = ctl.sequencer.store
+    kept_names = [s.name for s in kept.sorted_shots()]
+    second = bpy.data.scenes.new("Second")
+    window.scene = second
+    ShotStore.active()
+    pump()
+    check(
+        "another scene: the panel holds that scene's store, not the first one's",
+        ctl.sequencer.store is ShotStore.active()
+        and ctl.sequencer.store is not kept
+        and not ctl.sequencer.store.shots,
+        f"{[s.name for s in ctl.sequencer.store.sorted_shots()]}",
+    )
+    ctl.sequencer.store.define_shot("Only", 0, 10)
+    pump()
+    window.scene = first
+    ShotStore.active()
+    pump()
+    check(
+        "another scene: back in the first, the panel shows its shots as they were",
+        [s.name for s in ctl.sequencer.store.sorted_shots()] == kept_names,
+        f"{[s.name for s in ctl.sequencer.store.sorted_shots()]} != {kept_names}",
+    )
+    bpy.data.scenes.remove(bpy.data.scenes["Second"])
 
     # ---- store invalidation (scene swap) rebinds cleanly -----------------------------------
     ShotStore.clear_active()

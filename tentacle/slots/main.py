@@ -49,8 +49,9 @@ class MainSlots(Slots):
         Workspace`` (the host's project editor), then the workspace-name row (the
         row opens the workspace root; its flyout browses the dir tree), then
         ``Scene Directory`` (opens the saved scene's folder; its flyout's ``Copy
-        Path`` copies the full path; absent for an unsaved scene). The dir-browser
-        rows carry a folder icon that sets them apart from the action rows above.
+        Path`` copies that folder's path, and ``With Filename`` under it the scene
+        file's; absent for an unsaved scene). The dir-browser
+        rows carry a folder icon; the action rows above them are tinted.
         Rebuilt on every show (``refresh_on_show``) so the dir tree and recent list
         stay current.
         """
@@ -81,8 +82,8 @@ class MainSlots(Slots):
         widget.apply_preset("expand_right")
 
         # --- workspace editing ---
-        set_ws = widget.add("Set Workspace", data="__set_dir__")
-        set_ws.sublist.add("Auto Set Workspace", data="__auto__")
+        set_ws = widget.add("Set Workspace", data="__set_dir__", set_tinted=True)
+        set_ws.sublist.add("Auto Set Workspace", data="__auto__", set_tinted=True)
         # Recent workspaces nest one level deeper; the parent row has no data, so
         # it only expands.
         valid = self._workspace_store.valid_values()
@@ -91,7 +92,7 @@ class MainSlots(Slots):
             display = self._workspace_store.display_map(valid)
             for path in valid:
                 recent.sublist.add(display[path], data=("__recent__", path))
-        widget.add("Edit Workspace", data="__editor__")
+        widget.add("Edit Workspace", data="__editor__", set_tinted=True)
 
         # --- the current workspace's dir browser (a folder icon marks each dir row) ---
         root = self.tk.EnvUtils.workspace_root()
@@ -142,20 +143,25 @@ class MainSlots(Slots):
         when the scene is saved and that folder still exists.
 
         Its data is the folder itself, so a click takes :meth:`list000`'s
-        directory branch; its flyout holds ``Copy Path``. The scene comes from
+        directory branch; its flyout holds ``Copy Path`` (the folder), whose own
+        flyout holds ``With Filename`` (the scene file). The scene comes from
         ``EnvUtils.saved_scene_path``: Maya's batch mode reports an unsaved scene as
         a phantom ``<project>/untitled`` whose folder would pass as the scene's.
         """
         scene = self.tk.EnvUtils.saved_scene_path()
         if not scene:
             return
-        scene_dir = os.path.dirname(os.path.normpath(scene))
+        scene = os.path.normpath(scene)
+        scene_dir = os.path.dirname(scene)
         if not os.path.isdir(scene_dir):
             return
         row = widget.add("Scene Directory", data=scene_dir, setToolTip=scene_dir)
         self.sb.IconManager.set_label_icon(row, "folder_filled")
-        row.sublist.add(
+        copy_row = row.sublist.add(
             "Copy Path", data=("__copy_path__", scene_dir), setToolTip=scene_dir
+        )
+        copy_row.sublist.add(
+            "With Filename", data=("__copy_path__", scene), setToolTip=scene
         )
 
     @Slots.Signals("on_item_interacted")

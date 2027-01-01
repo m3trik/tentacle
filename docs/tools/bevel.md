@@ -10,8 +10,6 @@ Add chamfer bevels to the selected polygon edges.
 1. Select one or more polygon edges.
 2. Set **Width** and **Segments** (1+).
 3. Toggle **Preview** to iterate non-destructively, or press **Create** to commit.
-
-> The other bevel options use the *Bevel.bevel* defaults.
 <!-- /help:bevel -->
 
 Opened from the Polygons menu (**Bevel**), in Maya and Blender.

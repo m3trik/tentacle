@@ -55,8 +55,7 @@ mtk.EmissiveGroups.set_state("STATUS", "green")
 mtk.EmissiveGroups.key_weight("STATUS", 0.5)  # every copy, at the current frame
 ```
 
-The engine is `mtk.EmissiveGroups` and `btk.EmissiveGroups`, over pythontk's host-free `ptk.EmissiveGroupsModel`,
-whose docstring holds the scene data and the delivery a group rides in: `api.describe` gives every call.
+The engine is `mtk.EmissiveGroups` and `btk.EmissiveGroups`: `api.describe` gives every call.
 
 ## Links
 

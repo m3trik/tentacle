@@ -9,7 +9,7 @@ Download [`tentacle_installer.py`](https://github.com/m3trik/tentacle/releases/l
 | DCC | Do this |
 | --- | --- |
 | Maya 2025+ | Drag the file into the viewport. |
-| Blender 4.1+ | *Edit ▸ Preferences ▸ Add-ons ▸ Install from Disk…* (under the ⌄ menu; *Install…* on 4.1), pick the file, and tick **Tentacle Marking Menu** if it is not already on. |
+| Blender 5.1+ | *Edit ▸ Preferences ▸ Add-ons ▸ Install from Disk…* (under the ⌄ menu), pick the file, and tick **Tentacle Marking Menu** if it is not already on. |
 
 The first start downloads Tentacle, the library for your DCC and, in Blender, PySide6 from PyPI: about a minute, into a per-user folder the DCC already reads, with no administrator rights and nothing written into the DCC's own install. Then hover the viewport and hold **Z**.
 

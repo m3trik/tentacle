@@ -108,297 +108,6 @@
          <property name="verticalSpacing">
           <number>1</number>
          </property>
-         <item row="10" column="0" colspan="6">
-          <widget class="DoubleSpinBox" name="s004">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Duplicate: rotate Y amount</string>
-           </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Rotate Y:	</string>
-           </property>
-           <property name="decimals">
-            <number>5</number>
-           </property>
-           <property name="minimum">
-            <double>-999999999.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>999999999.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-           <property name="value">
-            <double>0.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item row="17" column="0" colspan="6">
-          <layout class="QHBoxLayout" name="horizontalLayout_2">
-           <property name="spacing">
-            <number>0</number>
-           </property>
-           <item>
-            <widget class="QPushButton" name="b000">
-             <property name="enabled">
-              <bool>false</bool>
-             </property>
-             <property name="minimumSize">
-              <size>
-               <width>0</width>
-               <height>19</height>
-              </size>
-             </property>
-             <property name="maximumSize">
-              <size>
-               <width>16777215</width>
-               <height>19</height>
-              </size>
-             </property>
-             <property name="toolTip">
-              <string>Finish the duplicate operation.</string>
-             </property>
-             <property name="layoutDirection">
-              <enum>Qt::RightToLeft</enum>
-             </property>
-             <property name="text">
-              <string>Create</string>
-             </property>
-             <property name="autoDefault">
-              <bool>false</bool>
-             </property>
-             <property name="default">
-              <bool>false</bool>
-             </property>
-             <property name="flat">
-              <bool>false</bool>
-             </property>
-             <property name="enabled" stdset="0">
-              <bool>true</bool>
-             </property>
-            </widget>
-           </item>
-          </layout>
-         </item>
-         <item row="14" column="0" colspan="6">
-          <widget class="DoubleSpinBox" name="s008">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Duplicate: scale Z amount</string>
-           </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Scale Z:	</string>
-           </property>
-           <property name="decimals">
-            <number>5</number>
-           </property>
-           <property name="minimum">
-            <double>-999999999.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>999999999.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>0.100000000000000</double>
-           </property>
-           <property name="value">
-            <double>1.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item row="12" column="0" colspan="6">
-          <widget class="DoubleSpinBox" name="s006">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Duplicate: scale X amount</string>
-           </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Scale X:	</string>
-           </property>
-           <property name="decimals">
-            <number>5</number>
-           </property>
-           <property name="minimum">
-            <double>-999999999.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>999999999.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>0.100000000000000</double>
-           </property>
-           <property name="value">
-            <double>1.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item row="5" column="0" colspan="6">
-          <widget class="DoubleSpinBox" name="s011">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Controls the strength of the bias.
-
-Higher values result in a stronger bias effect, while lower values result in a weaker bias effect. A value of 1 results in no bias effect.</string>
-           </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Weight Curve:	</string>
-           </property>
-           <property name="decimals">
-            <number>2</number>
-           </property>
-           <property name="minimum">
-            <double>1.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>100.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-           <property name="value">
-            <double>10.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item row="11" column="0" colspan="6">
-          <widget class="DoubleSpinBox" name="s005">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Duplicate: rotate Z amount</string>
-           </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Rotate Z:	</string>
-           </property>
-           <property name="decimals">
-            <number>5</number>
-           </property>
-           <property name="minimum">
-            <double>-999999999.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>999999999.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-           <property name="value">
-            <double>0.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item row="4" column="0" colspan="6">
-          <widget class="DoubleSpinBox" name="s010">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Controls the progression of transformations across the duplicates.
-
-A value of 0.5 results in a linear progression. Values less than 0.5 make transformations faster at the start and slower at the end, while values greater than 0.5 do the opposite.</string>
-           </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Weight Bias:	</string>
-           </property>
-           <property name="decimals">
-            <number>2</number>
-           </property>
-           <property name="minimum">
-            <double>0.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>1.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>0.010000000000000</double>
-           </property>
-           <property name="value">
-            <double>0.500000000000000</double>
-           </property>
-          </widget>
-         </item>
          <item row="1" column="0" colspan="6">
           <layout class="QHBoxLayout" name="horizontalLayout">
            <property name="spacing">
@@ -455,13 +164,7 @@ A value of 0.5 results in a linear progression. Values less than 0.5 make transf
             </widget>
            </item>
            <item>
-            <widget class="QSpinBox" name="s009">
-             <property name="minimumSize">
-              <size>
-               <width>0</width>
-               <height>19</height>
-              </size>
-             </property>
+            <widget class="SpinBox" name="s009">
              <property name="maximumSize">
               <size>
                <width>60</width>
@@ -471,24 +174,24 @@ A value of 0.5 results in a linear progression. Values less than 0.5 make transf
              <property name="toolTip">
               <string>Duplicate: total number of duplicated objects.</string>
              </property>
-             <property name="buttonSymbols">
-              <enum>QAbstractSpinBox::NoButtons</enum>
+             <property name="compact">
+              <bool>true</bool>
              </property>
              <property name="minimum">
-              <number>1</number>
+              <double>1.000000000000000</double>
              </property>
              <property name="maximum">
-              <number>999</number>
+              <double>999.000000000000000</double>
              </property>
              <property name="value">
-              <number>1</number>
+              <double>1.000000000000000</double>
              </property>
             </widget>
            </item>
           </layout>
          </item>
-         <item row="8" column="0" colspan="6">
-          <widget class="DoubleSpinBox" name="s002">
+         <item row="2" column="0" colspan="6">
+          <widget class="ComboBox" name="cmb002">
            <property name="minimumSize">
             <size>
              <width>0</width>
@@ -502,69 +205,25 @@ A value of 0.5 results in a linear progression. Values less than 0.5 make transf
             </size>
            </property>
            <property name="toolTip">
-            <string>Duplicate: transform Z amount</string>
+            <string>Select the calculation method for transformation progression across duplicates.</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="maxVisibleItems">
+            <number>40</number>
            </property>
-           <property name="prefix">
-            <string>Translate Z:	</string>
+           <property name="maxCount">
+            <number>500</number>
            </property>
-           <property name="decimals">
-            <number>5</number>
+           <property name="sizeAdjustPolicy">
+            <enum>QComboBox::AdjustToContents</enum>
            </property>
-           <property name="minimum">
-            <double>-999999999.000000000000000</double>
+           <property name="frame">
+            <bool>true</bool>
            </property>
-           <property name="maximum">
-            <double>999999999.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-           <property name="value">
-            <double>0.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item row="13" column="0" colspan="6">
-          <widget class="DoubleSpinBox" name="s007">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Duplicate: scale Y amount</string>
-           </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Scale Y:	</string>
-           </property>
-           <property name="decimals">
-            <number>5</number>
-           </property>
-           <property name="minimum">
-            <double>-999999999.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>999999999.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>0.100000000000000</double>
-           </property>
-           <property name="value">
-            <double>1.000000000000000</double>
-           </property>
+           <item>
+            <property name="text">
+             <string>Pivot:</string>
+            </property>
+           </item>
           </widget>
          </item>
          <item row="3" column="0" colspan="6">
@@ -603,160 +262,154 @@ A value of 0.5 results in a linear progression. Values less than 0.5 make transf
            </item>
           </widget>
          </item>
-         <item row="9" column="0" colspan="6">
-          <widget class="DoubleSpinBox" name="s003">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
+         <item row="4" column="0" colspan="6">
+          <widget class="DoubleSpinBox" name="s010">
            <property name="toolTip">
-            <string>Duplicate: rotate X amount</string>
+            <string>Controls the progression of transformations across the duplicates.
+
+A value of 0.5 results in a linear progression. Values less than 0.5 make transformations faster at the start and slower at the end, while values greater than 0.5 do the opposite.</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
-            <string>Rotate X:	</string>
+            <string>Weight Bias:	</string>
            </property>
            <property name="decimals">
-            <number>5</number>
+            <number>2</number>
            </property>
            <property name="minimum">
-            <double>-999999999.000000000000000</double>
+            <double>0.000000000000000</double>
            </property>
            <property name="maximum">
-            <double>999999999.000000000000000</double>
+            <double>1.000000000000000</double>
+           </property>
+           <property name="singleStep">
+            <double>0.010000000000000</double>
+           </property>
+           <property name="value">
+            <double>0.500000000000000</double>
+           </property>
+          </widget>
+         </item>
+         <item row="5" column="0" colspan="6">
+          <widget class="DoubleSpinBox" name="s011">
+           <property name="toolTip">
+            <string>Controls the strength of the bias.
+
+Higher values result in a stronger bias effect, while lower values result in a weaker bias effect. A value of 1 results in no bias effect.</string>
+           </property>
+           <property name="compact">
+            <bool>true</bool>
+           </property>
+           <property name="prefix">
+            <string>Weight Curve:	</string>
+           </property>
+           <property name="decimals">
+            <number>2</number>
+           </property>
+           <property name="minimum">
+            <double>1.000000000000000</double>
+           </property>
+           <property name="maximum">
+            <double>100.000000000000000</double>
            </property>
            <property name="singleStep">
             <double>1.000000000000000</double>
            </property>
            <property name="value">
-            <double>0.000000000000000</double>
+            <double>10.000000000000000</double>
            </property>
           </widget>
          </item>
          <item row="6" column="0" colspan="6">
-          <widget class="DoubleSpinBox" name="s000">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
+          <widget class="TransformSpinBox" name="s000">
            <property name="toolTip">
             <string>Duplicate: transform X amount</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Translate X:	</string>
-           </property>
-           <property name="decimals">
-            <number>5</number>
-           </property>
-           <property name="minimum">
-            <double>-999999999.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>999999999.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-           <property name="value">
-            <double>0.000000000000000</double>
+           <property name="channel">
+            <string notr="true">Translate X</string>
            </property>
           </widget>
          </item>
          <item row="7" column="0" colspan="6">
-          <widget class="DoubleSpinBox" name="s001">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
+          <widget class="TransformSpinBox" name="s001">
            <property name="toolTip">
             <string>Duplicate: transform Y amount</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Translate Y:	</string>
-           </property>
-           <property name="decimals">
-            <number>5</number>
-           </property>
-           <property name="minimum">
-            <double>-999999999.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>999999999.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-           <property name="value">
-            <double>0.000000000000000</double>
+           <property name="channel">
+            <string notr="true">Translate Y</string>
            </property>
           </widget>
          </item>
-         <item row="2" column="0" colspan="6">
-          <widget class="ComboBox" name="cmb002">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
+         <item row="8" column="0" colspan="6">
+          <widget class="TransformSpinBox" name="s002">
            <property name="toolTip">
-            <string>Select the calculation method for transformation progression across duplicates.</string>
+            <string>Duplicate: transform Z amount</string>
            </property>
-           <property name="maxVisibleItems">
-            <number>40</number>
+           <property name="channel">
+            <string notr="true">Translate Z</string>
            </property>
-           <property name="maxCount">
-            <number>500</number>
+          </widget>
+         </item>
+         <item row="9" column="0" colspan="6">
+          <widget class="TransformSpinBox" name="s003">
+           <property name="toolTip">
+            <string>Duplicate: rotate X amount</string>
            </property>
-           <property name="sizeAdjustPolicy">
-            <enum>QComboBox::AdjustToContents</enum>
+           <property name="channel">
+            <string notr="true">Rotate X</string>
            </property>
-           <property name="frame">
-            <bool>true</bool>
+          </widget>
+         </item>
+         <item row="10" column="0" colspan="6">
+          <widget class="TransformSpinBox" name="s004">
+           <property name="toolTip">
+            <string>Duplicate: rotate Y amount</string>
            </property>
-           <item>
-            <property name="text">
-             <string>Pivot:</string>
-            </property>
-           </item>
+           <property name="channel">
+            <string notr="true">Rotate Y</string>
+           </property>
+          </widget>
+         </item>
+         <item row="11" column="0" colspan="6">
+          <widget class="TransformSpinBox" name="s005">
+           <property name="toolTip">
+            <string>Duplicate: rotate Z amount</string>
+           </property>
+           <property name="channel">
+            <string notr="true">Rotate Z</string>
+           </property>
+          </widget>
+         </item>
+         <item row="12" column="0" colspan="6">
+          <widget class="TransformSpinBox" name="s006">
+           <property name="toolTip">
+            <string>Duplicate: scale X amount</string>
+           </property>
+           <property name="channel">
+            <string notr="true">Scale X</string>
+           </property>
+          </widget>
+         </item>
+         <item row="13" column="0" colspan="6">
+          <widget class="TransformSpinBox" name="s007">
+           <property name="toolTip">
+            <string>Duplicate: scale Y amount</string>
+           </property>
+           <property name="channel">
+            <string notr="true">Scale Y</string>
+           </property>
+          </widget>
+         </item>
+         <item row="14" column="0" colspan="6">
+          <widget class="TransformSpinBox" name="s008">
+           <property name="toolTip">
+            <string>Duplicate: scale Z amount</string>
+           </property>
+           <property name="channel">
+            <string notr="true">Scale Z</string>
+           </property>
           </widget>
          </item>
          <item row="15" column="0" colspan="6">
@@ -789,6 +442,53 @@ A value of 0.5 results in a linear progression. Values less than 0.5 make transf
             <bool>false</bool>
            </property>
           </widget>
+         </item>
+         <item row="17" column="0" colspan="6">
+          <layout class="QHBoxLayout" name="horizontalLayout_2">
+           <property name="spacing">
+            <number>0</number>
+           </property>
+           <item>
+            <widget class="QPushButton" name="b000">
+             <property name="enabled">
+              <bool>false</bool>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>19</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>16777215</width>
+               <height>19</height>
+              </size>
+             </property>
+             <property name="toolTip">
+              <string>Finish the duplicate operation.</string>
+             </property>
+             <property name="layoutDirection">
+              <enum>Qt::RightToLeft</enum>
+             </property>
+             <property name="text">
+              <string>Create</string>
+             </property>
+             <property name="autoDefault">
+              <bool>false</bool>
+             </property>
+             <property name="default">
+              <bool>false</bool>
+             </property>
+             <property name="flat">
+              <bool>false</bool>
+             </property>
+             <property name="enabled" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
+           </item>
+          </layout>
          </item>
         </layout>
        </widget>
@@ -850,6 +550,16 @@ A value of 0.5 results in a linear progression. Values less than 0.5 make transf
    <class>ComboBox</class>
    <extends>QComboBox</extends>
    <header>uitk.widgets.comboBox.ComboBox.h</header>
+  </customwidget>
+  <customwidget>
+   <class>TransformSpinBox</class>
+   <extends>QDoubleSpinBox</extends>
+   <header>uitk.widgets.transform_spin_box</header>
+  </customwidget>
+  <customwidget>
+   <class>SpinBox</class>
+   <extends>QDoubleSpinBox</extends>
+   <header>uitk.widgets.spinBox</header>
   </customwidget>
  </customwidgets>
  <resources/>

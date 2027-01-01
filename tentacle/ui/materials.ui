@@ -79,55 +79,29 @@
        </widget>
       </item>
       <item>
-       <layout class="QHBoxLayout" name="filter_layout">
-        <property name="spacing">
-         <number>1</number>
+       <widget class="LineEdit" name="txt000">
+        <property name="minimumSize">
+         <size>
+          <width>0</width>
+          <height>19</height>
+         </size>
         </property>
-        <item>
-         <widget class="LineEdit" name="txt000">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>16777215</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="toolTip">
-           <string>Filter the materials by name.</string>
-          </property>
-          <property name="placeholderText">
-           <string>Filter materials…</string>
-          </property>
-          <property name="clearButtonEnabled">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-        <item>
-         <widget class="QPushButton" name="b006">
-          <property name="minimumSize">
-           <size>
-            <width>19</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>19</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="toolTip">
-           <string>New material: create one and assign it to the selection (Alt: a new random-colored material).</string>
-          </property>
-         </widget>
-        </item>
-       </layout>
+        <property name="maximumSize">
+         <size>
+          <width>16777215</width>
+          <height>19</height>
+         </size>
+        </property>
+        <property name="toolTip">
+         <string>Filter the materials by name.</string>
+        </property>
+        <property name="placeholderText">
+         <string>Filter materials…</string>
+        </property>
+        <property name="clearButtonEnabled">
+         <bool>true</bool>
+        </property>
+       </widget>
       </item>
       <item>
        <widget class="TableWidget" name="tbl000">
@@ -144,7 +118,7 @@
          </size>
         </property>
         <property name="toolTip">
-         <string>The scene's materials. Click the icons to assign a material to the selection or select its objects; a status icon flags a duplicate, an unused material or a missing texture, and clicking it fixes that. Double-click a name to rename; right-click for more.</string>
+         <string>The materials in the scope. Click the icons to assign a material to the selection or select its objects; a status icon flags a duplicate, an unused material or a missing texture, and clicking it fixes that. Double-click a name to rename; right-click for more.</string>
         </property>
        </widget>
       </item>

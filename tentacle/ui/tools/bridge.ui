@@ -146,8 +146,8 @@
            </item>
           </layout>
          </item>
-         <item row="6" column="0" colspan="2">
-          <widget class="DoubleSpinBox" name="s003">
+         <item row="2" column="0" colspan="2">
+          <widget class="ComboBox" name="cmb000">
            <property name="minimumSize">
             <size>
              <width>0</width>
@@ -160,177 +160,65 @@
              <height>19</height>
             </size>
            </property>
-           <property name="toolTip">
-            <string>Taper or scale along the extrusion path.
-
-Default: 1.0</string>
+           <property name="maxVisibleItems">
+            <number>40</number>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="maxCount">
+            <number>500</number>
            </property>
-           <property name="prefix">
-            <string>Taper:	        </string>
+           <property name="sizeAdjustPolicy">
+            <enum>QComboBox::AdjustToContents</enum>
            </property>
-           <property name="decimals">
-            <number>2</number>
-           </property>
-           <property name="minimum">
-            <double>0.000000000000000</double>
-           </property>
-           <property name="maximum">
-            <double>10000.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-           <property name="value">
-            <double>1.000000000000000</double>
-           </property>
-          </widget>
-         </item>
-         <item row="9" column="0" colspan="2">
-          <layout class="QHBoxLayout" name="horizontalLayout_2">
-           <property name="spacing">
-            <number>0</number>
+           <property name="frame">
+            <bool>true</bool>
            </property>
            <item>
-            <widget class="QPushButton" name="b000">
-             <property name="enabled">
-              <bool>false</bool>
-             </property>
-             <property name="minimumSize">
-              <size>
-               <width>0</width>
-               <height>19</height>
-              </size>
-             </property>
-             <property name="maximumSize">
-              <size>
-               <width>16777215</width>
-               <height>19</height>
-              </size>
-             </property>
-             <property name="toolTip">
-              <string>Finish the operation.</string>
-             </property>
-             <property name="layoutDirection">
-              <enum>Qt::RightToLeft</enum>
-             </property>
-             <property name="text">
-              <string>Create</string>
-             </property>
-             <property name="autoDefault">
-              <bool>false</bool>
-             </property>
-             <property name="default">
-              <bool>false</bool>
-             </property>
-             <property name="flat">
-              <bool>false</bool>
-             </property>
-             <property name="enabled" stdset="0">
-              <bool>true</bool>
-             </property>
-            </widget>
+            <property name="text">
+             <string>Type:  Linear</string>
+            </property>
            </item>
-          </layout>
+           <item>
+            <property name="text">
+             <string>Type:  Blend</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>Type:  Curve</string>
+            </property>
+           </item>
+          </widget>
          </item>
          <item row="3" column="0" colspan="2">
-          <widget class="QSpinBox" name="s000">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
+          <widget class="SpinBox" name="s000">
            <property name="toolTip">
             <string>Number of subdivisions in the bridging faces (divisions + 1 rows of faces).
 
 Default: 0</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Divisions:	        </string>
            </property>
            <property name="minimum">
-            <number>0</number>
-           </property>
-           <property name="maximum">
-            <number>1000</number>
-           </property>
-          </widget>
-         </item>
-         <item row="5" column="0" colspan="2">
-          <widget class="DoubleSpinBox" name="s002">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Offset applied to which vertices are connected.
-
-Default: 0</string>
-           </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
-           </property>
-           <property name="prefix">
-            <string>Offset:	        </string>
-           </property>
-           <property name="decimals">
-            <number>0</number>
-           </property>
-           <property name="minimum">
             <double>0.000000000000000</double>
            </property>
            <property name="maximum">
-            <double>10000.000000000000000</double>
-           </property>
-           <property name="singleStep">
-            <double>1.000000000000000</double>
-           </property>
-           <property name="value">
-            <double>0.000000000000000</double>
+            <double>1000.000000000000000</double>
            </property>
           </widget>
          </item>
          <item row="4" column="0" colspan="2">
           <widget class="DoubleSpinBox" name="s001">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Angle below which new edges are smoothed.
 
 Default: 6°</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Smoothing Angle:    </string>
@@ -352,27 +240,75 @@ Default: 6°</string>
            </property>
           </widget>
          </item>
+         <item row="5" column="0" colspan="2">
+          <widget class="DoubleSpinBox" name="s002">
+           <property name="toolTip">
+            <string>Offset applied to which vertices are connected.
+
+Default: 0</string>
+           </property>
+           <property name="compact">
+            <bool>true</bool>
+           </property>
+           <property name="prefix">
+            <string>Offset:	        </string>
+           </property>
+           <property name="decimals">
+            <number>0</number>
+           </property>
+           <property name="minimum">
+            <double>0.000000000000000</double>
+           </property>
+           <property name="maximum">
+            <double>10000.000000000000000</double>
+           </property>
+           <property name="singleStep">
+            <double>1.000000000000000</double>
+           </property>
+           <property name="value">
+            <double>0.000000000000000</double>
+           </property>
+          </widget>
+         </item>
+         <item row="6" column="0" colspan="2">
+          <widget class="DoubleSpinBox" name="s003">
+           <property name="toolTip">
+            <string>Taper or scale along the extrusion path.
+
+Default: 1.0</string>
+           </property>
+           <property name="compact">
+            <bool>true</bool>
+           </property>
+           <property name="prefix">
+            <string>Taper:	        </string>
+           </property>
+           <property name="decimals">
+            <number>2</number>
+           </property>
+           <property name="minimum">
+            <double>0.000000000000000</double>
+           </property>
+           <property name="maximum">
+            <double>10000.000000000000000</double>
+           </property>
+           <property name="singleStep">
+            <double>1.000000000000000</double>
+           </property>
+           <property name="value">
+            <double>1.000000000000000</double>
+           </property>
+          </widget>
+         </item>
          <item row="7" column="0" colspan="2">
           <widget class="DoubleSpinBox" name="s004">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
            <property name="toolTip">
             <string>Twist or rotation along the extrusion path.
 
 Default: 0.0</string>
            </property>
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::NoButtons</enum>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="prefix">
             <string>Twist:	        </string>
@@ -425,48 +361,52 @@ Default: 0.0</string>
            </property>
           </widget>
          </item>
-         <item row="2" column="0" colspan="2">
-          <widget class="ComboBox" name="cmb000">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maxVisibleItems">
-            <number>40</number>
-           </property>
-           <property name="maxCount">
-            <number>500</number>
-           </property>
-           <property name="sizeAdjustPolicy">
-            <enum>QComboBox::AdjustToContents</enum>
-           </property>
-           <property name="frame">
-            <bool>true</bool>
+         <item row="9" column="0" colspan="2">
+          <layout class="QHBoxLayout" name="horizontalLayout_2">
+           <property name="spacing">
+            <number>0</number>
            </property>
            <item>
-            <property name="text">
-             <string>Type:  Linear</string>
-            </property>
+            <widget class="QPushButton" name="b000">
+             <property name="enabled">
+              <bool>false</bool>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>19</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>16777215</width>
+               <height>19</height>
+              </size>
+             </property>
+             <property name="toolTip">
+              <string>Finish the operation.</string>
+             </property>
+             <property name="layoutDirection">
+              <enum>Qt::RightToLeft</enum>
+             </property>
+             <property name="text">
+              <string>Create</string>
+             </property>
+             <property name="autoDefault">
+              <bool>false</bool>
+             </property>
+             <property name="default">
+              <bool>false</bool>
+             </property>
+             <property name="flat">
+              <bool>false</bool>
+             </property>
+             <property name="enabled" stdset="0">
+              <bool>true</bool>
+             </property>
+            </widget>
            </item>
-           <item>
-            <property name="text">
-             <string>Type:  Blend</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>Type:  Curve</string>
-            </property>
-           </item>
-          </widget>
+          </layout>
          </item>
         </layout>
        </widget>
@@ -528,6 +468,11 @@ Default: 0.0</string>
    <class>DoubleSpinBox</class>
    <extends>QDoubleSpinBox</extends>
    <header>widgets.doublespinbox.h</header>
+  </customwidget>
+  <customwidget>
+   <class>SpinBox</class>
+   <extends>QDoubleSpinBox</extends>
+   <header>uitk.widgets.spinBox</header>
   </customwidget>
  </customwidgets>
  <resources/>

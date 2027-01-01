@@ -551,67 +551,43 @@ Mirrors the app's own style selector: Maya lists our shipped color styles, Blend
              <number>0</number>
             </property>
             <item>
-             <widget class="QSpinBox" name="s000">
-              <property name="minimumSize">
-               <size>
-                <width>0</width>
-                <height>19</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>16777215</width>
-                <height>19</height>
-               </size>
-              </property>
+             <widget class="SpinBox" name="s000">
               <property name="toolTip">
                <string>The number of backups to keep.
 
 Maya: the autosave files kept; 0 turns autosave off.
 Blender: the save versions kept (.blend1 ...).</string>
               </property>
-              <property name="buttonSymbols">
-               <enum>QAbstractSpinBox::NoButtons</enum>
+              <property name="compact">
+               <bool>true</bool>
               </property>
               <property name="prefix">
                <string>Amount:	</string>
               </property>
               <property name="minimum">
-               <number>0</number>
+               <double>0.000000000000000</double>
               </property>
               <property name="maximum">
-               <number>100</number>
+               <double>100.000000000000000</double>
               </property>
              </widget>
             </item>
             <item>
-             <widget class="QSpinBox" name="s001">
-              <property name="minimumSize">
-               <size>
-                <width>0</width>
-                <height>19</height>
-               </size>
-              </property>
-              <property name="maximumSize">
-               <size>
-                <width>16777215</width>
-                <height>19</height>
-               </size>
-              </property>
+             <widget class="SpinBox" name="s001">
               <property name="toolTip">
                <string>The autosave interval in minutes (Blender: 0 turns Auto Save off).</string>
               </property>
-              <property name="buttonSymbols">
-               <enum>QAbstractSpinBox::NoButtons</enum>
+              <property name="compact">
+               <bool>true</bool>
               </property>
               <property name="prefix">
                <string>Interval:	</string>
               </property>
               <property name="minimum">
-               <number>1</number>
+               <double>1.000000000000000</double>
               </property>
               <property name="maximum">
-               <number>60</number>
+               <double>60.000000000000000</double>
               </property>
              </widget>
             </item>
@@ -770,6 +746,11 @@ Blender: the save versions kept (.blend1 ...).</string>
    <class>Footer</class>
    <extends>QWidget</extends>
    <header>uitk.widgets.footer</header>
+  </customwidget>
+  <customwidget>
+   <class>SpinBox</class>
+   <extends>QDoubleSpinBox</extends>
+   <header>uitk.widgets.spinBox</header>
   </customwidget>
  </customwidgets>
  <resources/>

@@ -112,7 +112,7 @@ MAYA_OPTIONS = {
     "planar": ("angle_tolerance",),
 }
 BLENDER_OPTIONS = {
-    "reduce": ("target", "deviation", "preserve_quads", "symmetry"),
+    "reduce": ("target", "deviation", "preserve_hard_edges", "preserve_quads", "symmetry"),
     "planar": (
         "angle_tolerance",
         "preserve_borders",
@@ -267,6 +267,7 @@ class TestReduce(_SlotsCase):
             target=40.0,
             unit="percent",
             deviation=None,
+            preserve_hard_edges=True,
             preserve_quads=True,
             symmetry=None,
             delete_history=False,
@@ -388,7 +389,7 @@ class TestReduceOptionBox(_SlotsCase):
     def test_each_mode_shows_its_fields_and_the_switches_its_algorithm_honors(self):
         for options, switches in (
             (MAYA_OPTIONS, {"reduce": {"chk010", "chk011", "chk012", "chk013", "cmb001"}, "planar": set()}),
-            (BLENDER_OPTIONS, {"reduce": {"chk013", "cmb001"}, "planar": {"chk010", "chk011", "chk012"}}),
+            (BLENDER_OPTIONS, {"reduce": {"chk011", "chk013", "cmb001"}, "planar": {"chk010", "chk011", "chk012"}}),
         ):
             with self.subTest(host="maya" if options is MAYA_OPTIONS else "blender"):
                 self.sb.FieldVisibility.reset_mock()

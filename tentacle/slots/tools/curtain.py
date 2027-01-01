@@ -170,9 +170,9 @@ class CurtainSlots(Slots):
             # The AUTHORED label, not the rendered one: uitk's PrefixColumnMixin
             # collapses (and past a point elides) the prefix to keep the value
             # visible in a narrow field, so prefix() can be a truncated form.
-            # Falls back for a plain QSpinBox and for a re-run over prefixes
-            # this method already padded (which the mixin leaves verbatim).
-            base = getattr(spin, "prefix_label", lambda: "")() or spin.prefix().rstrip()
+            # Falls back for a re-run over prefixes this method already padded
+            # (which the mixin leaves verbatim).
+            base = spin.prefix_label() or spin.prefix().rstrip()
             if base:
                 groups.setdefault(group_of(spin), []).append(
                     (spin, base, QtGui.QFontMetrics(spin.font()))
@@ -189,10 +189,7 @@ class CurtainSlots(Slots):
                 # Bypass the custom setPrefix: an exact, hand-composed prefix is
                 # the one form PrefixColumnMixin leaves alone, and routing it
                 # through the override would strip this padding back off.
-                if isinstance(spin, QtWidgets.QDoubleSpinBox):
-                    QtWidgets.QDoubleSpinBox.setPrefix(spin, text)
-                else:
-                    QtWidgets.QSpinBox.setPrefix(spin, text)
+                QtWidgets.QDoubleSpinBox.setPrefix(spin, text)
 
     # ----------------------------------------------------------- rail / driver
 

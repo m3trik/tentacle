@@ -50,7 +50,12 @@ def _panel(texts=None, values=None, checked=None, previewing=False):
     tk.ShadowRig.DEFAULT_SOURCE_NAME = "shadow_source"
     tk.CoreUtils.leaf_name.side_effect = lambda node: str(node).split("|")[-1]
     tk.CoreUtils.selected_objects.return_value = []
-    tk.ShadowRig.find_shadow_planes.return_value = []
+    engine = tk.ShadowRig
+    engine.find_shadow_planes.return_value = []
+    # The scene's own, as the engine tells them: these, unless a test holds one elsewhere.
+    engine.own_planes.side_effect = lambda planes=None: list(
+        engine.find_shadow_planes.return_value if planes is None else planes
+    )
     tk.ShadowRig.find_source.return_value = None
     tk.ShadowPreview.language.return_value = ("hlsl", "")
     tk.ShadowPreview.toggle.return_value = ([], [])  # (done, failed), as the host's
@@ -206,6 +211,41 @@ class TestShadowRigCommitAndDiscard(_PanelCase):
         slots._after_commit()
         sb.tk.ShadowRig.pack_atlas.assert_called_once_with(["p0", "p1"])
 
+    def test_a_plane_another_file_holds_neither_counts_nor_packs(self):
+        """A referenced (Maya) or linked (Blender) rig is packed by its own file: beside one local rig it made
+        Auto pack a lone plane. Fixed: 2026-12-24"""
+        slots, sb = self._built(atlas="Auto", planes=("ref:p0", "p1"))
+        engine = sb.tk.ShadowRig
+        engine.own_planes.side_effect = lambda planes=None: ["p1"]
+        slots._after_commit()
+        engine.pack_atlas.assert_not_called()
+        engine.pack_atlas.return_value = {"projected": "/t/shadow_atlas_projected.png"}
+        slots.b010()
+        engine.pack_atlas.assert_called_once_with(["p1"])
+        self.assertIn("Packed 1 plane(s)", sb.message_box.call_args.args[0])
+        engine.own_planes.side_effect = lambda planes=None: []
+        slots.b010()
+        engine.pack_atlas.assert_called_once()
+        self.assertIn("no shadow planes of its own", sb.message_box.call_args.args[0])
+
+    def test_a_plane_the_pack_leaves_out_is_named(self):
+        """Bug: it was counted as packed; with none packed, the panel gave missing PNGs as the
+        reason whatever it was. Fixed: 2026-12-24"""
+        slots, sb = self._built(planes=("p0", "p1"))
+        engine = sb.tk.ShadowRig
+        engine.plane_is_atlased.side_effect = lambda plane: plane == "p0"
+        engine.pack_atlas.return_value = {"projected": "/t/shadow_atlas_projected.png"}
+        slots.b010()
+        said = sb.message_box.call_args.args[0]
+        self.assertIn("Packed 1 plane(s) into shadow_atlas_projected.png", said)
+        self.assertIn("Left out: p1", said)
+        engine.plane_is_atlased.side_effect = lambda plane: False
+        engine.pack_atlas.return_value = {}
+        slots.b010()
+        said = sb.message_box.call_args.args[0]
+        self.assertIn("No shadow plane was packed", said)
+        self.assertIn("Left out: p0, p1", said)
+
     def test_off_never_packs_and_on_always_does(self):
         slots, sb = self._built(atlas="Off", planes=("p0", "p1"))
         slots._after_commit()
@@ -332,6 +372,20 @@ class TestShadowRigSources(_PanelCase):
         self.assertEqual(self.chunks(sb), ["Shadow Rig: Reproject"])
         sb.tk.CoreUtils.suspended_refresh.assert_called_once_with()
         self.assertIn("Reprojected 2", sb.message_box.call_args.args[0])
+
+    def test_a_plane_a_recalculate_leaves_is_named(self):
+        slots, sb = _panel()
+        sb.tk.CoreUtils.selected_objects.return_value = []
+        sb.tk.CoreUtils.leaf_name.side_effect = str
+        engine = sb.tk.ShadowRig
+        engine.find_shadow_planes.return_value = ["p1", "p2"]
+        for drawn, said in (
+            (["p1", "p2"], "Recalculated 2 silhouette(s)."),
+            (["p1"], "Recalculated 1 silhouette(s). Left as they are: p2; the log says why."),
+        ):
+            engine.refresh_silhouette.return_value = drawn
+            slots.b003()
+            self.assertEqual(sb.message_box.call_args.args[0], said)
 
     def test_reproject_with_nothing_lit_names_the_missing(self):
         slots, sb = _panel(texts={"txt_source": "gone"})
@@ -512,7 +566,27 @@ class TestShadowRigUtility(_PanelCase):
         engine.rebuild.assert_called_once_with("p1", texture_res=1024, recursive=False)
         self.assertIn("Rebuilt: p1", sb.message_box.call_args.args[0])
 
-    def test_detach_names_what_had_no_silhouette(self):
+    def test_a_plane_another_file_holds_is_said_to_be_that_files(self):
+        """The rebuild of a referenced or linked plane is refused, and the panel called it "built before the
+        stamps", as it did one whose images could not be written. Added: 2026-12-24"""
+        slots, sb = _panel()
+        engine = sb.tk.ShadowRig
+        sb.tk.CoreUtils.selected_objects.return_value = ["Box"]
+        engine.planes_for_nodes.return_value = ["|p1", "|ref:p2"]
+        engine.own_planes.side_effect = lambda planes=None: [p for p in planes if "ref:" not in p]
+        engine.rebuild.return_value = None
+        slots.rebuild_rig()
+        message = sb.message_box.call_args.args[0]
+        self.assertIn("p1: left as it is; the log says why", message)
+        self.assertIn("ref:p2: held by another file, which is where to rebuild it", message)
+        engine.detach_planes.return_value = {}
+        slots.detach_to_plane()
+        message = sb.message_box.call_args.args[0]
+        self.assertIn("p1: left as it is; the log says why", message)
+        self.assertIn("ref:p2: held by another file, which is where to detach it", message)
+
+    def test_detach_names_what_it_left(self):
+        """Bug: "no silhouette on disk", whatever the reason. Fixed: 2026-12-24"""
         slots, sb = _panel()
         engine = sb.tk.ShadowRig
         sb.tk.CoreUtils.selected_objects.return_value = ["p1"]
@@ -521,7 +595,7 @@ class TestShadowRigUtility(_PanelCase):
         slots.detach_to_plane()
         message = sb.message_box.call_args.args[0]
         self.assertIn("Detached to plane: p1", message)
-        self.assertIn("p2: no silhouette on disk", message)
+        self.assertIn("p2: left as it is; the log says why", message)
         self.assertEqual(self.chunks(sb), [])  # the engine's own step
 
     def test_option_boxes_hold_the_deeper_actions_once(self):
@@ -801,9 +875,13 @@ class TestShadowRigAtlasInMaya(_MayaPanelCase):
         self.ui.cmb_atlas.setCurrentIndex(0)  # Auto
         self.addCleanup(self.ui.cmb_planes.setCurrentIndex, 0)
 
+    def _atlas_path(self, kind):
+        engine = self.ShadowRig
+        return os.path.join(engine.default_texture_dir(), engine.ATLAS_BASENAMES[kind])
+
     def tearDown(self):
         for kind in self.ShadowRig.ATLAS_BASENAMES:
-            path = self.ShadowRig._atlas_path(kind)
+            path = self._atlas_path(kind)
             with contextlib.suppress(OSError):
                 if os.path.exists(path):
                     os.remove(path)
@@ -813,7 +891,7 @@ class TestShadowRigAtlasInMaya(_MayaPanelCase):
         engine = self.ShadowRig
         self._enable(self.cube, self.crate)
         self.assertEqual(len(engine.find_shadow_planes()), 2, self.messages)
-        self.assertFalse(os.path.exists(engine._atlas_path("projected")))
+        self.assertFalse(os.path.exists(self._atlas_path("projected")))
         self.slots.preview.finalize_changes()
         self.assertTrue(all(engine.plane_is_atlased(p) for p in engine.find_shadow_planes()))
 
@@ -821,7 +899,7 @@ class TestShadowRigAtlasInMaya(_MayaPanelCase):
         engine = self.ShadowRig
         self._enable(self.cube, self.crate)
         self.slots.preview.finalize_changes()
-        atlas = engine._atlas_path("projected")
+        atlas = self._atlas_path("projected")
         with open(atlas, "rb") as fh:
             before = fh.read()
         third = self.cmds.polyCube(name="panel_third", width=1, height=1, depth=1)[0]

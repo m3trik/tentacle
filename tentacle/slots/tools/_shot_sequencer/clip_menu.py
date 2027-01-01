@@ -15,6 +15,8 @@ are listed and retrieved through the host's ``KeyStash``.
 
 from qtpy import QtWidgets
 
+from .._shots.report import ShotReport
+
 
 class ClipMenuMixin:
     """Clip and gap context menus, and the clip-level key operations they run."""
@@ -295,6 +297,7 @@ class ClipMenuMixin:
             if copy
             else self.sequencer.move_sequences_to_shot
         )
+        was = {s.shot_id: s.start for s in self.sequencer.sorted_shots()}
         with self.sequencer.store.scene_edit(
             title, on_refusal=self._report_boundary_refusal
         ) as edit:
@@ -307,11 +310,12 @@ class ClipMenuMixin:
             if noun == "key"
             else len(movable)
         )
-        self._say_moved(
+        said = (
             f"{'Copied' if copy else 'Moved'} {n} {noun}{'s' if n != 1 else ''} to "
-            f"{dest.name if dest else dest_shot_id}",
-            left,
+            f"{dest.name if dest else dest_shot_id}"
         )
+        shots = self.sequencer.sorted_shots()
+        self._say_moved(ShotReport.with_shifts(said, was, shots), left)
 
     # -- lock helpers -------------------------------------------------------
 
@@ -457,12 +461,12 @@ class ClipMenuMixin:
         finally:
             self._syncing = was_syncing
 
-        if not deleted:
-            return
-        self._segment_cache.clear()
-        self._sub_row_cache.clear()
-        self._sync_to_widget()
-        self._set_footer(f"Deleted {deleted} key{'s' if deleted != 1 else ''}")
+        if deleted:
+            self._segment_cache.clear()
+            self._sub_row_cache.clear()
+            self._sync_to_widget()
+        rows = [(obj, attr) for obj, attrs, *_ in scopes for attr in attrs or (None,)]
+        self._set_footer(f"Deleted {deleted} key{'s' if deleted != 1 else ''}", of=rows)
 
     def _stash_clip_keys(self, clip_ids: list) -> None:
         """Move the given clips' keys into the key stash.
@@ -585,7 +589,7 @@ class ClipMenuMixin:
         by_clip = {g["clip_id"]: list(g["times"]) for g in widget.selected_keys()}
 
         if by_clip:
-            deleted = 0
+            deleted, rows = 0, []
             # The restore point is pushed BEFORE the edit (``scene_edit``): its
             # reconcile releases the deleted keys' claims, so a point taken
             # after it handed undo a ledger without them.  ``_syncing`` is up
@@ -618,6 +622,7 @@ class ClipMenuMixin:
                             times,
                             release=release,
                         )
+                        rows.append((obj_name, attr_name))
                     if deleted:
                         # A key edit like any other (``_key_scene_edit``): the
                         # claims on the deleted keys go with them and the gap
@@ -628,13 +633,11 @@ class ClipMenuMixin:
             finally:
                 self._syncing = was_syncing
 
-            if not deleted:
-                return
-            shot_id = self.active_shot_id
-            self._segment_cache.clear()
-            self._sub_row_cache.clear()
-            self._sync_to_widget(shot_id=shot_id)
-            self._set_footer(f"Deleted {deleted} key{'s' if deleted != 1 else ''}")
+            if deleted:
+                self._segment_cache.clear()
+                self._sub_row_cache.clear()
+                self._sync_to_widget(shot_id=self.active_shot_id)
+            self._set_footer(f"Deleted {deleted} key{'s' if deleted != 1 else ''}", of=rows)
             return
 
         # Fallback: delete entire clips when no individual keys are selected.

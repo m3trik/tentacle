@@ -82,6 +82,7 @@ def _fake_tk(host=MAYA):
     tk.TextureCombine.entry.return_value = {}
     tk.TextureCombine.stale.return_value = []
     tk.TextureCombine.resolve_meshes.return_value = []
+    tk.TextureCombine.return_value.skipped.return_value = []
     tk.TextureCombine.leaf_name.side_effect = lambda n: str(n).rsplit("|", 1)[-1]
     tk.UvUtils.transfer_uvs.return_value = []
     return tk
@@ -311,9 +312,13 @@ class TestCombineMode(_PanelCase):
         slots.select_set()
         sb.tk.TextureCombine.select.assert_called_once_with(["|a", "|b"])
         self.assertEqual(_footer(ui), "Selected 2 meshes of kit.")
+
+    def test_select_says_that_nothing_shows_the_set(self):
+        slots, sb, ui = _panel({"cmb_set": "kit"})
         sb.tk.TextureCombine.members.return_value = []
         slots.select_set()
-        self.assertIn("none of its meshes are in the scene", _footer(ui))
+        sb.tk.TextureCombine.select.assert_not_called()
+        self.assertEqual(_message(sb), "<b>Select:</b><br>No mesh shows kit.")
 
     def test_a_material_row_selects_its_faces_and_an_override_its_target(self):
         slots, sb, ui = _panel()
@@ -356,6 +361,7 @@ class TestCombineMode(_PanelCase):
             "name": "kit",
             "material": "kit_MAT",
             "maps": {"baseColor": "/out/kit_BaseColor.png"},
+            "results": {"kit_MAT": {"baseColor": "/out/kit_BaseColor.png"}},
             "meshes": 2,
             "map_size": 2048,
             "utilization": 0.5,
@@ -363,16 +369,21 @@ class TestCombineMode(_PanelCase):
             "lightmaps": {},
         }
 
-    def test_combine_reads_the_meshes_now_and_sends_the_panel(self):
+    def test_combine_hands_the_meshes_and_the_panel_to_the_engine(self):
+        """The meshes, and not a read of them: the table's may be older than a UV
+        edit, and only the engine reads in the state it writes in."""
         slots, sb, ui = _panel({"t_name": "kit"}, mode="combine")
         slots._inputs = types.SimpleNamespace(transforms=["|a", "|b"], sources={})
         engine = slots.engine
         engine.combine.return_value = self._result()
+        engine.combine.side_effect = lambda *a, **k: (
+            engine.gather.assert_not_called() or engine.combine.return_value
+        )
         slots.combine()
-        engine.gather.assert_any_call(["|a", "|b"])
+        self.assertEqual(engine.combine.call_args.args, (["|a", "|b"],))
         kwargs = engine.combine.call_args.kwargs
         self.assertEqual(kwargs["name"], "kit")
-        self.assertIs(kwargs["inputs"], engine.gather.return_value)
+        self.assertNotIn("inputs", kwargs)
         self.assertEqual(kwargs["map_size"], 2048)
         self.assertIsNone(kwargs["padding"])  # Spacing: Auto
         self.assertIsNone(kwargs["assign_shader_type"])  # Same as source
@@ -380,6 +391,46 @@ class TestCombineMode(_PanelCase):
             (kwargs["sizing"], kwargs["normalize"]), ("proportional", "resolution")
         )
         self.assertIn("Combined <b>2 meshes</b> into <b>kit_MAT</b>", _message(sb))
+
+    def test_the_report_names_every_material_made(self):
+        slots, sb, ui = _panel(mode="combine")
+        result = self._result()
+        result["results"] = {
+            "kit_MAT": result["maps"],
+            "kit_matB": {"baseColor": "/out/b.png", "normal": "/out/n.png"},
+        }
+        text = slots._report(result)
+        self.assertIn("into <b>kit_MAT, kit_matB</b>: <b>3 maps</b>", text)
+        self.assertIn("overlap", text)
+
+    def test_restore_says_what_it_left_and_why(self):
+        slots, sb, ui = _panel({"cmb_set": "kit"}, mode="combine")
+        why = "b: 6 of its faces lie on no one piece of the combine"
+        slots.engine.restore.return_value = ["|a", "|c"]
+        slots.restore_set()
+        self.assertIn("Restored <b>2 meshes</b> of <b>kit</b>", _message(sb))
+        self.assertNotIn("Left", _message(sb))
+        slots.engine.skipped.return_value = [why]
+        slots.restore_set()
+        slots.engine.skipped.assert_called_with("kit")
+        self.assertIn("Restored <b>2 meshes</b> of <b>kit</b>", _message(sb))
+        self.assertIn("Left as it is, and in the set for another Restore until you Forget it", _message(sb))
+        self.assertIn(why, _message(sb))
+        slots.engine.restore.return_value = []
+        slots.engine.skipped.return_value = [f"m{i} has no UVs" for i in range(12)]
+        slots.restore_set()
+        self.assertNotIn("Restored", _message(sb))
+        self.assertIn("m7 has no", _message(sb))
+        self.assertNotIn("m8 has no", _message(sb))
+        self.assertIn("and 4 more", _message(sb))
+
+    def test_an_update_says_what_it_left(self):
+        slots, sb, ui = _panel({"cmb_set": "kit"}, mode="combine")
+        why = "b: 6 of its faces lie on no one piece of the combine"
+        said = slots._report(dict(self._result(), left=[why]), updated=True)
+        self.assertIn(f"Left as it is, and in the set for another Restore until you Forget it:<br>{why}", said)
+        slots.engine.skipped.assert_not_called()  # the run's own word, not a second reading
+        self.assertNotIn("Left", slots._report(self._result(), updated=True))
 
     def test_the_report_counts_in_english(self):
         """It said "mesh(es)" and "object(s)" (2026-11-30): one object reads singular, its verb and pronoun too."""
@@ -412,12 +463,30 @@ class TestCombineMode(_PanelCase):
         self.assertEqual(slots.engine.update.call_args.args, ("kit",))
         slots.engine.combine.assert_not_called()
 
+    def test_only_an_update_says_what_an_undo_leaves(self):
+        """Its maps are written over those of the layout an undo returns."""
+        for stored in ("kit", ""):
+            with self.subTest(stored=stored):
+                slots, sb, ui = _panel({"cmb_set": stored}, mode="combine")
+                slots.engine.update.return_value = self._result()
+                slots.engine.combine.return_value = self._result()
+                slots.combine()
+                said = "press <b>Re-combine</b> after one"
+                self.assertEqual(said in _message(sb), bool(stored))
+
+    def test_a_recombine_names_what_it_could_not_paint(self):
+        for left in ([], ["matB reads wood.png, not on disk"]):
+            slots, sb, ui = _panel({"cmb_set": "kit"}, mode="combine")
+            slots.engine.recombine.return_value = {**self._result(), "left": left}
+            slots.recombine_set()
+            self.assertEqual("Not painted again" in _message(sb), bool(left))
+            self.assertIn("".join(left), _message(sb))
+
     def test_a_refused_combine_says_why(self):
         slots, sb, ui = _panel(mode="combine")
-        slots.engine.gather.side_effect = ValueError("no meshes to combine")
+        slots.engine.combine.side_effect = ValueError("no meshes to combine")
         slots.combine()
-        self.assertIn("Nothing to combine", _message(sb))
-        slots.engine.combine.assert_not_called()
+        self.assertEqual(_message(sb), "<b>Combine:</b><br>no meshes to combine")
 
     def test_a_stored_combines_settings_touch_the_material_row_only_with_types(self):
         for host, touched in ((MAYA, True), (BLENDER, False)):
@@ -988,7 +1057,7 @@ class TestTextureCombinePanelInMaya(_PanelCase):
         cmds = self.cmds
         plane = self._long(cmds.polyPlane(name="tc_rows", sx=2, sy=1, ch=False)[0])[0]
         slots, sb, ui = _panel(tk=self.mtk, mode="combine")
-        inputs = self.mtk.CombineInputs(transforms=[plane])
+        inputs = ptk.CombineInputs(transforms=[plane])
         import numpy as np
 
         inputs.shapes["s"] = {

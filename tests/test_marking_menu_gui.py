@@ -708,21 +708,21 @@ class BrowserPolicyGuiTest(unittest.TestCase):
             self._process()
 
     def test_every_shared_tool_opens_sticky_over_the_host_toolkit(self):
-        """Each shared tool (``ui/tools/<tool>.ui`` + ``slots/tools/<tool>.py``)
-        Maya serves opens the way its menu opens it: from tentacle's folder, bound
+        """Each shared tool (``slots/tools/<tool>.py`` and the window
+        ``ToolWindow.layout`` names) Maya serves opens the way its menu opens it, bound
         to its one Slots class over ``mtk``, sticky by the panel tag (the rule
         mayatk's own panels had by their package tag). A Preview panel's preview is
         ``mtk``'s."""
         from pathlib import Path
 
         import mayatk as mtk
-        import tentacle
+        from _tool_window import ToolWindow
         from tentacle.tcl import Tcl
 
-        tools = Path(tentacle.__file__).resolve().parent / "ui" / "tools"
         unserved = Tcl.unserved_tools(self.mm.sb.context_tags)
-        names = sorted(path.stem for path in tools.glob("*.ui") if path.stem not in unserved)
+        names = [tool for tool in ToolWindow.tools() if tool not in unserved]
         self.assertIn("duplicate_radial", names)
+        self.assertIn("marmoset_bridge", names)
         for name in names:
             with self.subTest(tool=name):
                 # A Slots class that raises as it is built is only logged (and
@@ -736,9 +736,8 @@ class BrowserPolicyGuiTest(unittest.TestCase):
                     filepath = self.mm.sb.registry.ui_registry.get(
                         filename=name, return_field="filepath"
                     )
-                    self.assertTrue(
-                        Path(filepath).resolve().is_relative_to(tools), filepath
-                    )
+                    own = None if ToolWindow.brings_window(name) else ToolWindow.layout(name)
+                    self.assertEqual(filepath and Path(filepath).resolve(), own)
                     slots = self.mm.sb.get_slots_instance(ui)
                     self.assertEqual(
                         type(slots).__module__, f"tentacle.slots.tools.{name}"

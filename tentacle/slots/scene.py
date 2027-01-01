@@ -9,7 +9,7 @@ Every host call goes through the host toolkit (``self.tk``):
 * **Import / Export** (``list001`` / ``list002``): a row per format, the same names in
   either host -- a scene file (``Import BLEND``, ``Import MA/MB``) through the host's own
   reader (``EnvUtils.import_scene_file``) or the other DCC's through its engine
-  (``foreign_scene_import``), a file the host reads itself through
+  (``ForeignSceneBridge.importer()``), a file the host reads itself through
   ``EnvUtils.scene_import``, a one-shot through Export Scene's writer -- and the host's
   own import / export commands (``EnvUtils.get_file_commands`` / ``run_file_command``:
   Maya's File-menu dialogs, Send To and preset editors; Blender's operators with their
@@ -27,6 +27,7 @@ Where the other DCC is named (the Maya Bridge, a scene file's tooltip) the name 
 the foreign bridge (``spec.app.name``, ``save_extensions``), so one table serves both hosts.
 """
 
+import contextlib
 import functools
 import html
 import os
@@ -34,6 +35,7 @@ import os
 import pythontk as ptk
 
 from tentacle import Slots
+from .tools._app_bridge.host_bridge import HostBridge
 from .tools._app_bridge.toolkit_prompt import offer_for, offer_toolkit
 
 
@@ -160,7 +162,6 @@ class SceneSlots(Slots):
         ("Import CAD", "_import_cad"),
         ("Import BLEND", "_import_blend"),
         ("Import MA/MB", "_import_ma"),
-        ("Import Collada", None),
         ("FBX Import Presets", None),
         ("OBJ Import Presets", None),
     )
@@ -174,7 +175,6 @@ class SceneSlots(Slots):
         ("Export USD", "_export_usd"),
         ("Export BLEND", "_export_blend"),
         ("Export MA", "_export_ma"),
-        ("Export Collada", None),
         ("Export All", None),
         ("Send to Unreal", None),
         ("Send to Unity", None),
@@ -190,6 +190,19 @@ class SceneSlots(Slots):
     #: The Export list's tool-panel row: a launcher rather than a one-shot, added
     #: beside Export Scene (nearest the trigger row).
     _SCENE_EXPORTER = "Scene Exporter"
+    #: The rows that open a panel or a settings window rather than import or export a
+    #: file: tinted apart from the rest, in both lists.
+    _TINTED_ROWS = frozenset(
+        {
+            _SCENE_EXPORTER,
+            "Import Options",
+            "FBX Import Presets",
+            "OBJ Import Presets",
+            "Export Options",
+            "FBX Export Presets",
+            "OBJ Export Presets",
+        }
+    )
 
     # ------------------------------------------------------------------ footer
     FOOTER_DEFAULT_TEXT = "No workspace set"
@@ -209,8 +222,9 @@ class SceneSlots(Slots):
     def _foreign_bridge(self):
         """The bridge class that writes the other DCC's native scene (mayatk's
         ``BlenderBridge``, blendertk's ``MayaBridge``): its ``spec.app.name`` names
-        that app, its ``save_extensions`` the files it writes."""
-        return self.tk.EnvUtils.foreign_scene_bridge()
+        that app, its ``save_extensions`` the files it writes (the toolkit's
+        ``ForeignSceneBridge``)."""
+        return self.tk.ForeignSceneBridge
 
     def _foreign_app(self) -> str:
         """The other DCC's display name: "Blender" in Maya, "Maya" in Blender."""
@@ -348,14 +362,16 @@ class SceneSlots(Slots):
         except (RuntimeError, ValueError) as error:
             self._report_error(error)
 
-    @staticmethod
-    def _add_rows(sublist, rows, tooltips=None):
+    @classmethod
+    def _add_rows(cls, sublist, rows, tooltips=None):
         """Add *rows* to *sublist*, each item's action as its data; *tooltips* maps a
         row's label to its tooltip."""
         tooltips = tooltips or {}
         for label, action in rows:
-            tip = {"setToolTip": tooltips[label]} if label in tooltips else {}
-            sublist.add(label, data=action, **tip)
+            options = {"setToolTip": tooltips[label]} if label in tooltips else {}
+            if label in cls._TINTED_ROWS:
+                options["set_tinted"] = True
+            sublist.add(label, data=action, **options)
 
     @staticmethod
     def _run_item(item):
@@ -421,28 +437,46 @@ class SceneSlots(Slots):
         if importer is None:
             return
         try:
-            with self.sb.busy_cursor():
+            with self.sb.busy_cursor(), self._warned(importer) as notes:
                 imported = importer(src)
         except Exception as error:  # noqa: BLE001 - every engine failure, one report
             self.sb.message_box(
                 f"{kind} import failed: <hl>{html.escape(str(error))}</hl>"
             )
             return
-        self.sb.message_box(
-            f"Imported <hl>{len(imported)}</hl> object(s) from "
-            f"<hl>{os.path.basename(src)}</hl>."
-        )
+        self._report(f"Imported <hl>{len(imported)}</hl> object(s) from <hl>{os.path.basename(src)}</hl>.", notes)
+
+    #: How many of a crossing's notes its report names; the script output has them all.
+    NOTES_SHOWN = 8
+
+    @staticmethod
+    def _warned(run):
+        """What the engine *run* is a method of warns of meanwhile (``ptk.LoggingMixin.warned``)."""
+        engine = getattr(run, "__self__", None)
+        return engine.warned() if isinstance(engine, ptk.LoggingMixin) else contextlib.nullcontext(())
+
+    def _report(self, text, notes):
+        """Say *text*, and under it the *notes*: what did not cross whole. With any it stays
+        up until it is dismissed."""
+        if not notes:
+            self.sb.message_box(text)
+            return
+        shown = [f"- {html.escape(note)}" for note in notes[: self.NOTES_SHOWN]]
+        if len(notes) > len(shown):
+            shown.append(f"and {len(notes) - len(shown)} more: see the script output")
+        self.sb.message_box("<br>".join([text, "", *shown]), timeout=None)
 
     def _reader(self, src):
         """What imports the file at *src*, ``path -> imported objects``: the host itself
         where it reads the file (``EnvUtils.scene_import``: an FBX, a USD, Blender a
-        glTF), else the other DCC's engine (``EnvUtils.foreign_scene_import``: its scene;
+        glTF), else the other DCC's engine (``ForeignSceneBridge.importer()``: its scene;
         in Maya a glTF, read as a .ma), its toolkit offered first. ``None`` where that
         offer is refused."""
         own = self.tk.EnvUtils.scene_import()
         if own.reads(src):
             return own().import_scene
-        engine = self.tk.EnvUtils.foreign_scene_import()()
+        engine = self.tk.ForeignSceneBridge.importer()()
+        engine.run_on = HostBridge.machine_for(self.sb, engine)
         return engine.import_scene if offer_for(self.sb, engine, src) else None
 
     def _scene_file_label(self, key: str) -> str:
@@ -460,11 +494,7 @@ class SceneSlots(Slots):
         else:
             label = self.FORMATS[key][0]
             body = f"Write the whole scene as a {app} scene."
-            hint = (
-                f"Takes a few seconds: {app} writes it, in the background."
-                if foreign
-                else "This scene stays the open one."
-            )
+            hint = "This scene stays the open one."
         return self.sb.tooltip.fmt(title=f"{verb} {label}", body=body, hint=hint)
 
     def _import_blend(self):
@@ -505,22 +535,22 @@ class SceneSlots(Slots):
     def _import_cad_tooltip(self):
         """Import CAD's row: the formats the engine reads
         (``CadImport.formats_label``), and where its settings are. It keeps none
-        of its own: they are the Mesh Converter's, which the Tools list opens."""
+        of its own: they are the File Converter's, which the Tools list opens."""
         return self.sb.tooltip.fmt(
             title="Import CAD",
             body=f"Import a CAD file, {ptk.CadImport.formats_label()}: converted to "
-            "GLB with the Mesh Converter's CAD settings (deviation, angle, up axis), "
+            "GLB with the File Converter's CAD settings (deviation, angle, up axis), "
             "then imported.",
-            hint="Those settings: Tools > Convert > Mesh Converter.",
+            hint="Those settings: Tools > Convert > File Converter.",
         )
 
     def _import_cad(self):
-        """Import a CAD file (Import list row): the Mesh Converter converts it to
+        """Import a CAD file (Import list row): the File Converter converts it to
         GLB, with that tool's CAD settings (deviation, angle, up axis), and
         the GLB it writes is imported as Import glTF imports one. OpenCascade, which
         reads the file, is offered for install on first use, before any file is asked
         for."""
-        converter = self._mesh_converter()
+        converter = self._file_converter()
         if converter is None or not converter.slots.ensure_opencascade():
             return
 
@@ -575,6 +605,7 @@ class SceneSlots(Slots):
                 hint="The gear sets the format, the scope, what is included and where "
                 "it is saved.",
             ),
+            set_tinted=True,
         )
         if submenu:
             self._add_rows(root.sublist, one_shots[::-1], tooltips)
@@ -861,9 +892,7 @@ class SceneSlots(Slots):
         host's own scene file takes the scene's name, and a project may export into the
         folder the scene is in."""
         scene_path = self._scene_path()
-        if not scene_path or os.path.normcase(os.path.normpath(path)) != os.path.normcase(
-            os.path.normpath(scene_path)
-        ):
+        if not scene_path or not ptk.FileUtils.is_same_file(path, scene_path):
             return path
         stem, extension = os.path.splitext(path)
         return f"{stem}_export{extension}"
@@ -928,11 +957,13 @@ class SceneSlots(Slots):
         bridge = self._foreign_bridge()
         app = bridge.spec.app.name  # the TARGET app
         writer = bridge()
-        # With no target app here its toolkit has nothing to run in.
-        if writer.headless_app_path and not offer_toolkit(self.sb, writer.toolkit, app):
+        # Where its panel says its background work is done.
+        writer.run_on = HostBridge.machine_for(self.sb, writer)
+        # Its toolkit is asked for only where the target app runs for this file.
+        if writer.save_app(out_path) and not offer_toolkit(self.sb, writer.toolkit, app):
             return None
         try:
-            with self.sb.busy_cursor():
+            with self.sb.busy_cursor(), self._warned(writer.save_as) as notes:
                 result = writer.save_as(out_path, objects, params=dict(writer.scene_params))
         except Exception as error:  # noqa: BLE001 - every bridge failure, one report
             self.sb.message_box(
@@ -943,17 +974,15 @@ class SceneSlots(Slots):
         if not result:  # handled failure -- the bridge already logged the reason
             reason = (
                 "See the script output for the reason."
-                if writer.headless_app_path
+                if writer.headless_app_path or writer.run_on
                 else f"It takes {app} to write this file, and {app} was not found on "
                 "this computer."
             )
             self.sb.message_box(f"Export to {app} <hl>failed</hl>.<br>{reason}")
             return None
-        # No duration where the host wrote the file itself (a .ma with no Maya here).
+        # No duration where the host wrote the file itself (Blender, a .ma).
         took = f" ({result['duration']:.1f}s)" if "duration" in result else ""
-        self.sb.message_box(
-            f"Exported <hl>{ptk.format_path(result['output'], 'file')}</hl>{took}."
-        )
+        self._report(f"Exported <hl>{ptk.format_path(result['output'], 'file')}</hl>{took}.", notes)
         return result
 
     # ------------------------------------------------------------------ list003 Tools
@@ -994,12 +1023,13 @@ class SceneSlots(Slots):
             # Files on disk to another format: no app on the other end.
             "Convert": [
                 (
-                    "Mesh Converter",
+                    "File Converter",
                     "b013",
                     self.sb.tooltip.fmt(
-                        title="Mesh Converter",
-                        body="Convert FBX, CAD, USD and GLB files to GLB or FBX, one "
-                        "or many at a time: FBX by FBX2glTF, downloaded on first "
+                        title="File Converter",
+                        body="Convert FBX, CAD, USD and GLB files to GLB or FBX, and "
+                        ".blend to .ma in Maya, .ma to .blend in Blender, one or "
+                        "many at a time: FBX by FBX2glTF, downloaded on first "
                         f"use; CAD, {ptk.CadImport.formats_label()}, by OpenCascade, "
                         "offered for install on first use.",
                         hint="Import CAD converts with its CAD settings.",
@@ -1194,17 +1224,18 @@ class SceneSlots(Slots):
         ``widget`` argument for the slots that declare it. An option-box-wrapped leaf
         never arrives: the wrap leaves it out of the list's item set.
         """
-        if getattr(item, "sublist", None) and item.sublist.get_items():
+        if self._is_category(item):
             return
         call = getattr(item, "call_slot", None)
         if callable(call):
             call()
 
     # ------------------------------------------------------------------ Tools: bridges
-    def _mesh_converter(self):
-        """The Mesh Converter (FBX, CAD, USD and GLB to GLB or FBX), the
-        DCC-agnostic standalone panel, opened by name and not shown, holding this
-        host's half: its file dialogs start beside the open scene, its "From FBX
+    def _file_converter(self):
+        """The File Converter (FBX, CAD, USD and GLB to GLB or FBX, and what the
+        installed toolkits add: ``ptk.FileConversions``), the DCC-agnostic
+        standalone panel, opened by name and not shown, holding this host's half:
+        its file dialogs start beside the open scene, its "From FBX
         references" toggle reads the FBX files behind the selected references
         (``ReferenceManager.selected_reference_paths``), and a package it needs
         installs where this session imports from (``BridgeHost.install_package``).
@@ -1225,8 +1256,8 @@ class SceneSlots(Slots):
         return ui
 
     def b013(self):
-        """Mesh Converter: show it (:meth:`_mesh_converter`)."""
-        ui = self._mesh_converter()
+        """File Converter: show it (:meth:`_file_converter`)."""
+        ui = self._file_converter()
         if ui is not None:
             self.sb.handlers.marking_menu.show(ui)
 
@@ -1440,7 +1471,7 @@ class SceneSlots(Slots):
     # ------------------------------------------------------------------ Tools: diagnostics
     def b012(self):
         """Toggle Command Ports (Maya): MEL :7001, Python :7002."""
-        is_open, ports = self.tk.MayaConnection.toggle_command_ports()
+        is_open, ports = self.tk.CommandPorts.toggle()
         port_lines = "".join(
             f"<br> • {port} ({src})" for port, src in ports.items()
         )

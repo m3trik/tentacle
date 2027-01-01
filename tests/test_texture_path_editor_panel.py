@@ -24,7 +24,7 @@ from unittest import mock
 
 import pythontk as ptk
 
-from _host import MAYA_AVAILABLE, maya_module
+from _host import MAYA_AVAILABLE, maya_module, qt_widgets_available
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools.texture_path_editor import TexturePathEditorSlots
 
@@ -80,10 +80,11 @@ def _engine(
     return engine
 
 
-def _panel(selection=(), tk=None, **engine_kwargs):
+def _panel(selection=(), tk=None, shown=None, **engine_kwargs):
     """A Slots instance over a mock ui and a mock toolkit (or *tk*, handed over
     before the panel is built, as ``Slots.tk`` is); returns it and the
-    switchboard. The table's selection is *selection*."""
+    switchboard. The table's marked rows are *selection*, its rows shown *shown*
+    (two texture rows by default): its scope is the one, else the other."""
     sb = mock.MagicMock()
     if tk is not None:
         sb.tk = tk
@@ -92,6 +93,9 @@ def _panel(selection=(), tk=None, **engine_kwargs):
     sb.message_box.return_value = None
     ui = sb.loaded_ui.texture_path_editor
     ui.tbl000.get_selection.return_value = list(selection)
+    ui.tbl000.selected_rows.return_value = list(range(len(selection)))
+    shown = [_row("file1"), _row("file2")] if shown is None else shown
+    ui.tbl000.scope.side_effect = lambda columns=None: list(selection) or list(shown)
     return TexturePathEditorSlots(sb), sb
 
 
@@ -447,15 +451,14 @@ class TestScope(_PanelCase):
         "note": "",
     }
 
-    def test_no_selection_is_every_texture_the_table_shows(self):
-        slots, sb = _panel()
-        _header(slots, chk_exclude_arnold=_check(True))
+    def test_no_marked_row_is_every_texture_the_table_shows(self):
+        """The row that only has the keyboard is no scope: the table's scope is
+        asked, never its current row."""
+        slots, sb = _panel(shown=[_row("file1"), _row("file2"), _row("file3")])
         nodes, label = slots._get_scope_nodes()
-        self.assertEqual(nodes, ["file1", "file2"])
-        self.assertIn("all 2", label)
-        sb.tk.TexturePathEditor.return_value.file_nodes.assert_called_with(
-            exclude_arnold=True
-        )
+        self.assertEqual(nodes, ["file1", "file2", "file3"])
+        self.assertIn("all 3", label)
+        slots.ui.tbl000.get_selection.assert_not_called()
 
     def test_selected_rows_are_the_scope(self):
         slots, _sb = _panel(selection=[_row("file9", "lam"), _row("file9", "lam2")])
@@ -481,7 +484,7 @@ class TestScope(_PanelCase):
         self.assertEqual(slots._get_selected_contexts(), [], "node commands see none")
 
     def test_no_selection_scopes_to_every_lightmap_row_shown(self):
-        slots, _sb = _panel()
+        slots, _sb = _panel(shown=[_row("file1"), _row(path="y.exr")])
         slots._lightmap_rows = {"y.exr": self.LIGHTMAP}
         self.assertEqual(slots._get_scope_lightmaps(), [self.LIGHTMAP])
 
@@ -655,49 +658,34 @@ class TestRowMenu(_PanelCase):
             buttons[name] = button
         return buttons
 
-    def test_the_row_menu_fits_the_selection(self):
+    def test_the_row_menu_is_declared_to_fit_the_rows(self):
+        """Browse picks a folder for several rows, Rename wants one, Delete on
+        lightmap rows alone is the baker's Revert; the Path Management commands
+        act on the table's scope. uitk fits each item as the menu opens."""
         for labels in (MAYA_LABELS, BLENDER_LABELS):
-            slots, sb = _panel(labels=labels)
-            buttons = self._buttons()
+            slots, _sb = _panel(labels=labels)
+            widget = _table()
+            widget.is_initialized = False
+            slots.tbl000_init(widget)
+            declared = {c.args[0]: c.kwargs for c in widget.register_menu_action.call_args_list}
             lightmap = _row(path="x/a.exr")
             texture = _row("b", "m", "y/b.png")
             slots._lightmap_rows = {"x/a.exr": {"map": "a.exr"}}
-            for label, rows, browse, rename, delete in (
-                (
-                    "a texture row",
-                    [texture],
-                    "Browse for File...",
-                    True,
-                    labels["delete"],
-                ),
-                (
-                    "a texture and a lightmap row",
-                    [texture, lightmap],
-                    "Browse for Folder...",
-                    False,
-                    labels["delete"],
-                ),
-                (
-                    "a lightmap row",
-                    [lightmap],
-                    "Browse for File...",
-                    True,
-                    "Revert to Source...",
-                ),
-            ):
-                with self.subTest(host=labels["shader"], rows=label):
-                    widget = SimpleNamespace(
-                        get_selection=lambda columns=None, include_current=True, r=rows: (
-                            r
-                        ),
-                        menu=SimpleNamespace(
-                            findChild=lambda _t, name: buttons.get(name)
-                        ),
-                    )
-                    slots._fit_row_menu(widget)
-                    self.assertEqual(buttons["row_browse_for_file"].text, browse)
-                    self.assertIs(buttons["row_rename_file"].enabled, rename)
-                    self.assertEqual(buttons["delete_file_node"].text, delete)
+            browse, delete = declared["row_browse_for_file"]["text"], declared["delete_file_node"]["text"]
+            with self.subTest(host=labels["shader"]):
+                self.assertEqual(declared["row_rename_file"]["rows"], 1)
+                self.assertEqual((browse([texture]), browse([texture, lightmap])), ("Browse for File...", "Browse for Folder..."))
+                self.assertEqual(delete([lightmap]), "Revert to Source...")
+                self.assertEqual(delete([texture, lightmap]), labels["delete"])
+                for name, _text in TexturePathEditorSlots._ROW_SCOPE_COMMANDS:
+                    self.assertTrue(declared[f"row_{name}"]["scope"], name)
+
+    def test_a_scope_command_of_the_row_menu_runs_the_headers_with_its_options(self):
+        slots, _sb = _panel()
+        header = _header(slots, tb_normalize_paths=_button())
+        with mock.patch.object(TexturePathEditorSlots, "tb_normalize_paths") as run:
+            slots._run_header_command("tb_normalize_paths")
+        run.assert_called_once_with(header.tb_normalize_paths)
 
     def test_rename_file_opens_the_path_cell_on_the_file_name(self):
         slots, sb = _panel()
@@ -1197,6 +1185,7 @@ def _real_plan_table(slots):
     return slots._plan_table
 
 
+@unittest.skipUnless(qt_widgets_available(), "builds real widgets")
 class TestFindAndCopyRun(_PanelCase):
     def _run(self, planned, dry_run, rows=(_PLANNED_ROW,)):
         slots, sb = _panel()
@@ -1285,6 +1274,7 @@ class TestFindAndCopyRun(_PanelCase):
         self.assertIn("all 2 texture(s) + 1 lightmap(s)", slots._find_copy_scope_label)
 
 
+@unittest.skipUnless(qt_widgets_available(), "builds real widgets")
 class TestCollectPlanTable(_PanelCase):
     """The plan table, on a real uitk ``TableWidget`` (offscreen Qt): an
     ambiguous row offers its candidates, a pick re-derives the plan, and
@@ -1479,8 +1469,9 @@ class TestTexturePathEditorPanelInMaya(_PanelCase):
     def test_set_directory_repaths_through_the_panel(self):
         node = self._file_node("tex_moved", self._texture("a", "wood.png"))
         self._texture("b", "wood.png")
-        slots, sb = _panel(tk=self.mtk)
-        _header(slots)  # no Exclude Arnold Nodes: the scope is every file node
+        # Nothing marked: the scope is every row the table shows, the node's here.
+        slots, sb = _panel(tk=self.mtk, shown=[_row(node)])
+        _header(slots)
         sb.dir_dialog.return_value = f"{self.dir}/b"
         slots.tb_set_texture_directory(_button(cmb_relocate_mode=_combo(0)))
         self.assertTrue(

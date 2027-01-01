@@ -13,7 +13,7 @@ import logging
 import unittest
 from unittest import mock
 
-from _host import MAYA_AVAILABLE, maya_module
+from _host import MAYA_AVAILABLE, maya_module, real_signals
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools.telescope_rig import TelescopeRigSlots
 
@@ -25,6 +25,7 @@ def _panel(collapsed=2.0, axis=1, roles=(None, [], None)):
     ui = sb.loaded_ui.telescope_rig
     ui.spin_collapsed.value.return_value = collapsed
     ui.cmb_axis.currentIndex.return_value = axis
+    real_signals(ui.txt003, "anchorClicked")
     sb.tk.TelescopeRig.partition_selection.return_value = roles
     return TelescopeRigSlots(sb), sb
 

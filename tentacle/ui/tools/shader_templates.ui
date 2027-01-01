@@ -89,12 +89,6 @@
           <verstretch>0</verstretch>
          </sizepolicy>
         </property>
-        <property name="minimumSize">
-         <size>
-          <width>0</width>
-          <height>145</height>
-         </size>
-        </property>
         <property name="title">
          <string/>
         </property>
@@ -278,7 +272,7 @@
               <property name="maximumSize">
                <size>
                 <width>16777215</width>
-                <height>30</height>
+                <height>40</height>
                </size>
               </property>
               <property name="text">
@@ -315,40 +309,13 @@
        </widget>
       </item>
       <item>
-       <widget class="CollapsableGroup" name="logging_group">
-        <property name="title">
-         <string>• • •</string>
+       <widget class="LogPane" name="logging_group">
+        <property name="outputName">
+         <string notr="true">txt001</string>
         </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
+        <property name="outputScrollBar">
+         <bool>false</bool>
         </property>
-        <layout class="QVBoxLayout" name="verticalLayout_3">
-         <property name="leftMargin">
-          <number>0</number>
-         </property>
-         <property name="topMargin">
-          <number>0</number>
-         </property>
-         <property name="rightMargin">
-          <number>0</number>
-         </property>
-         <property name="bottomMargin">
-          <number>0</number>
-         </property>
-         <item>
-          <widget class="QTextEdit" name="txt001">
-           <property name="enabled">
-            <bool>true</bool>
-           </property>
-           <property name="verticalScrollBarPolicy">
-            <enum>Qt::ScrollBarAlwaysOff</enum>
-           </property>
-           <property name="sizeAdjustPolicy">
-            <enum>QAbstractScrollArea::AdjustIgnored</enum>
-           </property>
-          </widget>
-         </item>
-        </layout>
        </widget>
       </item>
       <item>
@@ -389,10 +356,9 @@
    <header>uitk.widgets.comboBox.ComboBox.h</header>
   </customwidget>
   <customwidget>
-   <class>CollapsableGroup</class>
+   <class>LogPane</class>
    <extends>QGroupBox</extends>
-   <header>uitk.widgets.collapsableGroup.CollapsableGroup.h</header>
-   <container>1</container>
+   <header>uitk.widgets.log_pane</header>
   </customwidget>
  </customwidgets>
  <resources/>

@@ -78,26 +78,19 @@ class DisplaySlots(Slots):
             "expand_overlay_left" if widget.ui.has_tags("submenu") else "hover_menu"
         )
         root = widget.add("Display")
-        for category, rows in self._LIST000_ITEMS.items():
-            cat = root.sublist.add(category)
-            items = cat.sublist.add([label for label, _handler, _requires in rows])
-            for item, (_label, _handler, requires) in zip(items, rows):
-                self.requires(item, requires)
+        self._add_list_rows(root.sublist, self._LIST000_ITEMS)
 
     @Slots.Signals("on_item_interacted")
     def list000(self, item):
         """Run a Display row and report the state it left. Category rows are
         navigation only."""
-        if getattr(item, "sublist", None) and item.sublist.get_items():
+        row = self._picked_row(item, self._LIST000_ITEMS)
+        if row is None:
             return
-        text = item.item_text()
-        parent = item.parent_item_text() or ""
-        for label, handler, _requires in self._LIST000_ITEMS.get(parent, ()):
-            if label == text:
-                message = getattr(self, handler)()
-                if message:
-                    self.sb.message_box(message)
-                return
+        _label, handler, _requires = row
+        message = getattr(self, handler)()
+        if message:
+            self.sb.message_box(message)
 
     # --- report wording ---------------------------------------------------
 

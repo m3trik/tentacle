@@ -108,11 +108,9 @@ class TestRemoveDuplicateMaterials(_MayaCase):
         self.assertEqual(self.message(), "Removed <hl>0</hl> duplicate materials.")
 
 
-@unittest.skipUnless(_MAYA_AVAILABLE, "Requires maya.cmds")
-class TestTheMaterialTableInMaya(_MayaCase):
-    """What the panel's material table reads and does in a real scene: one
-    material fine, its duplicate, one unused, one missing its texture.
-    Added: 2026-10-22"""
+class _CrateScene(_MayaCase):
+    """A scene of four materials: one fine, its duplicate, one unused, one
+    missing its texture; nothing selected."""
 
     def setUp(self):
         super().setUp()
@@ -131,6 +129,12 @@ class TestTheMaterialTableInMaya(_MayaCase):
             mtk.MatUtils.assign_mat(cube, mat)
         cmds.shadingNode("lambert", asShader=True, name="old_mat")
         cmds.select(clear=True)
+
+
+@unittest.skipUnless(_MAYA_AVAILABLE, "Requires maya.cmds")
+class TestTheMaterialTableInMaya(_CrateScene):
+    """What the panel's material table reads and does in a real scene.
+    Added: 2026-10-22"""
 
     def test_each_material_is_a_row(self):
         names = {row["name"] for row in self.slots._material_rows()}
@@ -221,6 +225,305 @@ class TestTheMaterialTableInMaya(_MayaCase):
         self.assertFalse(cmds.objExists(first), "nothing used it any more")
         self.assertEqual(mtk.MatUtils.get_mat_names(["wood_geo"]), [second])
         self.assertEqual(cmds.ls(sl=True), ["wood_geo"], "the selection is kept")
+
+
+@unittest.skipUnless(_MAYA_AVAILABLE, "Requires maya.cmds")
+class TestTheScopeInMaya(_CrateScene):
+    """The real panel, on a real switchboard: its scope button over the scene.
+    Added: 2026-12-22"""
+
+    def setUp(self):
+        super().setUp()
+        self.panel = self._panel()
+
+    @staticmethod
+    def _board():
+        """A session's switchboard, a new one each time."""
+        from uitk import Switchboard
+
+        import tentacle
+        from tentacle.tcl import Tcl
+
+        # The category pages' folder is the launcher's to add (Tcl.build).
+        root = os.path.dirname(os.path.abspath(tentacle.__file__))
+        sb = Switchboard(ui_source=os.path.join(root, "ui"))
+        Tcl.register_shared(sb)
+        sb.tk = mtk
+        sb.message_box = mock.MagicMock()
+        return sb
+
+    def _panel(self):
+        """The panel as a session opens it."""
+        ui = self._board().get_ui("materials")
+        self.addCleanup(ui.close)
+        self.addCleanup(self._pick, "scene", ui)  # the choice is saved: hand it back
+        ui.show()
+        self._settle()
+        return ui
+
+    @staticmethod
+    def _settle():
+        from qtpy import QtWidgets
+
+        for _ in range(4):
+            QtWidgets.QApplication.processEvents()
+
+    def _select(self, *objects):
+        """Select, and hand the panel the event Maya sends when idle (which it
+        never is while a test runs)."""
+        cmds.select(*objects, clear=not objects)
+        mtk.ScriptJobManager.instance()._dispatch("SelectionChanged")
+        self._settle()
+
+    def _pick(self, scope, ui=None):
+        """Click the filter field's scope button round to *scope*."""
+        from qtpy import QtCore, QtTest
+
+        slots = (ui or self.panel).slots
+        for _ in slots._SCOPES:
+            if slots._scope() == scope:
+                break
+            QtTest.QTest.mouseClick(slots._scope_button.widget, QtCore.Qt.LeftButton)
+            self._settle()
+        self.assertEqual(slots._scope(), scope)
+
+    def _click(self, name, col):
+        """Click a row's icon."""
+        from qtpy import QtCore, QtTest
+
+        table = self.panel.tbl000
+        index = table.model().index(self.panel.slots._row_of(name), col)
+        table.scrollTo(index)
+        QtTest.QTest.mouseClick(
+            table.viewport(),
+            QtCore.Qt.LeftButton,
+            QtCore.Qt.NoModifier,
+            table.visualRect(index).center(),
+        )
+        self._settle()
+
+    def _listed(self, ui=None):
+        table = (ui or self.panel).tbl000
+        names = [table.item(r, 0).text() for r in range(table.rowCount())]
+        return [n for n in names if n.endswith("_mat")]
+
+    def test_each_scope_lists_its_materials(self):
+        everything = ["crateA_mat", "crateB_mat", "old_mat", "wood_mat"]
+        self.assertEqual(self._listed(), everything)
+        cmds.hide("crateB_geo")
+        self._pick("visible")
+        self.assertEqual(self._listed(), ["crateA_mat", "wood_mat"])
+        cmds.select("wood_geo")
+        self._pick("selected")
+        self.assertEqual(self._listed(), ["wood_mat"])
+        self._pick("scene")
+        self.assertEqual(self._listed(), everything)
+
+    def test_a_select_leaves_what_is_out_of_scope(self):
+        """The reported fault: Select, from a list held to what is visible, took
+        the hidden objects wearing the material too."""
+        for name in ("shown", "hidden", "layered"):
+            mtk.MatUtils.assign_mat([cmds.polyCube(name=f"{name}_geo")[0]], "wood_mat")
+        cmds.hide("hidden_geo")
+        cmds.select("layered_geo")
+        layer = cmds.createDisplayLayer(name="off_layer", noRecurse=True)
+        cmds.setAttr(f"{layer}.visibility", 0)
+        select = self.panel.slots.COL_SELECT
+
+        def picked():
+            return sorted(n.split("_")[0] for n in cmds.ls(selection=True, objectsOnly=True))
+
+        cmds.select(clear=True)
+        self._pick("visible")
+        self._click("wood_mat", select)
+        self.assertEqual(picked(), ["shown", "wood"])
+        self.panel.tbl000.selectRow(self.panel.slots._row_of("wood_mat"))
+        cmds.select("wood_geo", "hidden_geo")
+        self.panel.slots.b031()
+        self.assertEqual(picked(), ["wood"], "Select Within Selection")
+        self.panel.slots.b030()
+        self.assertEqual(picked(), ["shown", "wood"], "Select Whole Objects")
+        cmds.select("hidden_geo", "crateA_geo")
+        self._pick("selected")
+        self._click("wood_mat", select)
+        self.assertEqual(picked(), ["hidden"])
+        self._pick("scene")
+        self._click("wood_mat", select)
+        self.assertEqual(picked(), ["hidden", "layered", "shown", "wood"])
+
+    def _isolate(self, *objects):
+        """Isolate *objects* in the viewport in use, as the user's hotkey does."""
+        view = mtk.UiUtils.get_model_panel(with_focus=True)
+        self.addCleanup(cmds.isolateSelect, view, state=0)
+        cmds.select(*objects)
+        cmds.isolateSelect(view, state=1)
+        cmds.isolateSelect(view, addSelected=1)
+        cmds.select(clear=True)
+        self._settle()
+        return view
+
+    @staticmethod
+    def _picked():
+        return sorted(n.split("_")[0] for n in cmds.ls(selection=True, objectsOnly=True))
+
+    def test_visible_is_what_isolate_select_leaves(self):
+        """The fault reported again: isolated, Select under Visible still took the
+        objects the viewport no longer showed. Added: 2026-12-22"""
+        mtk.MatUtils.assign_mat(["crateA_geo", "crateB_geo"], "wood_mat")
+        view = self._isolate("wood_geo", "crateA_geo")
+        self._pick("visible")
+        self.assertEqual(self._listed(), ["wood_mat"])
+        self._click("wood_mat", self.panel.slots.COL_SELECT)
+        self.assertEqual(self._picked(), ["crateA", "wood"])
+        cmds.isolateSelect(view, state=0)
+        self._click("wood_mat", self.panel.slots.COL_SELECT)
+        self.assertEqual(self._picked(), ["crateA", "crateB", "wood"])
+
+    def test_the_table_follows_the_viewport(self):
+        """Nobody touches the panel: Maya's own redraw tells it. The reported
+        fault (2026-12-22): it took a click in the window to list anew."""
+        import time
+
+        from qtpy import QtTest
+
+        self.assertTrue(cmds.getPanel(visiblePanels=True), "no viewport shows here, so none redraws")
+
+        def follows(names, why):
+            cmds.refresh()  # the redraw Maya does once idle, which a test never is
+            deadline = time.monotonic() + 10.0  # settled 200 ms after it, later on a loaded machine
+            while self._listed() != names and time.monotonic() < deadline:
+                QtTest.QTest.qWait(self.panel.slots._VIEW_DELAY_MS)
+                self._settle()
+            self.assertEqual(self._listed(), names, why)
+
+        crates = ["crateA_mat", "crateB_mat"]
+        self._pick("visible")
+        follows([*crates, "wood_mat"], "all shown")
+        view = self._isolate("wood_geo")
+        follows(["wood_mat"], "isolated")
+        cmds.isolateSelect(view, state=False)
+        follows([*crates, "wood_mat"], "no longer isolated")
+        cmds.setAttr("wood_geo.visibility", 0)
+        follows(crates, "hidden by its attribute")
+        layer = cmds.createDisplayLayer("crateA_geo", name="crates", noRecurse=True)
+        cmds.setAttr(f"{layer}.visibility", 0)
+        follows(["crateB_mat"], "a hidden layer")
+        mtk.MatUtils.assign_mat("crateB_geo", "old_mat")
+        follows(["old_mat"], "assigned from elsewhere")
+
+    def test_get_and_select_keeps_to_the_scope(self):
+        """The marking menu's button too, though the panel was never opened in
+        this session: the scope is saved. Added: 2026-12-22"""
+        mtk.MatUtils.assign_mat(["crateA_geo", "crateB_geo"], "wood_mat")
+        cmds.hide("crateB_geo")
+        self._pick("visible")
+        submenu = self._board().get_ui("materials#submenu")
+        cmds.select("wood_geo")
+        submenu.slots.b003()
+        self.assertEqual(self._picked(), ["crateA", "wood"])
+        self._pick("scene")
+        cmds.select("wood_geo")
+        self.panel.slots.b003()
+        self.assertEqual(self._picked(), ["crateA", "crateB", "wood"])
+
+    def test_it_holds_with_the_text_and_the_list_filters(self):
+        field = self.panel.txt000
+        self.addCleanup(field.clear)
+        cmds.polyCube(name="plain_geo")  # wears a built-in default
+        cmds.hide("crateB_geo")
+
+        def shown():
+            table = self.panel.tbl000
+            return [
+                table.item(r, 0).text()
+                for r in range(table.rowCount())
+                if not table.isRowHidden(r)
+            ]
+
+        self._pick("visible")
+        self.assertEqual(len(shown()), 3)
+        hide_defaults = self.panel.header.menu.chk_hide_defaults
+        self.addCleanup(hide_defaults.setChecked, False)
+        hide_defaults.setChecked(True)
+        self._settle()
+        self.assertEqual(shown(), ["crateA_mat", "wood_mat"])
+        field.setText("crate")
+        self.assertEqual(shown(), ["crateA_mat"])
+        self._pick("scene")
+        self.assertEqual(shown(), ["crateA_mat", "crateB_mat"])
+
+    def test_each_footer_button_runs_its_verb_once(self):
+        from qtpy import QtCore, QtTest
+
+        slots = self.panel.slots
+        footer = self.panel.footer
+        for name, asked in (
+            ("b033", "select_unassigned"),
+            ("b014", "find_duplicate_materials"),
+            ("b015", "delete_unused_materials"),
+            ("b006", "assign_new_mat"),
+        ):
+            with self.subTest(name=name):
+                button = getattr(self.panel, name)
+                self.assertTrue(footer.isAncestorOf(button))
+                with mock.patch.object(
+                    slots.tk.MatUtils, asked, return_value={}
+                ) as operation:
+                    QtTest.QTest.mouseClick(button, QtCore.Qt.LeftButton)
+                    self._settle()
+                operation.assert_called_once()
+
+    def test_selected_follows_the_scenes_selection(self):
+        self._pick("selected")
+        self.assertEqual(self._listed(), [])
+        self._select("crateA_geo", "wood_geo")
+        self.assertEqual(self._listed(), ["crateA_mat", "wood_mat"])
+        self._select()
+        self.assertEqual(self._listed(), [])
+
+    def test_an_assign_and_its_undo_keep_the_list_true(self):
+        cmds.undoInfo(state=True)
+        cmds.select("crateA_geo", "wood_geo")
+        self._pick("selected")
+        self.panel.slots._assign_named("wood_mat")
+        self._settle()
+        self.assertEqual(self._listed(), ["wood_mat"])
+        cmds.undo()
+        self.panel.slots._on_refill_due()  # what the settled Undo event runs
+        self._settle()
+        self.assertEqual(self._listed(), ["crateA_mat", "wood_mat"])
+
+    def test_remove_duplicates_leaves_what_is_out_of_scope(self):
+        cmds.hide("crateB_geo")
+        self._pick("visible")
+        self.panel.slots.b014()
+        self.assertTrue(cmds.objExists("crateB_mat"), "hidden: not in the scope")
+        cmds.showHidden("crateB_geo")
+        self.panel.slots.b014()
+        self.assertEqual(
+            len([m for m in ("crateA_mat", "crateB_mat") if cmds.objExists(m)]), 1
+        )
+
+    def test_objects_without_material_within_the_scope(self):
+        for name in ("bareA_geo", "bareB_geo"):
+            cmds.polyCube(name=name)
+        cmds.hide("bareB_geo")
+        cmds.select(clear=True)
+        self._pick("visible")
+        self.panel.slots.b033()
+        self.assertEqual(cmds.ls(selection=True), ["bareA_geo"])
+        cmds.select("wood_geo")
+        self._pick("selected")
+        self.panel.slots.b033()
+        self.assertEqual(cmds.ls(selection=True), ["wood_geo"], "none in the selection")
+
+    def test_the_choice_is_kept_for_the_next_session(self):
+        cmds.select("wood_geo")
+        self._pick("selected")
+        self.panel.close()
+        again = self._panel()
+        self.assertEqual(again.slots._scope(), "selected")
+        self.assertEqual(self._listed(again), ["wood_mat"], "the list agrees with the button")
 
 
 @unittest.skipUnless(_MAYA_AVAILABLE, "Requires maya.cmds")

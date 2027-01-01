@@ -5,7 +5,7 @@
 <!-- help:marmoset_bridge -->
 <!-- Generated from the panel's HELP_SPEC by m3trik/scripts/sync_tool_help.py: change the panel, never this block. -->
 
-Send the selected objects to Marmoset Toolbag. The selection is exported (FBX, or USD per **Format**) with a *MatManifest* JSON sidecar; Toolbag runs the rendered template with your parameter values substituted in.
+Send the selected objects to Marmoset Toolbag. The selection is exported (FBX, or USD per **Format**) with its materials, and Toolbag runs the chosen template with your settings.
 
 1. Select the mesh objects and pick a **Template + Mode**; set its rows (a blank **Output Dir** sends to a temp folder).
 2. Click **Send to Marmoset**: **send\_to** opens Toolbag; **round\_trip** runs it hidden and links the maps it wrote in the log (**hold Esc** to cancel).

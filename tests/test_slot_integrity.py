@@ -66,6 +66,19 @@ class TestNoPymelImports(unittest.TestCase):
         self.assertEqual(offenders, [], f"Slot files re-introduced pymel: {offenders}")
 
 
+class TestHeaderRefresh(unittest.TestCase):
+    """A header outlives its slots instance: connected bare in ``header_init``,
+    its refresh button also runs the instance a reload left behind."""
+
+    def test_the_refresh_button_is_connected_with_rewire(self):
+        offenders = [
+            f.relative_to(SLOTS_DIR).as_posix()
+            for f in _slot_files()
+            if ".refresh_requested.connect(" in f.read_text(encoding="utf-8")
+        ]
+        self.assertEqual(offenders, [], "use Signals.rewire(widget, refresh_requested=...)")
+
+
 # Edit's Delete History moved to mayatk (``NodeUtils.delete_history_in_scope``); its
 # AST guard against ``ls -dag -exactType`` lives in mayatk's test_node_utils.py
 # (TestDeleteHistoryInScope), the behavior in tentacle's test_edit.py.

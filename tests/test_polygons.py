@@ -298,6 +298,59 @@ class TestToolsAndWindows(_SlotsCase):
         )
 
 
+class TestStraightenTopology(_SlotsCase):
+    NOTHING, MOVED, LEFT = (
+        SimpleNamespace(moved=[], left=[]),
+        SimpleNamespace(moved=[4, 5], left=[]),
+        SimpleNamespace(moved=[4, 5], left=[7, 8, 9]),
+    )
+
+    def _run(self, result, turn="auto", circularize=0, spacing=0):
+        self.op = self.tk.EditUtils.straighten_topology
+        self.op.return_value = result
+        widget = _widget(spn_circularize=circularize, spn_spacing=spacing)
+        widget.option_box.menu.cmb_turn = SimpleNamespace(currentData=lambda: turn)
+        self.slots.tb010(widget)
+
+    def test_it_passes_its_options_as_shares(self):
+        self._run({"a": self.MOVED}, turn="both", circularize=10, spacing=50)
+        self.assertEqual(self.op.call_args.args, (None,))
+        self.assertEqual(
+            self.op.call_args.kwargs, {"turn": "both", "circularize": 0.1, "spacing": 0.5}
+        )
+        self.assertEqual(self.messages(), [])
+
+    def test_it_says_how_many_faces_it_left(self):
+        self._run({"a": self.LEFT, "b": self.MOVED})
+        self.assertIn(">3<", self.messages()[0])
+
+    def test_it_says_when_nothing_moved(self):
+        self._run({"a": self.NOTHING})
+        self.assertEqual(len(self.messages()), 1)
+        self.assertIn("Nothing moved", self.messages()[0])
+
+    def test_instances_of_one_mesh_are_counted_once(self):
+        self._run({"a": self.LEFT, "b": self.LEFT})
+        self.assertIn(">3<", self.messages()[0])
+
+    def test_with_nothing_selected_it_says_so(self):
+        self._run([])
+        self.assertEqual(len(self.messages()), 1)
+        self.assertIn("Straighten Topology", self.messages()[0])
+
+    def test_a_refusal_is_shown_as_the_host_words_it(self):
+        self.tk.EditUtils.straighten_topology.side_effect = ValueError("No tube")
+        self._run({})
+        self.assertEqual(self.messages(), ["No tube"])
+
+    def test_every_turn_it_offers_is_one_the_operation_takes(self):
+        import pythontk as ptk
+
+        self.assertEqual(
+            tuple(turn for _, turn in PolygonsSlots._TURNS), ptk.QuadFlow.TURNS
+        )
+
+
 class TestOptionBoxes(_SlotsCase):
     def _init(self, name):
         created = {}
@@ -320,6 +373,16 @@ class TestOptionBoxes(_SlotsCase):
             created[name].setProperty.assert_called_once_with("requires", "maya")
         for name in ("chk010", "s009"):
             created[name].setProperty.assert_not_called()
+
+    def test_straighten_topology_only_straightens_by_default(self):
+        widget = mock.MagicMock()
+        self.slots.tb010_init(widget)
+        spins = [
+            c.kwargs for c in widget.option_box.menu.add.call_args_list
+            if c.args[0] == "QSpinBox"
+        ]
+        self.assertEqual([s["setValue"] for s in spins], [0, 0])
+        self.assertTrue(all("Off" in s["setSpecialValueText"] for s in spins))
 
     def test_inset_default_is_two_centimetres_in_working_units(self):
         self.tk.Units.convert.return_value = 0.02
@@ -551,6 +614,28 @@ class TestSnapInMaya(_MayaCase):
         self.slots.tb009(_widget(s005=5.0, chk016=True))
         self.assertTrue(self.messages())
         self.snap.assert_not_called()
+
+
+class TestStraightenTopologyInMaya(_MayaCase):
+    def test_a_twisted_pipe_comes_out_straight(self):
+        pipe = self.cmds.polyCylinder(name="st_pipe", sx=8, sy=4, sz=0, h=8, ch=False)[0]
+        for loop in range(3, 5):  # a turn that the end keeps
+            for v in range(loop * 8, loop * 8 + 8):
+                self.cmds.rotate(
+                    0, 30, 0, f"{pipe}.vtx[{v}]", relative=True, pivot=(0, 0, 0)
+                )
+        widget = _widget(spn_circularize=0, spn_spacing=0)
+        widget.option_box.menu.cmb_turn = SimpleNamespace(currentData=lambda: "auto")
+        self.cmds.select(pipe)
+        self.slots.tb010(widget)
+        self.assertEqual(self.messages(), [])
+        rows = [
+            self.cmds.pointPosition(f"{pipe}.vtx[{loop * 8}]", world=True)
+            for loop in range(5)
+        ]
+        for x, _, z in rows:
+            self.assertAlmostEqual(x, rows[0][0], places=4)
+            self.assertAlmostEqual(z, rows[0][2], places=4)
 
 
 class TestSetDistanceInMaya(_MayaCase):

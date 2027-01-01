@@ -68,5 +68,7 @@ uncovered (the warning above) rather than restoring a value it never chose; re-s
 ## Links
 
 - [Scene Exporter](../../tools/scene_exporter.md), the panel that writes and reads presets.
-- [The panel's rows](https://github.com/m3trik/mayatk/blob/main/mayatk/env_utils/scene_exporter/task_definitions.py):
-  each row's key, options and default.
+- [The panel's rows](https://github.com/m3trik/pythontk/blob/main/pythontk/core_utils/engines/scene_export/export_rows.py):
+  each row's key, options and default. The rows only one app has:
+  [Maya](https://github.com/m3trik/mayatk/blob/main/mayatk/env_utils/scene_exporter/task_definitions.py),
+  [Blender](https://github.com/m3trik/blendertk/blob/main/blendertk/env_utils/scene_exporter/task_definitions.py).

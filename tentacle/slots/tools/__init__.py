@@ -1,7 +1,8 @@
 # !/usr/bin/python
 # coding=utf-8
 """Each shared tool's one Slots class, paired by name with its ``ui/tools/<tool>.ui``
-(``Tcl.register_shared``). A package, so a class imports by its module path.
+(``Tcl.register_shared``); a bridge's brings its window (uitk's ``ParamPanelSlots``).
+A package, so a class imports by its module path.
 
 :data:`CATEGORIES` declares each tool's category, the order the tool list reads in.
 :data:`HOSTS` declares the tools one host serves; every other tool serves both.

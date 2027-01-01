@@ -59,6 +59,7 @@ class HostBridge(Slots.ParamPanelSlots):
         "choose: hand-off intermediates go to a temp folder, and what\n"
         "is kept goes to the scene's project."
     )
+    LOG_TOOLTIP = "Bridge log. Click linked paths to open them in the file explorer."
 
     # ------------------------------------------------------------------ engine
     @property
@@ -69,7 +70,98 @@ class HostBridge(Slots.ParamPanelSlots):
     def make_bridge(self):
         """A fresh engine; override to return ``None`` while an optional package
         it needs is missing (the panel still opens, to offer the install)."""
-        return self.bridge_class()
+        bridge = self.bridge_class()
+        if self.run_on:
+            bridge.run_on = self.run_on
+        return bridge
+
+    # ------------------------------------------------------------------ run on
+    #: The window setting that holds the header menu's *Run on*.
+    RUN_ON = "run_on"
+    #: Its section of the header help.
+    RUN_ON_HELP = (
+        "Run on (header menu)",
+        [
+            "The computer that does the background work (a save, a bake, a conversion). The scene and its "
+            "textures are sent there, and the result comes back to where it would have been written here.",
+            "An app that opens for you to work in always opens on this computer.",
+        ],
+    )
+
+    def machines(self) -> list:
+        """The other computers the engine's blocking runs can be made on (its ``machines()``:
+        those the person named that have the app); none for an engine with no such run."""
+        named = getattr(self.bridge_class, "machines", None)
+        return list(named()) if callable(named) else []
+
+    @property
+    def run_on(self) -> str:
+        """The machine chosen for the engine's blocking runs (:meth:`chosen_machine`)."""
+        return self.chosen_machine(self.bridge_class, lambda: self.ui.settings)
+
+    @classmethod
+    def chosen_machine(cls, engine, settings) -> str:
+        """The machine a panel's choice names for the blocking runs of *engine*, a bridge class; empty is
+        this computer, as is one no longer named. For another panel's run of that engine too.
+
+        Parameters:
+            engine: The bridge class, or what brings the other app's scenes in.
+            settings: Gives the panel's settings (``sb.ui_settings(name)``); asked only where there is a
+                machine to choose.
+        """
+        named = getattr(engine, "machines", None)
+        machines = list(named()) if callable(named) else []
+        kept = settings().value(cls.RUN_ON, "") if machines else ""
+        return kept if kept in machines else ""
+
+    #: The panel whose choice holds for every trip between the two hosts, another panel's too.
+    DCC_PANEL = "dcc_bridge"
+
+    @classmethod
+    def machine_for(cls, sb, engine) -> str:
+        """:meth:`chosen_machine` for a trip to or from the other host outside its panel: *engine* is
+        what writes that app's scene, or what brings one in (``ForeignSceneBridge``, its ``importer()``)."""
+        return cls.chosen_machine(engine, lambda: sb.ui_settings(cls.DCC_PANEL))
+
+    def set_run_on(self, machine: str) -> bool:
+        """Make the engine's blocking runs on *machine* from now on (empty: this computer).
+        The package that connects to one is offered where it is missing; ``False`` where
+        that is declined, and nothing changes."""
+        if machine and not ptk.SSHClient.available():
+            package = ptk.SSHClient.PACKAGE
+            if not self.ensure_optional_package(package, feature=f"Running on {machine}"):
+                return False
+        self.ui.settings.setValue(self.RUN_ON, machine)
+        self.bridge.run_on = machine
+        return True
+
+    def add_run_on(self, menu) -> None:
+        """The *Run on* choice in the header menu *menu*, where there is another machine to choose."""
+        machines = self.machines()
+        if not machines:
+            return
+        combo = menu.add(
+            "QComboBox",
+            setObjectName="cmb_run_on",
+            setToolTip="Run on: the computer that does the background work (a save, a bake, a conversion) while this one waits. "
+            "What the work reads is sent there, and what it makes comes back to where it would have been written here. "
+            "An app that opens for you to work in always opens on this computer.",
+        )
+        combo.restore_state = False  # kept by the machine's name: a row's number is another's once the list changes
+        for machine in ("", *machines):
+            combo.addItem(f"Run on {machine or 'This Computer'}", machine)
+        combo.setCurrentIndex(combo.findData(self.run_on))
+
+        def chosen(_index):
+            if not self.set_run_on(combo.currentData()):
+                combo.setCurrentIndex(0)
+
+        combo.currentIndexChanged.connect(chosen)
+
+    def header_init(self, widget) -> None:
+        """The shared header menu, under where the engine's background work runs."""
+        self.add_run_on(widget.menu)
+        super().header_init(widget)
 
     @property
     def params_module(self):

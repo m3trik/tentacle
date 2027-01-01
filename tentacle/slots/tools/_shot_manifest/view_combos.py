@@ -243,11 +243,6 @@ class ViewCombosMixin:
         """*rows*' keys (:meth:`_view_key`), for an action to find them by."""
         return [key for key in map(self._view_key, rows) if key is not None]
 
-    def _selected_step_ids(self) -> List[str]:
-        """The steps of the selected rows, in table order."""
-        steps = (self._row_step(row) for row in self._top_rows(selected=True))
-        return [step.step_id for step in steps if step is not None]
-
     @staticmethod
     def _object_names(rows) -> List[str]:
         """The objects under *rows*, each once, in table order."""

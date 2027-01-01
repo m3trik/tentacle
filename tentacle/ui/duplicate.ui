@@ -162,6 +162,8 @@
            <property name="toolTip">
             <string>Find geometrically identical meshes (in the selection, or the whole scene if nothing is selected) and convert the duplicates into instances of a single prototype.
 
+A copy keeps all but its mesh: its name, place, keys, constraints and children. One that would lose something with its mesh is left as it is, and named.
+
 Use the option box to configure matching tolerance, hierarchy mode, and assembly reconstruction.</string>
            </property>
            <property name="text">

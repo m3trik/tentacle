@@ -688,7 +688,7 @@ class EditSlots(Slots):
     def list000(self, item):
         """Create the picked primitive, helper, light or control; a category row
         only expands."""
-        if getattr(item, "sublist", None) and item.sublist.get_items():
+        if self._is_category(item):
             return
         text = item.item_text()
         category = item.parent_item_text() or ""
@@ -718,7 +718,7 @@ class EditSlots(Slots):
     @Slots.Signals("on_item_interacted")
     def list001(self, item):
         """Convert the selection: the picked conversion."""
-        if getattr(item, "sublist", None) and item.sublist.get_items():
+        if self._is_category(item):
             return
         text = item.item_text()
         if text not in self.tk.EditUtils.get_conversion_types():

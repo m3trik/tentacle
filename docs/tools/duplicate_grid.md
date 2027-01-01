@@ -27,10 +27,8 @@ Opened from the Duplicate menu (**Duplicate Grid**), in Maya and Blender.
 
 - **The source is the first cell**: copies fill the others, so a 10 x 1 x 10 grid makes 99 copies and none stands
   on the source (an exporter's overlap check would stop on two in one place).
-- **Spacing is the gap**, added to the object's own size, so 0 sets the copies side by side and a negative one
-  overlaps them. Lock two or more spacings and they change together.
-- **Instance**, **Unique** or **Combine**: copies that share one mesh, copies of their own, or one mesh of all of
-  them. The source itself never changes.
+- **Spacing is the gap**, added to the object's own size, so 0 sets the copies side by side.
+- **The source itself never changes**, whichever output is picked.
 - **A very large grid asks first**, and only once while you go on adjusting it.
 - **Preview** shows the grid and takes it back when you turn it off; **Create** leaves one undo step.
 

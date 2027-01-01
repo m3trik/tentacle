@@ -11,9 +11,7 @@ result, one undo step each) is the libraries': mayatk's and blendertk's
 """
 
 import os
-import struct
 import unittest
-import zlib
 from unittest import mock
 
 import pythontk as ptk
@@ -221,24 +219,6 @@ class TestImageToPlanePanelActions(_PanelCase):
         sb.loaded_ui.image_to_plane.footer.setText.assert_not_called()
 
 
-def _write_png(path, width, height):
-    """A plain 8-bit RGB PNG (stdlib only)."""
-    row = b"\x00" + b"\x80\x40\x20" * width  # filter byte + pixels
-
-    def chunk(kind, data):
-        crc = zlib.crc32(kind + data) & 0xFFFFFFFF
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", crc)
-
-    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    with open(path, "wb") as f:
-        f.write(
-            b"\x89PNG\r\n\x1a\n"
-            + chunk(b"IHDR", header)
-            + chunk(b"IDAT", zlib.compress(row * height))
-            + chunk(b"IEND", b"")
-        )
-
-
 @unittest.skipUnless(MAYA_AVAILABLE, "drives the real mtk; runs in a fresh Maya")
 class TestImageToPlanePanelInMaya(_PanelCase):
     def setUp(self):
@@ -252,7 +232,8 @@ class TestImageToPlanePanelInMaya(_PanelCase):
     def test_create_then_remove_the_planes(self):
         cmds = self.cmds
         path = os.path.join(self.scratch, "itpWide.png")
-        _write_png(path, 4, 2)
+        with open(path, "wb") as f:
+            f.write(ptk.ImgUtils.encode_png(bytes((128, 64, 32)) * 8, 4, 2, channels=3))
         slots, sb = _panel([path], tk=maya_module("mayatk"))
         footer = sb.loaded_ui.image_to_plane.footer
         combo = sb.loaded_ui.image_to_plane.cmb_mat_type

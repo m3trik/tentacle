@@ -5,7 +5,7 @@ that sends to the other DCC -- the Blender Bridge in Maya, the Maya Bridge in
 Blender.
 
 Each library ships the bridge named after its TARGET app, so the engine is the
-host's bridge to the other app (``EnvUtils.foreign_scene_bridge``): mayatk's
+host's bridge to the other app (the toolkit's ``ForeignSceneBridge``): mayatk's
 ``BlenderBridge``, blendertk's ``MayaBridge``. The panel reaches the host only
 through ``self.tk``: the engine (its registry, template folder, ``(template,
 mode)`` list and app name), ``BridgeHost`` for the Scope, and (the save dialog)
@@ -25,16 +25,14 @@ import sys
 import tempfile
 import types
 import unittest
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
 
+import pythontk as ptk
 import tentacle
 from _host import MAYA_AVAILABLE, blendertk_on_path, maya_module
 from tentacle.slots.tools._app_bridge.host_bridge import HostBridge
 from tentacle.slots.tools.dcc_bridge import DccBridgeSlots
-
-UI_FILE = Path(tentacle.__file__).resolve().parent / "ui" / "tools" / "dcc_bridge.ui"
 
 
 # ---------------------------------------------------------------------------
@@ -74,6 +72,8 @@ class _Engine:
     toolkit = None
     #: What each template declares of the file it writes (``ScriptLaunchBridge``).
     DECLARED = {}
+    #: What brings the other app's scenes in: no other machine converts them.
+    importer = staticmethod(lambda: types.SimpleNamespace(machines=lambda: []))
 
     def __init__(self):
         self.logger = _Log()
@@ -178,20 +178,19 @@ HOSTS = {
 
 #: What the panel may ask ``EnvUtils``: names BOTH libraries serve, so a call
 #: only one host answers fails here instead of in the other host's session.
-ENV_UTILS_ASKED = ("foreign_scene_bridge", "foreign_scene_import", "saved_scene_path")
+ENV_UTILS_ASKED = ("saved_scene_path",)
 
 
 def _toolkit(host, engine=None):
     """``mtk`` / ``btk`` as the panel reaches them: by name, nothing else. Each
-    library's bridge to the other app is the one ``EnvUtils`` names."""
+    library's bridge to the other app is its ``ForeignSceneBridge``."""
     name, default_engine, _label = HOSTS[host]
     tk = types.SimpleNamespace(
         __name__=name,
         BridgeHost=mock.MagicMock(name="BridgeHost"),
         EnvUtils=mock.MagicMock(name="EnvUtils", spec=list(ENV_UTILS_ASKED)),
     )
-    tk.EnvUtils.foreign_scene_bridge.return_value = engine or default_engine
-    tk.EnvUtils.foreign_scene_import.return_value = types.SimpleNamespace(HOST=host.capitalize())
+    tk.ForeignSceneBridge = engine or default_engine
     return tk
 
 
@@ -225,12 +224,12 @@ class TestDccBridgeShape(unittest.TestCase):
         self.assertEqual(DccBridgeSlots.LOG_TAG, DccBridgeSlots.UI_NAME)
 
     def test_the_ui_names_no_app(self):
-        """The ``.ui`` is shared: what names the target is set from the engine."""
-        root = ET.parse(UI_FILE).getroot()
-        text = " ".join(s.text or "" for s in root.iter("string"))
+        """Both hosts share the words: what names the target is set from the engine."""
+        panel = DccBridgeSlots
+        self.assertEqual((panel.UI_TITLE, panel.UI_NAME), ("", "dcc_bridge"))
+        text = f"{panel.RUN_LABEL} {panel.RUN_TOOLTIP} {panel.TEMPLATE_TOOLTIP}"
         for app in ("Blender", "Maya"):
             self.assertNotIn(f"Send to {app}", text)
-        self.assertNotIn("BLENDER BRIDGE", text)
         self.assertNotIn("MAYA BRIDGE", text)
 
 
@@ -250,8 +249,9 @@ class TestDccBridgeAsksItsHost(unittest.TestCase):
 
     def test_what_the_panel_asks_envutils_both_libraries_serve(self):
         """``ENV_UTILS_ASKED`` specs the fake, so it must hold of both real
-        libraries: each name callable on ``mtk.EnvUtils`` and ``btk.EnvUtils``
-        (both import without their host)."""
+        libraries: each name callable on ``mtk.EnvUtils`` and ``btk.EnvUtils``,
+        and each names its bridge to the other app ``ForeignSceneBridge``, which
+        answers ``importer()`` (both import without their host)."""
         mono = Path(tentacle.__file__).resolve().parents[2]
         mayatk_repo = str(mono / "mayatk")
         if os.path.isdir(mayatk_repo) and mayatk_repo not in sys.path:
@@ -268,6 +268,9 @@ class TestDccBridgeAsksItsHost(unittest.TestCase):
             for name in ENV_UTILS_ASKED:
                 with self.subTest(lib=lib.__name__, name=name):
                     self.assertTrue(callable(getattr(lib.EnvUtils, name, None)))
+            with self.subTest(lib=lib.__name__, name="ForeignSceneBridge"):
+                self.assertTrue(callable(getattr(lib.ForeignSceneBridge, "importer", None)))
+                self.assertIn(lib.ForeignSceneBridge.importer().__name__, ("BlenderSceneImport", "MayaSceneImport"))
         if not has_blendertk:
             # CI checks out tentacle alone and installs mayatk only ([maya]).
             self.skipTest("mayatk checked; blendertk is not on the path (a monorepo checkout)")
@@ -396,25 +399,82 @@ class TestDccBridgeSend(unittest.TestCase):
 
     def test_a_send_moved_by_rig_logic_asks_how_it_travels(self):
         """Asked only when the engine's probe finds rig logic in what is sent (no
-        Rig row): Yes sends the rig, No bakes it, Cancel sends nothing."""
-        for answer, expected in (("Yes", "rig"), ("No", "bake"), ("Ignore", "raw")):
+        Rig row), in one card: Send carries the rig's choice and whether its baked
+        keys are thinned; Cancel sends nothing."""
+        for answer, mode, reduce_keys in (
+            ("rig", "rig", None),
+            ("bake", "bake", None),
+            ("bake_optimize", "bake", "extremes"),
+            ("raw", "raw", None),
+        ):
             with self.subTest(answer=answer):
                 slots = _stub("maya", params={"SCOPE": "all"}, objects=["|hose"])
                 slots._bridge.has_rig_logic = mock.MagicMock(return_value=True)
-                slots.sb.message_box.return_value = answer
+                slots.sb.choice_dialog.return_value = answer
                 slots.b000()
                 slots._bridge.has_rig_logic.assert_called_once_with(["|hose"])
                 (call,) = slots._bridge.calls
-                self.assertEqual(call[1]["params"], {"SCOPE": "all", "RIG_MODE": expected})
-                text, *buttons = slots.sb.message_box.call_args.args
-                self.assertIn("in Blender", text)
-                self.assertEqual(buttons, ["Yes", "No", "Ignore", "Cancel"])
+                self.assertEqual(
+                    call[1]["params"],
+                    {"SCOPE": "all", "RIG_MODE": mode, "REDUCE_KEYS": reduce_keys},
+                )
+                choices, = slots.sb.choice_dialog.call_args.args
+                kwargs = slots.sb.choice_dialog.call_args.kwargs
+                self.assertEqual(kwargs["ok_text"], "Send")
+                self.assertIn("Blender", kwargs["title"])
+                self.assertEqual([c[0] for c in choices], ["rig", "bake", "bake_optimize", "raw"])
+                self.assertIn("in Blender", choices[0][2])
+                self.assertIn("Include Animation off", kwargs["label"])  # this panel's own setting
         slots = _stub("maya")
         slots._bridge.has_rig_logic = mock.MagicMock(return_value=True)
-        slots.sb.message_box.return_value = "Cancel"
+        slots.sb.choice_dialog.return_value = None
         slots.b000()
         self.assertEqual(slots._bridge.calls, [])
         self.assertIn("Canceled.", slots._bridge.logger.said("info"))
+
+    def test_the_header_offers_the_trip_check(self):
+        for host, (_name, engine, _label) in HOSTS.items():
+            with self.subTest(host=host):
+                labels = {item[3]: item for item in _stub(host).header_menu_items()}
+                self.assertIn("clear_log", labels)
+                self.assertIn(engine.APP, labels["check_trip"][2])
+
+    def test_a_trip_that_changes_nothing_is_said_intact(self):
+        for host in HOSTS:
+            with self.subTest(host=host):
+                slots = _stub(host, objects=["|a", "|b"])
+                slots._bridge.check_trip = mock.MagicMock(return_value=[])
+                slots.check_trip()
+                slots._bridge.check_trip.assert_called_once_with(["|a", "|b"])
+                self.assertIn("intact", slots._bridge.logger.said("success")[0])
+
+    def test_what_a_trip_changes_is_listed_by_kind(self):
+        found = [ptk.CensusDifference("lost", f"rig|c{i}", "joint") for i in range(DccBridgeSlots.TRIP_LINES + 5)]
+        found.append(ptk.CensusDifference("keyed", "rig", "-rx"))
+        slots = _stub("maya")
+        slots._bridge.check_trip = mock.MagicMock(return_value=found)
+        slots.check_trip()
+        (head,) = slots._bridge.logger.said("warning")
+        self.assertIn(f"{len(found)} differences", head)
+        self.assertIn(f"{DccBridgeSlots.TRIP_LINES + 5} lost, 1 keyed", head)
+        lines = slots._bridge.logger.said("info")
+        self.assertIn("lost: rig|c0 (joint)", lines)
+        self.assertIn("6 more", lines[-1])
+        self.assertEqual(slots._bridge.logger.said("success"), [])
+
+    def test_a_trip_check_that_cannot_run_says_why(self):
+        slots = _stub("maya", objects=[])
+        slots._bridge.check_trip = mock.MagicMock()
+        slots.check_trip()
+        slots._bridge.check_trip.assert_not_called()
+        slots = _stub("maya")
+        slots._bridge.app_path = None
+        slots.check_trip()
+        self.assertEqual(slots._bridge.logger.said("error"), [_BlenderEngine.not_found()])
+        slots = _stub("maya")
+        slots._bridge.check_trip = mock.MagicMock(side_effect=RuntimeError("The send to Blender failed."))
+        slots.check_trip()
+        self.assertIn("The send to Blender failed.", slots._bridge.logger.said("error")[0])
 
     def test_a_send_with_no_rig_logic_asks_nothing(self):
         slots = _stub("maya", params={"SCOPE": "all"})
@@ -517,6 +577,21 @@ class TestDccBridgeBlocking(unittest.TestCase):
             ["bake_lightmaps produced no file: see the log above."],
         )
 
+    def test_a_blocking_run_made_elsewhere_needs_no_app_here(self):
+        """The app is the other machine's (its half of the toolkit goes from here); a send still opens here."""
+        for mode, said in (("save_as", "save_as"), ("send_to", None)):
+            slots = _stub("maya", pair=("save_blend" if said else "import", mode))
+            slots._bridge.app_path, slots._bridge.run_on = None, "desktop"
+            slots._prompt_save_path = lambda template: "C:/out/kit.blend"
+            with mock.patch("tentacle.slots.tools.dcc_bridge.offer_toolkit", return_value=True) as offered:
+                slots.b000()
+            self.assertEqual(offered.called, bool(said))
+            self.assertEqual([call[0] for call in slots._bridge.calls], [said] if said else [])
+            self.assertEqual(bool(slots._bridge.logger.said("error")), not said)
+        slots._bridge.check_trip = mock.MagicMock(return_value=[])
+        slots.check_trip()
+        slots._bridge.check_trip.assert_called_once()
+
     def test_a_mode_the_run_spec_does_not_serve_launches_interactively(self):
         """``send_to`` is the interactive spec's; only the run spec's modes block."""
         slots = _stub("maya", pair=("import", "send_to"))
@@ -587,9 +662,7 @@ class TestDccBridgePanelLoads(unittest.TestCase):
     def _load(self, host):
         from uitk import Switchboard
 
-        sb = Switchboard(
-            ui_source=str(UI_FILE), slot_source=DccBridgeSlots, context_tags={host}
-        )
+        sb = Switchboard(slot_source=DccBridgeSlots, context_tags={host})
         sb.tk = _qt_toolkit(host, self.templates)  # set before any panel is built
         ui = sb.get_ui("dcc_bridge")
         slots = sb.get_slots_instance(ui)
@@ -619,6 +692,34 @@ class TestDccBridgePanelLoads(unittest.TestCase):
         self.assertEqual(ui.b000.text(), "Send to Blender")
         self.assertEqual(ui.header.title(), "BLENDER BRIDGE")
         self.assertIn("mayatk's Blender bridge", ui.cmb000.toolTip())
+
+    def test_the_header_offers_the_machines_that_have_the_app(self):
+        engine = HOSTS["maya"][1]
+        with mock.patch.object(engine, "machines", staticmethod(lambda: ["desktop"]), create=True):
+            with mock.patch.object(ptk.SSHClient, "available", return_value=True):
+                ui, slots = self._load("maya")
+                slots.header_init(ui.header)  # the menu fills when the window first shows
+                combo = ui.header.menu.cmb_run_on
+                self.assertEqual([combo.itemText(i) for i in range(combo.count())], ["Run on This Computer", "Run on desktop"])
+                self.assertEqual(combo.currentIndex(), 0)
+                combo.setCurrentIndex(1)
+                self.assertEqual((slots.run_on, slots.bridge.run_on), ("desktop", "desktop"))
+                # The package is not there and the person declines it: the choice goes back.
+                combo.setCurrentIndex(0)
+                slots.ensure_optional_package = lambda *a, **k: False
+                with mock.patch.object(ptk.SSHClient, "available", return_value=False):
+                    combo.setCurrentIndex(1)
+                self.assertEqual((combo.currentIndex(), slots.run_on), (0, ""))
+                # Where that machine opens the other app's scenes too, what reads a compressed one here is
+                # offered with it, and a no leaves the choice.
+                asked = []
+                slots.ensure_optional_package = lambda package, **k: asked.append(package)
+                with mock.patch.object(engine, "importer", staticmethod(lambda: mock.Mock(machines=lambda: ["desktop"]))):
+                    combo.setCurrentIndex(1)
+                self.assertEqual((asked, slots.run_on), (["zstandard"], "desktop"))
+        ui, slots = self._load("maya")
+        slots.header_init(ui.header)
+        self.assertIsNone(getattr(ui.header.menu, "cmb_run_on", None))
 
     def test_in_blender_it_is_the_maya_bridge(self):
         ui, slots = self._load("blender")

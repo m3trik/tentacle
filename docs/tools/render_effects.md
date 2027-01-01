@@ -28,10 +28,6 @@ Opened from the Rigging menu (**Render Effects**), in Maya and Blender.
 - **One look per scene.** The fade's length and the pulse's timing and colors are the scene's, shared with the Shot
   Manifest, so an effect keyed by hand matches one the sheet built.
 
-## How it behaves
-
-- **A fade also keys visibility**, so an object at zero is truly hidden in the engine.
-
 ## Scripting
 
 ```python

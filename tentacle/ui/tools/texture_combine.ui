@@ -331,11 +331,8 @@
                <height>19</height>
               </size>
              </property>
-             <property name="maximumSize">
-              <size>
-               <width>16777215</width>
-               <height>19</height>
-              </size>
+             <property name="compact">
+              <bool>true</bool>
              </property>
              <property name="toolTip">
               <string>Gutter between islands, in texels.</string>
@@ -746,11 +743,8 @@
                <height>19</height>
               </size>
              </property>
-             <property name="maximumSize">
-              <size>
-               <width>16777215</width>
-               <height>19</height>
-              </size>
+             <property name="compact">
+              <bool>true</bool>
              </property>
              <property name="toolTip">
               <string>Gutter fill around each island, in texels.</string>
@@ -948,7 +942,7 @@
   </customwidget>
   <customwidget>
    <class>SpinBox</class>
-   <extends>QSpinBox</extends>
+   <extends>QDoubleSpinBox</extends>
    <header>uitk.widgets.spinBox.SpinBox.h</header>
   </customwidget>
   <customwidget>

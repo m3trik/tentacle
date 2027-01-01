@@ -8,6 +8,8 @@ Instancing is the host's: Maya's shared shapes, Blender's linked duplicates
 Duplicate Linear / Radial / Grid buttons open the shared tool panels.
 """
 
+import pythontk as ptk
+
 from tentacle import Slots
 
 
@@ -56,21 +58,30 @@ class DuplicateSlots(Slots):
             setMaximum=10.0,
             setSingleStep=0.0001,
             setValue=0.001,
-            setToolTip="Maximum average vertex deviation for two meshes to be considered identical.",
+            setToolTip="The farthest any vertex may be from its twin for two meshes to be identical.",
         )
         menu.add(
             "QCheckBox",
             setText="Require Same Material",
             setObjectName="chk004",
             setChecked=True,
-            setToolTip="Only match objects that share the same assigned material(s).",
+            setToolTip=(
+                "Only match objects that wear the same materials on the same faces.\n"
+                "Off: a copy takes the materials of the mesh it shares."
+            ),
         )
+        # Not ``chk005``, its name while it was off by default: an "off" stored under that
+        # one was no choice against this default.
         menu.add(
             "QCheckBox",
             setText="Check UVs",
-            setObjectName="chk005",
-            setChecked=False,
-            setToolTip="Additionally require matching UV layout (slower).",
+            setObjectName="chk014",
+            setChecked=True,
+            setToolTip=(
+                "Only match objects with the same UVs.\n"
+                "Off: a copy takes the UVs of the mesh it shares, so its texture "
+                "can change."
+            ),
         )
         chk_hierarchy = menu.add(
             "QCheckBox",
@@ -78,8 +89,9 @@ class DuplicateSlots(Slots):
             setObjectName="chk006",
             setChecked=False,
             setToolTip=(
-                "On: compare and instance entire group/assembly hierarchies.\n"
-                "Off: compare and instance individual mesh objects only (leaf mode).\n"
+                "On: compare whole groups, and share the meshes of those that match.\n"
+                "Off: compare each mesh object by itself.\n"
+                "Either way an instance keeps what is beneath it.\n"
                 "Ignored (grayed out) when Separate Combined Meshes is enabled: "
                 "that mode determines hierarchy vs. leaf matching itself."
             ),
@@ -89,7 +101,11 @@ class DuplicateSlots(Slots):
             setText="Separate Combined Meshes",
             setObjectName="chk007",
             setChecked=False,
-            setToolTip="Split combined meshes into their original parts and reassemble matching assemblies before instancing.",
+            setToolTip=(
+                "Split combined meshes into their original parts and reassemble matching "
+                "assemblies before instancing.\n"
+                "A mesh that is keyed, deformed or hidden stays whole."
+            ),
         )
         chk_combine = menu.add(
             "QCheckBox",
@@ -121,7 +137,7 @@ class DuplicateSlots(Slots):
                 "After instancing, merge everything that did not become an "
                 "instance (unique leftovers, one-off assemblies) into combined "
                 "meshes: fewer draw calls for a game-ready result.\n"
-                "Skipped automatically for non-static setups."
+                "What is keyed, rigged or hidden is left as it is."
             ),
         )
         chk_by_mat = menu.add(
@@ -153,26 +169,33 @@ class DuplicateSlots(Slots):
         chk_combine_rest.toggled.connect(chk_by_dist.setEnabled)
         chk_combine_rest.toggled.connect(s_dist.setEnabled)
 
+    @Slots.Cancelable(120)
     def tb002(self, widget):
         """Auto Instance: convert geometrically identical meshes into instances
         of one prototype (the selection, or the whole scene with nothing
         selected), then select what was made."""
         menu = widget.option_box.menu
-        made, summary = self.tk.AutoInstancer.run_once(
-            None,
-            tolerance=menu.s000.value(),
-            require_same_material=menu.chk004.isChecked(),
-            check_uvs=menu.chk005.isChecked(),
-            check_hierarchy=menu.chk006.isChecked(),
-            separate_combined=menu.chk007.isChecked(),
-            combine_assemblies=menu.chk008.isChecked(),
-            combine_non_instanced=menu.chk009.isChecked(),
-            combine_by_material=menu.chk010.isChecked(),
-            combine_by_distance=menu.chk011.isChecked(),
-            combine_distance_threshold=menu.s001.value(),
-            return_summary=True,
-            select=True,
-        )
+        try:
+            with self.sb.progress(text="Working: Auto Instance") as update:
+                made, summary = self.tk.AutoInstancer.run_once(
+                    None,
+                    tolerance=menu.s000.value(),
+                    require_same_material=menu.chk004.isChecked(),
+                    check_uvs=menu.chk014.isChecked(),
+                    check_hierarchy=menu.chk006.isChecked(),
+                    separate_combined=menu.chk007.isChecked(),
+                    combine_assemblies=menu.chk008.isChecked(),
+                    combine_non_instanced=menu.chk009.isChecked(),
+                    combine_by_material=menu.chk010.isChecked(),
+                    combine_by_distance=menu.chk011.isChecked(),
+                    combine_distance_threshold=menu.s001.value(),
+                    return_summary=True,
+                    select=True,
+                    progress_callback=self.sb.progress_adapter(update),
+                )
+        except ptk.OperationCancelled as stopped:
+            self.sb.message_box(str(stopped))
+            raise  # the switchboard reports it too
         report = self.tk.AutoInstancer.format_summary(summary, len(made))
         report_html = report.replace("\n", "<br>")
         # To the log too, so "why nothing was instanced" (too simple / count)
@@ -181,18 +204,13 @@ class DuplicateSlots(Slots):
 
         if made:
             self.sb.message_box(report_html)
-        elif summary.get("matched_groups"):
-            # Identical meshes were found, but the strategy instanced none of
-            # them (too simple: combined instead; flagged individual or
-            # non-static): say so, not the generic no-match text.
-            self.sb.message_box(
-                "<strong>No objects were instanced</strong>.<br>" + report_html
-            )
-        else:
-            self.sb.message_box(
-                "<strong>No matching geometry found</strong>.<br>"
-                "No identical meshes to instance and nothing to combine."
-            )
+            return
+        # Identical meshes that the strategy did not instance (flagged individual or
+        # non-static), or none that match: the report says which, and what was left.
+        found = "No objects were instanced"
+        if not summary.get("matched_groups"):
+            found = "No matching geometry found"
+        self.sb.message_box(f"<strong>{found}</strong>.<br>{report_html}")
 
     # ------------------------------------------------------------------ tb000  Convert to Instances
     def tb000_init(self, widget):

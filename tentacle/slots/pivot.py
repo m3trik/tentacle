@@ -299,7 +299,9 @@ class PivotSlots(Slots):
             self.sb.message_box(str(error))
             return
         if baked == []:
-            self.sb.message_box("Bake Pivot requires a selection.")
+            self.sb.message_box(
+                "Bake Pivot requires a selection that no layer, constraint or driver places."
+            )
 
 
 # --------------------------------------------------------------------------------------------

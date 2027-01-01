@@ -23,16 +23,15 @@ Three execution modes:
 
 3. Real Maya GUI (canonical "everything passes" run):
        python run_tests.py --in-maya
-   Uses mayatk.MayaConnection to launch a FRESH Maya instance, dispatches
-   the full suite (main + slots) over the command port, polls for
-   completion, then closes Maya. Gives genuine 100% — overlay widget
-   tests run against real Qt. The Maya runs on a private desktop
-   (Windows), where it takes neither your focus nor your input; --show
-   puts it on yours, and --keep-maya shows it too.
+   Starts a FRESH whole Maya through mayatk's runner (MayaWindowSceneFiles),
+   runs the full suite (main + slots) inside it, printed as it comes, then
+   ends it. Gives genuine 100% — overlay widget tests run against real Qt.
+   The Maya runs on a private desktop (Windows), where it takes neither your
+   focus nor your input; --show puts it on yours, and so does --keep-maya,
+   which leaves it open after the tests: the run ends when you close it.
 
-   Per the monorepo hard rule (mayatk/AGENTS.md), --in-maya always uses
-   force_new_instance=True. There is no --reuse path; existing Maya
-   sessions are never touched.
+   Per the monorepo hard rule (mayatk/AGENTS.md) the runner starts a new Maya
+   for each run; existing Maya sessions are never touched.
 
 Pointed runs (any mode):
     python run_tests.py test_scene test_uv          # named modules (tests/ or tests/slots/)
@@ -51,7 +50,7 @@ Other flags:
     --log               Save results to a log file
     -q / --quiet        Minimal output
     --no-badge          Skip README badge update
-    --keep-maya         Keep Maya open after tests, shown (only with --in-maya)
+    --keep-maya         Leave Maya open after the tests, shown, until you close it (only with --in-maya)
     --show              Show the --in-maya Maya on your desktop (default: hidden)
     --timeout N         Seconds to wait for an --in-maya run (default 2400)
 """
@@ -267,7 +266,7 @@ Test Directory: {self.test_dir}
         log_dir = self.test_dir / "logs"
         log_dir.mkdir(exist_ok=True)
         safe_timestamp = timestamp.replace(":", "-").replace(" ", "_")
-        log_file = log_dir / f"test_results_{safe_timestamp}.log"
+        log_file = log_dir / f"test_results_{safe_timestamp}_{os.getpid()}.log"
         with open(log_file, "w", encoding="utf-8") as f:
             f.write(self.log_buffer.getvalue())
         print(f"\nLog saved to: {log_file}")
@@ -360,15 +359,18 @@ def _ensure_ecosystem_paths(monorepo: Path):
             sys.path.insert(0, str(p))
 
 
+#: The first line of the suite's own output in Maya: what comes before is Maya starting.
+_IN_MAYA_BANNER = "Tentacle Test Suite (in Maya GUI)"
+
+
 def _build_in_maya_dispatcher(test_dir: Path, monorepo: Path,
                               results_file: Path, verbosity: int,
                               modules=(), patterns=()) -> str:
     """Return the Python source executed inside the Maya GUI process.
 
     The dispatcher discovers and runs both the main suite and the slots
-    subdir, writes a parseable summary to *results_file*, and signals
-    completion via __main__._tentacle_test_complete so the launcher can
-    poll over the command port.
+    subdir, prints it as it goes, and writes it to *results_file* with a
+    parseable summary: what the launcher reads the verdict from.
     """
     monorepo_str = str(monorepo).replace("\\", "/")
     test_dir_str = str(test_dir).replace("\\", "/")
@@ -421,11 +423,6 @@ def _build_in_maya_dispatcher(test_dir: Path, monorepo: Path,
         except Exception as _ws_error:
             print('# Warning: maya workspace sandbox not active: %r #' % (_ws_error,))
 
-        import __main__ as _main
-        _main._tentacle_test_complete = False
-        _main._tentacle_test_passed = False
-        _main._tentacle_test_summary = ''
-
         try:
             buf = io.StringIO()
 
@@ -440,10 +437,10 @@ def _build_in_maya_dispatcher(test_dir: Path, monorepo: Path,
                         try: s.flush()
                         except Exception: pass
 
-            stream = _Tee(sys.__stdout__, buf)
+            stream = _Tee(sys.stdout, buf)
             ts = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             stream.write('\\n' + '='*70 + '\\n')
-            stream.write('Tentacle Test Suite (in Maya GUI)\\n')
+            stream.write('{_IN_MAYA_BANNER}\\n')
             stream.write('='*70 + '\\n')
             stream.write(f'Started: {{ts}}\\n')
             stream.write('='*70 + '\\n')
@@ -505,8 +502,6 @@ def _build_in_maya_dispatcher(test_dir: Path, monorepo: Path,
                         f'errors={{errors}}\\nskipped={{skipped}}\\n'
                         f'passed={{passed}}\\n')
 
-            _main._tentacle_test_summary = summary
-            _main._tentacle_test_passed = success
         except Exception:
             tb = traceback.format_exc()
             try:
@@ -515,29 +510,16 @@ def _build_in_maya_dispatcher(test_dir: Path, monorepo: Path,
                     f.write(tb)
             except Exception:
                 pass
-            sys.__stderr__.write(tb)
-        finally:
-            _main._tentacle_test_complete = True
+            print(tb)
         """).strip()
 
 
-def _run_passed(passed_flag, results_file: Path) -> bool:
-    """Whether the in-Maya run passed: Maya's own flag, or, when the port gave
-    none, the counts the run wrote to *results_file*.
+def _run_passed(text: str) -> bool:
+    """Whether the in-Maya run whose results file reads *text* passed.
 
-    Maya refuses its command port while its main thread is busy, and a refused
-    read answers ``None``: it did so for this last read after the summary had
-    come back (2026-11-13: ``3866 passed, 0 failed`` and exit 1). ``None`` is no
-    verdict, so the run's own ``failures=`` / ``errors=`` lines decide; a file
-    without them (the driver's own traceback) is a failed run.
+    Its own ``failures=`` / ``errors=`` lines decide; a file without them (the
+    dispatcher's own traceback) is a failed run.
     """
-    flag = str(passed_flag).strip().lower()
-    if flag in ("true", "false"):
-        return flag == "true"
-    try:
-        text = results_file.read_text(encoding="utf-8")
-    except OSError:
-        return False
     counts = [
         re.search(rf"^{key}=(\d+)$", text, re.MULTILINE) for key in ("failures", "errors")
     ]
@@ -548,25 +530,27 @@ def _run_in_maya_gui(test_dir: Path, monorepo: Path, verbosity: int,
                      no_badge: bool, keep_maya: bool, root_dir: Path,
                      modules=(), patterns=(), timeout: int = 2400,
                      show: bool = False) -> int:
-    """Launch a FRESH Maya GUI and dispatch the full suite over command port.
+    """Run the full suite in a FRESH whole Maya, printed as it comes.
 
     This is the canonical "100% verified" path — every test runs against
     real Qt, including the overlay widget test that mayapy.standalone
     cannot host.
 
-    The Maya runs on a private desktop, where it takes neither the user's
-    focus nor their input, unless *show*n -- or kept (*keep_maya*): a Maya
-    left open is the user's from then on, and a hidden one would end with
-    this process.
+    mayatk's runner starts the Maya and ends it (never a session a person
+    opened). It is hidden, where it takes neither the user's focus nor their
+    input, unless *show*n -- or kept (*keep_maya*): shown, and open after the
+    tests until its person closes it, which ends the run.
 
-    Hard rule (mayatk/AGENTS.md): force_new_instance=True always. Never
-    --reuse, never attach to a live session.
+    The dispatcher Maya reads and the results it writes are in a temp folder
+    of this run's own, so runs started together never meet. The folder goes
+    once its results are read; one that never finished keeps it for a look.
     """
     if str(monorepo) not in sys.path:
         sys.path.insert(0, str(monorepo))
 
     try:
-        from mayatk.env_utils.maya_connection import MayaConnection
+        import pythontk as ptk
+        from mayatk import MayaWindowSceneFiles
     except ImportError as exc:
         sys.stderr.write(
             f"ERROR: --in-maya requires mayatk on sys.path (looked under "
@@ -574,168 +558,78 @@ def _run_in_maya_gui(test_dir: Path, monorepo: Path, verbosity: int,
         )
         return 2
 
-    temp_dir = test_dir / "temp_tests"
-    temp_dir.mkdir(exist_ok=True)
-    results_file = temp_dir / "_in_maya_results.txt"
-    dispatcher_file = temp_dir / "_in_maya_dispatcher.py"
-    if results_file.exists():
-        results_file.unlink()
-
-    dispatcher_code = _build_in_maya_dispatcher(
-        test_dir, monorepo, results_file, verbosity, modules, patterns
-    )
     # A pointed run is not the suite's number (TEST_BADGE_STANDARD).
     no_badge = no_badge or bool(modules) or bool(patterns)
-    dispatcher_file.write_text(dispatcher_code, encoding="utf-8")
+
+    run_files = ptk.TempArtifacts("tentacle_in_maya", policy="scoped")
+    run_dir = Path(run_files.dir_path())
+    results_file = run_dir / "_in_maya_results.txt"
+    dispatcher = run_dir / "_in_maya_dispatcher.py"
+    dispatcher.write_text(
+        _build_in_maya_dispatcher(test_dir, monorepo, results_file, verbosity, modules, patterns),
+        encoding="utf-8",
+    )
+    code = (
+        "import sys\n"
+        f"sys.path.insert(0, {str(run_dir)!r})\n"
+        "import _in_maya_dispatcher  # runs the suite at import time\n"
+    )
+    if keep_maya:
+        code += (
+            "print('The tests are done; close this Maya to end the run.')\n"
+            "from qtpy import QtCore\n"
+            "QtCore.QEventLoop().exec()\n"
+        )
 
     print("\n" + "=" * 70)
-    print("Tentacle Test Suite — launching FRESH Maya GUI")
+    print("Tentacle Test Suite — starting a FRESH Maya GUI")
     print("=" * 70)
-    print("A new Maya instance is being launched on an unused port.")
     print("Existing Maya sessions are NOT touched (per monorepo hard rule).")
     print("Maya UI startup typically takes 30-60s; tests follow.")
-    print("=" * 70)
+    print("=" * 70, flush=True)
 
-    conn = MayaConnection.get_instance()
-    if not conn.connect(
-        mode="auto",
-        force_new_instance=True,  # HARD RULE — never False
-        launch=True,
-        confirm_existing=True,
-        hidden=not (show or keep_maya),
-    ):
-        sys.stderr.write("[ERROR] Could not launch / connect to Maya.\n")
+    startup = []  # what Maya says before the suite does: shown only when the suite never starts
+
+    def heard(text: str) -> None:
+        if _IN_MAYA_BANNER not in "".join(startup):
+            startup.append(text)
+            if _IN_MAYA_BANNER not in text:
+                return
+        print(text, end="", flush=True)
+
+    start = time.monotonic()
+    host = MayaWindowSceneFiles.operation_host(
+        timeout=None if keep_maya else timeout,  # its person closes a kept one
+        on_output=heard,
+        show=show or keep_maya,
+    )
+    outcome = ptk.PythonConsole.run_in(host, code, host="maya")
+    elapsed = int(time.monotonic() - start)
+
+    if not results_file.exists():
+        if _IN_MAYA_BANNER not in "".join(startup):
+            print("".join(startup))
+        print(f"\n[ERROR] The suite did not finish ({elapsed}s): {outcome.error or outcome.status}")
+        print(f"This run's files: {run_dir}")
         return 2
 
-    if conn.mode != "port":
-        sys.stderr.write(
-            f"[ERROR] Expected port mode for fresh Maya GUI launch, got "
-            f"mode={conn.mode!r}.\n"
-        )
-        return 2
-
-    print(f"[OK] Connected to Maya in {conn.mode} mode (port={conn.port})")
-
-    try:
-        # Send a small bootstrap that imports the on-disk dispatcher.
-        # Keeps the wire payload trivial regardless of dispatcher size.
-        temp_dir_str = str(temp_dir).replace("\\", "/")
-        bootstrap = (
-            f"import sys\n"
-            f"if r'{temp_dir_str}' not in sys.path:\n"
-            f"    sys.path.insert(0, r'{temp_dir_str}')\n"
-            f"if '_in_maya_dispatcher' in sys.modules:\n"
-            f"    del sys.modules['_in_maya_dispatcher']\n"
-            f"import _in_maya_dispatcher  # runs the suite at import time\n"
-        )
-        print("\n[INFO] Dispatching test suite to Maya...\n")
-        conn.execute(bootstrap, wait_for_response=False)
-
-        # Poll for completion via socket sentinel. Maya refuses the port while
-        # its main thread runs the suite, so a refusal is "still running" until
-        # *timeout*: the whole suite takes ~25 min in one Maya, a module list less.
-        poll = 2.0
-        start = time.monotonic()
-        last_size = 0
-        print(f"Waiting for tests to finish (timeout: {timeout}s) ...")
-
-        while (time.monotonic() - start) < timeout:
-            elapsed = int(time.monotonic() - start)
-            try:
-                done = conn.execute(
-                    "getattr(__import__('__main__'), "
-                    "'_tentacle_test_complete', False)",
-                    wait_for_response=True,
-                    timeout=5,
-                )
-                if done and str(done).strip().lower() == "true":
-                    summary = conn.execute(
-                        "getattr(__import__('__main__'), "
-                        "'_tentacle_test_summary', '')",
-                        wait_for_response=True,
-                        timeout=5,
-                    ) or ""
-                    passed_flag = conn.execute(
-                        "getattr(__import__('__main__'), "
-                        "'_tentacle_test_passed', False)",
-                        wait_for_response=True,
-                        timeout=5,
-                    )
-                    print(f"\n  Tests finished in {elapsed}s")
-                    print(f"  Maya reports: {summary.strip()}")
-
-                    if results_file.exists():
-                        print("\n" + "-" * 70)
-                        print("IN-MAYA OUTPUT")
-                        print("-" * 70)
-                        try:
-                            content = results_file.read_text(encoding="utf-8")
-                            try:
-                                print(content)
-                            except UnicodeEncodeError:
-                                # Windows cp1252 console can't render UTF-8
-                                # arrows etc. — fall back to a safe write.
-                                enc = (sys.stdout.encoding or "ascii")
-                                sys.stdout.write(
-                                    content.encode(enc, errors="replace")
-                                    .decode(enc)
-                                )
-                                sys.stdout.write("\n")
-                        except Exception as e:
-                            print(f"[WARN] Could not read results: {e}")
-
-                        if not no_badge:
-                            content = results_file.read_text(encoding="utf-8")
-                            mp = re.search(r"^passed=(\d+)$", content, re.MULTILINE)
-                            mf = re.search(r"^failures=(\d+)$", content, re.MULTILINE)
-                            me = re.search(r"^errors=(\d+)$", content, re.MULTILINE)
-                            if mp and mf and me:
-                                p = int(mp.group(1))
-                                f_ = int(mf.group(1)) + int(me.group(1))
-                                # Every front door that exists, not just the
-                                # first: a repo keeping both a landing README
-                                # and a packaged docs/README must not show two
-                                # different counts.
-                                for cand in (
-                                    root_dir / "docs" / "README.md",
-                                    root_dir / "README.md",
-                                ):
-                                    if cand.exists():
-                                        update_readme_badge(p, f_, cand)
-
-                    return 0 if _run_passed(passed_flag, results_file) else 1
-            except Exception:
-                pass
-
-            if results_file.exists():
-                try:
-                    cur = results_file.stat().st_size
-                    if cur != last_size:
-                        print(
-                            f"\r  [{elapsed}s] writing results "
-                            f"({cur} bytes) ...",
-                            end="",
-                            flush=True,
-                        )
-                        last_size = cur
-                except Exception:
-                    pass
-
-            time.sleep(poll)
-
-        print(f"\n[TIMEOUT] No completion after {timeout}s.")
-        if results_file.exists():
-            print("\n[PARTIAL]")
-            print(results_file.read_text(encoding="utf-8"))
-        return 2
-    finally:
-        if not keep_maya and conn.is_connected:
-            print("\nClosing Maya instance ...")
-            try:
-                conn.shutdown(force=True)
-                print("[OK] Maya closed.")
-            except Exception as e:
-                print(f"[WARN] Failed to close Maya gracefully: {e}")
+    print(f"\n  Tests finished in {elapsed}s")
+    content = results_file.read_text(encoding="utf-8")
+    if not no_badge:
+        counts = {
+            key: re.search(rf"^{key}=(\d+)$", content, re.MULTILINE)
+            for key in ("passed", "failures", "errors")
+        }
+        if all(counts.values()):
+            passed, failures, errors = (int(found.group(1)) for found in counts.values())
+            # Every front door that exists, not just the first: a repo keeping
+            # both a landing README and a packaged docs/README must not show
+            # two different counts.
+            for cand in (root_dir / "docs" / "README.md", root_dir / "README.md"):
+                if cand.exists():
+                    update_readme_badge(passed, failures + errors, cand)
+    run_files.cleanup()
+    return 0 if _run_passed(content) else 1
 
 
 def headless_blender_checks(blender_dir: Path, names=None) -> list:
@@ -819,16 +713,15 @@ def main():
     parser.add_argument(
         "--in-maya",
         action="store_true",
-        help="Launch a FRESH Maya GUI via mayatk.MayaConnection and run the "
-        "full suite (main + slots) inside it via the command port. "
-        "This is the canonical 100%% verified path — gives genuine pass on "
-        "the overlay widget test that mayapy.standalone cannot host. "
-        "Always uses force_new_instance=True (per monorepo hard rule).",
+        help="Start a FRESH Maya GUI through mayatk's runner and run the full "
+        "suite (main + slots) inside it. This is the canonical 100%% verified "
+        "path — gives genuine pass on the overlay widget test that "
+        "mayapy.standalone cannot host. Never a session you have open.",
     )
     parser.add_argument(
         "--keep-maya",
         action="store_true",
-        help="Keep the launched Maya open after tests (only with --in-maya).",
+        help="Leave the --in-maya Maya open after the tests, shown, until you close it.",
     )
     parser.add_argument(
         "--show",
@@ -869,6 +762,9 @@ def main():
 
     # --in-blender: the Blender checks, by check name, before the test_ modules.
     if args.in_blender:
+        from pythontk import AppLauncher
+
+        AppLauncher.share_cores()  # and with it every Blender it starts
         sys.exit(_run_in_blender(test_dir, monorepo, args.modules, args.blender))
 
     # A name nothing answers to means the run would not cover what was asked for.

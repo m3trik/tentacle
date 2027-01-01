@@ -24,9 +24,7 @@ Opened from the Display menu (**Exploded View**), in Maya and Blender.
 
 ## How it behaves
 
-- **A group explodes its children**, so one click takes an assembly apart.
-- **Where each part came from is stored on it**, so it returns exactly, after a save and reopen too. **Un-Explode All**
-  needs no selection.
+- **Where each part came from is stored on it**, so it returns exactly, after a save and reopen too.
 
 ## Scripting
 

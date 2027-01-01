@@ -33,7 +33,8 @@ class ShotsSlots(Slots):
             "A button's option box (▸) holds its choices, and the button names the pick: <b>Swap With</b>'s shot, "
             "<b>Shift To</b>'s frame, <b>Delete Stale Shots</b>' scope.",
             "<b>Swap With</b> trades two shots' places, keys and all, or copies one's animation over the other; "
-            "deleting shots removes their records only, never a key.",
+            "<b>Delete</b> cuts the shot's keys and closes the gap unless its options say otherwise; the scoped "
+            "<b>Delete Stale Shots</b> removes records only, never a key.",
         ],
     }
     DOCS_URL = DOCS_BASE_URL + "docs/tools/shots.md"

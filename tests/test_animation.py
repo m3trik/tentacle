@@ -1091,12 +1091,21 @@ class TestRepairAndInfo(_ToolkitCase):
 
         self.anim.optimize_keys.side_effect = optimize
         self.slots.tb019(
-            _menu(chk000=True, chk030=True, chk032=True, chk040=True, d017=0.01)
+            _menu(chk000=True, chk030=True, chk040=True, d017=0.01, d018=0.05)
         )
         args, kwargs = self.anim.optimize_keys.call_args
         self.assertEqual((args, kwargs["value_tolerance"]), ((["obj"],), -1))
         self.assertIn("Keys: 100 → 40", self.message())
         self.assertIn("60.0% reduction", self.message())
+
+    def test_tb019_simplifies_by_its_own_number_and_not_at_zero(self):
+        self.sb.progress.return_value.__enter__.return_value = lambda *a: True
+        for near, asked in ((0.05, {"simplify_keys": True, "simplify_tolerance": 0.05}), (0.0, {"simplify_keys": False})):
+            with self.subTest(simplify=near):
+                self.slots.tb019(_menu(chk000=True, chk030=True, chk040=False, d017=0.001, d018=near))
+                kwargs = self.anim.optimize_keys.call_args.kwargs
+                self.assertEqual({k: kwargs[k] for k in asked}, asked)
+                self.assertEqual(kwargs["value_tolerance"], 0.001)
 
     def test_b005_fits_the_selection_and_says_the_range(self):
         self.anim.fit_playback_range.return_value = (1.0, 120.0)
@@ -1625,9 +1634,9 @@ class TestAlignInvertReleaseShotClaims(unittest.TestCase):
             _widget(
                 chk000=_chk(True),
                 chk030=_chk(True),
-                chk032=_chk(False),
                 chk040=_chk(False),
                 d017=_val(0.001),
+                d018=_val(0.0),
             )
         )
         self.assertFalse(cmds.objExists(ty))

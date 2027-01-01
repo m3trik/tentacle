@@ -130,7 +130,7 @@ class TransformSlots(Slots):
             freeze_transforms=menu.chk017.isChecked(),
         )
         if dropped == []:
-            self.sb.message_box("Drop To Grid requires a selection.")
+            self.sb.message_box("Nothing was dropped. Select an object whose position is not locked.")
 
     # ------------------------------------------------------------------ tb001  Scale Connected Edges
     def tb001_init(self, widget):

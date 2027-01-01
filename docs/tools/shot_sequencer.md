@@ -26,7 +26,7 @@ Shots on the ruler, objects as tracks, keys as clips, rows or curves.
 
 Opened from the Animation menu (**Shot Sequencer**), in Maya and Blender.
 [Watch the whole demo](https://github.com/m3trik/mayatk/blob/main/docs/images/shot_sequencer.mp4): the overview,
-shot edges and gaps, clips, tracks, the Graph view and the shot lane, recorded from the real panel.
+shot edges and gaps, clips, tracks, the Graph view and the shot lane.
 
 ## What sets it apart
 
@@ -46,7 +46,7 @@ shot edges and gaps, clips, tracks, the Graph view and the shot lane, recorded f
   corner, the group under the pointer lit; **Shortcuts…** lists and rebinds the keys.
 - **A shot's edge**: a plain drag keeps the gaps as the later shots ripple with their keys; **Ctrl** moves the bound
   alone, growing over the keys beyond it or leaving them. A plain grow never takes in the keys it passes over, and a
-  plain shrink stops at the shot's keys. Shift wins over Ctrl.
+  plain shrink stops at the shot's keys, at a sound, or where any other object still moves. Shift wins over Ctrl.
 - **An edit of one object's keys leaves the Shot Manifest's looks.** Scaling or moving a clip, an attribute's row or a
   key moves the animator's keys only: a look the Shot Manifest keyed (a fade, a highlight) stays over its take, where
   its build put it, and the footer names it. Moving or retiming the whole shot carries it.
@@ -57,8 +57,19 @@ shot edges and gaps, clips, tracks, the Graph view and the shot lane, recorded f
   neighbor, moves the object with them. **Extend to Keys** grows the current shot over keys set past its bound, within
   its distance and never into a neighbor, as its own undo step.
 - **Deleting a shot** deletes its keys and its frames.
+- **An edit of one shot leaves what the others play.** Where a curve would bend toward a new neighbor, as after a
+  reorder, it gets a key on the shot's bound that holds the pose. Keys in the way of a clip you drag, or before the
+  first shot, are squeezed into the room that is left, and so are the keys and sounds of a gap that a slide, a new gap
+  size or a delete makes narrower; none is pushed into another shot. After a reorder with less room, keys and sounds
+  that stood past a shot's end can lie in the next one.
+- **In Maya, a locked animation layer is never changed.** An edit of a whole shot that would leave the layer's keys
+  behind is refused and says so; an edit of picked keys passes over them. The Graph view has a row for each layer.
+- **Two limits in Maya.** A locked layer's key in the gap before a shot refuses some edits of that shot that would leave
+  the key alone; one before the first shot, every edit that would lay the shot over it. Undoing the drag of a weighted key's handle, both its sides *Fixed*, can leave the curve slightly off.
 - **In Blender**, audio tracks are the sequencer's sound strips, tangents are handle types and interpolation modes, and
-  a handle is always weighted.
+  a handle is always weighted. Two limits: on a curve with linear extrapolation, a shot reordered to last runs on past
+  its last key; and an eased curve (Bounce, Elastic) that runs across a shot's bound may bend a little when a shot
+  beside it moves.
 
 ## Scripting
 
@@ -71,8 +82,7 @@ store.append_shot("A02", duration=24, gap=4)
 [(shot.name, shot.start, shot.end) for shot in store.sorted_shots()]
 ```
 
-The store is pythontk's `ShotStore`; `mtk.ShotStore` and `btk.ShotStore` bind it to the host's scene. `api.describe`
-gives every call.
+The store is `mtk.ShotStore` and `btk.ShotStore`: `api.describe` gives every call.
 
 ## Links
 

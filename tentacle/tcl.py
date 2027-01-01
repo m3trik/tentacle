@@ -394,7 +394,7 @@ class Tcl(_TclInternal):
         The base dependencies plus, when *host* names one, that host's engine extra —
         so a Maya install reports ``mayatk`` and never ``blendertk``, and a package the
         host cannot use can't be reported stale (or silently reinstalled) by the updater
-        in ``slots/settings.py`` (``SettingsSlots.ecosystem_dists``), this method's caller.
+        in ``slots/settings.py`` (through :meth:`update_dists`).
 
         Read from installed metadata, so it tracks ``pyproject.toml`` with no second
         copy. Returns ``()`` on a source checkout with no metadata — a caller that must
@@ -415,6 +415,32 @@ class Tcl(_TclInternal):
         dists += [d for d in cls.engine_dists(host) if d not in dists]
         if include_self and cls.DIST not in dists:
             dists.append(cls.DIST)
+        return tuple(dists)
+
+    @classmethod
+    def update_dists(cls, installed=None):
+        """The distributions Settings > Update Package checks in THIS host.
+
+        :meth:`declared_dists`, plus any OTHER host's engine already present in
+        *installed*, so it keeps being maintained: every install made before the
+        engines became extras hard-pinned BOTH, and dropping the other one would
+        freeze it at its installed version forever. Present-only, so a missing
+        engine is still never installed.
+
+        Parameters:
+            installed (dict): ``{dist: version}`` as ``PackageManager.list_packages``
+                    returns it.
+
+        Returns:
+            tuple: The names; ``()`` with no installed metadata (a source checkout).
+        """
+        dists = list(cls.declared_dists())
+        if not dists:
+            return ()
+        for host in cls.HOSTS:
+            for dist in cls.engine_dists(host):
+                if dist in (installed or ()) and dist not in dists:
+                    dists.append(dist)
         return tuple(dists)
 
     @classmethod
@@ -604,8 +630,9 @@ class Tcl(_TclInternal):
         """Register on *switchboard* what every host shares (CODE_STANDARD section 3).
 
         ``slots/``: the composed Slots classes, one per category, reaching their host
-        through ``Slots.tk``. ``ui/tools/`` and ``slots/tools/``: each tool's ``.ui`` and its
-        one Slots class, flat, paired by name, and tagged ``UiHandler.PANEL_TAG`` so a tool
+        through ``Slots.tk``. ``ui/tools/`` and ``slots/tools/``: each tool's ``.ui`` (none
+        for a Slots class that brings its window, as the bridges' do) and its one Slots
+        class, flat, paired by name, and tagged ``UiHandler.PANEL_TAG`` so a tool
         opens sticky in any host (the hosts' handlers defer to that rule). A tool one host
         serves (``slots.tools.HOSTS``) is left out of the other (:meth:`unserved_tools` of
         the switchboard's ``context_tags``), so nothing there offers it. ``icons/``: the
@@ -860,6 +887,9 @@ class Tcl(_TclInternal):
         )
         # The toolkit a Slots class shared by both hosts calls (Slots.tk).
         menu.sb.tk = toolkit
+        # The launcher, for the panel that drives it (Settings: reload, update):
+        # handed down, since a Slots class never imports it (Slots.launcher).
+        menu.sb.launcher = cls
         # The shot store's host half, resolved now; a script that skips this entry
         # point gets it from the store, resolved on first call.
         toolkit.ShotStore.running_host()

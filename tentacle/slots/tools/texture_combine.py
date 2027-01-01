@@ -49,7 +49,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             "revised maps into the same layout, or restore the originals.",
             "<b>Transfer</b>: the source's {uv} onto the targets, or its textures into each target's own layout.",
         ],
-        "notes": ["Nothing is duplicated, and the originals are recorded in the scene."],
+        "notes": ["Nothing is duplicated, and the scene records what a Restore needs."],
     }
     HELP_TERMS = {"uv": "UV Set"}
     DOCS_URL = DOCS_BASE_URL + "docs/tools/texture_combine.md"
@@ -77,6 +77,8 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
     #: A source that keeps less than this share of its resolution is flagged
     #: (four maps into one map of their size keep half each -- expected).
     SQUEEZE_WARN = 0.35
+    #: The most meshes a report names one by one; it counts the others.
+    MOST_NAMED = 8
     #: Above this many selected meshes the table stops re-reading on every
     #: selection change (Combine still reads them, on demand).
     AUTO_FOLLOW_MAX = 200
@@ -341,8 +343,8 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
         name = self._current_set()
         combines = self.tk.TextureCombine
         members = combines.members(name) if name else []
-        if not members:
-            return self.status(f"{name}: none of its meshes are in the scene.")
+        if name and not members:
+            return self.sb.message_box(f"<b>Select:</b><br>No mesh shows {name}.")
         combines.select(members)
         meshes = ptk.StrUtils.counted(len(members), "mesh", "meshes")
         self.status(f"Selected {meshes} of {name}.")
@@ -359,10 +361,13 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
                 return self.sb.message_box(f"<b>Re-combine:</b><br>{error}")
         self._refresh_sets(select=name)
         counted = ptk.StrUtils.counted
+        maps = sum(map(len, result["results"].values()))
         self.sb.message_box(
-            f"Re-combined <b>{name}</b>: <b>{counted(len(result['maps']), 'map')}</b> "
+            f"Re-combined <b>{name}</b>: <b>{counted(maps, 'map')}</b> "
             f"re-read for <b>{counted(result['meshes'], 'mesh', 'meshes')}</b>, "
             "layout unchanged."
+            + "<br>Not painted again, left as the maps show it:<br>" * bool(result["left"])
+            + self._some(result["left"])
             + self._folder_link(result["maps"])
         )
 
@@ -374,13 +379,26 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
             restored = self.engine.restore(name, forget=True)
         except ValueError as error:
             return self.sb.message_box(f"<b>Restore:</b><br>{error}")
-        self._refresh_sets(select="")
+        left = self._left(self.engine.skipped(name))
+        self._refresh_sets(select=name if left else "")
         self._on_set()
         meshes = ptk.StrUtils.counted(len(restored), "mesh", "meshes")
-        self.sb.message_box(
-            f"Restored <b>{meshes}</b> of <b>{name}</b>: "
-            "original UVs and materials. The combined maps stay on disk; Ctrl+Z undoes."
+        done = (
+            f"Restored <b>{meshes}</b> of <b>{name}</b>: original UVs and materials. "
+            "The combined maps stay on disk; Ctrl+Z undoes."
         )
+        self.sb.message_box("<br><br>".join([done] * bool(restored) + left))
+
+    def _left(self, reasons: List[str]) -> List[str]:
+        """What a run left, *reasons* saying why each was, as one paragraph of its
+        report; ``[]`` when it left nothing."""
+        kept = "Left as it is, and in the set for another Restore until you Forget it:<br>"
+        return [kept + self._some(reasons)] * bool(reasons)
+
+    def _some(self, lines: List[str]) -> str:
+        """The first :attr:`MOST_NAMED` of *lines*, a line each, and how many more."""
+        more = len(lines) - self.MOST_NAMED
+        return "<br>".join(lines[: self.MOST_NAMED] + [f"and {more} more"] * (more > 0))
 
     def forget_set(self) -> None:
         name = self._current_set()
@@ -396,14 +414,7 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
         if not widget.is_initialized:
             widget.is_initialized = True
             widget.setMinimumHeight(120)
-            widget.setColumnCount(len(self.COLUMNS))
-            widget.setHorizontalHeaderLabels(list(self.COLUMNS))
-            QHeaderView = self.sb.QtWidgets.QHeaderView
-            header = widget.horizontalHeader()
-            header.setStretchLastSection(False)
-            header.setSectionResizeMode(0, QHeaderView.Stretch)
-            for col in range(1, len(self.COLUMNS)):
-                header.setSectionResizeMode(col, QHeaderView.ResizeToContents)
+            widget.set_columns(self.COLUMNS)
             widget.verticalHeader().setVisible(False)
             widget.setSelectionBehavior(self.sb.QtWidgets.QAbstractItemView.SelectRows)
             widget.set_single_click_edit_columns([self.SCALE_COL])
@@ -426,21 +437,12 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
                 setObjectName="reset_scales",
                 setToolTip="Every scale back to 1 and every override removed.",
             )
-        previous = getattr(widget, "_texture_combine_handlers", {})
-        handlers = {
-            "cellChanged": self._on_cell_changed,
-            "cellWheelScrolled": self._on_cell_wheel,
-        }
-        for signal_name, handler in handlers.items():
-            signal = getattr(widget, signal_name)
-            prior = previous.get(signal_name)
-            if prior is not None:
-                try:
-                    signal.disconnect(prior)
-                except (TypeError, RuntimeError):
-                    pass
-            signal.connect(handler)
-        widget._texture_combine_handlers = handlers
+        # On every init: a reloaded panel keeps the widget, not the connections.
+        self.Signals.rewire(
+            widget,
+            cellChanged=self._on_cell_changed,
+            cellWheelScrolled=self._on_cell_wheel,
+        )
 
     @staticmethod
     def parse_scale(text: str) -> Optional[float]:
@@ -1064,20 +1066,15 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
                 if name:
                     result = self.engine.update(name, **settings)
                 else:
-                    # Read the meshes NOW, not the table's cached read: a UV
-                    # edit since the selection would otherwise be packed stale.
+                    # The meshes, not the table's read of them: a UV edit since
+                    # the selection would be packed stale. The engine reads them
+                    # in the state it writes them in.
                     objects = (
                         self._inputs.transforms if self._inputs is not None else None
                     )
-                    try:
-                        inputs = self.engine.gather(objects)
-                    except ValueError as error:
-                        return self.sb.message_box(
-                            f"<b>Nothing to combine.</b><br>{error}"
-                        )
                     typed = ui.t_name.text().strip()
                     result = self.engine.combine(
-                        name=typed or None, inputs=inputs, **settings
+                        objects, name=typed or None, **settings
                     )
                     if typed:
                         self.record_name(typed)
@@ -1085,17 +1082,28 @@ class TextureCombineSlots(Slots, ptk.LoggingMixin):
                 return self.sb.message_box(f"<b>{verb}:</b><br>{error}")
         self._refresh_sets(select=result["name"])
         self._on_set()
-        self.sb.message_box(self._report(result))
+        self.sb.message_box(self._report(result, updated=bool(name)))
 
-    def _report(self, result: Dict[str, Any]) -> str:
-        counted = ptk.StrUtils.counted
+    def _report(self, result: Dict[str, Any], updated: bool = False) -> str:
+        counted, made = ptk.StrUtils.counted, result["results"]
         lines = [
             f"Combined <b>{counted(result['meshes'], 'mesh', 'meshes')}</b> into "
-            f"<b>{result['material']}</b>: "
-            f"<b>{counted(len(result['maps']), 'map')}</b> "
+            f"<b>{', '.join(map(str, made))}</b>: "
+            f"<b>{counted(sum(map(len, made.values())), 'map')}</b> "
             f"at {result['map_size']} px, "
             f"{result['utilization']:.0%} of the atlas filled."
         ]
+        if len(made) > 1:
+            lines.append(
+                "Not one material: faces that wear different materials overlap in "
+                "their UVs. Separate those to combine them into one."
+            )
+        if updated:  # the maps have the same names, and no undo writes a file
+            lines.append(
+                "Undo brings the layout before back, not the maps this wrote over: "
+                "press <b>Re-combine</b> after one."
+            )
+        lines += self._left(result.get("left") or [])
         sources = self._inputs.sources if self._inputs is not None else {}
         squeezed = []
         for g, stats in result["groups"].items():

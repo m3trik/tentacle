@@ -709,6 +709,7 @@ class TestRenderEffectsPanelFocus(_PanelCase):
         with self.assertRaises(ValueError):
             slots.focus("glow", [])
 
+    @unittest.skipUnless(qt_widgets_available(), "builds real widgets")
     def test_a_focused_page_says_its_recipe_fields_are_every_objects(self):
         """Bug: focused from the Shot Manifest on one object, the page reads as that
         object's effect alone, yet its fade length and pulse timing are the scene's

@@ -14,7 +14,7 @@ Run a Substance Painter script, built-in or your own, on the selection (exported
 
 > *Install in Painter* (Utilities) lets a Painter you open run a script when you click Run, each step an undo entry there.
 
-> *Copy to My Scripts* (the dropdown's menu) copies a script to edit; its format is in the extapps repo's Substance Scripts guide (`docs/tools/substance_scripts.md`).
+> *Copy to My Scripts* (the dropdown's menu) copies a script to edit; this tool's page links its format.
 <!-- /help:substance_bridge -->
 
 Opened from the Materials menu (**Substance Bridge**), in Maya and Blender.

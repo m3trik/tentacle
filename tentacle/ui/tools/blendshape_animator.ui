@@ -78,23 +78,11 @@
        </property>
        <item row="0" column="0">
         <widget class="SpinBox" name="s000">
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>19</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
-          </size>
-         </property>
          <property name="toolTip">
           <string>Animation start frame.</string>
          </property>
-         <property name="buttonSymbols">
-          <enum>QAbstractSpinBox::NoButtons</enum>
+         <property name="compact">
+          <bool>true</bool>
          </property>
          <property name="prefix">
           <string>Start:	</string>
@@ -112,23 +100,11 @@
        </item>
        <item row="0" column="1">
         <widget class="SpinBox" name="s001">
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>19</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
-          </size>
-         </property>
          <property name="toolTip">
           <string>Animation end frame.</string>
          </property>
-         <property name="buttonSymbols">
-          <enum>QAbstractSpinBox::NoButtons</enum>
+         <property name="compact">
+          <bool>true</bool>
          </property>
          <property name="prefix">
           <string>End:	</string>
@@ -263,25 +239,13 @@ Option box: weight presets.</string>
        </item>
        <item row="2" column="0" colspan="2">
         <widget class="SpinBox" name="s003">
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>19</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
-          </size>
-         </property>
          <property name="toolTip">
           <string>Frame at which to create a tween.
 Used only in Frame-based mode; must lie strictly between
 the animation's start and end keyframes.</string>
          </property>
-         <property name="buttonSymbols">
-          <enum>QAbstractSpinBox::NoButtons</enum>
+         <property name="compact">
+          <bool>true</bool>
          </property>
          <property name="prefix">
           <string>Frame:	</string>
@@ -482,7 +446,7 @@ and flag any topology mismatches.</string>
           </size>
          </property>
          <property name="toolTip">
-          <string>Apply valid tweens, then delete tweens whose topology no longer matches the base.
+          <string>Apply valid tweens, and name (or delete) those whose topology no longer matches the base.
 Option box: delete_mismatched, apply_valid_only.</string>
          </property>
          <property name="text">

@@ -207,8 +207,8 @@ class KeyMenuMixin:
         """Apply a tangent *edit* to the selected keys, one undo step.
 
         *edit* is opaque here: built by the host (``SequencerHost.
-        tangent_type_edit`` and its siblings) or by the host's own graph glue
-        (``GraphSync``), and applied by ``SequencerHost.edit_key_tangents``.
+        tangent_type_edit`` and its siblings) and applied by
+        ``SequencerHost.edit_key_tangents``.
 
         The rebuild that follows retires every key dot, so the selection is
         put back by object/attribute/time afterwards -- the user is looking
@@ -233,7 +233,7 @@ class KeyMenuMixin:
                 for obj, attr, times, _sid in targets
             ]
         )
-        self._set_footer(f"Tangents {what} on {n} key{'s' if n != 1 else ''}")
+        self._set_footer(f"Tangents {what} on {n} key{'s' if n != 1 else ''}", of=targets)
 
     # -- key-selection edits (tentacle's Animation panel, per selection) -----
 
@@ -365,10 +365,10 @@ class KeyMenuMixin:
                 parts.append(f"{n_flat} flat key{'s' if n_flat != 1 else ''}")
             if n_shaped:
                 parts.append(f"{n_shaped} curve{'s' if n_shaped != 1 else ''} reduced")
-            self._set_footer("Simplified: " + ", ".join(parts))
+            self._set_footer("Simplified: " + ", ".join(parts), of=targets)
         else:
             self._set_footer(
-                "Nothing to simplify: every selected key carries value or shape"
+                "Nothing to simplify: every selected key carries value or shape", of=targets
             )
 
     def _thin_selected_keys(self, targets) -> None:
@@ -385,7 +385,7 @@ class KeyMenuMixin:
         )
         if ran:
             self._set_footer(
-                f"Removed {n or 0} intermediate key{'s' if n != 1 else ''}"
+                f"Removed {n or 0} intermediate key{'s' if n != 1 else ''}", of=targets
             )
 
     def _snap_selected_keys(self, targets) -> None:
@@ -401,7 +401,7 @@ class KeyMenuMixin:
         )
         if ran:
             self._set_footer(
-                f"Snapped {n or 0} key{'s' if n != 1 else ''} to whole frames"
+                f"Snapped {n or 0} key{'s' if n != 1 else ''} to whole frames", of=targets
             )
 
     def _euler_filter_selected_keys(self, targets) -> None:
@@ -422,7 +422,8 @@ class KeyMenuMixin:
             self._set_footer(
                 f"Euler filter: {n} rotation curve{'s' if n != 1 else ''}"
                 if n
-                else "Euler filter: no rotation curve among the selected keys"
+                else "Euler filter: no rotation curve among the selected keys",
+                of=targets,
             )
 
     def _claims_follow(self, objects) -> dict:
@@ -448,7 +449,8 @@ class KeyMenuMixin:
         )
         if ran:
             self._set_footer(
-                f"Inverted {n} key{'s' if n != 1 else ''}" if n else "Nothing to invert"
+                f"Inverted {n} key{'s' if n != 1 else ''}" if n else "Nothing to invert",
+                of=targets,
             )
 
     def _align_selected_keys(self, targets) -> None:
@@ -463,7 +465,8 @@ class KeyMenuMixin:
         )
         if ran:
             self._set_footer(
-                f"Aligned {n} key{'s' if n != 1 else ''}" if n else "Nothing to align"
+                f"Aligned {n} key{'s' if n != 1 else ''}" if n else "Nothing to align",
+                of=targets,
             )
 
     #: ``{editor name: callable() -> targets}`` -- how a key shortcut finds
@@ -593,9 +596,9 @@ class KeyMenuMixin:
 
         n = self._key_scene_edit("Paste Keys", _run, shot_id=shot_id) or 0
         if not n:
-            self._set_footer(
-                "Nothing pasted: the copied rows' objects or attributes are gone"
-            )
+            why = self._kept_note(pairs)
+            why = why or ": the copied rows' objects or attributes are gone"
+            self._set_footer(f"Nothing pasted{why}")
             return
         widget = self._get_sequencer_widget()
         if widget is not None:
@@ -608,7 +611,8 @@ class KeyMenuMixin:
         keys_n = sum(len(frames) for _o, _a, frames in landed)
         self._set_footer(
             f"Pasted {keys_n} key{'s' if keys_n != 1 else ''} onto "
-            f"{n} row{'s' if n != 1 else ''}"
+            f"{n} row{'s' if n != 1 else ''}",
+            of=pairs,
         )
 
     def _stash_key_targets(self, targets: list) -> None:

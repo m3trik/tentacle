@@ -9,9 +9,9 @@
 | Layer | What it measures | Result |
 |:--|:--|:--|
 | **1. Menu buttons** | category `.ui` widgets with a handler in the one Slots class | 242 across 27 categories; hidden by `requires` on Maya 6, on Blender 9 *(presence)*; 0 hollow handlers |
-| **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 383 chains at 474 sites; 20 one-host operations (hidden or guarded); **0 gap sites** |
-| **3. Tool panels** | the shared tools, per host | 50 tools: 50 both; 780 chains at 1133 sites; 41 one-host operations; **0 gap sites** |
-| **4. Helper surface** | public names, Blender covers of mayatk | **64%** (1592/2480 names); 0 modules absent |
+| **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 385 chains at 479 sites; 19 one-host operations (hidden or guarded); **0 gap sites** |
+| **3. Tool panels** | the shared tools, per host | 50 tools: 50 both; 791 chains at 1160 sites; 41 one-host operations; **0 gap sites** |
+| **4. Helper surface** | public names, Blender covers of mayatk | **64%** (1609/2518 names); 0 modules absent |
 
 **Bottom line:** the gate PASSES — 0 gap(s): a call one host cannot resolve, or a signature that does not take it. Helper library at 64% with 0 module(s) absent; a name blendertk lacks is a gap only where a shared panel calls it.
 
@@ -24,24 +24,25 @@ Idiom-neutral: all public functions + class methods flattened to bare names (so 
 | module | mayatk | blendertk | shared | coverage |
 |:--|--:|--:|--:|--:|
 | __init__.py | 0 | 0 | 0 | — |
-| anim_utils | 348 | 306 | 255 | 73% |
-| audio_utils | 81 | 36 | 21 | 26% |
-| cam_utils | 22 | 22 | 17 | 77% |
-| core_utils | 209 | 110 | 85 | 41% |
-| display_utils | 61 | 63 | 40 | 66% |
-| edit_utils | 182 | 218 | 147 | 81% |
-| env_utils | 415 | 307 | 227 | 55% |
-| light_utils | 133 | 125 | 103 | 77% |
-| mat_utils | 434 | 355 | 326 | 75% |
-| node_utils | 171 | 88 | 78 | 46% |
+| anim_utils | 341 | 345 | 240 | 70% |
+| audio_utils | 82 | 37 | 22 | 27% |
+| cam_utils | 22 | 23 | 17 | 77% |
+| core_utils | 234 | 156 | 103 | 44% |
+| display_utils | 64 | 64 | 41 | 64% |
+| edit_utils | 173 | 215 | 135 | 78% |
+| env_utils | 403 | 531 | 228 | 57% |
+| light_utils | 119 | 107 | 87 | 73% |
+| mat_utils | 439 | 375 | 331 | 75% |
+| node_utils | 212 | 188 | 80 | 38% |
 | nurbs_utils | 20 | 31 | 9 | 45% |
 | operations.py | 0 | 0 | 0 | — |
 | render_utils | 14 | 11 | 11 | 79% |
-| rig_utils | 244 | 239 | 165 | 68% |
-| ui_utils | 82 | 130 | 39 | 48% |
-| uv_utils | 132 | 117 | 106 | 80% |
-| xform_utils | 95 | 49 | 43 | 45% |
-| **TOTAL (unique)** | **2480** | **2046** | **1592** | **64%** |
+| rig_utils | 255 | 512 | 175 | 69% |
+| testing | 12 | 15 | 12 | 100% |
+| ui_utils | 84 | 132 | 41 | 49% |
+| uv_utils | 146 | 136 | 119 | 82% |
+| xform_utils | 95 | 50 | 43 | 45% |
+| **TOTAL (unique)** | **2518** | **2571** | **1609** | **64%** |
 
 > Caveat: a Maya name with no Blender twin is often Maya machinery the Blender side does natively (`bpy.ops`) or does not need; it matters only where a shared panel calls it, which Layers 2-3 measure.
 
@@ -54,10 +55,10 @@ Each tool's one Slots class (`slots/tools/<tool>.py`, its helpers in `_<tool>/`)
 | tool | hosts | chains | sites | one-host | gap sites |
 |:--|:--|--:|--:|--:|--:|
 | _app_bridge | shared helpers | 12 | 14 | 0 | 0 |
-| articulated_rig | both | 27 | 48 | 0 | 0 |
+| articulated_rig | both | 26 | 47 | 0 | 0 |
 | audio_clips | both | 38 | 81 | 20 | 0 |
 | bevel | both | 3 | 3 | 0 | 0 |
-| blendshape_animator | both | 26 | 40 | 1 | 0 |
+| blendshape_animator | both | 43 | 68 | 1 | 0 |
 | bridge | both | 5 | 8 | 0 | 0 |
 | calculator | both | 7 | 9 | 0 | 0 |
 | channels | both | 58 | 83 | 13 | 0 |
@@ -65,42 +66,42 @@ Each tool's one Slots class (`slots/tools/<tool>.py`, its helpers in `_<tool>/`)
 | curtain | both | 13 | 22 | 0 | 0 |
 | curve_to_tube | both | 6 | 11 | 0 | 0 |
 | cut_on_axis | both | 5 | 9 | 1 | 0 |
-| dcc_bridge | both | 12 | 23 | 0 | 0 |
+| dcc_bridge | both | 13 | 31 | 0 | 0 |
 | duplicate_grid | both | 5 | 6 | 0 | 0 |
 | duplicate_linear | both | 5 | 6 | 0 | 0 |
 | duplicate_radial | both | 5 | 9 | 0 | 0 |
 | dynamic_pipe | both | 1 | 1 | 0 | 0 |
 | emissive_groups | both | 20 | 29 | 0 | 0 |
 | exploded_view | both | 5 | 5 | 0 | 0 |
-| game_shader | both | 10 | 11 | 0 | 0 |
+| game_shader | both | 9 | 10 | 0 | 0 |
 | hdr_manager | both | 15 | 25 | 2 | 0 |
-| hierarchy_sync | both | 13 | 19 | 0 | 0 |
+| hierarchy_sync | both | 12 | 18 | 0 | 0 |
 | image_to_plane | both | 4 | 4 | 0 | 0 |
 | image_tracer | both | 2 | 3 | 1 | 0 |
 | key_stash | both | 6 | 6 | 0 | 0 |
 | light_rig | both | 27 | 38 | 0 | 0 |
-| lightmap_baker | both | 37 | 51 | 0 | 0 |
+| lightmap_baker | both | 37 | 50 | 0 | 0 |
 | lod_groups | both | 14 | 17 | 0 | 0 |
 | marmoset_bridge | both | 2 | 2 | 0 | 0 |
-| mat_converter | both | 13 | 17 | 0 | 0 |
-| mirror | both | 10 | 13 | 1 | 0 |
-| naming | both | 23 | 29 | 0 | 0 |
+| mat_converter | both | 10 | 13 | 0 | 0 |
+| mirror | both | 10 | 14 | 1 | 0 |
+| naming | both | 20 | 24 | 0 | 0 |
 | reference_manager | both | 32 | 41 | 0 | 0 |
 | render_effects | both | 22 | 28 | 0 | 0 |
 | rizom_bridge | both | 3 | 3 | 0 | 0 |
-| scene_exporter | both | 41 | 46 | 0 | 0 |
-| shader_templates | both | 19 | 24 | 0 | 0 |
-| shadow_rig | both | 47 | 80 | 0 | 0 |
+| scene_exporter | both | 41 | 47 | 0 | 0 |
+| shader_templates | both | 18 | 23 | 0 | 0 |
+| shadow_rig | both | 49 | 82 | 0 | 0 |
 | shell_xform | both | 17 | 20 | 0 | 0 |
 | shot_manifest | both | 6 | 8 | 0 | 0 |
-| shot_sequencer | both | 8 | 9 | 0 | 0 |
+| shot_sequencer | both | 11 | 15 | 0 | 0 |
 | shots | both | 1 | 1 | 0 | 0 |
 | smart_bake | both | 10 | 11 | 0 | 0 |
 | snap | both | 4 | 5 | 0 | 0 |
-| substance_bridge | both | 6 | 7 | 0 | 0 |
-| telescope_rig | both | 7 | 8 | 0 | 0 |
-| texture_combine | both | 34 | 59 | 0 | 0 |
-| texture_path_editor | both | 47 | 80 | 0 | 0 |
+| substance_bridge | both | 5 | 6 | 0 | 0 |
+| telescope_rig | both | 5 | 5 | 0 | 0 |
+| texture_combine | both | 35 | 59 | 0 | 0 |
+| texture_path_editor | both | 47 | 79 | 0 | 0 |
 | tube_rig | both | 14 | 18 | 2 | 0 |
 | wheel_rig | both | 6 | 6 | 0 | 0 |
 | workspaces | both | 18 | 27 | 0 | 0 |
@@ -113,22 +114,22 @@ Each marking-menu category's one Slots class (`slots/<category>.py`) over its `u
 
 | category | buttons | hidden M / B | controls | option boxes | chains | sites | one-host | gap sites | hollow |
 |:--|--:|:--:|--:|--:|--:|--:|--:|--:|--:|
-| animation | 20 | 0 / 0 | 90 | 42 | 33 | 43 | 1 | 0 |  |
-| cameras | 13 | 0 / 0 | 8 | 0 | 14 | 14 | 0 | 0 |  |
+| animation | 20 | 0 / 0 | 89 | 42 | 34 | 44 | 1 | 0 |  |
+| cameras | 13 | 0 / 0 | 10 | 0 | 14 | 15 | 0 | 0 |  |
 | crease | 2 | 0 / 0 | 3 | 2 | 2 | 2 | 0 | 0 |  |
 | deformation | 1 | 0 / 0 | 0 | 0 | 0 | 0 | 0 | 0 |  |
-| display | 3 | 0 / 0 | 4 | 0 | 18 | 18 | 1 | 0 |  |
+| display | 3 | 0 / 0 | 2 | 0 | 18 | 18 | 1 | 0 |  |
 | duplicate | 8 | 0 / 0 | 20 | 6 | 6 | 7 | 0 | 0 |  |
 | edit | 9 | 1 / 1 | 40 | 8 | 15 | 17 | 2 | 0 |  |
 | editors | 20 | 5 / 5 | 2 | 0 | 6 | 6 | 0 | 0 |  |
 | hud | 0 | 0 / 0 | 0 | 0 | 2 | 3 | 0 | 0 |  |
 | lighting | 4 | 0 / 0 | 4 | 2 | 2 | 2 | 0 | 0 |  |
-| main | 1 | 0 / 0 | 11 | 0 | 10 | 14 | 0 | 0 |  |
-| materials | 5 | 0 / 0 | 25 | 5 | 40 | 52 | 3 | 0 |  |
+| main | 1 | 0 / 0 | 12 | 0 | 10 | 14 | 0 | 0 |  |
+| materials | 4 | 0 / 0 | 21 | 5 | 40 | 54 | 2 | 0 |  |
 | normals | 8 | 0 / 0 | 6 | 6 | 7 | 8 | 0 | 0 |  |
-| nurbs | 6 | 0 / 0 | 23 | 4 | 3 | 3 | 0 | 0 |  |
+| nurbs | 6 | 0 / 0 | 21 | 4 | 3 | 3 | 0 | 0 |  |
 | pivot | 8 | 0 / 0 | 12 | 11 | 5 | 5 | 0 | 0 |  |
-| polygons | 27 | 0 / 1 | 28 | 19 | 26 | 27 | 1 | 0 |  |
+| polygons | 28 | 0 / 1 | 31 | 21 | 27 | 28 | 1 | 0 |  |
 | preferences | 13 | 0 / 0 | 7 | 0 | 18 | 26 | 0 | 0 |  |
 | rendering | 6 | 0 / 0 | 19 | 4 | 30 | 42 | 2 | 0 |  |
 | rigging | 8 | 0 / 1 | 24 | 12 | 23 | 34 | 2 | 0 |  |

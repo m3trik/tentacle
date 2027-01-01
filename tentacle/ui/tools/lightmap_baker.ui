@@ -397,18 +397,9 @@ The filter button beside the field denoises every map (Maya: at the size it ship
          </widget>
         </item>
         <item>
-         <widget class="QSpinBox" name="spn_samples">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>16777215</width>
-            <height>19</height>
-           </size>
+         <widget class="SpinBox" name="spn_samples">
+          <property name="compact">
+           <bool>true</bool>
           </property>
           <property name="toolTip">
            <string>Samples per texel. Higher = cleaner, slower.
@@ -421,29 +412,20 @@ The button beside the field is Adaptive Sampling: the budget goes where the nois
            <string>Samples:	</string>
           </property>
           <property name="minimum">
-           <number>1</number>
+           <double>1.000000000000000</double>
           </property>
           <property name="maximum">
-           <number>256</number>
+           <double>256.000000000000000</double>
           </property>
           <property name="value">
-           <number>4</number>
+           <double>4.000000000000000</double>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QSpinBox" name="spn_gi_samples">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>16777215</width>
-            <height>19</height>
-           </size>
+         <widget class="SpinBox" name="spn_gi_samples">
+          <property name="compact">
+           <bool>true</bool>
           </property>
           <property name="toolTip">
            <string>Arnold's GI (indirect diffuse) samples, squared (Maya only: Cycles traces every path from Samples). On the CPU: the bounce-light rays each camera sample traces. On the GPU, which ignores them, they set the budget instead: Samples × GI Samples is Adaptive Sampling's ceiling, or what every texel gets with it off. Higher = smoother bounce light and shadows, slower.</string>
@@ -452,29 +434,20 @@ The button beside the field is Adaptive Sampling: the budget goes where the nois
            <string>GI Samples:	</string>
           </property>
           <property name="minimum">
-           <number>1</number>
+           <double>1.000000000000000</double>
           </property>
           <property name="maximum">
-           <number>32</number>
+           <double>32.000000000000000</double>
           </property>
           <property name="value">
-           <number>2</number>
+           <double>2.000000000000000</double>
           </property>
          </widget>
         </item>
         <item>
-         <widget class="QSpinBox" name="spn_bounces">
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>19</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>16777215</width>
-            <height>19</height>
-           </size>
+         <widget class="SpinBox" name="spn_bounces">
+          <property name="compact">
+           <bool>true</bool>
           </property>
           <property name="toolTip">
            <string>Diffuse bounces (Maya: Arnold's GI Diffuse Depth; Blender: Cycles' Light Paths › Max Bounces › Diffuse): how many times light bounces between surfaces before the bake stops following it. 0 = direct light only; 2–4 lights a room's corners and ceiling. The biggest quality lever for interiors: each bounce adds render time.</string>
@@ -483,13 +456,13 @@ The button beside the field is Adaptive Sampling: the budget goes where the nois
            <string>Bounces:	</string>
           </property>
           <property name="minimum">
-           <number>0</number>
+           <double>0.000000000000000</double>
           </property>
           <property name="maximum">
-           <number>16</number>
+           <double>16.000000000000000</double>
           </property>
           <property name="value">
-           <number>4</number>
+           <double>4.000000000000000</double>
           </property>
          </widget>
         </item>
@@ -722,64 +695,19 @@ The folder is created if it doesn't exist. Browsing to a folder inside the textu
        </widget>
       </item>
       <item>
-       <widget class="CollapsableGroup" name="logging_group">
-        <property name="font">
-         <font>
-          <weight>75</weight>
-          <bold>true</bold>
-         </font>
+       <widget class="LogPane" name="logging_group">
+        <property name="outputName">
+         <string notr="true">txt003</string>
         </property>
-        <property name="title">
-         <string>• • •</string>
+        <property name="outputMinimumHeight">
+         <number>120</number>
         </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
+        <property name="outputYields">
+         <bool>true</bool>
         </property>
-        <layout class="QVBoxLayout" name="logging_layout">
-         <property name="spacing">
-          <number>1</number>
-         </property>
-         <property name="leftMargin">
-          <number>0</number>
-         </property>
-         <property name="topMargin">
-          <number>0</number>
-         </property>
-         <property name="rightMargin">
-          <number>0</number>
-         </property>
-         <property name="bottomMargin">
-          <number>0</number>
-         </property>
-         <item>
-          <widget class="QTextBrowser" name="txt003">
-           <property name="sizePolicy">
-            <sizepolicy hsizetype="Expanding" vsizetype="Ignored">
-             <horstretch>0</horstretch>
-             <verstretch>0</verstretch>
-            </sizepolicy>
-           </property>
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>120</height>
-            </size>
-           </property>
-           <property name="verticalScrollBarPolicy">
-            <enum>Qt::ScrollBarAlwaysOff</enum>
-           </property>
-           <property name="sizeAdjustPolicy">
-            <enum>QAbstractScrollArea::AdjustIgnored</enum>
-           </property>
-           <property name="openExternalLinks">
-            <bool>false</bool>
-           </property>
-           <property name="openLinks">
-            <bool>false</bool>
-           </property>
-          </widget>
-         </item>
-        </layout>
+        <property name="outputScrollBar">
+         <bool>false</bool>
+        </property>
        </widget>
       </item>
       <item>
@@ -830,15 +758,19 @@ The folder is created if it doesn't exist. Browsing to a folder inside the textu
    <header>uitk.widgets.lineEdit.LineEdit.h</header>
   </customwidget>
   <customwidget>
-   <class>CollapsableGroup</class>
-   <extends>QGroupBox</extends>
-   <header>uitk.widgets.collapsableGroup.CollapsableGroup.h</header>
-   <container>1</container>
-  </customwidget>
-  <customwidget>
    <class>TableWidget</class>
    <extends>QTableWidget</extends>
    <header>uitk.widgets.tableWidget.TableWidget.h</header>
+  </customwidget>
+  <customwidget>
+   <class>SpinBox</class>
+   <extends>QDoubleSpinBox</extends>
+   <header>uitk.widgets.spinBox</header>
+  </customwidget>
+  <customwidget>
+   <class>LogPane</class>
+   <extends>QGroupBox</extends>
+   <header>uitk.widgets.log_pane</header>
   </customwidget>
  </customwidgets>
  <resources/>

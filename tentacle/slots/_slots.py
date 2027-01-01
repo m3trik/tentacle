@@ -65,6 +65,14 @@ class Slots(QtCore.QObject):
         outside a host entry point."""
         return getattr(self.sb, "tk", None)
 
+    @property
+    def launcher(self):
+        """The launcher (``Tcl``) the entry point set on the switchboard: what
+        the Settings panel asks to reload tentacle and to list its packages,
+        handed down because a Slots class never imports it (CODE_STANDARD
+        section 3). ``None`` outside the entry point."""
+        return getattr(self.sb, "launcher", None)
+
     def __init__(self, switchboard):
         super().__init__()
         self.sb = switchboard
@@ -337,6 +345,39 @@ class Slots(QtCore.QObject):
             self.sb.message_box(empty)
         return result
 
+    def _later(self, key: str, ms: int, callback) -> None:
+        """Run *callback* *ms* after the last call under *key*, once: one
+        single-shot timer per key, restarted by each call -- a read per burst
+        of events, not per event."""
+        timers = self.__dict__.setdefault("_timers", {})
+        timer = timers.get(key)
+        if timer is None:
+            timer = timers[key] = self.sb.QtCore.QTimer(self.ui)
+            timer.setSingleShot(True)
+            timer.timeout.connect(lambda: callback())
+        timer.start(ms)
+
+    # --- the panel's log --------------------------------------------------
+
+    def _log_to(self, log, *loggers) -> None:
+        """Show *loggers* in the text view *log*, and run the links logged there
+        (:meth:`_on_log_link_clicked`).
+
+        Parameters:
+            log: The panel's log view.
+            *loggers: What it shows (default: the panel's own logger). Each is
+                at INFO from then on.
+        """
+        for logger in loggers or (self.logger,):
+            logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
+            logger.setup_logging_redirect(log)
+        self.Signals.rewire(log, anchorClicked=self._on_log_link_clicked)
+
+    def _on_log_link_clicked(self, url) -> None:
+        """Hook: run a link of the panel's log. The host does (``UiUtils.dispatch_log_link``:
+        select a node, open a file)."""
+        self.tk.UiUtils.dispatch_log_link(url, self.logger)
+
     def add_slot_widget(self, sublist, widget_class=None, **kwargs):
         """Add a slot-wired widget as an ExpandableList sublist entry.
 
@@ -381,26 +422,61 @@ class Slots(QtCore.QObject):
         root_list.ui.register_widget(widget)
         return widget
 
-    def _dispatch_tools_row(self, item):
-        """Dispatch a Tools-list leaf to the slot its ``_TOOLS_ITEMS`` row names.
+    # --- expandable lists -------------------------------------------------
+    # A list's rows are data, ``{category: [(label, ...), ...]}``. The handlers
+    # stay on each Slots class: a ``.ui`` names them, and their ``@Signals``
+    # decorator is evaluated in the class body.
 
-        The body the Tools-list handlers share (animation ``list000``, materials
-        ``list001``). The handlers themselves stay on the forks: their
-        ``@Signals`` decorator is evaluated in the class body. ``_TOOLS_ITEMS``
-        is ``{category: [(label, slot_name, *tooltip), ...]}``; category rows
-        are navigation only, and slots vary -- some take the invoking widget,
-        some take none.
-        """
-        if getattr(item, "sublist", None) and item.sublist.get_items():
-            return
+    @staticmethod
+    def _is_category(item) -> bool:
+        """Whether a list's *item* is a category: a row that only expands."""
+        return bool(getattr(item, "sublist", None) and item.sublist.get_items())
+
+    def _picked_row(self, item, rows):
+        """The row of *rows* the picked *item* was built from, matched by its
+        category and its label; None for a category or an item of no row."""
+        if self._is_category(item):
+            return None
         text = item.item_text()
-        parent = item.parent_item_text() or ""
-        for label, slot_name, *_ in self._TOOLS_ITEMS.get(parent, ()):
-            if label == text:
-                slot = getattr(self, slot_name, None)
-                if callable(slot):
-                    self._call_slot(slot, item)
-                return
+        category = item.parent_item_text() or ""
+        return next((row for row in rows.get(category, ()) if row[0] == text), None)
+
+    def _add_list_rows(self, sublist, rows) -> None:
+        """Fill *sublist* with *rows*, a flyout of labels per category, each row
+        ending in the host that serves it (:meth:`requires`)."""
+        for category, entries in rows.items():
+            items = sublist.add(category).sublist.add([label for label, *_ in entries])
+            for item, (*_, requires) in zip(items, entries):
+                self.requires(item, requires)
+
+    def _add_tools_leaf(self, sublist, label, slot_name, tooltip="", requires=None):
+        """Add one ``_TOOLS_ITEMS`` row to *sublist*: a plain label
+        :meth:`_dispatch_tools_row` runs, or a real slot-wired widget when its
+        slot has an ``*_init`` (which builds the option box a label has no room
+        for).
+
+        Returns:
+            QWidget: The item added.
+        """
+        if hasattr(self, f"{slot_name}_init"):
+            item = self.add_slot_widget(
+                sublist, setObjectName=slot_name, setText=label, setToolTip=tooltip
+            )
+        else:
+            item = sublist.add(label, setToolTip=tooltip)
+        self.requires(item, requires)
+        return item
+
+    def _dispatch_tools_row(self, item):
+        """Dispatch a Tools-list leaf to the slot its ``_TOOLS_ITEMS`` row names
+        (``{category: [(label, slot_name, *tooltip), ...]}``): the body the
+        Tools-list handlers share (animation ``list000``, materials ``list001``).
+        Slots vary: some take the invoking widget, some take none.
+        """
+        row = self._picked_row(item, self._TOOLS_ITEMS)
+        slot = getattr(self, row[1], None) if row else None
+        if callable(slot):
+            self._call_slot(slot, item)
 
     @staticmethod
     def _call_slot(slot, widget=None):

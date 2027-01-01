@@ -100,8 +100,8 @@ def _run_panel_checks():
     settle()
     hidden = [name for name in ("chk000", "chk001", "chk002") if getattr(ui, name).isHidden()]
     check("the three Preserve switches are hidden: Blender's reduction takes none", len(hidden) == 3, hidden)
-    check("Create reads each level's target and its unit, and no switch Blender does not honor", slots.options() == {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], "part_deviation": [ptk.MeshReduction.PART_LIMIT]}, slots.options())
-    check("Part Deviation shows, at the model's limit", not ui.txt004.isHidden() and float(ui.txt004.text()) == ptk.MeshReduction.PART_LIMIT, (ui.txt004.isHidden(), ui.txt004.text()))
+    check("Create reads each level's target and its unit, and no switch Blender does not honor", slots.options() == {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], "part_deviation": None, "part_thinning": ptk.LodChain.BY_SIGHT}, slots.options())
+    check("Part Thinning and Part Deviation show, blank: each level's own", all(not field.isHidden() and field.text() == "" for field in (ui.txt004, ui.txt005)), (ui.txt004.text(), ui.txt005.text()))
     check("Targets is one field that says its unit", ui.txt000.prefix == "Targets:" and ui.txt000.text() == "50%, 25%", (ui.txt000.prefix, ui.txt000.text()))
     check("Mesh Deviation shows under the targets, with its own value", not ui.txt003.isHidden() and ui.txt003.text() == "2", ui.txt003.text())
     create_height = ui.height()
@@ -148,7 +148,7 @@ def _run_panel_checks():
         bpy.data.objects.remove(obj, do_unlink=True)
     ui.txt000.setText("50%, 25%")
     settle()
-    check("a % in the field makes its list percents again", slots.options() == {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], "part_deviation": [ptk.MeshReduction.PART_LIMIT]}, slots.options())
+    check("a % in the field makes its list percents again", slots.options() == {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], "part_deviation": None, "part_thinning": ptk.LodChain.BY_SIGHT}, slots.options())
 
     hand = [sphere(name, subdivisions, x=4.0) for name, subdivisions in (("crate_low", 2), ("crate_high", 4), ("crate_mid", 3))]
     btk.CoreUtils.select(hand)

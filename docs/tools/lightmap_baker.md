@@ -19,7 +19,7 @@ Bakes the scene's lighting into lightmaps the engine multiplies with the albedo,
 - Every map the scene reads and its state; hover a row for what it means and how to fix it.
 - Right-click to **Re-Bake**, **Combine** or **Revert**; **Fix All** fixes every map that needs it.
 
-> Export with the **Scene Exporter** (Blender: the FBX with **Custom Properties** on): the wiring rides its hidden *data\_export* node.
+> Export with the **Scene Exporter** (Blender: the FBX with **Custom Properties** on) and the lightmaps' wiring ships in the file.
 
 > Maya needs Arnold (mtoa); Blender's Cycles ships with it.
 <!-- /help:lightmap_baker -->
@@ -34,8 +34,7 @@ Opened from the Lighting menu (**Lightmap Baker**), in Maya and Blender.
   share one mesh and one UV layout.
 - **Bounce from the real scene, one map for any albedo.** Each mesh renders under a true-white card while its
   neighbors keep their own materials, so color bleeds from what stands beside it, while the map does not change
-  when its own albedo does. A test holds both: a dark and a bright plane bake to the same map, and a red wall
-  tints the floor beside it.
+  when its own albedo does.
 - **It knows what moves.** A visible mesh that is neither baked now, baked before, nor excluded is taken to move
   and left out of the render, so an open door casts no shadow it won't cast in the engine.
 - **Re-bakes only what changed.** The Manage page compares every map with the scene: an edit re-bakes its object
@@ -55,8 +54,10 @@ Opened from the Lighting menu (**Lightmap Baker**), in Maya and Blender.
 - **Exclude and Isolate are sets saved in the scene.** An excluded object gets no map and keeps the one it has; an
   isolated part bakes in a pass of its own, and the rest render without it, so no door-shaped shadow stays behind.
 - **An atlas is one per material group**: each object reads its own cell through its engine binding, and two materials
-  with one set of textures are one group. A valid lightmap UV set is reused; only a layout the baker made may be
-  re-laid to pack tighter.
+  with one set of textures are one group. A valid lightmap UV set is reused (every
+  face in the square with a place of its own, none on another by more than a pixel of the map); only a layout the
+  baker made may be re-laid to pack tighter.
+- **A mesh that cannot be unwrapped gets no map** and still lights the rest; the footer counts it, the log names it.
 - **Nothing is reverted first.** An object keeps its map until its new one is written, so a canceled bake leaves
   the rest as they were. An unlit or blown-out bake is still recorded, and the footer warns.
 - **A re-bake redoes what changed**: an object moved, deformed, re-UVed, regrouped, shown or hidden; its neighbors

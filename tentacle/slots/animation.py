@@ -266,18 +266,8 @@ class AnimationSlots(Slots):
             categories.reverse()
         for category, rows in categories:
             cat = root.sublist.add(category)
-            for label, slot_name, tooltip, requires in rows:
-                if hasattr(self, f"{slot_name}_init"):
-                    item = self.add_slot_widget(
-                        cat.sublist,
-                        setObjectName=slot_name,
-                        setText=label,
-                        setToolTip=tooltip,
-                    )
-                else:
-                    item = cat.sublist.add(label, setToolTip=tooltip)
-                if requires:
-                    self.requires(item, requires)
+            for row in rows:
+                self._add_tools_leaf(cat.sublist, *row)
 
     @Slots.Signals("on_item_interacted")
     def list000(self, item):
@@ -2748,19 +2738,47 @@ class AnimationSlots(Slots):
             ),
         )
         menu.add(
-            "QCheckBox",
-            setText="Simplify Curves",
-            setObjectName="chk032",
-            setChecked=False,
+            "QDoubleSpinBox",
+            setPrefix="Flat Tolerance: ",
+            setObjectName="d017",
+            set_limits=[0.0001, 1.0],
+            setValue=0.001,
+            setDecimals=4,
+            setSingleStep=0.001,
             setToolTip=self.sb.tooltip.fmt(
-                title="Simplify Curves",
-                body="Drop any key whose absence changes the curve's shape by "
-                "less than <b>Tolerance</b> (Maya: its <code>keyReducer</code> "
-                "filter).",
+                title="Flat Tolerance",
+                body="How far apart values may be and still count as one, for "
+                "<b>Remove Static Curves</b> and <b>Remove Flat Keys</b>.",
                 notes=[
-                    "The one lossy phase: it reshapes moving curves, not just "
-                    "redundant ones. Off by default; reach for it on baked or "
-                    "mocap data, not on hand-animated curves.",
+                    "In degrees for a turn and in centimeters for a move, "
+                    "whatever the scene's unit.",
+                    "Ignored while <b>Reduce To Extremes</b> is on.",
+                ],
+            ),
+        )
+        menu.add(
+            "QDoubleSpinBox",
+            setPrefix="Simplify: ",
+            setObjectName="d018",
+            set_limits=[0.0, 10.0],
+            setValue=0.0,
+            setDecimals=4,
+            setSingleStep=self.tk.AnimUtils.SIMPLIFY_TOLERANCE,
+            setSpecialValueText="Simplify: Off",
+            setToolTip=self.sb.tooltip.fmt(
+                title="Simplify",
+                body="Thin moving curves too: drop each key the curve plays on "
+                "without, moving no frame by more than this. 0 is off.",
+                bullets=[
+                    "<b>0.01</b>, the first step up: no joint of a motion "
+                    "capture moves more than 0.06 cm.",
+                    "<b>0.05</b>: fewer keys left, and up to 0.3 cm.",
+                ],
+                notes=[
+                    "For baked or mocap data, not hand-animated curves: it "
+                    "reshapes what moves.",
+                    "In degrees for a turn and in centimeters for a move, "
+                    "whatever the scene's unit.",
                     "Ignored while <b>Reduce To Extremes</b> is on, which runs "
                     "its own reduction.",
                 ],
@@ -2779,40 +2797,16 @@ class AnimationSlots(Slots):
                 "Bake's Unbake).",
                 notes=[
                     "Stepped curves get the flat-key pass instead. "
-                    "<b>Simplify Curves</b> and <b>Tolerance</b> are ignored.",
+                    "<b>Simplify</b> and <b>Flat Tolerance</b> are ignored.",
                     "Lossy by nature: a sine-like motion drifts by a few percent "
                     "of its amplitude between keys; the report shows the largest "
                     "deviation.",
                 ],
             ),
         )
-        menu.add(
-            "QDoubleSpinBox",
-            setPrefix="Tolerance: ",
-            setObjectName="d017",
-            set_limits=[0.0001, 1.0],
-            setValue=0.001,
-            setDecimals=4,
-            setSingleStep=0.001,
-            setToolTip=self.sb.tooltip.fmt(
-                title="Tolerance",
-                body="How far a value may drift before a key is considered "
-                "worth keeping. Drives both <b>Remove Flat Keys</b> (how equal "
-                "counts as flat) and <b>Simplify Curves</b>.",
-                bullets=[
-                    "<b>Smaller</b>: more faithful, fewer keys removed.",
-                    "<b>Larger</b>: leaner curves, more visible drift.",
-                ],
-                notes=[
-                    "It is measured in scene units, so the same number is "
-                    "stricter on a rotation curve than on a translation one.",
-                    "Ignored while <b>Reduce To Extremes</b> is on.",
-                ],
-            ),
-        )
         # Reduce To Extremes replaces the simplify/tolerance pass outright (tb019
         # sends a negative tolerance as its sentinel), so both controls gray out.
-        self.sb.enable_when(menu, "chk032,d017", "chk040", invert=True)
+        self.sb.enable_when(menu, "d017,d018", "chk040", invert=True)
 
     @Slots.Cancelable(120)
     def tb019(self, widget):
@@ -2822,6 +2816,7 @@ class AnimationSlots(Slots):
         selected = self.tk.CoreUtils.selected_objects()
         objects = selected or None
         stats = {}
+        simplify = menu.d018.value()
         # A key (or curve) it deletes takes its shot claims with it. Nothing
         # claimed: no hook, so a production scene pays no key-time reads.
         with self._key_edit("Optimize Keys", objects, claimed_only=True) as (rep, _):
@@ -2835,7 +2830,8 @@ class AnimationSlots(Slots):
                     ),
                     remove_static_curves=menu.chk000.isChecked(),
                     remove_flat_keys=menu.chk030.isChecked(),
-                    simplify_keys=menu.chk032.isChecked(),
+                    simplify_keys=simplify > 0,
+                    simplify_tolerance=simplify,
                     recursive=True,
                     quiet=True,
                     stats=stats,

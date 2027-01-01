@@ -43,6 +43,14 @@ class _InstalledParams:
 
 class RizomBridgeSlots(HostBridge):
     UI_NAME = "rizom_bridge"
+    UI_DESCRIPTION = "Unwrap the selection in RizomUV with a preset script and bring the UVs back."
+    UI_WIDTH = 220
+    RUN_LABEL = "Process Selected"
+    RUN_TOOLTIP = (
+        "Send the selected object(s) through RizomUV using the chosen preset, then transfer the resulting "
+        "UVs back ('send' opens them in RizomUV instead)."
+    )
+    TEMPLATE_TOOLTIP = "Select a Lua preset script bundled with the RizomUV bridge."
     LOG_TAG = "rizom_bridge"
 
     # The presets are Lua (``scripts/*.lua``): what the base scans for each

@@ -68,8 +68,7 @@ python -m pythontk ops run sheet.check sheet=service.csv  # each problem's cell 
 python -m pythontk ops run sheet.check sheet=service.csv delivery=scene.fbx  # against the export
 ```
 
-The engine is pythontk's `ShotManifest`, bound to the host as `mtk.ManifestHost.manifest_cls()`; its `sync` is
-Build, and from code it removes a shot no step pairs with unless `remove_missing=False`. `sheet.check` is unitytk's
+The engine is `mtk.ManifestHost.manifest_cls()`; its `sync` is Build, and from code it removes a shot no step pairs with unless `remove_missing=False`. `sheet.check` is unitytk's
 (`pip install unitytk`). `api.describe` gives every call.
 
 ## Links

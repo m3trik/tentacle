@@ -315,24 +315,9 @@ class AudioClipsSlots(Slots):
                     # Blender: a strip is placed the moment it is added, so
                     # none is ever unkeyed (parity_map: btn_cleanup_unused).
                     self.hide_unless(item, self._has("cleanup_unused"))
-        self._rebind(widget, "before_popup_shown", self._refresh_combo)
+        # On every init: a reloaded panel keeps the widget, not the connection.
+        self.Signals.rewire(widget, before_popup_shown=self._refresh_combo)
         self._refresh_combo()
-
-    @staticmethod
-    def _rebind(widget, signal_name: str, handler) -> None:
-        """Connect *handler* to *widget*'s signal, replacing the one a previous
-        Slots instance connected (the widget outlives a reload)."""
-        signal = getattr(widget, signal_name)
-        bound = getattr(widget, "_audio_clips_handlers", {})
-        prior = bound.get(signal_name)
-        if prior is not None:
-            try:
-                signal.disconnect(prior)
-            except (TypeError, RuntimeError):
-                pass  # already gone with its receiver
-        signal.connect(handler)
-        bound[signal_name] = handler
-        widget._audio_clips_handlers = bound
 
     def cmb000(self, index, widget=None) -> None:
         """A pick: Maya puts the track's sound on the Time Slider."""
@@ -538,7 +523,8 @@ class AudioClipsSlots(Slots):
         Anything else is named and skipped."""
         playable, convertible, unsupported = [], [], []
         playable_ext = set(self.engine.PLAYABLE_EXTENSIONS)
-        convertible_ext = self._convertible()
+        converts = self.ui.header.menu.chk_auto_convert.isChecked()
+        convertible_ext = self._convertible() if converts else set()
         for path in paths or ():
             ext = os.path.splitext(path)[1].lower()
             if ext in playable_ext:
@@ -554,7 +540,7 @@ class AudioClipsSlots(Slots):
             self.sb.message_box(
                 f"<strong>Unsupported audio</strong>.<br>Skipped:<br>{names}"
             )
-        if not convertible or not self.ui.header.menu.chk_auto_convert.isChecked():
+        if not convertible:
             return playable
         # FFmpeg converts them to WAV.
         if not self.sb.tool_offer("FFmpeg").settle(ptk.VidUtils.resolve_ffmpeg):

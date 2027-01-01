@@ -8,9 +8,10 @@ to the controller (:class:`~tentacle.slots.tools._shot_sequencer.controller.Shot
 which reaches the scene through the host library's ``SequencerHost``
 (``self.tk``). The shots on uitk's generic timeline -- the shot lane, the gaps
 -- are the panel's own layer on it
-(:class:`~tentacle.slots.tools._shot_sequencer.shot_layer.ShotLayer`). The
-shots engine is pythontk's; each host's ``ShotSequencer``, store and
-graph-editor half (``GraphSync``) are its library's.
+(:class:`~tentacle.slots.tools._shot_sequencer.shot_layer.ShotLayer`), and the
+curves its graph shows are fed by
+:class:`~tentacle.slots.tools._shot_sequencer.graph_sync.GraphSync`. The shots
+engine is pythontk's; each host's ``ShotSequencer`` and store are its library's.
 """
 
 import pythontk as ptk
@@ -18,6 +19,7 @@ from qtpy import QtCore
 
 from tentacle import DOCS_BASE_URL, Slots
 from ._shot_sequencer.controller import ShotSequencerController
+from ._shot_sequencer.graph_sync import GraphSync
 from ._shot_sequencer.shot_edit_dialog import ShotEditDialog
 from ._shot_sequencer.shot_layer import ShotLayer
 from ._shots.report import ShotReport
@@ -25,8 +27,8 @@ from ._shots.report import ShotReport
 #: Where the window keeps its live controller, so a slots re-init over the same
 #: loaded window tears the previous one down first.
 _CONTROLLER_ATTR = "_shot_seq_controller"
-#: Where it keeps the live graph half (the host's ``GraphSync``), detached the
-#: same way before a re-init builds the next one.
+#: Where it keeps the live ``GraphSync``, detached the same way before a re-init
+#: builds the next one.
 _GRAPH_SYNC_ATTR = "_shot_seq_graph_sync"
 
 
@@ -182,15 +184,12 @@ class ShotSequencerSlots(Slots, ptk.LoggingMixin):
             # instead of the widget's built-in default menu.
             sequencer.zone_menu_enabled = True
             self._bind_shortcuts(sequencer)
-            # The graph editor's feed and commits (the host's GraphSync),
-            # rebuilt with the controller; the previous one is detached first,
-            # as the wiring is.
+            # The graph editor's feed and commits, rebuilt with the controller;
+            # the previous one is detached first, as the wiring is.
             prev_graph = getattr(self.ui, _GRAPH_SYNC_ATTR, None)
             if prev_graph is not None:
                 prev_graph.detach()
-            self.graph_sync = self.tk.SequencerHost.graph_sync_cls()(
-                self.controller, sequencer
-            )
+            self.graph_sync = GraphSync(self.controller, sequencer)
             setattr(self.ui, _GRAPH_SYNC_ATTR, self.graph_sync)
             self._register_track_options(sequencer)
         self._setup_shot_nav()
@@ -594,7 +593,7 @@ class ShotSequencerSlots(Slots, ptk.LoggingMixin):
         # A tool panel stays open (sticky): hide, not pin -- a header carries
         # one dismissal button, and the user's persistence choice swaps it.
         widget.config_buttons("refresh", "menu", "collapse", "hide")
-        widget.refresh_requested.connect(lambda: self.controller.refresh())
+        self.Signals.rewire(widget, refresh_requested=lambda: self.controller.refresh())
         widget.menu.add(
             "QSpinBox",
             setMinimum=0,

@@ -370,5 +370,94 @@ class TestFixedSpacersAreGapsNotDeadSpace(unittest.TestCase):
         )
 
 
+class TestGridItemsAreInReadingOrder(unittest.TestCase):
+    """Tab goes through a panel's widgets as its ``.ui`` lists them. Qt Designer lists
+    a grid's in the order they were dropped, so Tab went from Rotate Y to Create to
+    Scale Z in Duplicate Linear.
+    """
+
+    def test_every_grid_lists_its_items_by_row_then_column(self):
+        offenders = []
+        for path in sorted(UI_DIR.rglob("*.ui")):
+            if "#" in path.name:  # a marking-menu page: the pointer's, never Tab's
+                continue
+            for layout in ET.parse(path).iter("layout"):
+                cells = [
+                    (int(item.get("row", 0)), int(item.get("column", 0)))
+                    for item in layout.findall("item")
+                ]
+                if cells != sorted(cells):
+                    offenders.append(f"{path.name}:{layout.get('name')}")
+        self.assertEqual(offenders, [], "list each grid's <item>s in reading order")
+
+
+class TestCompactFieldsSayCompact(unittest.TestCase):
+    """The look of a panel's number field is uitk's ``compact``, not three properties
+    written out on each one.
+    """
+
+    SIZES = {"minimumSize", "maximumSize"}
+    #: The room of the arrows nobody sees sets the width Shots opens at.
+    KEPT = ("shots.ui:spn_shot_start", "shots.ui:spn_shot_end")
+
+    def test_no_spin_box_states_the_look_by_hand(self):
+        offenders = []
+        for path in sorted(UI_DIR.rglob("*.ui")):
+            for widget in ET.parse(path).iter("widget"):
+                if not widget.get("class", "").endswith("SpinBox"):
+                    continue
+                stated = {prop.get("name") for prop in widget.findall("property")}
+                name = f"{path.name}:{widget.get('name')}"
+                by_hand = "buttonSymbols" in stated or (
+                    stated & self.SIZES and "compact" not in stated
+                )
+                if by_hand and name not in self.KEPT:
+                    offenders.append(name)
+        self.assertEqual(offenders, [], "make it uitk's SpinBox or DoubleSpinBox with compact")
+
+
+class TestLogsAreLogPanes(unittest.TestCase):
+    """A panel's folding log is uitk's ``LogPane``, one widget that brings its text area
+    and keeps links from blanking it, not a group and a text view laid out by hand.
+    """
+
+    def test_no_group_holds_only_a_text_view(self):
+        offenders = []
+        for path in sorted(UI_DIR.rglob("*.ui")):
+            for group in ET.parse(path).iter("widget"):
+                inside = [w.get("class", "") for w in group.iter("widget")][1:]
+                if (
+                    group.get("class") == "CollapsableGroup"
+                    and len(inside) == 1
+                    and inside[0] in ("QTextBrowser", "QTextEdit", "QPlainTextEdit")
+                ):
+                    offenders.append(f"{path.name}:{group.get('name')}")
+        self.assertEqual(offenders, [], "make it uitk's LogPane")
+
+
+class TestSizesAgree(unittest.TestCase):
+    """A widget's minimum is never over its maximum: Qt takes the minimum, so the file
+    says a height the panel does not have.
+    """
+
+    def test_no_minimum_is_over_its_maximum(self):
+        offenders = []
+        for path in sorted(UI_DIR.rglob("*.ui")):
+            if "#" in path.name:  # a marking-menu page: its view is placed, not laid out
+                continue
+            for widget in ET.parse(path).iter("widget"):
+                size = {
+                    prop.get("name"): [int(side.text) for side in prop.find("size")]
+                    for prop in widget.findall("property")
+                    if prop.get("name") in ("minimumSize", "maximumSize")
+                }
+                if len(size) == 2 and any(
+                    low > high
+                    for low, high in zip(size["minimumSize"], size["maximumSize"])
+                ):
+                    offenders.append(f"{path.name}:{widget.get('name')}")
+        self.assertEqual(offenders, [], "make the maximum the minimum")
+
+
 if __name__ == "__main__":
     unittest.main()

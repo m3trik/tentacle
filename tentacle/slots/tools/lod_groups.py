@@ -19,6 +19,7 @@ picked on a tab row (``TabBar``).
 """
 
 import html
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 import pythontk as ptk
@@ -42,9 +43,9 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
                     "<b>Generate from LOD0</b>: each selected mesh becomes LOD0 over reduced copies.",
                     "<b>Targets</b>: per level, a percent of LOD0 (<i>50%, 25%</i>) or a count "
                     "(<i>5000</i>). Blank: the lightest Mesh Deviation allows.",
-                    "<b>Mesh Deviation</b>: how far a level may stray: one value, or one per level. "
-                    "Targets past it are raised.",
-                    "<b>Part Deviation</b>: how far a small part may stray before a level drops it; the same.",
+                    "<b>Mesh Deviation</b>: how far a level may stray. Targets past it are raised.",
+                    "<b>Part Thinning</b>: how much of its outline a part (a rod) may lose.",
+                    "<b>Part Deviation</b>: how far a small part may stray.",
                     "A red field: hover for why.",
                     "<b>Group Selected as Levels</b>: modeled meshes become one group, detailed first.",
                 ],
@@ -92,15 +93,14 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         "txt000": "lod_groups_targets",
         "txt003": "lod_groups_max_deviation",
         "txt004": "lod_groups_part_deviation",
+        "txt005": "lod_groups_part_thinning",
     }
 
-    #: Part Deviation: how far a small part of a combined mesh may stray
-    #: from its own form before a level is left without it
-    #: (``LodUtils.generate``'s *part_deviation*, a percent of the part's
-    #: size, one for every level or one per level,
-    #: ``ptk.MeshReduction.PART_LIMIT`` as the panel opens; blank: ``None``,
-    #: no part is left out).
-    PARTS = ("part_deviation", "txt004")
+    #: What each part of a combined mesh is held to, by itself, ``{LodUtils.generate keyword: its
+    #: field}``, one number for every level or one per level: how much of its silhouette it may lose
+    #: (Part Thinning) and how far it may stray (Part Deviation). Both open blank: each level's own
+    #: (``ptk.LodChain.BY_SIGHT``, looser the further off a level is seen).
+    PARTS = {"part_thinning": "txt005", "part_deviation": "txt004"}
 
     #: Create's mode combo and its modes, in order: ``(mode, label,
     #: tooltip)``. Only the picked mode's fields show (:meth:`_bind_pages`).
@@ -121,12 +121,15 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
     #: The preset row above Generate LODs: uitk's preset template over the
     #: fields :meth:`preset_fields` names.
     PRESET = "cmb001"
+    #: The presets the panel ships, under the ones saved here: values measured on real meshes, and measured
+    #: again as the tool improves (that folder's ``__init__.py``).
+    PRESETS_DIR = Path(__file__).resolve().parent / "_lod_groups" / "presets"
 
     @classmethod
     def preset_fields(cls) -> tuple:
         """What a preset holds (the header menu's Presets): Create's
         settings and nothing else of the panel, by widget name."""
-        return (cls.TARGETS, cls.LIMIT, cls.PARTS[1], *cls.OPTIONS.values())
+        return (cls.TARGETS, cls.LIMIT, *cls.PARTS.values(), *cls.OPTIONS.values())
 
     #: Create's switches, ``{LodUtils.generate keyword: its widget}``. One the
     #: host's generator does not honor (``LodUtils.GENERATE_OPTIONS``) hides
@@ -157,7 +160,6 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         self._rows: List[Dict[str, Any]] = []
         self._fields = None
         self._modes = None
-        self._timers: Dict[str, Any] = {}
         # The groups live in the scene, so the table follows it. Each
         # subscribe is guarded: an event a host lacks must not block the panel.
         jobs = self.tk.ScriptJobManager.instance()
@@ -178,7 +180,7 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         """Configure the header: its refresh button reads the scene's groups
         again."""
         widget.config_buttons("refresh", "collapse", "hide")
-        widget.refresh_requested.connect(self.refresh)
+        self.Signals.rewire(widget, refresh_requested=self.refresh)
         widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
 
     def cmb000_init(self, widget) -> None:
@@ -217,7 +219,7 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         on, with only the settings this host's generator honors."""
         ui = self.ui
         honored = self.tk.LodUtils.GENERATE_OPTIONS
-        for option, name in (self.PARTS, *self.OPTIONS.items()):
+        for option, name in (*self.PARTS.items(), *self.OPTIONS.items()):
             self.hide_unless(getattr(ui, name), option in honored)
         self._fields = self.sb.FieldVisibility(
             own_heights=True, on_change=lambda mode: self._on_mode(mode)
@@ -229,12 +231,12 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         # preset holds them all.
         presets = ui.presets
         if not presets.selector_wired:
-            presets.setup(widgets=[getattr(ui, name) for name in self.preset_fields()])
+            presets.setup(widgets=[getattr(ui, name) for name in self.preset_fields()], builtin_dir=self.PRESETS_DIR)
             presets.scope = "explicit"
             presets.wire_combo(getattr(ui, self.PRESET), placeholder="Preset…")
         # Create's modes: only what this host's generator honors shows.
         settings = [ui.txt000, ui.txt003] + [
-            getattr(ui, name) for option, name in (self.PARTS, *self.OPTIONS.items()) if option in honored
+            getattr(ui, name) for option, name in (*self.PARTS.items(), *self.OPTIONS.items()) if option in honored
         ]
         self._modes = (
             self.sb.FieldVisibility()
@@ -243,11 +245,10 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
             .bind(getattr(ui, self.MODE))
         )
         # Each field marked while it is out of step with the others, by the
-        # rules options() reads them through. A part deviation this host does
-        # not judge is blank to them.
-        option, name = self.PARTS
-        parts = name if option in honored else (lambda: "")
-        fields = {"targets": self.TARGETS, "deviation": self.LIMIT, "part_deviation": parts}
+        # rules options() reads them through. A part limit this host does not
+        # judge by is blank to them.
+        parts = {option: name if option in honored else (lambda: "") for option, name in self.PARTS.items()}
+        fields = {"targets": self.TARGETS, "deviation": self.LIMIT, **parts}
         self.sb.check_fields(ui, fields, ptk.LodChain.typed_rules().problems)
         # Read once it shows: nothing is read while it is hidden (refresh).
         if not ui.is_initialized:
@@ -280,15 +281,6 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         """Undo / Redo: read the scene once the steps stop."""
         self._later("scene", self.UNDO_SETTLE_MS, self.refresh)
 
-    def _later(self, key: str, ms: int, callback: Callable[[], Any]) -> None:
-        """Run *callback* *ms* after the last call under *key*, once."""
-        timer = self._timers.get(key)
-        if timer is None:
-            timer = self._timers[key] = self.sb.QtCore.QTimer(self.ui)
-            timer.setSingleShot(True)
-            timer.timeout.connect(lambda: callback())
-        timer.start(ms)
-
     # ------------------------------------------------------------------
     # Create
     # ------------------------------------------------------------------
@@ -307,7 +299,11 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         self._pin(widget)
 
     def txt004_init(self, widget) -> None:
-        """Part deviation: its pinned values."""
+        """Part Deviation: its pinned values."""
+        self._pin(widget)
+
+    def txt005_init(self, widget) -> None:
+        """Part Thinning: its pinned values."""
         self._pin(widget)
 
     def options(self) -> Dict[str, Any]:
@@ -317,24 +313,21 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         lightest level within each max deviation), the unit it is stated in
         (percent where the field holds a ``%``, triangles otherwise), the
         max deviation (one for every level or one per level; ``None`` for
-        none typed: no check), how far a small part may stray before a level
-        is left without it (the same; ``None``: no part is left out), and
-        the switches this host's generator honors.
+        none typed: no check), what each part is held to by itself
+        (:attr:`PARTS`, the same; none typed: each level's own), and the
+        switches this host's generator honors.
 
         Raises:
-            ValueError: Saying what the Targets list, Mesh Deviation or Part
-                Deviation takes (``ptk.LodChain.typed_rules``).
+            ValueError: Saying what the Targets list or a deviation or
+                thinning field takes (``ptk.LodChain.typed_rules``).
         """
         honored = self.tk.LodUtils.GENERATE_OPTIONS
-        option, name = self.PARTS
-        judged = option in honored
+        parts = {option: getattr(self.ui, name).text() for option, name in self.PARTS.items() if option in honored}
         values = ptk.LodChain.typed_goals(
-            targets=getattr(self.ui, self.TARGETS).text(),
-            deviation=getattr(self.ui, self.LIMIT).text(),
-            part_deviation=getattr(self.ui, name).text() if judged else "",
+            targets=getattr(self.ui, self.TARGETS).text(), deviation=getattr(self.ui, self.LIMIT).text(), **parts
         )
-        if not judged:
-            del values[option]
+        for option in set(self.PARTS) - set(parts):
+            values.pop(option, None)
         for option, name in self.OPTIONS.items():
             if option in honored:
                 values[option] = getattr(self.ui, name).isChecked()
@@ -419,13 +412,7 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
         :meth:`conform_selected`, :meth:`reset_heights`)."""
         if not widget.is_initialized:
             QtWidgets = self.sb.QtWidgets
-            widget.setColumnCount(len(self.COLUMNS))
-            widget.setHorizontalHeaderLabels(list(self.COLUMNS))
-            header = widget.horizontalHeader()
-            header.setStretchLastSection(False)
-            header.setSectionResizeMode(0, QtWidgets.QHeaderView.Stretch)
-            for col in range(1, len(self.COLUMNS)):
-                header.setSectionResizeMode(col, QtWidgets.QHeaderView.ResizeToContents)
+            widget.set_columns(self.COLUMNS)
             widget.verticalHeader().setVisible(False)
             # No sort arrow: it costs each column 20 px of a 240 px panel. A
             # header click still sorts (the table's own), so a row is read by
@@ -461,23 +448,13 @@ class LodGroupsSlots(Slots, ptk.LoggingMixin):
                 setToolTip="Set the highlighted groups' switch heights to the default: "
                 "50, then half the last per level. One undo step.",
             )
-        # Re-wired on every init: a reloaded panel keeps the widget, not the
-        # connection (the Lightmap Baker table's rule).
-        prior = getattr(widget, "_lod_handlers", {})
-        wired = {
-            "itemSelectionChanged": self._select_groups,
-            "itemChanged": self._cell_edited,
-            "context_menu_about_to_show": self._fit_menu,
-        }
-        for name, handler in wired.items():
-            signal = getattr(widget, name)
-            if name in prior:
-                try:
-                    signal.disconnect(prior[name])
-                except (TypeError, RuntimeError):
-                    pass
-            signal.connect(handler)
-        widget._lod_handlers = wired
+        # On every init: a reloaded panel keeps the widget, not the connections.
+        self.Signals.rewire(
+            widget,
+            itemSelectionChanged=self._select_groups,
+            itemChanged=self._cell_edited,
+            context_menu_about_to_show=self._fit_menu,
+        )
 
     def refresh(self, tally: bool = True) -> None:
         """Read the scene's LOD groups onto the Manage table and, with

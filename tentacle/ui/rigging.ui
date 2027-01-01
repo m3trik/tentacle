@@ -259,7 +259,9 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>Rig each selected object under a zeroed locator and its group, named by the naming convention (Blender: Empties).
+            <string>Rig each selected object or group under a zeroed locator and its group, on its pivot, named by the naming convention (Blender: Empties).
+
+A group whose pivot was never moved off the origin, and stands clear of its contents, is rigged at their center.
 
 With nothing selected, add a lone locator. The option box removes a rig.</string>
            </property>
@@ -364,29 +366,6 @@ Weights come from the closest point on the skinned surface; the bind pose and ex
          <property name="spacing">
           <number>1</number>
          </property>
-         <item row="4" column="0" colspan="2">
-          <widget class="QPushButton" name="b004">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Open the Render Effects panel.
-Key per-object opacity fades and highlight pulses (channels created on demand); each tool's option box removes its channel.</string>
-           </property>
-           <property name="text">
-            <string>Render Effects</string>
-           </property>
-          </widget>
-         </item>
          <item row="2" column="0" colspan="2">
           <widget class="PushButton" name="tb001">
            <property name="minimumSize">
@@ -464,6 +443,29 @@ Note: Overwrites any existing attribute with the same name.</string>
            </property>
            <property name="enabled" stdset="0">
             <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item row="4" column="0" colspan="2">
+          <widget class="QPushButton" name="b004">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Open the Render Effects panel.
+Key per-object opacity fades and highlight pulses (channels created on demand); each tool's option box removes its channel.</string>
+           </property>
+           <property name="text">
+            <string>Render Effects</string>
            </property>
           </widget>
          </item>

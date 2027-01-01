@@ -20,7 +20,7 @@ from unittest import mock
 import pythontk as ptk
 
 import tentacle
-from _host import MAYA_AVAILABLE, maya_module
+from _host import MAYA_AVAILABLE, maya_module, real_signals
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools.audio_clips import AudioClipsSlots
 
@@ -221,6 +221,9 @@ class TestAudioClipsPanelSetup(_PanelCase):
                 slots, sb, ui = _panel(_engine(api))
                 menu = _ItemsMenu()
                 ui.cmb000.option_box.menu = menu
+                real_signals(ui.cmb000, "before_popup_shown")
+                heard = []
+                slots._refresh_combo = lambda *_: heard.append("dead")
                 slots.cmb000_init(ui.cmb000)
                 self.assertEqual(list(menu.items), list(TRACKS_MENU))
                 self.assertEqual(
@@ -240,14 +243,12 @@ class TestAudioClipsPanelSetup(_PanelCase):
                 # the re-list handler swapped to the new instance.
                 again, _, _ = _panel(sb.tk.AudioClips)
                 again.ui = ui
+                again._refresh_combo = lambda *_: heard.append("new")
                 again.cmb000_init(ui.cmb000)
                 self.assertEqual(len(menu.items), len(TRACKS_MENU))
-                ui.cmb000.before_popup_shown.disconnect.assert_called_once_with(
-                    slots._refresh_combo
-                )
-                ui.cmb000.before_popup_shown.connect.assert_called_with(
-                    again._refresh_combo
-                )
+                heard.clear()
+                ui.cmb000.before_popup_shown.emit(None)
+                self.assertEqual(heard, ["new"])
 
     def test_cleanup_unused_is_maya_only(self):
         for api, served in ((MAYA_API, True), (BLENDER_API, False)):
@@ -416,6 +417,7 @@ class TestAudioClipsPanelList(_PanelCase):
         sb.tk.AudioClips.add_tracks.return_value = ["hat"]
         slots.btn_add_tracks()
         sb.tk.AudioClips.add_tracks.assert_called_once_with(["C:/a/hat.wav"])
+        self.assertIn("ride.mp3", sb.message_box.call_args[0][0])
 
     def test_blender_plays_every_offered_format_without_ffmpeg(self):
         slots, sb, _ = _panel(_engine(BLENDER_API))

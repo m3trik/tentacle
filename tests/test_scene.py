@@ -75,9 +75,10 @@ def _toolkit(host="maya"):
             BLENDER_COMMANDS,
             (".ma", ".mb"),
         )
-    tk.EnvUtils.foreign_scene_bridge.return_value = bridge
+    tk.ForeignSceneBridge = bridge
+    bridge.importer = mock.MagicMock(name="importer")
     tk.EnvUtils.APP_NAME = host.title()
-    tk.EnvUtils.foreign_scene_import.return_value.SCENE_EXTENSIONS = scene_exts
+    tk.ForeignSceneBridge.importer.return_value.SCENE_EXTENSIONS = scene_exts
     # What the host reads itself: an FBX and a USD; Blender a glTF too.
     own = ptk.USD_EXTENSIONS + (".fbx",) + ((".glb", ".gltf") if host == "blender" else ())
     tk.EnvUtils.scene_import.return_value.reads.side_effect = lambda src: (
@@ -279,8 +280,8 @@ class TestListInits(_SlotsCase):
         self.assertEqual(actions["Import FBX"], self.slots._import_fbx)
 
     def test_a_scene_file_s_rows_name_the_app_and_what_it_takes(self):
-        """The other DCC writes its own file, in the background; the host's own leaves
-        the open scene open. Linking a file is the Reference Manager's."""
+        """An export leaves the open scene open, whichever app writes the file (Blender
+        writes a .ma itself). Linking a file is the Reference Manager's."""
         self.slots.add_slot_widget = mock.MagicMock()
         self.slots.list001_init(_FakeList(submenu=True))
         self.slots.list002_init(_FakeList(submenu=True))
@@ -293,8 +294,8 @@ class TestListInits(_SlotsCase):
             self.assertIn("Reference Manager", tips[title]["hint"])
         self.assertIn("Blender scene", tips["Import BLEND"]["body"])
         self.assertIn("Maya scene", tips["Import MA/MB"]["body"])
-        self.assertIn("Blender writes it", tips["Export BLEND"]["hint"])
-        self.assertIn("stays the open one", tips["Export MA"]["hint"])
+        for title in ("Export BLEND", "Export MA"):
+            self.assertIn("stays the open one", tips[title]["hint"])
 
     def _import_cad_row(self):
         self.slots.add_slot_widget = mock.MagicMock()
@@ -304,7 +305,7 @@ class TestListInits(_SlotsCase):
         return next(r for r in widget.items[0].sublist.items if r.text == "Import CAD")
 
     def test_import_cad_is_a_plain_row_and_opens_no_panel(self):
-        """Its settings are the Mesh Converter's, which the Tools list opens
+        """Its settings are the File Converter's, which the Tools list opens
         (``b013``): the row imports, with no option box of its own."""
         self.assertEqual(self._import_cad_row().data, self.slots._import_cad)
         for name in ("tb004", "tb004_init", "_open_cad_settings", "_SLOT_ROWS"):
@@ -317,7 +318,7 @@ class TestListInits(_SlotsCase):
         ]
         self.assertIs(row.kwargs["setToolTip"], self.sb.tooltip.fmt.return_value)
         self.assertIn(ptk.CadImport.formats_label(), call.kwargs["body"])
-        self.assertIn("Tools > Convert > Mesh Converter", call.kwargs["hint"])
+        self.assertIn("Tools > Convert > File Converter", call.kwargs["hint"])
 
     def test_the_export_tools_sit_nearest_the_trigger_in_both_layouts(self):
         added = []
@@ -341,6 +342,33 @@ class TestListInits(_SlotsCase):
         self.assertEqual(rows[0].text, "OBJ Export Presets")
         self.assertEqual(rows[-1].text, "Scene Exporter")
         self.assertEqual(added, [(len(rows), "tb003")])
+
+    def test_tools_and_settings_are_set_apart_from_the_one_shots(self):
+        """A row that opens a panel or a settings window looks the same in the Import
+        and the Export list; every row that imports or exports a file is plain."""
+        tools = []
+        self.slots.add_slot_widget = lambda sublist, **kw: tools.append(kw)
+        tinted = []
+        for init in (self.slots.list001_init, self.slots.list002_init):
+            widget = _FakeList(submenu=False)
+            init(widget)
+            rows = widget.items[0].sublist.items
+            tinted.append([r.text for r in rows if r.kwargs.get("set_tinted")])
+        self.assertEqual(
+            tinted,
+            [
+                ["Import Options", "FBX Import Presets", "OBJ Import Presets"],
+                [
+                    "Scene Exporter",
+                    "Export Options",
+                    "FBX Export Presets",
+                    "OBJ Export Presets",
+                ],
+            ],
+        )
+        self.assertEqual(
+            [(kw["setObjectName"], kw.get("set_tinted")) for kw in tools], [("tb003", True)]
+        )
 
     def test_dispatch_runs_the_item_s_action_and_skips_a_category(self):
         calls = []
@@ -522,7 +550,7 @@ class TestToolsLaunchers(_SlotsCase):
         self.sb.handlers.marking_menu.show.reset_mock()
         self.assertEqual(self._shown("b010"), ["dcc_bridge"])
 
-    def test_the_mesh_converter_starts_beside_the_scene_and_reads_fbx_references(self):
+    def test_the_file_converter_starts_beside_the_scene_and_reads_fbx_references(self):
         self.tk.EnvUtils.saved_scene_path.return_value = "P:/proj/scenes/a.ma"
         ui = self.sb.handlers.external_app.launch.return_value
         self.slots.b013()
@@ -540,23 +568,25 @@ class TestToolsLaunchers(_SlotsCase):
         self.assertIs(ui.slots.install_package, self.tk.BridgeHost.install_package)
         self.sb.handlers.marking_menu.show.assert_called_once_with(ui)
 
-    def test_the_tools_lists_mesh_converter_names_both_conversions(self):
-        """The menus' one door to the Mesh Converter, Import CAD's settings
+    def test_the_tools_lists_file_converter_names_both_conversions(self):
+        """The menus' one door to the File Converter, Import CAD's settings
         included: a converter, not a bridge to another app, so a category of its
         own; its row says what it converts, CAD's formats from the engine."""
         items = self.slots._tools_items()
         self.assertNotIn("b013", [r[1] for r in items["Bridges"]])
         (row,) = [r for r in items["Convert"] if r[1] == "b013"]
-        self.assertEqual(row[0], "Mesh Converter")
+        self.assertEqual(row[0], "File Converter")
         (call,) = [
             c
             for c in self.sb.tooltip.fmt.call_args_list
-            if c.kwargs.get("title") == "Mesh Converter"
+            if c.kwargs.get("title") == "File Converter"
         ]
         self.assertIs(row[2], self.sb.tooltip.fmt.return_value)
         self.assertIn("FBX", call.kwargs["body"])
         self.assertIn(ptk.CadImport.formats_label(), call.kwargs["body"])
         self.assertIn("Import CAD", call.kwargs["hint"])
+        # What each host's toolkit adds to it, by the files' extensions.
+        self.assertIn(".blend to .ma in Maya, .ma to .blend in Blender", call.kwargs["body"])
 
     # ------------------------------------------------------------ Import CAD
     def _converter(self, ready=True):
@@ -565,13 +595,13 @@ class TestToolsLaunchers(_SlotsCase):
         slots.cad_to_glb.return_value = "P:/cad/pump_cad/pump_standard.glb"
         return slots
 
-    def test_import_cad_converts_through_the_mesh_converter_and_imports_its_glb(self):
-        """One conversion path: the row asks the Mesh Converter, opened by name and
+    def test_import_cad_converts_through_the_file_converter_and_imports_its_glb(self):
+        """One conversion path: the row asks the File Converter, opened by name and
         not shown, for the GLB its CAD settings write, then imports it as Import
         glTF imports one."""
         converter = self._converter()
         self.sb.file_dialog.return_value = "P:/cad/pump.step"
-        engine = self.tk.EnvUtils.foreign_scene_import.return_value
+        engine = self.tk.ForeignSceneBridge.importer.return_value
         engine.return_value.import_scene.return_value = ["housing", "rotor"]
         self.slots._import_cad()
         self.sb.handlers.external_app.launch.assert_called_once_with(
@@ -595,7 +625,7 @@ class TestToolsLaunchers(_SlotsCase):
         self.sb.file_dialog.assert_not_called()
         converter.cad_to_glb.assert_not_called()
 
-    def test_import_cad_stops_where_the_mesh_converter_will_not_open(self):
+    def test_import_cad_stops_where_the_file_converter_will_not_open(self):
         self.sb.handlers.external_app.launch.side_effect = RuntimeError("not installed")
         self.slots._import_cad()
         self.sb.file_dialog.assert_not_called()
@@ -678,7 +708,7 @@ class TestToolsFixes(_SlotsCase):
         self.assertIn("<hl>1</hl> mangled name(s)", self._message())
 
     def test_command_ports_report_their_state(self):
-        self.tk.MayaConnection.toggle_command_ports.return_value = (
+        self.tk.CommandPorts.toggle.return_value = (
             True,
             {":7001": "mel"},
         )

@@ -1400,11 +1400,13 @@ class ShotsController(ptk.LoggingMixin):
         names = (shot.name, other.name)
         seq = self._sequencer_cls()(store=store)
         if self.swap_mode() == "copy":
+            was = {s.shot_id: s.start for s in store.shots}
             if not self._boundary_edit(
                 store, "copyover", seq.copy_shot_content, shot.shot_id, target
             ):
                 return
-            self._set_footer(f"Copied {names[0]}'s animation over {names[1]}")
+            said = f"Copied {names[0]}'s animation over {names[1]}"
+            self._set_footer(ShotReport.with_shifts(said, was, store.sorted_shots()))
             store.notify_settings_changed()
             return
 

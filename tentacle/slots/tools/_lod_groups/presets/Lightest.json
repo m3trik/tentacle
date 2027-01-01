@@ -1,0 +1,13 @@
+{
+    "_meta": {
+        "version": 1,
+        "description": "The fewest triangles that hold the shape, however many that is."
+    },
+    "txt000": "",
+    "txt003": "0.5, 1, 2",
+    "txt005": "",
+    "txt004": "",
+    "chk000": true,
+    "chk001": false,
+    "chk002": false
+}

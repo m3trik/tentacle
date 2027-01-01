@@ -23,7 +23,7 @@ from unittest import mock
 import pythontk as ptk
 
 import tentacle
-from _host import MAYA_AVAILABLE
+from _host import MAYA_AVAILABLE, real_signals
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools import HOSTS
 from tentacle.slots.tools._workspaces.editor import WorkspaceEditorPart
@@ -73,35 +73,26 @@ class TestWorkspaceEditorPanel(_PanelCase):
         """The table and the root field outlive a Slots instance, so the handler a
         dead instance bound must be replaced, not joined: a stale one carries a
         stale removal baseline and would delete rules on the next edit."""
+        widget, heard = real_signals(mock.MagicMock(), "itemChanged"), []
+        (dead, _sb), (new, _sb) = _panel(), _panel()
+        dead._on_item_changed = lambda *_: heard.append("dead")
+        new._on_item_changed = lambda *_: heard.append("new")
+        for panel in (dead, new, new):  # rebuilt, then re-shown
+            panel.tbl000_init(widget)
+            heard.clear()
+            widget.itemChanged.emit(None)
+            self.assertEqual(heard, ["dead" if panel is dead else "new"])
 
-        class _Signal:
-            def __init__(self):
-                self.handlers = []
-
-            def connect(self, handler):
-                self.handlers.append(handler)
-
-            def disconnect(self, handler):
-                if handler not in self.handlers:
-                    raise TypeError("not connected")
-                self.handlers.remove(handler)
-
-        widget = mock.Mock(spec=["itemChanged"])
-        widget.itemChanged = _Signal()
-
-        def first():
-            pass
-
-        def second():
-            pass
-
-        rewire = WorkspaceEditorPart._rewire
-        rewire(widget, "itemChanged", first)
-        self.assertEqual(widget.itemChanged.handlers, [first])
-        rewire(widget, "itemChanged", second)  # the rebuilt instance
-        self.assertEqual(widget.itemChanged.handlers, [second])
-        rewire(widget, "itemChanged", second)  # the same instance, re-shown
-        self.assertEqual(widget.itemChanged.handlers, [second])
+    def test_the_refresh_button_reloads_the_rules_once_after_a_reload(self):
+        """The header outlives a Slots instance too: refresh ran the dead one's
+        load beside the new one's."""
+        header, loaded = real_signals(mock.MagicMock(), "refresh_requested"), []
+        for name in ("dead", "new"):
+            editor, _sb = _panel()
+            editor._load = lambda *_, name=name: loaded.append(name)
+            editor.header_init(header)
+        header.refresh_requested.emit(None)
+        self.assertEqual(loaded, ["new"])
 
     def test_the_root_field_opens_on_the_current_workspace(self):
         slots, sb = _panel()

@@ -20,7 +20,7 @@ class ColorIdSlots(Slots):
             "tint, vertex colors and an ID material."
         ),
         "steps": [
-            "Click a swatch to pick the active color (right-click a swatch to change it).",
+            "Click a swatch to pick the active color (double-click it to change the color).",
             "Check the channels to act on: <b>Outliner</b>, <b>Wireframe</b>, <b>Vertex</b>, <b>Material</b>. They "
             "scope <i>every</i> action; <b>Set Per Color</b> also groups each color's objects.",
             "Select objects and press <b>Set Color</b>. <b>Select By Color</b> finds them again, <b>Get Color</b> "

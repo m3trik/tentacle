@@ -529,7 +529,6 @@ class TestShotManifestPanelLoads(unittest.TestCase):
         """No build sheet: the table lists the store's own shots, descriptions
         included, instead of re-detecting blank steps from animation."""
         from blendertk import ShotStore
-        from tentacle.slots.tools._shot_manifest.manifest_data import COL_DESC
 
         ctrl = self.ui.slots.controller
         ShotStore.clear_active()
@@ -2341,15 +2340,4 @@ class TestShotManifestIncrementalPlacement(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    runner = unittest.TextTestRunner(verbosity=2)
-    result = runner.run(
-        unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
-    )
-    # Report the tally in the harness's (ok/attempted) form -- without it the
-    # suite counts for zero checks in run_tests.py's totals. Skips are neither
-    # passes nor failures, so they leave the ratio entirely (a fully skipped
-    # suite reports 0/0, exactly what it contributed).
-    _attempted = result.testsRun - len(result.skipped)
-    _ok = _attempted - len(result.failures) - len(result.errors)
-    _tally = f"{_ok}/{_attempted}" if _attempted else "skipped"
-    print(f"===RESULT: {'PASS' if result.wasSuccessful() else 'FAIL'}=== ({_tally})")
+    unittest.main(verbosity=2)

@@ -13,7 +13,7 @@ skips. Skips masquerading as passes are forbidden — see
 m3trik/docs/design/TEST_BADGE_STANDARD.md.
 
 Underscore-prefixed so ``test_*`` discovery never collects it.
-Stdlib-only; no project dependencies.
+Stdlib-only as it is imported; no project dependencies.
 """
 from __future__ import annotations
 
@@ -42,9 +42,10 @@ def qt_widgets_available() -> bool:
     """True iff QWidget construction is supported in the current process.
 
     QWidget construction silently aborts (exit 127/9, no Python traceback)
-    in mayapy.standalone / maya -batch — even after a QApplication has been
-    promoted by other imports — because Maya's batch/standalone Qt is a
-    stub that can't host real widgets. A ``try/except`` around actually
+    in mayapy.standalone / maya -batch, because the application Maya's session
+    makes there holds no widgets, and Qt allows one a process. One made before
+    the session does hold them (``uitk.OffscreenApp``, as ``MayaSceneFiles``
+    makes it), which this does not ask. A ``try/except`` around actually
     instantiating one cannot catch this: it's a native abort, not a Python
     exception. ``cmds.about(batch=True)`` is the safe, Qt-free
     discriminator:
@@ -61,6 +62,28 @@ def qt_widgets_available() -> bool:
         return not bool(cmds.about(batch=True))
     except Exception:
         return False
+
+
+def real_signals(widget, *names):
+    """Give the stand-in *widget* real Qt signals by *names*, and return it.
+
+    A panel drops what a dead Slots instance connected by the handle Qt's
+    ``connect`` returned (``Signals.rewire``), which a mock's is not. With these
+    a test emits the signal and hears who answers, as on the real widget.
+
+    Patch no callable mock onto the panel's class beside them: PySide 6.10
+    crashes connecting a method of such a class. Patch a function or a
+    ``mock.NonCallableMagicMock``.
+    """
+    from qtpy import QtCore
+
+    emitter = type(
+        "_Emitter", (QtCore.QObject,), {name: QtCore.Signal(object) for name in names}
+    )()
+    for name in names:
+        setattr(widget, name, getattr(emitter, name))
+    widget.emitter = emitter  # lives as long as its widget
+    return widget
 
 
 def blendertk_on_path() -> bool:

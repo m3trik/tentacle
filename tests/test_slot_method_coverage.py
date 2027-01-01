@@ -39,12 +39,13 @@ import unittest
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from _tool_window import ToolWindow
+
 ROOT = Path(__file__).resolve().parent.parent
 SLOTS_ROOT = ROOT / "tentacle" / "slots"
 UI_DIR = ROOT / "tentacle" / "ui"
 #: Shared tools: ``ui/tools/<tool>.ui`` paired by name with ``slots/tools/<tool>.py``
 #: and its one Slots class (``Tcl.register_shared``).
-TOOL_UI_DIR = UI_DIR / "tools"
 TOOL_SLOTS_DIR = SLOTS_ROOT / "tools"
 
 # Widgets that require a matching slot method on the companion class.
@@ -291,25 +292,6 @@ class TestEveryUiPairsToASlotFile(unittest.TestCase):
 
 
 
-def _tools():
-    """Every shared tool's stem: a ``.ui`` under ``ui/tools/`` or a Slots module
-    under ``slots/tools/`` (either alone is a broken pair)."""
-    stems = {p.stem for p in TOOL_UI_DIR.glob("*.ui")}
-    stems |= {p.stem for p in TOOL_SLOTS_DIR.glob("*.py") if not p.stem.startswith("_")}
-    return sorted(stems)
-
-
-def _ui_names(ui_path: Path) -> set[str]:
-    """Every widget (and layout) name a .ui declares: what ``self.ui.<name>`` reaches."""
-    tree = ET.parse(ui_path)
-    return {
-        node.get("name")
-        for tag in ("widget", "layout")
-        for node in tree.iter(tag)
-        if node.get("name")
-    }
-
-
 #: What every loaded window carries beside its widgets that its class doesn't
 #: declare (instance attributes uitk's ``MainWindow.__init__`` sets).
 _WINDOW_INSTANCE_ATTRIBUTES = frozenset({"settings", "state", "sb"})
@@ -366,18 +348,19 @@ def _ui_reads(py_path: Path) -> set[str]:
 
 class TestEveryToolIsOneUiAndOneSlotsClass(unittest.TestCase):
     """A shared tool is ``ui/tools/<tool>.ui`` and ``slots/tools/<tool>.py`` defining
-    its one ``<Tool>Slots`` (the name uitk's Slots lookup derives from the stem), and
-    every widget the Slots class reads is one its ``.ui`` declares -- the drift a
+    its one ``<Tool>Slots`` (the name uitk's Slots lookup derives from the stem), or
+    that module alone when its class brings the window (a bridge panel); and every
+    widget the Slots class reads is one its window's layout declares -- the drift a
     widget rename leaves behind (the read dies on first use, not at load)."""
 
     def test_each_tool_pairs_its_ui_with_its_slots_class(self):
         # A package, so the slot scan imports each class by its module path (a
         # loose-file load hides a broken tool's import error).
         self.assertTrue((TOOL_SLOTS_DIR / "__init__.py").is_file(), "slots/tools: no __init__.py")
-        for tool in _tools():
+        for tool in ToolWindow.tools():
             with self.subTest(tool=tool):
-                ui, py = TOOL_UI_DIR / f"{tool}.ui", TOOL_SLOTS_DIR / f"{tool}.py"
-                self.assertTrue(ui.is_file(), f"{tool}: no ui/tools/{ui.name}")
+                ui, py = ToolWindow.layout(tool), TOOL_SLOTS_DIR / f"{tool}.py"
+                self.assertTrue(ui.is_file(), f"{tool}: no {ui}")
                 self.assertTrue(py.is_file(), f"{tool}: no slots/tools/{py.name}")
                 # Case-blind, as test_dcc_invariants' rule: the class name keys
                 # users' shortcut overrides, so a class published with inner
@@ -391,10 +374,10 @@ class TestEveryToolIsOneUiAndOneSlotsClass(unittest.TestCase):
                 self.assertEqual(classes, [expected], tool)
 
     def test_every_widget_a_tool_reads_is_in_its_ui(self):
-        for tool in _tools():
+        for tool in ToolWindow.tools():
             with self.subTest(tool=tool):
                 py = TOOL_SLOTS_DIR / f"{tool}.py"
-                widgets = _ui_names(TOOL_UI_DIR / f"{tool}.ui") | _runtime_widgets(py)
+                widgets = ToolWindow.names(tool) | _runtime_widgets(py)
                 unknown = sorted(_ui_reads(py) - widgets)
                 self.assertEqual(unknown, [], f"{py.name} reads widgets its .ui lacks")
                 inits = {
@@ -408,9 +391,14 @@ class TestEveryToolIsOneUiAndOneSlotsClass(unittest.TestCase):
 
     def test_the_tool_checks_are_not_vacuous(self):
         """Guard the guard: a moved tool root would pass the checks above empty."""
-        self.assertTrue(_tools(), f"no tools under {TOOL_UI_DIR}")
-        reads = set().union(*(_ui_reads(TOOL_SLOTS_DIR / f"{t}.py") for t in _tools()))
+        tools = ToolWindow.tools()
+        self.assertTrue(tools, "no shared tools found")
+        reads = set().union(*(_ui_reads(TOOL_SLOTS_DIR / f"{t}.py") for t in tools))
         self.assertTrue(reads, "no self.ui reads found in any tool")
+        self.assertEqual(
+            [t for t in tools if ToolWindow.brings_window(t)],
+            ["dcc_bridge", "marmoset_bridge", "rizom_bridge", "substance_bridge"],
+        )
 
 
 if __name__ == "__main__":

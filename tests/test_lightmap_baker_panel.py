@@ -29,7 +29,7 @@ from unittest import mock
 import pythontk as ptk
 
 import tentacle
-from _host import MAYA_AVAILABLE, maya_module
+from _host import MAYA_AVAILABLE, maya_module, real_signals
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools.lightmap_baker import LightmapBakerSlots
 
@@ -619,7 +619,8 @@ class _Log:
     """The log view: what reached it, line by line."""
 
     def __init__(self):
-        self.lines, self.anchorClicked = [], mock.MagicMock()
+        self.lines = []
+        real_signals(self, "anchorClicked")
 
     def append(self, line):
         self.lines.append(line)
@@ -681,7 +682,11 @@ def _panel(host="maya", tk=None, **values):
     sb.tk = tk
     sb.ResetGesture.SAVE = "save"
     sb.registered_widgets.TextEditLogHandler = _LogHandler
+    # The Manage page's footer controls, which outlive a Slots instance.
+    real_signals(sb.registered_widgets.ComboBox.return_value, "activated")
+    real_signals(sb.QtWidgets.QPushButton.return_value, "clicked")
     ui = sb.loaded_ui.lightmap_baker = _Ui()
+    real_signals(ui.tbl_maps, "itemSelectionChanged", "context_menu_about_to_show")
     slots = LightmapBakerSlots(sb)
     for name in _INITS:
         widget = getattr(ui, name)
@@ -748,7 +753,7 @@ class _PanelCase(unittest.TestCase):
         Slots._legacy_repeat_last_migrated = True  # no migration under test
         self.addCleanup(setattr, Slots, "_legacy_repeat_last_migrated", migrated)
         # The class logger is shared: a fake here keeps the run's records off it.
-        self.logger = mock.MagicMock()
+        self.logger = mock.NonCallableMagicMock()
         patcher = mock.patch.object(LightmapBakerSlots, "logger", self.logger)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -793,10 +798,9 @@ class TestLightmapBakerPanelSetup(_PanelCase):
 
     def test_a_log_link_goes_to_the_hosts_dispatcher(self):
         slots, sb, ui, tk = _panel()
-        ui.txt003.anchorClicked.connect.assert_called_once_with(slots._on_log_link_clicked)
-        slots._on_log_link_clicked("action://open?path=C:/out")
+        ui.txt003.anchorClicked.emit("action://open?path=C:/out")
         tk.UiUtils.dispatch_log_link.assert_called_once_with(
-            "action://open?path=C:/out", logger=slots.logger
+            "action://open?path=C:/out", slots.logger
         )
 
     def test_initialize_listens_to_the_scene_and_shows_the_bake_page(self):
@@ -873,13 +877,21 @@ class TestLightmapBakerPanelSetup(_PanelCase):
 
     def test_a_reloaded_panel_keeps_its_tabs_and_shows_its_page(self):
         """The widgets outlive a reload; a new Slots instance shows them."""
-        slots, sb, ui, tk = _panel(page="Manage")
-        again = LightmapBakerSlots(sb)
-        again._fill_maps = lambda rows, report: None
-        again.tabs_init(ui.tabs)
+        heard = []
+
+        def hear(panel, *_):
+            heard.append(panel)
+
+        with mock.patch.object(LightmapBakerSlots, "fix_all", hear):
+            slots, sb, ui, tk = _panel(page="Manage")
+            again = LightmapBakerSlots(sb)
+            again._fill_maps = lambda rows, report: None
+            again.tabs_init(ui.tabs)
+            _combo, fix = ui.footer._lightmap_manage
+            fix.clicked.emit(None)
+        self.assertEqual(heard, [again])
         self.assertEqual(len(ui.tabs.tabs), 2)
         self.assertEqual(again._pages.mode, "manage")
-        self.assertEqual(ui.footer._lightmap_handlers["clicked"], again.fix_all)
 
     def test_scope_bakes_fresh_and_changed_is_the_manage_pages(self):
         self.assertEqual(LightmapBakerSlots._SCOPE_LABELS, ("Selected", "Visible", "Scene"))
@@ -2039,7 +2051,9 @@ class TestLightmapBakerPanelUi(unittest.TestCase):
             self._items("main_layout"),
             ["header", "tabs", "page_bake", "page_manage", "logging_group", "footer"],
         )
-        self.assertEqual(self._items("logging_layout"), ["txt003"])
+        self.assertEqual(
+            self._property("logging_group", "outputName").findtext("string"), "txt003"
+        )
         self.assertEqual(
             self._items("bake_layout"),
             ["cmb_scope", "exclude_layout", "isolate_layout", "cmb002", "cmb_device",
@@ -2212,6 +2226,13 @@ class TestLightmapBakerPanelLoads(unittest.TestCase):
         self._stretch(240)
         self.assertEqual(self._tops(), tops, "a taller window moves no control")
         self.assertEqual(ui.txt003.height(), log + 240, "the log takes it all")
+
+    def test_the_manage_pages_table_opens_on_the_room_the_log_can_spare(self):
+        ui = self._opened()
+        self._manage([], ptk.StaleReport())
+        self._settle()
+        self.assertEqual(ui.txt003.height(), ui.txt003.minimumHeight())
+        self.assertGreater(ui.tbl_maps.height(), 2 * ui.txt003.height())
 
     def test_spare_height_goes_to_the_table_on_the_manage_page(self):
         ui = self._opened()

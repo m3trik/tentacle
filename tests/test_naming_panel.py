@@ -82,8 +82,10 @@ def _panel(tk=None, scope="Selection", dry_run=False, selection=("|a", "|b")):
         sb.tk = tk
     else:
         sb.tk.Naming.logger = _engine_logger()
-        sb.tk.Naming.scope_objects.side_effect = lambda scene=False: (
-            ["|s1", "|s2", "|s3"] if scene else list(selection)
+        sb.tk.Naming.scope_objects.side_effect = lambda scene=False, children=False: (
+            ["|s1", "|s2", "|s3"]
+            if scene
+            else [n for o in selection for n in ([o, f"{o}|kid"] if children else [o])]
         )
         sb.tk.Naming.select_link.side_effect = lambda o: f"link:{o}"
         sb.tk.Naming.UNSUPPORTED_TYPES = {"ikHandle": "No IK handles here."}
@@ -165,7 +167,8 @@ class TestNamingPanelSetup(_PanelCase):
         slots.cmb_scope_init(combo)
         combo.addItems.assert_called_once_with(list(NamingSlots.SCOPES))
         self.assertEqual(
-            NamingSlots.SCOPES, ("Selection", "Scene", "Directory", "Files")
+            NamingSlots.SCOPES,
+            ("Selection", "Selection + Children", "Scene", "Directory", "Files"),
         )
         combo.currentTextChanged.connect.assert_called_once_with(
             slots._on_scope_changed
@@ -182,6 +185,17 @@ class TestNamingPanelSetup(_PanelCase):
         self.assertEqual(combo.current_text_prefix, "Scope:  ")
         self.assertLess(names.index("header"), names.index("cmb_scope"))
         self.assertLess(names.index("cmb_scope"), names.index("txt000"))
+
+    def test_a_scope_saved_by_row_still_names_its_scope(self):
+        """The combo kept its row until Selection + Children took the second
+        (2026-12-26): a saved Directory would have come back as the scene."""
+        slots, _sb = _panel()
+        combo = mock.MagicMock()
+        slots.cmb_scope_init(combo)
+        self.assertEqual(combo.restore_by, "text")
+        self.assertEqual(
+            combo.legacy_items, ("Selection", "Scene", "Directory", "Files")
+        )
 
     def test_find_and_rename_run_buttons_hide_only_where_empty_does_nothing(self):
         """Live report (2026-12-15): an empty Rename strips Find's match, but its
@@ -238,7 +252,7 @@ class TestNamingPanelSetup(_PanelCase):
                 ui.cmb_scope.currentText.return_value = scope
                 slots._on_scope_changed()
                 self.assertIs(
-                    action.hide_when_empty, scope in ("Selection", "Scene")
+                    action.hide_when_empty, scope not in ("Directory", "Files")
                 )
 
     def test_base_names_is_gated_on_a_file_scope(self):
@@ -247,6 +261,7 @@ class TestNamingPanelSetup(_PanelCase):
         ui.header.menu.chk_base_names.isChecked.return_value = True
         for scope, enabled in (
             ("Selection", False),
+            ("Selection + Children", False),
             ("Scene", False),
             ("Directory", True),
             ("Files", True),
@@ -355,7 +370,7 @@ class TestNamingPanelScene(_PanelCase):
         ui.txt000.text.return_value = "*Cube*"
         ui.txt001.text.return_value = "*Box*"
         slots.txt001(ui.txt001)
-        sb.tk.Naming.scope_objects.assert_called_once_with(scene=False)
+        sb.tk.Naming.scope_objects.assert_called_once_with(scene=False, children=False)
         sb.tk.Naming.rename.assert_called_once_with(
             ["|a", "|b"],
             "*Box*",
@@ -375,13 +390,32 @@ class TestNamingPanelScene(_PanelCase):
         ui.txt000.text.return_value = "*Cube*"
         ui.txt001.option_box.menu.chk008.isChecked.return_value = True
         slots.txt001(ui.txt001)
-        sb.tk.Naming.scope_objects.assert_called_once_with(scene=True)
+        sb.tk.Naming.scope_objects.assert_called_once_with(scene=True, children=False)
         args = sb.tk.Naming.rename.call_args.args
         self.assertEqual(args, (["|s1", "|s2", "|s3"], ui.txt001.text.return_value, ""))
+
+    def test_selection_and_children_reaches_every_scene_operation(self):
+        targets = ["|a", "|a|kid", "|b", "|b|kid"]
+        for slot, operation in (
+            ("txt001", "rename"),
+            ("tb000", "set_case"),
+            ("tb001", "append_location_based_suffix"),
+            ("tb002", "strip_chars"),
+            ("tb003", "suffix_by_type"),
+        ):
+            with self.subTest(operation=operation):
+                slots, sb = _panel(scope="Selection + Children")
+                getattr(slots, slot)(getattr(sb.loaded_ui.naming, slot))
+                sb.tk.Naming.scope_objects.assert_called_once_with(
+                    scene=False, children=True
+                )
+                run = getattr(sb.tk.Naming, operation)
+                self.assertEqual(run.call_args.args[0], targets)
 
     def test_nothing_in_scope_is_said(self):
         for scope, said in (
             ("Selection", "Nothing selected."),
+            ("Selection + Children", "Nothing selected."),
             ("Scene", "The scene has no renameable objects."),
         ):
             with self.subTest(scope=scope):
@@ -535,7 +569,7 @@ class TestNamingPanelScene(_PanelCase):
         # Apply commits the previewed call, frozen: a field edit and a new
         # selection since the preview change nothing.
         ui.txt001.text.return_value = "**_WRONG"
-        sb.tk.Naming.scope_objects.side_effect = lambda scene=False: ["|other"]
+        sb.tk.Naming.scope_objects.side_effect = lambda **_kw: ["|other"]
         slots._apply.apply()
         args, kwargs = sb.tk.Naming.rename.call_args
         self.assertEqual(args, (["|a", "|b"], "**_v2", ui.txt000.text.return_value))
@@ -753,6 +787,22 @@ class TestNamingPanelInMaya(_PanelCase):
         self.assertTrue(
             cmds.objExists("nmPanelCubeA") and cmds.objExists("nmPanelCubeB")
         )
+
+    def test_selection_and_children_renames_under_the_selection(self):
+        cmds = self.cmds
+        top = cmds.group(empty=True, name="nmTop")
+        kid = cmds.parent(cmds.polyCube(name="nmKid")[0], top)[0]
+        cmds.group(empty=True, name="nmApart")
+        cmds.select(top)
+        slots, sb, ui = self._real("Selection + Children")
+        ui.txt000.text.return_value = ""
+        ui.txt001.text.return_value = "**_x"
+        cmds.undoInfo(state=True, infinity=True)
+        slots.txt001(ui.txt001)
+        self.assertTrue(cmds.objExists("|nmTop_x|nmKid_x"))
+        self.assertTrue(cmds.objExists("nmApart"))
+        cmds.undo()
+        self.assertTrue(cmds.objExists(f"|{top}|{kid}"))
 
     def test_find_selects_the_matches(self):
         cmds = self.cmds

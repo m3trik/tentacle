@@ -121,28 +121,6 @@
            </property>
           </widget>
          </item>
-         <item row="1" column="2">
-          <widget class="QPushButton" name="b025">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Move the selected shells up by the move scope.</string>
-           </property>
-           <property name="text">
-            <string>↑</string>
-           </property>
-          </widget>
-         </item>
          <item row="1" column="0">
           <widget class="QPushButton" name="b023">
            <property name="minimumSize">
@@ -165,28 +143,6 @@
            </property>
           </widget>
          </item>
-         <item row="1" column="3">
-          <widget class="QPushButton" name="b026">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Move the selected shells right by the move scope.</string>
-           </property>
-           <property name="text">
-            <string>→</string>
-           </property>
-          </widget>
-         </item>
          <item row="1" column="1">
           <widget class="QPushButton" name="b024">
            <property name="minimumSize">
@@ -206,6 +162,50 @@
            </property>
            <property name="text">
             <string>↓</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="2">
+          <widget class="QPushButton" name="b025">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Move the selected shells up by the move scope.</string>
+           </property>
+           <property name="text">
+            <string>↑</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="3">
+          <widget class="QPushButton" name="b026">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Move the selected shells right by the move scope.</string>
+           </property>
+           <property name="text">
+            <string>→</string>
            </property>
           </widget>
          </item>
@@ -283,28 +283,6 @@
            </property>
           </widget>
          </item>
-         <item row="2" column="0">
-          <widget class="PushButton" name="tb006">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Distribute the selected UV shells evenly along an axis.</string>
-           </property>
-           <property name="text">
-            <string>Distribute</string>
-           </property>
-          </widget>
-         </item>
          <item row="1" column="0">
           <widget class="PushButton" name="tb008">
            <property name="minimumSize">
@@ -324,6 +302,28 @@
            </property>
            <property name="text">
             <string>Mirror</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="0">
+          <widget class="PushButton" name="tb006">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Distribute the selected UV shells evenly along an axis.</string>
+           </property>
+           <property name="text">
+            <string>Distribute</string>
            </property>
           </widget>
          </item>
@@ -402,18 +402,15 @@
           </widget>
          </item>
          <item>
-          <widget class="QSpinBox" name="s041">
+          <widget class="SpinBox" name="s041">
            <property name="minimumSize">
             <size>
-             <width>0</width>
-             <height>19</height>
+             <width>54</width>
+             <height>0</height>
             </size>
            </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
+           <property name="compact">
+            <bool>true</bool>
            </property>
            <property name="toolTip">
             <string>Rotation angle applied by the CCW / CW buttons.</string>
@@ -425,13 +422,13 @@
             <string>°</string>
            </property>
            <property name="minimum">
-            <number>1</number>
+            <double>1.000000000000000</double>
            </property>
            <property name="maximum">
-            <number>359</number>
+            <double>359.000000000000000</double>
            </property>
            <property name="value">
-            <number>45</number>
+            <double>45.000000000000000</double>
            </property>
           </widget>
          </item>
@@ -553,8 +550,8 @@
            </property>
           </widget>
          </item>
-         <item row="1" column="1">
-          <widget class="QPushButton" name="align_v_min">
+         <item row="0" column="2">
+          <widget class="QPushButton" name="align_u_avg">
            <property name="minimumSize">
             <size>
              <width>0</width>
@@ -568,10 +565,10 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>Align the selected UVs to their minimum V (bottom edge).</string>
+            <string>Align the selected UVs to their average U (center).</string>
            </property>
            <property name="text">
-            <string>Min</string>
+            <string>Mid</string>
            </property>
           </widget>
          </item>
@@ -597,50 +594,6 @@
            </property>
           </widget>
          </item>
-         <item row="1" column="2">
-          <widget class="QPushButton" name="align_v_avg">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Align the selected UVs to their average V (center).</string>
-           </property>
-           <property name="text">
-            <string>Mid</string>
-           </property>
-          </widget>
-         </item>
-         <item row="0" column="2">
-          <widget class="QPushButton" name="align_u_avg">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Align the selected UVs to their average U (center).</string>
-           </property>
-           <property name="text">
-            <string>Mid</string>
-           </property>
-          </widget>
-         </item>
          <item row="1" column="0">
           <widget class="QLabel" name="lbl_align_v">
            <property name="minimumSize">
@@ -663,8 +616,8 @@
            </property>
           </widget>
          </item>
-         <item row="2" column="0" colspan="4">
-          <widget class="QPushButton" name="linear_align">
+         <item row="1" column="1">
+          <widget class="QPushButton" name="align_v_min">
            <property name="minimumSize">
             <size>
              <width>0</width>
@@ -678,10 +631,32 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>Linearly align the selected UVs between their two end points.</string>
+            <string>Align the selected UVs to their minimum V (bottom edge).</string>
            </property>
            <property name="text">
-            <string>Linear Align</string>
+            <string>Min</string>
+           </property>
+          </widget>
+         </item>
+         <item row="1" column="2">
+          <widget class="QPushButton" name="align_v_avg">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Align the selected UVs to their average V (center).</string>
+           </property>
+           <property name="text">
+            <string>Mid</string>
            </property>
           </widget>
          </item>
@@ -704,6 +679,28 @@
            </property>
            <property name="text">
             <string>Max</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="0" colspan="4">
+          <widget class="QPushButton" name="linear_align">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Linearly align the selected UVs between their two end points.</string>
+           </property>
+           <property name="text">
+            <string>Linear Align</string>
            </property>
           </widget>
          </item>
@@ -891,6 +888,11 @@
    <class>Footer</class>
    <extends>QWidget</extends>
    <header>uitk.widgets.footer</header>
+  </customwidget>
+  <customwidget>
+   <class>SpinBox</class>
+   <extends>QDoubleSpinBox</extends>
+   <header>uitk.widgets.spinBox</header>
   </customwidget>
  </customwidgets>
  <resources/>

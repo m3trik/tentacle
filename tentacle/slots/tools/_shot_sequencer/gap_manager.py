@@ -221,25 +221,39 @@ class GapManagerMixin:
           before gives way (``ShotSequencer.set_shot_edge``, *push*).
         * **Shift+drag** -- its keys are retimed into the new range.
         """
-        if self.sequencer is None:
+        if (
+            self.sequencer is None
+            or abs(new_next_start - original_next_start) < TIME_SNAP_EPS
+        ):
             return
-
-        delta = new_next_start - original_next_start
-        if abs(delta) < TIME_SNAP_EPS:
-            return
-
         target = self._find_shot_by_start(original_next_start)
-        if target is None:
+        if target is None or self._refuse_if_gap_locked(target, "left"):
             return
-        if self._refuse_if_gap_locked(target, "left"):
-            return
+        self._drag_shot_edge(
+            target,
+            # The head cap: the FIRST shot's start, with no gap before it to
+            # slide into.
+            is_cap=self._neighbour_shots(target.shot_id)["merge_prev"] is None,
+            edge={"new_start": new_next_start},
+            bounds=(new_next_start, target.end),
+            slide=(original_next_start, new_next_start),
+        )
 
+    def _drag_shot_edge(self, shot, is_cap: bool, edge: dict, bounds, slide) -> None:
+        """Carry out a gap handle's drag on *shot*, the grammar both edges share
+        (:meth:`on_gap_resized`, :meth:`on_gap_left_resized`).
+
+        Parameters:
+            shot: The shot whose start or end the handle is.
+            is_cap: No shot lies beyond that edge. It is then the shot's own
+                bound, so a plain drag moves the bound alone, keys staying, as
+                every other shot border does -- never a slide of the whole shot.
+            edge: The edge's new time, as ``ShotSequencer.set_shot_edge`` takes it.
+            bounds: The shot's ``(start, end)`` with that edge moved.
+            slide: The shot's start before and after a slide by the drag.
+        """
         ctrl_held, shift_held = self._drag_modifiers()
-        # The head cap: the FIRST shot's start, with no gap before it to
-        # slide into.  A shot's own bound, so it moves as every other shot
-        # border does -- the bound alone, keys stay (nothing upstream to
-        # ripple) -- never a slide of the whole shot.
-        is_head_cap = self._neighbour_shots(target.shot_id)["merge_prev"] is None
+        start, asked = slide
         landed = None
 
         self._syncing = True
@@ -249,27 +263,22 @@ class GapManagerMixin:
             ) as edit:
                 if ctrl_held or shift_held:
                     if self.sequencer.set_shot_edge(
-                        target.shot_id,
-                        new_start=new_next_start,
-                        scale=shift_held,
-                        push=True,
+                        shot.shot_id, **edge, scale=shift_held, push=True
                     ):
                         # Ctrl moves the bound and nothing else, samples
                         # included; a Shift retime carried its own.
                         self.sequencer.reconcile_system_edits(follow=shift_held)
-                elif is_head_cap:
-                    self.sequencer.resize_shot_bounds(
-                        target.shot_id, new_next_start, target.end
-                    )
+                elif is_cap:
+                    self.sequencer.resize_shot_bounds(shot.shot_id, *bounds)
                 else:
                     landed = self.sequencer.slide_shot(
-                        target.shot_id, new_next_start, direction=None
+                        shot.shot_id, asked, direction=None
                     )
         finally:
             self._syncing = False
         if not edit.refused:
             self._gap_edit_epilogue()
-            self._say_held_slide(target, original_next_start, new_next_start, landed)
+            self._say_held_slide(shot, start, asked, landed)
 
     def on_gap_left_resized(
         self, original_prev_end: float, new_prev_end: float
@@ -289,51 +298,19 @@ class GapManagerMixin:
           else moves, and past the gap the shot after gives way.
         * **Shift+drag** -- its keys are retimed into the new range.
         """
-        if self.sequencer is None:
-            return
-
         delta = new_prev_end - original_prev_end
-        if abs(delta) < TIME_SNAP_EPS:
+        if self.sequencer is None or abs(delta) < TIME_SNAP_EPS:
             return
-
         target = self._find_shot_by_end(original_prev_end)
-        if target is None:
+        if target is None or self._refuse_if_gap_locked(target, "right"):
             return
-        if self._refuse_if_gap_locked(target, "right"):
-            return
-
-        ctrl_held, shift_held = self._drag_modifiers()
-        is_tail_cap = self._neighbour_shots(target.shot_id)["merge_next"] is None
-        start, landed = target.start, None
-
-        self._syncing = True
-        try:
-            with self.sequencer.store.scene_edit(
-                "Resize Gap", on_refusal=self._report_boundary_refusal
-            ) as edit:
-                if ctrl_held or shift_held:
-                    if self.sequencer.set_shot_edge(
-                        target.shot_id,
-                        new_end=new_prev_end,
-                        scale=shift_held,
-                        push=True,
-                    ):
-                        # Ctrl moves the bound and nothing else, samples
-                        # included; a Shift retime carried its own.
-                        self.sequencer.reconcile_system_edits(follow=shift_held)
-                elif is_tail_cap:
-                    self.sequencer.resize_shot_bounds(
-                        target.shot_id, target.start, new_prev_end
-                    )
-                else:
-                    landed = self.sequencer.slide_shot(
-                        target.shot_id, start + delta, direction=None
-                    )
-        finally:
-            self._syncing = False
-        if not edit.refused:
-            self._gap_edit_epilogue()
-            self._say_held_slide(target, start, start + delta, landed)
+        self._drag_shot_edge(
+            target,
+            is_cap=self._neighbour_shots(target.shot_id)["merge_next"] is None,
+            edge={"new_end": new_prev_end},
+            bounds=(target.start, new_prev_end),
+            slide=(target.start, target.start + delta),
+        )
 
     def on_gap_moved(
         self,

@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>200</width>
-    <height>167</height>
+    <height>186</height>
    </rect>
   </property>
   <property name="tabShape">
@@ -128,7 +128,7 @@
               </size>
              </property>
              <property name="toolTip">
-              <string>Start the operation using any selected mesh objects.</string>
+              <string>Show the mirrored result of the selected objects, and keep it current as the options change.</string>
              </property>
              <property name="text">
               <string>Preview</string>
@@ -145,6 +145,51 @@
             </widget>
            </item>
           </layout>
+         </item>
+         <item row="2" column="0">
+          <widget class="QCheckBox" name="chk001">
+           <property name="text">
+            <string>—</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="1">
+          <widget class="QRadioButton" name="chk002">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>X</string>
+           </property>
+          </widget>
+         </item>
+         <item row="2" column="2">
+          <widget class="QRadioButton" name="chk003">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>Y</string>
+           </property>
+          </widget>
          </item>
          <item row="2" column="3">
           <widget class="QRadioButton" name="chk004">
@@ -168,7 +213,154 @@
            </property>
           </widget>
          </item>
+         <item row="7" column="0" colspan="4">
+          <widget class="ComboBox" name="cmb000">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Where the mirror plane is.
+
+Manip and Object: through the object's pivot, across its own axes. World: through the world's origin. Bounding Box (center): cuts the object in the middle and mirrors one half onto the other. Bounding Box (border): at the edge of the object, across the world's axes.</string>
+           </property>
+           <property name="maxVisibleItems">
+            <number>40</number>
+           </property>
+           <property name="maxCount">
+            <number>500</number>
+           </property>
+           <property name="sizeAdjustPolicy">
+            <enum>QComboBox::AdjustToContents</enum>
+           </property>
+           <property name="frame">
+            <bool>true</bool>
+           </property>
+           <item>
+            <property name="text">
+             <string>Pivot:  Manip</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>Pivot:  Object</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>Pivot:  World</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>Pivot:  Bounding Box (center)</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>Pivot:  Bounding Box (border)</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+         <item row="8" column="0" colspan="4">
+          <widget class="ComboBox" name="cmb001">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>19</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>What becomes of the mirrored half.
+
+OFF makes it a separate object. The others put it into the mesh it came from: Combine leaves the seam open, Border Edges welds it, Extrude bridges it with faces.</string>
+           </property>
+           <property name="maxVisibleItems">
+            <number>40</number>
+           </property>
+           <property name="maxCount">
+            <number>500</number>
+           </property>
+           <property name="sizeAdjustPolicy">
+            <enum>QComboBox::AdjustToContents</enum>
+           </property>
+           <property name="frame">
+            <bool>true</bool>
+           </property>
+           <item>
+            <property name="text">
+             <string>Merge:  OFF</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>Merge:  Combine</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>Merge:  Border Edges</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string>Merge:  Extrude</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+         <item row="9" column="0" colspan="4">
+          <widget class="QCheckBox" name="chk007">
+           <property name="toolTip">
+            <string>Output a linked instance instead of new geometry: the mirrored half shares the source's shape, so editing either half updates both.
+
+Merge Mode and Delete Original have nothing to act on and are disabled. The Bounding Box (center) pivot cuts geometry, so it cannot be used with this.
+
+Best for modeling. The linked half carries a negative scale, which game engines handle unevenly (inverted normal-map handedness, collider and batching warnings), so bake it to real geometry before export (Un-Instance, then freeze scale), or mirror with this off.</string>
+           </property>
+           <property name="text">
+            <string>Instance</string>
+           </property>
+          </widget>
+         </item>
+         <item row="10" column="0" colspan="4">
+          <widget class="QCheckBox" name="chk006">
+           <property name="toolTip">
+            <string>Delete the original after mirroring; the mirrored copy takes its name (only applies when Merge is OFF).</string>
+           </property>
+           <property name="text">
+            <string>Delete Original</string>
+           </property>
+          </widget>
+         </item>
          <item row="11" column="0" colspan="4">
+          <widget class="QCheckBox" name="chk008">
+           <property name="toolTip">
+            <string>Mirror everything under the selected objects too.
+
+Off: only what is selected is mirrored, so a group selected alone gives an empty group.</string>
+           </property>
+           <property name="text">
+            <string>Mirror Children</string>
+           </property>
+          </widget>
+         </item>
+         <item row="12" column="0" colspan="4">
           <layout class="QHBoxLayout" name="horizontalLayout_2">
            <property name="spacing">
             <number>0</number>
@@ -214,186 +406,6 @@
             </widget>
            </item>
           </layout>
-         </item>
-         <item row="9" column="0" colspan="4">
-          <widget class="QCheckBox" name="chk007">
-           <property name="toolTip">
-            <string>Output a linked instance instead of new geometry: the mirrored half shares the source's shape, so editing either half updates both.
-
-Merge Mode, Delete Original and Un-Instance have nothing to act on and are disabled, as is the Bounding Box (center) pivot: it cuts geometry.
-
-Best for modeling. The linked half carries a negative scale, which game engines handle unevenly (inverted normal-map handedness, collider and batching warnings), so bake it to real geometry before export (Un-Instance, then freeze scale), or mirror with this off.</string>
-           </property>
-           <property name="text">
-            <string>Instance</string>
-           </property>
-          </widget>
-         </item>
-         <item row="10" column="0" colspan="4">
-          <widget class="QCheckBox" name="chk006">
-           <property name="toolTip">
-            <string>Delete the original half after mirroring (only applies when Merge is OFF).</string>
-           </property>
-           <property name="text">
-            <string>Delete Original</string>
-           </property>
-          </widget>
-         </item>
-         <item row="2" column="0">
-          <widget class="QCheckBox" name="chk001">
-           <property name="text">
-            <string>—</string>
-           </property>
-          </widget>
-         </item>
-         <item row="7" column="0" colspan="4">
-          <widget class="ComboBox" name="cmb000">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Controls how the edges of the mirrored geometry are treated.
-
-0 keeps border edges of the mirrored and original geometry separate, 1 automatically merges border edges within the Merge Threshold, or 2 extrudes and connects border edges to form a bridge between the original and mirrored parts.</string>
-           </property>
-           <property name="maxVisibleItems">
-            <number>40</number>
-           </property>
-           <property name="maxCount">
-            <number>500</number>
-           </property>
-           <property name="sizeAdjustPolicy">
-            <enum>QComboBox::AdjustToContents</enum>
-           </property>
-           <property name="frame">
-            <bool>true</bool>
-           </property>
-           <item>
-            <property name="text">
-             <string>Pivot:  Manip</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>Pivot:  Object</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>Pivot:  World</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>Pivot:  Bounding Box (center)</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>Pivot:  Bounding Box (border)</string>
-            </property>
-           </item>
-          </widget>
-         </item>
-         <item row="2" column="2">
-          <widget class="QRadioButton" name="chk003">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="text">
-            <string>Y</string>
-           </property>
-          </widget>
-         </item>
-         <item row="8" column="0" colspan="4">
-          <widget class="ComboBox" name="cmb001">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Controls how the edges of the mirrored geometry are treated.
-
-0 keeps border edges of the mirrored and original geometry separate, 1 automatically merges border edges within the Merge Threshold, or 2 extrudes and connects border edges to form a bridge between the original and mirrored parts.</string>
-           </property>
-           <property name="maxVisibleItems">
-            <number>40</number>
-           </property>
-           <property name="maxCount">
-            <number>500</number>
-           </property>
-           <property name="sizeAdjustPolicy">
-            <enum>QComboBox::AdjustToContents</enum>
-           </property>
-           <property name="frame">
-            <bool>true</bool>
-           </property>
-           <item>
-            <property name="text">
-             <string>Merge:  OFF</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>Merge:  Combine</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>Merge:  Border Edges</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>Merge:  Extrude</string>
-            </property>
-           </item>
-          </widget>
-         </item>
-         <item row="2" column="1">
-          <widget class="QRadioButton" name="chk002">
-           <property name="minimumSize">
-            <size>
-             <width>0</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="maximumSize">
-            <size>
-             <width>16777215</width>
-             <height>19</height>
-            </size>
-           </property>
-           <property name="text">
-            <string>X</string>
-           </property>
-          </widget>
          </item>
         </layout>
        </widget>

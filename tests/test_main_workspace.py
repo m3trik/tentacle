@@ -92,6 +92,9 @@ class _StubList:
     def labels(self):
         return [r.label for r in self.rows]
 
+    def tinted(self):
+        return [r.label for r in self.rows if r.kwargs.get("set_tinted")]
+
 
 def _mark(path):
     """Make *path* a workspace (a ``workspace.mel``)."""
@@ -135,6 +138,21 @@ class TestWorkspaceTab(_MainCase):
         self.assertEqual(widget.rows[0].sublist.labels(), ["Auto Set Workspace"])
         self.assertEqual(widget.rows[1].data, "__editor__")
         self.assertEqual(widget.preset, "expand_right")
+
+    def test_the_rows_that_set_the_project_are_apart_from_the_ones_that_open_it(self):
+        ws = _mark(os.path.join(self.root, "proj"))
+        self.env.workspace_root.return_value = ws
+        self.env.saved_scene_path.return_value = os.path.join(ws, "a.ma")
+        self.env.get_recent_projects.return_value = [ws]
+        widget = _StubList()
+        self.slots.list000_init(widget)
+        self.assertEqual(
+            widget.labels(), ["Set Workspace", "Edit Workspace", "proj", "Scene Directory"]
+        )
+        self.assertEqual(widget.tinted(), ["Set Workspace", "Edit Workspace"])
+        flyout = widget.rows[0].sublist
+        self.assertEqual(flyout.labels(), ["Auto Set Workspace", "Recent Workspaces"])
+        self.assertEqual(flyout.tinted(), ["Auto Set Workspace"])
 
     def test_the_workspace_row_browses_its_folders(self):
         os.makedirs(os.path.join(self.root, "scenes"))
@@ -206,6 +224,20 @@ class TestSceneDirRow(_MainCase):
         self.slots.list000(copy_row)
         clipboard = self.sb.QtWidgets.QApplication.clipboard.return_value
         clipboard.setText.assert_called_once_with(os.path.normpath(self.root))
+
+    def test_copy_paths_flyout_copies_the_path_with_the_filename(self):
+        scene = os.path.join(self.root, "shot.ma")
+        # Maya names a scene forward-slashed; the copied path must be native.
+        self.env.saved_scene_path.return_value = scene.replace("\\", "/")
+        rows = _StubList()
+        self.slots._add_scene_dir_row(rows)
+        (copy_row,) = rows.rows[0].sublist.rows
+        (file_row,) = copy_row.sublist.rows
+        self.assertEqual(file_row.label, "With Filename")
+        self.assertEqual(file_row.kwargs.get("setToolTip"), os.path.normpath(scene))
+        self.slots.list000(file_row)
+        clipboard = self.sb.QtWidgets.QApplication.clipboard.return_value
+        clipboard.setText.assert_called_once_with(os.path.normpath(scene))
 
     def test_unsaved_or_moved_scene_adds_nothing(self):
         rows = _StubList()

@@ -28,7 +28,7 @@ from tentacle.slots.tools.blendshape_animator import (
 
 
 def _status(value):
-    """An ``ApplyStatus``-like result (both hosts' enum carries ``.value``)."""
+    """A ``ptk.TweenStatus``-like result (both hosts' enum carries ``.value``)."""
     return SimpleNamespace(value=value)
 
 
@@ -58,6 +58,14 @@ def _panel(tk=None, has_setup=True):
         for animator in (engine, cls.from_existing.return_value):
             animator.tween_topology.return_value = (None, [])
             animator.apply_tweens.return_value = []
+            animator.results, animator.unapplied = [], []
+            animator.target_differs, animator.left_in_view = False, []
+            animator.strays, animator.guesses, animator.kept = [], [], []
+            animator.displaced, animator.unclaimed, animator.remarks = [], [], []
+            animator.guessed.side_effect = lambda tweens: [False for _t in tweens]
+            animator.flaw = None
+            animator.frame_range.return_value = (1, 100)
+            animator.worked_on.return_value = []
     return BlendshapeAnimatorSlots(sb), sb
 
 
@@ -106,8 +114,13 @@ class TestBlendshapeSetup(_PanelCase):
         slots, sb = _panel(has_setup=False)
         slots._on_first_show()
         mgr = sb.tk.ScriptJobManager.instance.return_value
-        mgr.subscribe.assert_called_once_with(
-            "SelectionChanged", slots._on_selection_changed, owner=slots
+        self.assertEqual(
+            mgr.subscribe.call_args_list,
+            [
+                mock.call("SelectionChanged", slots._on_selection_changed, owner=slots),
+                mock.call("Undo", slots._on_undo, owner=slots),
+                mock.call("Redo", slots._on_undo, owner=slots),
+            ],
         )
         mgr.connect_cleanup.assert_called_once_with(
             sb.loaded_ui.blendshape_animator, owner=slots
@@ -136,6 +149,37 @@ class TestBlendshapeSetup(_PanelCase):
         self.assertTrue(slots._try_bind_from_selection())
         cls.from_existing.assert_called_once_with("other")
         self.assertIs(slots.animator, cls.from_existing.return_value)
+
+    def test_a_load_says_how_many_tweens_to_look_at(self):
+        """An older file's: the list has none of those that are of no morph. And whether the
+        morph itself plays wrong, which keeps every one of them out."""
+        for strays, guesses, flaw, told, *remarks in (
+            ([], [], None, None),
+            (["a", "b"], [], None, "2 tween(s) of no morph"),
+            ([], ["c"], None, "1 tween(s) taken by a guess"),
+            (["a"], ["b", "c"], None, "1 tween(s) of no morph, 2 tween(s) taken by a guess"),
+            ([], [], "it plays wrong", "other: its morph plays wrong (see the log)"),
+            (["a"], [], "it plays wrong", "its morph plays wrong, 1 tween(s) of no morph"),
+            (["a"], [], None, "other: 1 remark(s) on its morph, 1 tween(s) of no morph", "no driver"),
+        ):
+            for how in ("first shown", "base selected", "loaded"):
+                with self.subTest(told=told, how=how):
+                    slots, sb = _panel(has_setup=False)
+                    cls = sb.tk.BlendshapeAnimator
+                    loaded = cls.from_existing.return_value
+                    loaded.base_mesh, loaded.strays, loaded.guesses = "other", strays, guesses
+                    loaded.flaw, loaded.remarks = flaw, remarks
+                    cls.selected_base.return_value = "other"
+                    {
+                        "first shown": slots._on_first_show,
+                        "base selected": slots._on_selection_changed,
+                        "loaded": slots._action_from_existing,
+                    }[how]()
+                    said, level = self.status(sb)
+                    self.assertTrue(said.startswith("Loaded existing setup on other"), said)
+                    self.assertEqual(level == "warning", bool(told))
+                    self.assertEqual("see the log" in said, bool(told))
+                    self.assertIn(told or "", said)
 
     def test_a_failed_load_keeps_the_bound_setup(self):
         slots, sb = _panel()
@@ -175,6 +219,152 @@ class TestBlendshapeSetup(_PanelCase):
             start_frame=1, end_frame=40, name="morph", test_setup=False
         )
         self.assertEqual(self.status(sb), ("Setup created: base -> target", "success"))
+
+    def test_a_create_says_what_of_the_target_the_morph_has_not(self):
+        """Created again after the target was sculpted on, it keeps the shape it had."""
+        slots, sb = _panel()
+        slots.animator.create.return_value = True
+        slots.animator.target_differs = True
+        slots.b000(None)
+        said, level = self.status(sb)
+        self.assertEqual(level, "warning")
+        self.assertIn("base -> target", said)
+        self.assertIn("does not hold the shape target has now", said)
+
+    def test_an_undo_reads_the_scene_again(self):
+        """What an undo took back is no longer applied, and its rows' meshes are others."""
+        slots, sb = _panel()
+        slots._row_status["a"] = "applied"
+        ui = sb.loaded_ui.blendshape_animator
+        slots.animator.has_setup.return_value = False
+        slots._on_undo()
+        self.assertEqual(slots._row_status, {})
+        ui.tree000.clear.assert_called_once_with()
+        ui.export_group.setEnabled.assert_called_once_with(False)
+
+    def test_an_undo_writes_again_what_tells_the_tweens(self):
+        """Before the rows are read: a load is no undo step of its own in Blender, so an
+        undo takes back what it wrote."""
+        slots, _ = _panel()
+        asked = slots.animator
+        asked.mock_calls.clear()
+        slots._on_undo()
+        names = [call[0] for call in asked.mock_calls]
+        self.assertLess(names.index("relink"), names.index("tween_topology"))
+
+    def test_a_tween_sculpted_again_is_pending(self):
+        """The morph has its shape no more; asked only of a row shown as applied whose mesh
+        is or was selected, and the rows are read again only where one is stale."""
+        slots, sb = _panel()
+        tree = sb.loaded_ui.blendshape_animator.tree000
+        a, b, c = (_tween(name) for name in "abc")
+        slots.animator.tween_topology.return_value = (8, [(a, 8), (b, 8), (c, 8)])
+        slots.animator.in_morph.side_effect = lambda tweens: [t is not b for t in tweens]
+        asked, worked_on = slots.animator.in_morph, slots.animator.worked_on
+        worked_on.return_value = ["a", "b", "c"]
+        slots._on_selection_changed()
+        slots.animator.tween_topology.assert_not_called()
+
+        slots._row_status = {"a": "applied", "b": "applied", "c": "error"}
+        worked_on.return_value = []  # they were until now
+        slots._on_selection_changed()
+        asked.assert_called_once_with([a, b])
+        self.assertEqual(slots._row_status, {"a": "applied", "c": "error"})
+        rows = [call.args[0] for call in tree.addTopLevelItem.call_args_list]
+        self.assertEqual(
+            [row.text(COL_STATUS) for row in rows], ["Applied", "Pending", "Error"]
+        )
+        tree.clear.reset_mock()
+        asked.reset_mock()
+        slots._row_status["b"] = "applied"
+        slots._on_selection_changed()  # nor was one since: none is read
+        slots._refresh_tree()
+        asked.assert_not_called()
+        self.assertEqual(slots._row_status["b"], "applied")
+
+        worked_on.return_value = ["b"]
+        slots._refresh_tree()
+        asked.assert_called_once_with([b])
+        self.assertEqual(slots._row_status, {"a": "applied", "c": "error"})
+
+    def test_a_row_clicked_away_from_is_still_asked_for(self):
+        """The panel's own click selects another mesh: the one until now was sculpted."""
+        slots, _sb = _panel()
+        a, b = (_tween(name) for name in "ab")
+        slots.animator.tween_topology.return_value = (8, [(a, 8), (b, 8)])
+        slots.animator.in_morph.side_effect = lambda tweens: [t is not a for t in tweens]
+        slots._row_status = {"a": "applied", "b": "applied"}
+        slots.animator.worked_on.return_value = ["a"]
+        slots._syncing_selection = True
+        slots._on_selection_changed()
+        slots.animator.worked_on.return_value = ["b"]
+        slots._on_selection_changed()
+        slots._syncing_selection = False
+        slots.animator.in_morph.assert_not_called()
+        slots.animator.worked_on.return_value = []
+        slots._on_selection_changed()
+        self.assertEqual(slots._row_status, {"b": "applied"})
+
+    def test_the_base_worked_on_asks_for_every_applied_row(self):
+        """A corrective may have been muted there, or the morph's own key sculpted."""
+        for before, after in ((["base"], []), ([], ["base"]), (["base"], ["mine"])):
+            with self.subTest(before=before, after=after):
+                slots, _sb = _panel()
+                a, b = (_tween(name) for name in "ab")
+                slots.animator.tween_topology.return_value = (8, [(a, 8), (b, 8)])
+                slots.animator.worked_on.return_value = before
+                slots._on_selection_changed()
+                slots._row_status = {"a": "applied", "b": "applied"}
+                slots.animator.in_morph.side_effect = lambda tweens: [t is a for t in tweens]
+                slots.animator.worked_on.return_value = after
+                slots._on_selection_changed()
+                self.assertEqual(slots._row_status, {"a": "applied"})
+                slots.animator.in_morph.reset_mock()
+                slots.animator.worked_on.return_value = ["mine"]
+                slots._on_selection_changed()
+                slots.animator.in_morph.reset_mock()
+                slots._on_selection_changed()  # what is no part of the setup
+                slots.animator.in_morph.assert_not_called()
+
+    def test_a_setup_that_is_bound_has_every_applied_row_asked_for(self):
+        """Its tweens may have been sculpted while another was."""
+        for how in ("selected", "loaded", "created", "recovered"):
+            with self.subTest(how=how):
+                slots, sb = _panel()
+                cls = sb.tk.BlendshapeAnimator
+                other = cls.from_existing.return_value
+                cls.recover_setup.return_value = other
+                a, b = (_tween(name) for name in "ab")
+                for animator in (slots.animator, other):
+                    animator.tween_topology.return_value = (8, [(a, 8), (b, 8)])
+                    animator.in_morph.side_effect = lambda tweens: [t is a for t in tweens]
+                slots._row_status = {"a": "applied", "b": "applied"}
+                if how == "selected":
+                    cls.selected_base.return_value = "other"
+                    slots._on_selection_changed()
+                else:
+                    {
+                        "loaded": slots._action_from_existing,
+                        "created": lambda: slots.b000(None),
+                        "recovered": slots._action_recover_setup,
+                    }[how]()
+                self.assertEqual(slots._row_status, {"a": "applied"})
+
+    def test_the_trees_refresh_asks_for_every_applied_row(self):
+        """What a person did to the morph itself (muted it, say) shows by no selection."""
+        slots, sb = _panel()
+        a, b = (_tween(name) for name in "ab")
+        slots.animator.tween_topology.return_value = (8, [(a, 8), (b, 8)])
+        slots.animator.in_morph.side_effect = lambda tweens: [False] * len(tweens)
+        slots._row_status = {"a": "applied", "b": "applied"}
+        actions = sb.loaded_ui.blendshape_animator.tree000.header_actions
+        (refresh,) = [
+            call.kwargs["callback"]
+            for call in actions.add.call_args_list
+            if call.args[0] == "refresh"
+        ]
+        refresh()
+        self.assertEqual(slots._row_status, {})
 
     def test_load_from_existing_replaces_the_animator(self):
         slots, sb = _panel()
@@ -285,23 +475,311 @@ class TestBlendshapeEdit(_PanelCase):
 
 
 class TestBlendshapeExport(_PanelCase):
+    #: Two tweens the morph has not the shape of, as the engine tells them.
+    LEFT = [
+        (_tween("b"), _status("skipped_duplicate")),
+        (_tween("c"), _status("error")),
+    ]
+
+    def test_a_finalize_that_is_not_whole_names_what_stays(self):
+        slots, sb = _panel()
+        flags = _option_box()
+        slots.animator.finalize_for_export.return_value = True
+        slots.b008(flags)
+        self.assertEqual(self.status(sb), ("Finalized for export.", "success"))
+
+        slots.animator.finalize_for_export.return_value = False
+        slots.animator.results = [(_tween(None), _status("applied")), *self.LEFT]
+        slots.animator.unapplied = self.LEFT
+        slots.b008(flags)
+        said, level = self.status(sb)
+        self.assertEqual(level, "warning")
+        self.assertIn("not whole", said)
+        self.assertIn("b, c", said)
+        self.assertEqual(slots._row_status, {"b": "skipped_duplicate", "c": "error"})
+
+        slots.animator.results = slots.animator.unapplied = []
+        slots.animator.target_differs = True  # sculpted since the morph was made of it
+        slots.b008(flags)
+        said, level = self.status(sb)
+        self.assertEqual(level, "warning")
+        self.assertIn("not whole", said)
+        self.assertIn("kept: target", said)
+        self.assertNotIn("delete", said.lower())  # it may be the only copy: the log says
+
+        slots.animator.target_differs = False
+        slots.b008(flags)
+        self.assertEqual(self.status(sb)[1], "error")
+
+    def test_a_finalize_names_what_it_could_not_put_away(self):
+        """It is in the morph, so the export is whole, but the mesh is in the way."""
+        slots, sb = _panel()
+        slots.animator.finalize_for_export.return_value = True
+        slots.animator.left_in_view = ["a"]
+        slots.b008(_option_box())
+        said, level = self.status(sb)
+        self.assertEqual(level, "warning")
+        self.assertIn("Finalized for export. Still in view: a", said)
+        slots.b004(_option_box())  # the finalize's, not a cleanup's
+        self.assertEqual(self.status(sb), ("Cleanup complete.", "success"))
+
+    def test_a_finalize_names_the_target_of_nobody_knows_which_morph(self):
+        slots, sb = _panel()
+        slots.animator.finalize_for_export.return_value = True
+        slots.animator.unclaimed = ["smile"]
+        slots.b008(_option_box())
+        self.assertEqual(
+            self.status(sb),
+            ("Finalized for export. Target of an unknown morph: smile. See the log.", "warning"),
+        )
+
+    def test_a_finalize_names_the_meshes_it_kept(self):
+        """Their morph was a guess: the person says when they can go."""
+        slots, sb = _panel()
+        slots.animator.finalize_for_export.return_value = True
+        slots.animator.kept = ["a", "b"]
+        slots.b008(_option_box())
+        said, level = self.status(sb)
+        self.assertEqual(level, "warning")
+        self.assertEqual(said, "Finalized for export. Kept, hidden: a, b. See the log.")
+        slots.b004(_option_box())  # the finalize's, not a cleanup's
+        self.assertEqual(self.status(sb), ("Cleanup complete.", "success"))
+
+    def test_every_edit_counts_the_shapes_it_replaced(self):
+        """Each is kept as a mesh on no object, which only the log names."""
+        slots, sb = _panel()
+        applied = slots.animator.apply_tweens.return_value = [(_tween("a"), _status("applied"))]
+        slots.animator.finalize_for_export.return_value = True
+        slots.animator.displaced = ["morph_tween_w500_before", "morph_tween_w750_before"]
+        kept = "Replaced 2 shape(s), each kept as a mesh. See the log."
+        for act, done in (
+            (slots.b008, "Finalized for export."),
+            (slots.b004, "Cleanup complete."),
+            (slots.b006, f"Applied {len(applied)}/1, skipped 0, errors 0."),
+        ):
+            act(_option_box())
+            self.assertEqual(self.status(sb), (f"{done} {kept}", "warning"))
+        slots.animator.displaced = []
+        slots.b006(_option_box())
+        self.assertEqual(self.status(sb), ("Applied 1/1, skipped 0, errors 0", "success"))
+
+    def test_every_edit_points_to_what_the_log_says_of_the_morph(self):
+        """That an in-between is left out of it, or is driven anew: with no tween too."""
+        slots, sb = _panel()
+        slots.animator.finalize_for_export.return_value = True
+        slots.animator.remarks = ["'morph_tween_w500' is left as it is"]
+        came = [(_tween("a"), _status("applied"))]
+        for act, results, done in (
+            (slots.b008, [], "Finalized for export."),
+            (slots.b006, came, "Applied 1/1, skipped 0, errors 0."),
+            (slots.b006, [], "No tweens to apply."),
+        ):
+            slots.animator.apply_tweens.return_value = results
+            act(_option_box())
+            self.assertEqual(self.status(sb), (f"{done} See the log.", "warning"))
+
+    def test_every_row_shows_what_came_of_it(self):
+        """One that was in error and is applied now is, after a cleanup or a recover too."""
+        slots, sb = _panel()
+        came = [(_tween("a"), _status("applied")), *self.LEFT]
+        recovered = sb.tk.BlendshapeAnimator.recover_setup.return_value
+        recovered.tween_topology.return_value = (None, [])
+        recovered.target_differs = False
+        for animator in (slots.animator, recovered):
+            animator.in_morph.side_effect = lambda tweens: [True] * len(tweens)
+        for act in (
+            lambda: slots.b004(_option_box()),
+            slots._action_recover_setup,
+            lambda: slots.b008(_option_box()),
+        ):
+            slots._row_status = {"a": "error"}
+            for animator in (slots.animator, recovered):
+                animator.results, animator.unapplied = came, self.LEFT
+            act()
+            self.assertEqual(
+                slots._row_status,
+                {"a": "applied", "b": "skipped_duplicate", "c": "error"},
+            )
+
+    def _delete(self, slots, sb, tweens):
+        """The row menu's last action, on *tweens*."""
+        rows = [mock.MagicMock() for _tween in tweens]
+        for row, tween in zip(rows, tweens):
+            row.data.return_value = tween
+        tree = sb.loaded_ui.blendshape_animator.tree000
+        tree.selectedItems.return_value = rows
+        slots.animator.delete_tweens.side_effect = lambda ts: [t.mesh for t in ts]
+        with mock.patch(
+            "tentacle.slots.tools.blendshape_animator.QtWidgets.QMenu"
+        ) as menu_class:
+            menu = menu_class.return_value
+            actions = []
+            menu.addAction.side_effect = lambda _text: (
+                actions.append(mock.MagicMock()),
+                actions[-1],
+            )[1]
+            menu.exec_.side_effect = lambda _pos: actions[-1]
+            slots._show_tree_context_menu(mock.MagicMock())
+
+    def test_delete_asks_for_a_tween_whose_shape_the_morph_has_not(self):
+        """Read then, whatever its row says: deleting it loses what was sculpted."""
+        a, b = (_tween(name) for name in "ab")
+        for answer in (False, True):
+            with self.subTest(answer=answer):
+                slots, sb = _panel()
+                slots._row_status = {"a": "applied", "b": "applied"}
+                slots.animator.in_morph.side_effect = lambda ts: [t is a for t in ts]
+                sb.confirm.return_value = answer
+                self._delete(slots, sb, [a, b])
+                question = sb.confirm.call_args.args[0]
+                self.assertIn("the shape of b:", question)
+                self.assertEqual(sb.confirm.call_args.kwargs["default"], "Cancel")
+                if answer:
+                    slots.animator.delete_tweens.assert_called_once_with([a, b])
+                    self.assertEqual(slots._row_status, {})
+                else:
+                    slots.animator.delete_tweens.assert_not_called()
+                    self.assertEqual(slots._row_status, {"a": "applied"})
+
+    def test_delete_asks_for_a_tween_that_is_the_morphs_by_a_guess(self):
+        """This morph has its shape, but it may be another's, which has it not."""
+        a, b, c = (_tween(name) for name in "abc")
+        for answer in (False, True):
+            with self.subTest(answer=answer):
+                slots, sb = _panel()
+                slots.animator.in_morph.side_effect = lambda ts: [t is not c for t in ts]
+                slots.animator.guessed.side_effect = lambda ts: [t is not a for t in ts]
+                sb.confirm.return_value = answer
+                self._delete(slots, sb, [a, b, c])
+                question = sb.confirm.call_args.args[0]
+                self.assertIn("the shape of c:", question)
+                self.assertIn("the morph of b is a guess", question)
+                self.assertEqual(slots.animator.delete_tweens.call_count, int(answer))
+
+    def test_delete_asks_nothing_where_the_morph_has_the_shape(self):
+        slots, sb = _panel()
+        a = _tween("a")
+        slots.animator.in_morph.side_effect = lambda ts: [True for _t in ts]
+        self._delete(slots, sb, [a])
+        slots.animator.in_morph.assert_called_once_with([a])
+        sb.confirm.assert_not_called()
+        slots.animator.delete_tweens.assert_called_once_with([a])
+
+    def test_a_cleanup_and_a_recover_name_what_stays(self):
+        slots, sb = _panel()
+        slots.b004(_option_box())
+        self.assertEqual(self.status(sb), ("Cleanup complete.", "success"))
+        slots.animator.results = slots.animator.unapplied = self.LEFT
+        slots.b004(_option_box())
+        self.assertEqual(self.status(sb)[1], "warning")
+        self.assertIn("b, c", self.status(sb)[0])
+
+        recovered = sb.tk.BlendshapeAnimator.recover_setup.return_value
+        recovered.base_mesh, recovered.target_differs = "base", False
+        recovered.results = recovered.unapplied = recovered.remarks = []
+        recovered.tween_topology.return_value = (None, [])
+        slots._action_recover_setup()
+        self.assertEqual(self.status(sb), ("Recovered setup on base.", "success"))
+        recovered.results = recovered.unapplied = self.LEFT
+        slots._action_recover_setup()
+        self.assertEqual(self.status(sb)[1], "warning")
+        self.assertIn("b, c", self.status(sb)[0])
+
+    def test_many_that_stay_are_counted_not_all_named(self):
+        slots, sb = _panel()
+        slots.animator.unapplied = [(_tween(f"t{i}"), _status("error")) for i in range(9)]
+        slots.animator.results = slots.animator.unapplied
+        slots.b004(_option_box())
+        self.assertIn("t0, t1, t2 and 6 more", self.status(sb)[0])
+
+    def test_a_mismatched_tween_is_not_deleted_by_default(self):
+        slots, _ = _panel()
+        widget = mock.MagicMock()
+        slots.b004_init(widget)
+        checked = {
+            c.kwargs["setObjectName"]: c.kwargs["setChecked"]
+            for c in widget.option_box.menu.add.call_args_list
+        }
+        self.assertEqual(
+            checked, {"apply_valid_only": True, "delete_mismatched": False}
+        )
+
+    def test_a_target_that_stays_is_said(self):
+        slots, sb = _panel()
+        slots.animator.remove_target_for_export.return_value = False
+        slots.b007(None)
+        said, level = self.status(sb)
+        self.assertEqual(level, "warning")
+        self.assertIn("target stays: see the log", said)
+        slots.animator.target_differs = True
+        slots.b007(None)
+        said, level = self.status(sb)
+        self.assertEqual(level, "warning")
+        self.assertIn("target stays: the morph does not play the shape it has now", said)
+        self.assertNotIn("delete", said.lower())
+
+    def test_a_recovered_range_is_said_as_sure_as_it_is(self):
+        """The morph's own keys, a range the tweens give back whole or nearly, and the
+        default one, which is none that was lost."""
+        for kept, remembered, words, level in (
+            ((5, 25), None, "still has its keys (5 to 25)", "info"),
+            (None, (5, 25, 0), "recovered: 5 to 25", "success"),
+            (None, (5517, 5767, 90), "up to 90 frame(s) off", "warning"),
+            (None, None, "default range, 1 to 100", "warning"),
+        ):
+            with self.subTest(kept=kept, remembered=remembered):
+                slots, sb = _panel()
+                after = kept or (remembered or (1, 100))[:2]
+                slots.animator.frame_range.side_effect = [kept, after]
+                slots.animator.remembered_range.return_value = remembered
+                slots.animator.recover_animation.return_value = True
+                slots.b005(None)
+                said, said_level = self.status(sb)
+                self.assertIn(words, said)
+                self.assertEqual(said_level, level)
+                self.assertEqual("recovered" in said.lower(), bool(remembered))
+                slots.animator.recover_animation.assert_called_once_with()
+
+    def test_a_recovery_that_fails_is_an_error(self):
+        slots, sb = _panel()
+        slots.animator.frame_range.return_value = None
+        slots.animator.remembered_range.return_value = None
+        slots.animator.recover_animation.return_value = False
+        slots.b005(None)
+        self.assertEqual(self.status(sb)[1], "error")
+
     def test_apply_all_reports_each_status(self):
         slots, sb = _panel()
-        slots.animator.apply_tweens.return_value = [
+        slots.animator.apply_tweens.return_value = slots.animator.results = [
             (_tween("a"), _status("applied")),
-            (_tween("b"), _status("skipped_duplicate")),
-            (_tween("c"), _status("error")),
+            *self.LEFT,
         ]
+        slots.animator.unapplied = self.LEFT
         slots.b006(_option_box(skip_duplicates=False, validate_topology=True))
         slots.animator.apply_tweens.assert_called_once_with(
             None, skip_duplicates=False, validate_topology=True
         )
         self.assertEqual(
-            self.status(sb), ("Applied 1/3, skipped 1, errors 1", "warning")
+            self.status(sb),
+            (
+                "Applied 1/3, skipped 1, errors 1. Not in the morph: b, c. See the log.",
+                "warning",
+            ),
         )
         self.assertEqual(
             slots._row_status, {"a": "applied", "b": "skipped_duplicate", "c": "error"}
         )
+
+    def test_apply_all_says_that_the_morph_itself_is_why_nothing_was(self):
+        slots, sb = _panel()
+        slots.animator.apply_tweens.return_value = slots.animator.results = self.LEFT
+        slots.animator.unapplied, slots.animator.flaw = self.LEFT, "it plays wrong"
+        slots.b006(_option_box(skip_duplicates=False, validate_topology=True))
+        self.assertEqual(
+            self.status(sb),
+            ("Nothing applied: the morph itself plays wrong. See the log.", "error"),
+        )
+        self.assertEqual(slots._row_status["c"], "error")
 
     def test_cleanup_and_finalize_take_the_option_box_flags(self):
         slots, _ = _panel()

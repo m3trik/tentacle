@@ -9,8 +9,9 @@ an existing session)::
     blender --background --factory-startup --python tentacle/tests/blender/duplicate_check.py
 
 Mirrors ``tests/test_duplicate.py`` (whose Maya class drives the real ``mtk``)
-with real ``bpy.data`` objects and fake option-box widgets -- no Qt needed,
-since ``DuplicateSlots.__new__`` bypasses ``__init__`` and ``sb.tk`` is ``btk``.
+with real ``bpy.data`` objects and fake option-box widgets
+(``DuplicateSlots.__new__`` bypasses ``__init__`` and ``sb.tk`` is ``btk``); Auto
+Instance's option menu is the real one.
 
 The tb001 cases prove, against real ``bpy``, the bug class once fixed on the
 Maya side: "Select Instanced Objects" must keep the originally selected
@@ -18,6 +19,7 @@ object(s) in the final selection alongside their instances.
 """
 import sys
 import os
+import contextlib
 import logging
 import traceback
 from pathlib import Path
@@ -60,8 +62,10 @@ def fake_widget(**widgets):
 
 
 try:
+    import bmesh
     import bpy
     import blendertk as btk
+    import pythontk as ptk
     from tentacle import tcl_blender  # noqa: F401 — provisions Qt (qtpy/PySide6) for slot imports
     from tentacle.slots.duplicate import DuplicateSlots
 
@@ -74,6 +78,8 @@ try:
             tk=btk,
             # Auto Instance reports through the switchboard's logger.
             logger=logging.getLogger("duplicate_check"),
+            progress=lambda **_: contextlib.nullcontext(lambda *a, **k: True),
+            progress_adapter=lambda update: update,
         )
         return slot
 
@@ -187,13 +193,14 @@ try:
     btk.AutoInstancer.run_once = fake_run_once
     try:
         slot.tb002(fake_widget(
-            s000=0.001, chk004=True, chk005=False, chk006=False, chk007=False,
+            s000=0.001, chk004=True, chk014=True, chk006=False, chk007=False,
             chk008=False, chk009=True, chk010=True, chk011=True, s001=10000.0,
         ))
         check(
             "tb002: forwards nodes=None + the option box + select=True",
             len(captured) == 1 and captured[0][0] is None
             and captured[0][1]["tolerance"] == 0.001
+            and captured[0][1]["check_uvs"] is True
             and captured[0][1]["select"] is True
             and captured[0][1]["return_summary"] is True,
             str(captured),
@@ -205,6 +212,59 @@ try:
         )
     finally:
         btk.AutoInstancer.run_once = original_run_once
+
+    # ---- tb002: its option menu on the real page, opened unseen ----
+    from tentacle.testing import PanelStage
+
+    with PanelStage.open_tool("duplicate") as stage:  # an "off" of the box's old name
+        stage.panel.settings.setValue("chk005/toggled", False)
+        stage.panel.settings.sync()
+    with PanelStage.open_tool("duplicate") as stage:
+        menu = stage.find("tb002").option_box.menu
+        menu.show_as_popup()
+        box = menu.chk014
+        check(
+            "tb002: Check UVs shows in the option menu, and is on",
+            box.isVisible() and box.isEnabled() and box.isChecked()
+            and box.text() == "Check UVs",
+            f"visible={box.isVisible()} on={box.isChecked()} {box.text()!r}",
+        )
+        stage.panel.settings.remove("chk005/toggled")
+
+    # ---- tb002: a real run stopped in its midst, and before it changed anything ----
+    reset()
+    for i in range(6):
+        ball = cube(f"ball{i}", (9 * i, 0, 0))
+        mesh, size = bpy.data.meshes.new(f"ball{i}"), 1 + i // 3
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=16, radius=size)
+        bm.to_mesh(mesh)
+        bm.free()
+        ball.data = mesh
+    balls = [bpy.data.objects[f"ball{i}"] for i in range(6)]
+    select_only(*balls)
+    bpy.ops.ed.undo_push(message="before")
+    for stage, words, left in (
+        ("Comparing meshes", "before it changed anything", 6),
+        ("Making instances", "one Undo takes it back", 4),
+    ):
+        slot = make_slot()
+        slot.sb.progress_adapter = lambda update: lambda done, _, at: at != stage or not done
+        try:
+            slot.tb002(fake_widget(
+                s000=0.001, chk004=True, chk014=True, chk006=False, chk007=False,
+                chk008=False, chk009=True, chk010=True, chk011=True, s001=10000.0,
+            ))
+            ended = "finished"
+        except ptk.OperationCancelled:
+            ended = "stopped"
+        made = len({bpy.data.objects[f"ball{i}"].data for i in range(6)})
+        check(f"tb002: stopped at {stage}, it says what that left",
+              ended == "stopped" and made == left and words in str(slot.sb.messages),
+              f"{ended} {made} {slot.sb.messages}")
+    bpy.ops.ed.undo()
+    made = len({bpy.data.objects[f"ball{i}"].data for i in range(6)})
+    check("tb002: one undo takes a stopped run back", made == 6, str(made))
 
     # ---- b005: Uninstance ----
     reset()

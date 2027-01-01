@@ -39,6 +39,30 @@ class TestSummary(unittest.TestCase):
         )
 
 
+class TestShifts(unittest.TestCase):
+    """What an edit in one shot did to the others' places (2026-12-28: a copy
+    kept the shots after it a frame on, said in the log alone)."""
+
+    def test_the_shots_that_start_elsewhere_are_named(self):
+        was = {0: 0.0, 1: 20.0, 2: 40.0, 3: 60.0}
+        for starts, said in (
+            ((0, 20, 40, 60), ""),
+            ((0, 20, 40, 61), " · D starts 1f later"),
+            ((0, 20, 41, 61), " · C and the shots after it start 1f later"),
+            ((0, 21, 42, 62), " · B and the shots after it start up to 2f later"),
+            ((0, 20, 30, 50), " · C and the shots after it start 10f earlier"),
+            ((0, 21, 35, 55), " · B and the shots after it start elsewhere"),
+        ):
+            with self.subTest(starts=starts):
+                shots = [
+                    SimpleNamespace(shot_id=i, name="ABCD"[i], start=float(start))
+                    for i, start in enumerate(starts)
+                ]
+                self.assertEqual(
+                    ShotReport.with_shifts("Copied", was, shots), "Copied" + said
+                )
+
+
 class TestDeltas(unittest.TestCase):
     def test_nothing_moved(self):
         deltas = [(0.0, 0.0), (1e-9, -1e-9)]

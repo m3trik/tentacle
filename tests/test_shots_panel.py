@@ -512,6 +512,17 @@ class TestEditsAskTheEngine(_PureHostCase):
             self.a.shot_id, self.b.shot_id
         )
         self.seq.swap_shots.assert_not_called()
+        self.assertEqual(ctrl._said[-1], "Copied A's animation over B")
+
+    def test_copy_over_says_which_shots_start_elsewhere_after_it(self):
+        self.seq.copy_shot_content.side_effect = lambda _source, _dest: (
+            self.store.update_shot(self.c.shot_id, start=self.c.start + 1)
+        )
+        ctrl = self._ctrl(cmb_swap_mode="copy", cmb_swap_with=self.b.shot_id)
+        ctrl.on_swap_shot()
+        self.assertEqual(
+            ctrl._said[-1], "Copied A's animation over B · C starts 1f later"
+        )
 
     def test_trim_asks_for_one_edge_of_the_active_shot(self):
         self.seq.trim_shot_to_content.return_value = (2.0, 0.0)

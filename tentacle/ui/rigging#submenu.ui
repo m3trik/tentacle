@@ -103,7 +103,9 @@
      </size>
     </property>
     <property name="toolTip">
-     <string>Rig each selected object under a zeroed locator and its group, named by the naming convention (Blender: Empties).
+     <string>Rig each selected object or group under a zeroed locator and its group, on its pivot, named by the naming convention (Blender: Empties).
+
+A group whose pivot was never moved off the origin, and stands clear of its contents, is rigged at their center.
 
 With nothing selected, add a lone locator. The option box removes a rig.</string>
     </property>

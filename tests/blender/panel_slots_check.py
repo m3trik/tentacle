@@ -82,8 +82,14 @@ def panel_ui(cls, **overrides):
         elif "ComboBox" in kind:
             fake[name] = combo(int(props.get("currentIndex") or 0))
         elif "SpinBox" in kind:
-            value = float(props.get("value") or 0)
-            fake[name] = spin(value if "Double" in kind else int(value))
+            # One the .ui does not state is Qt's: 0, or the least it allows; a transform
+            # field's is its channel's.
+            unstated = max(0.0, float(props.get("minimum") or 0))
+            if (props.get("channel") or "").startswith("Scale"):
+                unstated = 1.0
+            value = float(props.get("value") or unstated)
+            real = "Double" in kind or "Transform" in kind
+            fake[name] = spin(value if real else int(value))
     unknown = sorted(set(overrides) - set(fake))
     if unknown:
         raise KeyError(f"{path.name} has no {unknown} (renamed or removed?)")
@@ -189,6 +195,19 @@ try:
           and twin.matrix_world.determinant() < 0,
           f"{[(x.name, x.data.name if x.data else None) for x in bpy.data.objects]}")
 
+    # ---- mirror: an Empty alone, and with Mirror Children (chk008) all that hangs on it
+    for children in (False, True):
+        reset()
+        bpy.ops.object.empty_add(location=(3, 0, 0))
+        hinge = bpy.context.object
+        bpy.ops.mesh.primitive_cube_add(location=(1, 0, 0))
+        bpy.context.object.parent = hinge
+        kids_ui = panel_ui(MirrorSlots, cmb000=combo(2), cmb001=combo(0), chk008=chk(children))
+        make_slot(MirrorSlots, kids_ui, axis="x").perform_operation([hinge])
+        made = sorted(x.type for x in bpy.data.objects if x.name.endswith("_mirror"))
+        check(f"mirror slot takes what is under an Empty only when asked ({children})",
+              made == (["EMPTY", "MESH"] if children else ["EMPTY"]), str(made))
+
     # ---- mirror: Instance output refuses the symmetrize pivot (it cuts geometry)
     inst_ui = panel_ui(MirrorSlots, cmb000=combo(3), cmb001=combo(0), chk007=chk(True))
     try:
@@ -270,7 +289,6 @@ try:
         s013=spin(0.0), s014=spin(360.0), s015=spin(0.5), s016=spin(0.5),
         cmb000=combo(1),                                  # world pivot
         chk002=chk(False), chk003=chk(False),             # rotate axis -> z (neither x nor y)
-        chk006=chk(False),                                # keep_original
         chk007=chk(False),                                # combine
         chk008=chk(False),                                # suffix
         cmb_inst=combo(0, "copy"),                        # copy-vs-instance (was a checkbox)
@@ -279,8 +297,8 @@ try:
     slot.perform_operation([o])
     meshes = [x for x in bpy.data.objects if x.type == "MESH"]
     radii = [m.matrix_world.translation.length for m in meshes]
-    check("radial slot 4 copies, original dropped",
-          len(meshes) == 4 and name not in [m.name for m in meshes],
+    check("radial slot 4 positions: the source and 3 copies",
+          len(meshes) == 4 and name in [m.name for m in meshes],
           f"n={len(meshes)}")
     check("radial slot orbit radius kept", all(abs(r - 3.0) < 1e-4 for r in radii))
 

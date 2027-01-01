@@ -247,7 +247,7 @@ class HdrManagerSlots(Slots, ptk.LoggingMixin):
     def header_init(self, widget) -> None:
         """Configure the header menu, the refresh button and the help text."""
         widget.config_buttons("refresh", "menu", "collapse", "hide")
-        widget.refresh_requested.connect(self._refresh_and_sync_combo)
+        self.Signals.rewire(widget, refresh_requested=self._refresh_and_sync_combo)
         widget.menu.add("Separator", setTitle="Sourceimages")
         widget.menu.add(
             "QPushButton",

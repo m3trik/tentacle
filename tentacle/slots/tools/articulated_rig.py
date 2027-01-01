@@ -93,12 +93,10 @@ class ArticulatedRigSlots(Slots, ptk.LoggingMixin):
 
         # The engine's warnings (animation dropped with a channel, keys left
         # about a moved end control) belong in this log too.
-        for logger in (self.logger, self.tk.ArticulatedRig.logger):
+        loggers = (self.logger, self.tk.ArticulatedRig.logger)
+        for logger in loggers:
             logger.hide_logger_name(True)
-            logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
-            logger.setup_logging_redirect(self.ui.txt003)
-        if hasattr(self.ui.txt003, "anchorClicked"):
-            self.ui.txt003.anchorClicked.connect(self._on_log_link_clicked)
+        self._log_to(self.ui.txt003, *loggers)
 
         # Each ``btn_*`` method is the slot of the button it is named after:
         # the switchboard connects it. Connecting it here as well ran every
@@ -118,10 +116,6 @@ class ArticulatedRigSlots(Slots, ptk.LoggingMixin):
         # opening is asking.
         with self._reporting("Restoring the end controls"):
             self.tk.ArticulatedRig.repair_scene()
-
-    def _on_log_link_clicked(self, url) -> None:
-        """Dispatch clickable ``action://`` links from the log panel."""
-        self.tk.UiUtils.dispatch_log_link(url, self.logger)
 
     @contextlib.contextmanager
     def _reporting(self, what: str):

@@ -24,7 +24,7 @@ from unittest import mock
 
 import pythontk as ptk
 import tentacle
-from _host import MAYA_AVAILABLE, maya_module
+from _host import MAYA_AVAILABLE, maya_module, qt_widgets_available
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools.hdr_manager import HdrManagerSlots
 
@@ -1031,6 +1031,7 @@ class TestHdrManagerUi(unittest.TestCase):
             self.assertIn(name, self.classes)
 
 
+@unittest.skipUnless(qt_widgets_available(), "builds real widgets")
 class TestComboHeaderBreaksSelection(unittest.TestCase):
     """Root-cause lock for "selecting an HDR does nothing" (2026-06-21), on the
     real uitk ComboBox: with a header, ``check_index`` snaps a pick back to -1,

@@ -133,7 +133,7 @@ class WorkspaceBrowser:
                 if not restored:
                     widget.setCurrentIndex(0)
             else:
-                self.c.logger.warning(f"No workspaces in {root_dir}")
+                self.c.logger.info(f"No workspaces in {root_dir}")
         finally:
             widget.blockSignals(blocked)
         # Signals were blocked: load the selected workspace by hand.

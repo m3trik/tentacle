@@ -23,9 +23,13 @@ The operations themselves are tested in mayatk and blendertk.
 import unittest
 from unittest import mock
 
-from _host import MAYA_AVAILABLE, maya_module
+import pythontk as ptk
+from uitk import OffscreenApp
+
+from _host import MAYA_AVAILABLE, blendertk_on_path, maya_module
 from tentacle.slots._slots import Slots
 from tentacle.slots.duplicate import DuplicateSlots
+from tentacle.testing import PanelStage
 
 
 def _widget(**values):
@@ -42,7 +46,7 @@ def _widget(**values):
 AUTO_DEFAULTS = dict(
     s000=0.001,
     chk004=True,
-    chk005=False,
+    chk014=True,
     chk006=False,
     chk007=False,
     chk008=False,
@@ -167,16 +171,18 @@ class TestTb002AutoInstance(_SlotsCase):
         self.tk.AutoInstancer.format_summary.return_value = "line one\nline two"
 
     def test_the_option_box_reaches_run_once_on_the_selection_or_scene(self):
-        values = dict(AUTO_DEFAULTS, s000=0.05, chk004=False, chk005=True, s001=250.0)
+        values = dict(AUTO_DEFAULTS, s000=0.05, chk004=False, chk014=False, s001=250.0)
         self.slots.tb002(_widget(**values))
         call = self.tk.AutoInstancer.run_once.call_args
         self.assertEqual(call.args, (None,))
+        update = self.sb.progress.return_value.__enter__.return_value
+        self.sb.progress_adapter.assert_called_once_with(update)
         self.assertEqual(
             call.kwargs,
             dict(
                 tolerance=0.05,
                 require_same_material=False,
-                check_uvs=True,
+                check_uvs=False,
                 check_hierarchy=False,
                 separate_combined=False,
                 combine_assemblies=False,
@@ -186,8 +192,23 @@ class TestTb002AutoInstance(_SlotsCase):
                 combine_distance_threshold=250.0,
                 return_summary=True,
                 select=True,
+                progress_callback=self.sb.progress_adapter.return_value,
             ),
         )
+
+    def test_a_long_run_can_be_stopped(self):
+        """Hundreds of meshes that are almost equal took many minutes, with nothing said
+        and no way out. Added: 2026-12-25"""
+        self.assertTrue(DuplicateSlots.tb002._cancelable_meta)
+
+    def test_a_stopped_run_says_what_it_left(self):
+        """It said only that it was canceled, and what was made stayed. Added:
+        2026-12-26"""
+        self.tk.AutoInstancer.run_once.side_effect = ptk.OperationCancelled("what stays")
+        with self.assertRaises(ptk.OperationCancelled):  # the switchboard's to report
+            self.slots.tb002(_widget(**AUTO_DEFAULTS))
+        self.sb.message_box.assert_called_once_with("what stays")
+        self.sb.progress.return_value.__exit__.assert_called_once()
 
     def test_a_run_reports_its_summary(self):
         self.made = ["inst1", "inst2"]
@@ -196,8 +217,11 @@ class TestTb002AutoInstance(_SlotsCase):
         self.assertEqual(self._message(), "line one<br>line two")
 
     def test_no_match_says_so(self):
+        """With the report: a copy may have been left for what it carries, and nothing
+        said so."""
         self.slots.tb002(_widget(**AUTO_DEFAULTS))
         self.assertIn("No matching geometry found", self._message())
+        self.assertIn("line one<br>line two", self._message())
 
     def test_matched_but_none_instanced_reports_why(self):
         self.summary["matched_groups"] = 2
@@ -205,6 +229,58 @@ class TestTb002AutoInstance(_SlotsCase):
         self.assertIn("No objects were instanced", self._message())
         self.assertIn("line one<br>line two", self._message())
         self.assertNotIn("No matching geometry found", self._message())
+
+
+@unittest.skipUnless(MAYA_AVAILABLE or blendertk_on_path(), "opens the page over a host's library")
+class TestTheOptionBox(unittest.TestCase):
+    """Auto Instance's option menu on the real page, opened unseen in the host that runs
+    this (in Blender too, by ``blender/duplicate_check.py``)."""
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            platform = OffscreenApp.ensure().platformName()
+        except RuntimeError as error:  # a batch Maya whose application holds no widgets
+            raise unittest.SkipTest(str(error))
+        if platform not in ("offscreen", "minimal"):
+            raise unittest.SkipTest("a page is not opened in front of a person")
+
+    def test_check_uvs_is_on_until_a_person_turns_it_off(self):
+        """Off, copies that read other parts of a texture all show the first one's. One who
+        never touched it gets the new default; one who turned it off keeps that.
+        Changed: 2026-12-25"""
+        for stands in (True, False):
+            with PanelStage.open_tool("duplicate") as stage:
+                menu = stage.find("tb002").option_box.menu
+                menu.show_as_popup()
+                box, store = menu.chk014, stage.panel.settings
+                self.assertTrue(box.isVisible() and box.isEnabled())
+                self.assertEqual(box.text(), "Check UVs")
+                self.assertIn("its texture can change", box.toolTip())
+                self.assertEqual(box.isChecked(), stands)
+                stored = [key for key in store.keys() if "chk014" in key]
+                self.assertEqual(len(stored), 0 if stands else 1)
+                if stands:
+                    stage.click("chk014")
+                    self.assertFalse(box.isChecked())
+                else:
+                    store.remove(stored[0])
+
+    def test_an_off_from_when_that_was_the_default_does_not_reach_check_uvs(self):
+        """Until it was on by default the box was ``chk005``: an "off" stored under that
+        name, by a person or a click tried and taken back, kept the new default from them.
+        What is stored stays as it is. Added: 2026-12-26"""
+        with PanelStage.open_tool("duplicate") as stage:
+            store = stage.panel.settings
+            store.setValue("chk005/toggled", False)
+            store.sync()
+        with PanelStage.open_tool("duplicate") as stage:
+            menu, store = stage.find("tb002").option_box.menu, stage.panel.settings
+            menu.show_as_popup()
+            self.assertTrue(menu.chk014.isChecked())
+            self.assertFalse(hasattr(menu, "chk005"))
+            self.assertIn(store.value("chk005/toggled"), (False, "false"))
+            store.remove("chk005/toggled")
 
 
 class TestUninstanceAndPanels(_SlotsCase):
@@ -298,6 +374,31 @@ class TestDuplicateInMaya(_SlotsCase):
         self.cmds.select(self.cmds.polyCube(name="dup_tb001_lonely")[0])
         self.slots.tb001(_widget(chk003=False))
         self.assertIn("No instanced objects found", self._message())
+
+    def test_stopping_auto_instance_leaves_one_undo(self):
+        """What the message says stays, and what it says of the undo. Added: 2026-12-26"""
+        kept = self.cmds.undoInfo(query=True, state=True)
+        self.addCleanup(self.cmds.undoInfo, state=kept)
+        self.cmds.undoInfo(state=True)
+        balls = [self.cmds.polySphere(name=f"ball{i}", r=1 + i // 3, ch=False)[0] for i in range(6)]
+        for i, ball in enumerate(balls):
+            self.cmds.setAttr(f"{ball}.translateX", 9 * i)
+        shapes = self.cmds.ls(type="mesh")
+        self.cmds.select(balls)
+        for stage, said, left in (
+            ("Comparing meshes", "before it changed anything", 6),
+            ("Making instances", "one Undo takes it back", 4),
+        ):
+            self.sb.progress_adapter.return_value = (
+                lambda done, _, at, stage=stage: at != stage or not done
+            )
+            with self.assertRaises(ptk.OperationCancelled):
+                self.slots.tb002(_widget(**AUTO_DEFAULTS))
+            self.assertIn(said, self._message())
+            self.assertEqual(len(self.cmds.ls(type="mesh")), left)
+        self.cmds.undo()
+        self.assertEqual(self.cmds.ls(type="mesh"), shapes)
+        self.assertEqual(self.cmds.getAttr("ball5.translateX"), 45)
 
     def test_uninstance_forks_the_selection(self):
         src = self.cmds.polyCube(name="dup_b005_src")[0]

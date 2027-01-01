@@ -243,14 +243,40 @@ class TestMirrorPanel(_PanelCase):
         ui.cmb001.model().item.assert_called_once_with(3)
 
     def test_the_operation_reads_the_panel_into_the_host_engine(self):
-        values = {"cmb000": 2, "cmb001": 2, "chk006": True, "chk007": False}
+        values = {"cmb000": 2, "cmb001": 2, "chk006": True, "chk007": False, "chk008": False}
         slots, sb = _panel(MirrorSlots, "mirror", values)
         sb.get_axis_from_checkboxes.return_value = "x"
         slots.perform_operation(["cube"], None)
         slots.perform_operation(["cube"])
         sb.tk.EditUtils.mirror.assert_called_with(
-            ["cube"], axis="x", pivot="world", mergeMode=1, delete_original=True
+            ["cube"], axis="x", pivot="world", mergeMode=1, delete_original=True, children=False, keys=False
         )
+
+    def test_children_and_keys_are_asked_for_not_assumed(self):
+        """Only what is selected is mirrored, standing still, until the panel says otherwise: Mirror
+        Children in it, Mirror Keys in its header menu, each showing in a running preview."""
+        values = {"cmb000": 2, "cmb001": 0, "chk006": False, "chk007": False, "chk008": False}
+        slots, sb = _panel(MirrorSlots, "mirror", values)
+        ui, edit = sb.loaded_ui.mirror, sb.tk.EditUtils
+        sb.get_axis_from_checkboxes.return_value = "x"
+        header = mock.MagicMock()
+        header.menu.add.return_value.isChecked.return_value = False
+        slots.header_init(header)
+        self.assertFalse(header.menu.add.call_args.kwargs["setChecked"])
+        header.menu.add.return_value.toggled.connect.call_args.args[0](True)
+        slots.preview.refresh.assert_called_once_with()
+        for asked in (False, True):
+            ui.chk008.isChecked.return_value = asked
+            header.menu.add.return_value.isChecked.return_value = asked
+            for instance, center, tool in (
+                (False, False, edit.mirror), (True, False, edit.mirror_instance), (False, True, edit.cut_along_axis)
+            ):
+                ui.chk007.isChecked.return_value = instance
+                ui.cmb000.currentIndex.return_value = 3 if center else 2
+                slots.perform_operation(["cube"])
+                self.assertIs(tool.call_args.kwargs["children"], asked)
+                if not center:
+                    self.assertIs(tool.call_args.kwargs["keys"], asked)
 
     def test_the_center_pivot_symmetrizes_and_instance_refuses_it(self):
         slots, sb = _panel(MirrorSlots, "mirror", {"cmb000": 3, "chk007": False})
@@ -275,6 +301,7 @@ class TestMirrorPanel(_PanelCase):
 
     def test_mutates_selection_for_the_preview(self):
         self.assertTrue(getattr(MirrorSlots, "MUTATES_SELECTION", False))
+        self.assertTrue(getattr(MirrorSlots, "MUTATES_CHILDREN", False))
 
 
 class TestExplodedViewPanel(_PanelCase):

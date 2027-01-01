@@ -87,21 +87,26 @@ class _Toolkit:
             raise self.error
 
 
-def _bridge(app="Blender", extensions=(".blend", ".json"), result=None, raises=None, toolkit=None, installed="X:/app"):
-    """A bridge CLASS as ``EnvUtils.foreign_scene_bridge`` answers: the target on the
+def _bridge(app="Blender", extensions=(".blend", ".json"), result=None, raises=None, toolkit=None, installed="X:/app", warns=()):
+    """A bridge CLASS as the toolkit's ``ForeignSceneBridge``: the target on the
     class, each instance's ``save_as`` recorded on it."""
     lacks = toolkit
 
-    class Bridge:
+    class Bridge(ptk.LoggingMixin):
         toolkit, headless_app_path = lacks, installed
         spec = _Attr(app=_Attr(name=app))
         save_extensions = tuple(extensions)
         scene_params = {"INCLUDE_ANIMATION": True}  # what objects=None alone gets by itself
         calls, asked = [], []
 
+        def save_app(self, out_path):
+            return installed
+
         def save_as(self, out_path, objects=None, params=None):
             Bridge.calls.append((out_path, objects))
             Bridge.asked.append(params)
+            for said in warns:
+                self.logger.warning(said)
             if raises:
                 raise raises
             return result
@@ -109,11 +114,11 @@ def _bridge(app="Blender", extensions=(".blend", ".json"), result=None, raises=N
     return Bridge
 
 
-def _engine(imported=("a", "b"), raises=None, scene_extensions=(".blend",), toolkit=None, module=None):
-    """An import engine CLASS as ``EnvUtils.foreign_scene_import`` answers."""
+def _engine(imported=("a", "b"), raises=None, scene_extensions=(".blend",), toolkit=None, module=None, warns=()):
+    """An import engine CLASS as ``ForeignSceneBridge.importer()`` answers."""
     missing = (toolkit, module)
 
-    class Engine:
+    class Engine(ptk.LoggingMixin):
         APP, lacks = "Blender", missing
         SCENE_EXTENSIONS = tuple(scene_extensions)
         calls = []
@@ -124,6 +129,8 @@ def _engine(imported=("a", "b"), raises=None, scene_extensions=(".blend",), tool
 
         def import_scene(self, src):
             Engine.calls.append(src)
+            for said in warns:
+                self.logger.warning(said)
             if raises:
                 raise raises
             return list(imported)
@@ -200,12 +207,6 @@ class _FakeEnvUtils:
     def workspace_root(self, path=None):
         return "W:/proj"
 
-    def foreign_scene_bridge(self):
-        return self.bridge
-
-    def foreign_scene_import(self):
-        return self.engine
-
     def scene_import(self):
         return self.own
 
@@ -258,6 +259,7 @@ class _FakeSwitchboard:
         unknown = set(buttons) - QT_STANDARD_BUTTONS
         assert not unknown, f"non-standard message_box buttons: {unknown}"
         self.messages.append(text)
+        self.message_kwargs = kwargs
         if buttons and self.answers:
             return self.answers.pop(0)
         return self.click if buttons else None
@@ -317,8 +319,10 @@ def _slot(
 ):
     """A ``SceneSlots`` over a fake toolkit (its window has no footer)."""
     env = _FakeEnvUtils(scene_path, bridge, engine, tris, writer_error, own)
+    env.bridge.importer = staticmethod(lambda: env.engine)
     tk = _Attr(
         EnvUtils=env,
+        ForeignSceneBridge=env.bridge,
         Diagnostics=diagnostics,
         DataNodes=_Attr(scene_workspace=lambda: workspace),
         CoreUtils=_Attr(selected_objects=lambda: list(selection)),
@@ -668,6 +672,21 @@ class TestExportFormats(unittest.TestCase):
             os.path.normpath("P:/proj/asset_export.ma"),
         )
 
+    def test_the_open_scene_is_known_behind_another_path(self):
+        """A link here, a mapped drive and its UNC path alike: by its spelling the
+        export was another file, and it was written over the open scene."""
+        tmp = ptk.TempArtifacts.scoped("tentacle_scene_export_alias")
+        self.addCleanup(tmp.cleanup)
+        folder = tmp.dir_path()
+        scene, alias = (os.path.join(folder, name) for name in ("asset.ma", "alias.ma"))
+        with open(scene, "w", encoding="utf-8") as fh:
+            fh.write("//Maya ASCII scene\n")
+        os.link(scene, alias)
+        self.assertEqual(
+            _slot(scene_path=scene)._off_the_open_scene(alias),
+            os.path.join(folder, "alias_export.ma"),
+        )
+
     def test_a_loose_scene_exports_into_its_own_folders_data_dir(self):
         """A saved scene outside any project is its own (unmarked) workspace
         (``ptk.Workspace.for_scene``), so the quick route writes to
@@ -926,6 +945,24 @@ class TestForeignExport(unittest.TestCase):
         self.assertEqual(len(host.sb.messages), 1)
         self.assertIn("(1.5s)", host.sb.messages[0])
 
+    def test_it_is_written_where_the_bridges_panel_says_its_work_is_done(self):
+        bridge = _bridge(result={"output": "X:/a.blend", "duration": 1.5})
+        bridge.machines = staticmethod(lambda: ["desktop"])
+        for kept, used in (("desktop", "desktop"), ("", ""), ("gone", "")):
+            host, asked = _slot(bridge=bridge), []
+            settings = _Attr(value=lambda name, default, kept=kept: kept)
+            host.sb.ui_settings = lambda name, settings=settings: asked.append(name) or settings
+            with patch.object(bridge, "save_as", autospec=True, side_effect=bridge.save_as) as save:
+                self.assertTrue(host._write_foreign("X:/a.blend", ["cube"]))
+            self.assertEqual(asked, ["dcc_bridge"])
+            self.assertEqual(save.call_args.args[0].run_on, used)
+
+    def test_what_the_written_file_lacks_is_in_the_report(self):
+        host = _slot(bridge=_bridge("Maya", (".ma",), {"output": "X:/a.ma"}, warns=["Smoke: a volume is left out"]))
+        self.assertTrue(host._write_foreign("X:/a.ma"))
+        self.assertIn("a.ma", host.sb.messages[-1])
+        self.assertIn("Smoke: a volume is left out", host.sb.messages[-1])
+
     def test_a_scene_the_host_writes_itself_is_reported_without_a_duration(self):
         """Blender writes a .ma with no Maya here, and that run has none: the report
         raised on it, after the file was written."""
@@ -1139,6 +1176,19 @@ class TestPullScene(unittest.TestCase):
         self.assertIn("set.blend", host.sb.messages[-1])
         self.assertEqual(host.sb.cursors, ["set", "restore"])
 
+    def test_what_did_not_come_across_whole_is_in_the_report(self):
+        """It was in the script output alone, behind "Imported 2 objects"."""
+        lost = [f"set.blend: smoke & fog {k} left out" for k in range(12)]
+        host = _slot(engine=_engine(warns=lost), opened="X:/in/set.blend")
+        host._pull_scene(["*.blend"], "Import BLEND", "BLEND Files", "k")
+        said = host.sb.messages[-1]
+        self.assertIn("Imported <hl>2</hl> object(s)", said)
+        self.assertIn("smoke &amp; fog 0 left out", said)
+        self.assertIn("smoke &amp; fog 7 left out", said)
+        self.assertNotIn("fog 8", said)
+        self.assertIn("4 more", said)
+        self.assertIsNone(host.sb.message_kwargs["timeout"])  # it stays up to be read
+
     def test_the_browser_opens_beside_the_scene_then_the_workspace(self):
         host = _slot(scene_path="P:/proj/scenes/asset.ma")
         host._pull_scene(["*.blend"], "t", "d", "k")
@@ -1191,6 +1241,15 @@ class TestPullScene(unittest.TestCase):
         host = _slot(engine=engine, own=own, opened="X:/in/a.glb")
         host._import_gltf()  # Maya reads none: the other DCC's engine does
         self.assertEqual(engine.calls, ["X:/in/a.glb"])
+
+    def test_the_other_dcc_s_scene_is_converted_where_the_bridges_panel_says(self):
+        engine, used = _engine(), []
+        engine.machines = staticmethod(lambda: ["desktop"])
+        host = _slot(engine=engine, opened="X:/in/set.blend")
+        host.sb.ui_settings = lambda name: _Attr(value=lambda key, default: "desktop" if name == "dcc_bridge" else default)
+        with patch.object(engine, "import_scene", autospec=True, side_effect=lambda self, src: used.append(self.run_on) or ["a"]):
+            host._import_blend()
+        self.assertEqual(used, ["desktop"])
 
     def test_the_other_dcc_s_scene_goes_to_its_engine(self):
         engine = _engine(scene_extensions=(".ma", ".mb"))

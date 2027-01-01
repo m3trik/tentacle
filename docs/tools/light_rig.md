@@ -34,8 +34,6 @@ Opened from the Lighting menu (**Light Rigs**), in Maya and Blender.
 - **A rig is the lights under one group**, plus the plugs it overrides on nodes it does not own. Apply replaces the
   group's lights and sets the overrides in one undo; the group keeps its parent, so a rig under a group the exporter
   skips stays skipped.
-- **Nothing outside the group is deleted.** An override on a driven plug breaks the connection and says so, and Swap
-  Back and undo reconnect it; a locked plug is left alone and reported.
 - **A fixture lights the room one way**: its emission only seen (glow), its emission lighting the room (emissive) or
   its lamps (lamp), never two at once, which would light the room twice.
 - **What a rig cannot carry is named.** A light it cannot state is not saved, a light's filters (an `aiGobo`) are not
@@ -57,7 +55,7 @@ rig.compare("moody_v1")                          # what applying it would change
 rig.swap_back()
 ```
 
-The engine is pythontk's `ptk.LightRig`, bound as `mtk.LightRig` and `btk.LightRig`: `api.describe` gives every call.
+The engine is `mtk.LightRig` and `btk.LightRig`: `api.describe` gives every call.
 A saved rig's keys: `ptk.LightRigPayload.to_markdown()`.
 
 ## Links

@@ -69,18 +69,7 @@ class GameShaderSlots(Slots, ptk.LoggingMixin):
 
         self.ui.txt001.setText(self.msg_intro)
 
-        # Stream the log into txt001 with HTML colorization; the redirect is
-        # what makes the log's clickable action:// links work.
-        self.logger.set_text_handler(self.sb.registered_widgets.TextEditLogHandler)
-        self.logger.setup_logging_redirect(self.ui.txt001)
-
-        # Dispatch action:// links (e.g. select or graph the created material).
-        if hasattr(self.ui.txt001, "anchorClicked"):
-            self.ui.txt001.anchorClicked.connect(self._on_log_link_clicked)
-
-    def _on_log_link_clicked(self, url) -> None:
-        """Dispatch clickable ``action://`` links from the log panel."""
-        self.tk.UiUtils.dispatch_log_link(url, self.logger)
+        self._log_to(self.ui.txt001)
 
     def header_init(self, widget):
         """Initialize the header widget."""

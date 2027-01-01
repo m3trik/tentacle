@@ -29,6 +29,7 @@ import uitk
 
 import tentacle
 from _host import MAYA_AVAILABLE, maya_module
+from _tool_window import ToolWindow
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools.scene_exporter import SceneExporterSlots
 
@@ -1120,6 +1121,7 @@ class TestSceneExporterPanelUi(unittest.TestCase):
         cls.widgets = {w.get("name"): w for w in root.iter("widget")}
 
     def test_every_widget_the_panel_uses_exists(self):
+        names = ToolWindow.names("scene_exporter")
         for name in (
             "header",
             "txt000",
@@ -1134,7 +1136,7 @@ class TestSceneExporterPanelUi(unittest.TestCase):
             "txt003",
             "footer",
         ):
-            self.assertIn(name, self.widgets, name)
+            self.assertIn(name, names, name)
 
     def test_every_read_and_init_is_a_ui_widget_or_a_runtime_row(self):
         """The structural rule (``test_slot_method_coverage``) with this panel's
@@ -1145,13 +1147,7 @@ class TestSceneExporterPanelUi(unittest.TestCase):
         import ast
         import sys
 
-        root = ET.parse(UI_PATH).getroot()
-        declared = {
-            node.get("name")
-            for tag in ("widget", "layout")
-            for node in root.iter(tag)
-            if node.get("name")
-        }
+        declared = ToolWindow.names("scene_exporter")
         runtime = set(SceneExporterSlots.RUNTIME_WIDGETS)
         self.assertEqual(runtime & declared, set())
         path = sys.modules[SceneExporterSlots.__module__].__file__
@@ -1182,7 +1178,7 @@ class TestSceneExporterPanelUi(unittest.TestCase):
     def test_the_row_combos_are_widget_combos(self):
         for name in ("cmb001", "cmb002", "cmb008"):
             self.assertEqual(self.widgets[name].get("class"), "WidgetComboBox", name)
-        self.assertEqual(self.widgets["txt003"].get("class"), "QTextBrowser")
+        self.assertEqual(self.widgets["output_grp"].get("class"), "LogPane")
 
 
 @unittest.skipUnless(MAYA_AVAILABLE, "drives the real mtk; runs in a fresh Maya")
@@ -1241,6 +1237,54 @@ class TestSceneExporterPanelInMaya(unittest.TestCase):
             os.listdir(self.temp_dir),
         )
         self.assertFalse(slots.ui.b009.isChecked(), "a shipped export disarms")
+
+    def test_the_footer_names_a_record_the_file_went_without(self):
+        """Bug: "Export complete" over a file that held an earlier copy of the
+        record. Added: 2026-12-25"""
+        from mayatk.env_utils.fbx_utils import FbxUtils
+
+        self.cmds.polyCube(name="panelExportCube")
+        slots, sb = self._panel()
+        slots.ui = _export_ui(
+            txt000=_Widget(self.temp_dir),
+            txt001=_Widget("panel_export"),
+            cmb000=_Widget(None),
+        )
+        self.cmds.setKeyframe("panelExportCube", attribute="tx", time=1, value=0)
+        self.cmds.setKeyframe("panelExportCube", attribute="tx", time=9, value=5)
+        broken, real = mock.Mock(side_effect=ValueError("producer broke")), FbxUtils.producers
+        stated = lambda only=None: {**real(only), ptk.SceneRecords.SHOTS: broken}  # noqa: E731
+        with mock.patch.object(FbxUtils, "producers", stated):
+            slots.b000()
+        ((text, level),) = slots.ui.footer.texts
+        self.assertEqual((text, level), ("Exported without animation: see the log", "warning"))
+
+    def test_records_that_cannot_be_published_stop_the_panels_export(self):
+        """Bug: the panel said "Export complete" over a file that held the
+        records of an earlier publish. The run stops, the log says why, and the
+        file there is not replaced. Added: 2026-12-24"""
+        self.cmds.polyCube(name="panelExportCube")
+        slots, sb = self._panel()
+        slots.ui = _export_ui(
+            txt000=_Widget(self.temp_dir),
+            txt001=_Widget("panel_export"),
+            cmb000=_Widget(None),
+        )
+        last = os.path.join(self.temp_dir, "panel_export.fbx")
+        with open(last, "w") as fh:
+            fh.write("the last delivery")
+        why = "The scene's records could not be published, so nothing was written: ValueError: the store refused"
+        with (
+            mock.patch.object(ptk.ExportSnapshot, "compose", side_effect=ValueError("the store refused")),
+            self.assertLogs(slots.logger, level="WARNING") as log,
+            self.assertRaisesRegex(RuntimeError, "nothing was written"),
+        ):
+            slots.b000()
+        self.assertTrue(any(why in line for line in log.output), log.output)
+        self.assertNotIn(("Export complete", "success"), slots.ui.footer.texts)
+        self.assertTrue(slots.ui.b009.isChecked(), "still armed: nothing shipped")
+        with open(last) as fh:
+            self.assertEqual(fh.read(), "the last delivery")
 
     def test_the_field_tooltip_previews_the_path_the_export_would_write(self):
         """The hover resolves through the same call as the write, so the two

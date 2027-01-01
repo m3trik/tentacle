@@ -145,12 +145,13 @@ class TestEachCleanupIsOneOperation(_ClickCase):
             self.sb.message_box.call_args.args[0], "Deleted <hl>2</hl> unused materials."
         )
 
-    def test_remove_duplicates_finds_then_merges_once(self):
+    def test_remove_duplicates_lists_finds_then_merges_once(self):
         self.tk.MatUtils.find_duplicate_materials.return_value = {"Crate1": "Crate"}
         self.tk.MatUtils.merge_duplicate_materials.return_value = 1
         self.slots.b014()
         self.assertEqual(
-            self.mat_calls(), ["find_duplicate_materials", "merge_duplicate_materials"]
+            self.mat_calls(),
+            ["get_scene_mat_names", "find_duplicate_materials", "merge_duplicate_materials"],
         )
         self.tk.MatUtils.merge_duplicate_materials.assert_called_once_with({"Crate1": "Crate"})
 

@@ -11,7 +11,7 @@ the rule that an engine works on its own sent panel wording to its panels.
 """
 
 import html
-from typing import Iterable, Sequence, Tuple
+from typing import Dict, Iterable, Sequence, Tuple
 
 #: Below this a delta is float noise, not a move.
 EPSILON = 1e-6
@@ -65,6 +65,35 @@ class ShotReport:
         head = sum(abs(pair[0]) for pair in deltas)
         tail = sum(abs(pair[1]) for pair in deltas)
         return f"{label}: {head:.0f}f head, {tail:.0f}f tail"
+
+    @classmethod
+    def with_shifts(cls, said: str, was: Dict[int, float], shots: Sequence) -> str:
+        """*said* of an edit, and which shots it left elsewhere:
+        ``"<said> · C and the shots after it start 1f later"``.
+
+        Parameters:
+            said: What the edit did.
+            was: ``{shot_id: start}`` before it.
+            shots: The shots after it, in timeline order.
+        """
+        moved = [
+            (shot, shot.start - was[shot.shot_id])
+            for shot in shots
+            if abs(shot.start - was.get(shot.shot_id, shot.start)) > EPSILON
+        ]
+        if not moved:
+            return said
+        by = [delta for _shot, delta in moved]
+        far = max(by, key=abs)
+        if min(by) * max(by) < 0:
+            where = "elsewhere"
+        else:
+            most = "" if max(by) - min(by) <= EPSILON else "up to "
+            where = f"{most}{abs(far):g}f {'later' if far > 0 else 'earlier'}"
+        name = moved[0][0].name
+        if len(moved) == 1:
+            return f"{said}{cls.SEPARATOR}{name} starts {where}"
+        return f"{said}{cls.SEPARATOR}{name} and the shots after it start {where}"
 
     # ---- deleting shots by scope -------------------------------------------
 

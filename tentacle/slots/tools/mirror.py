@@ -1,6 +1,6 @@
 # !/usr/bin/python
 # coding=utf-8
-"""Mirror: mirror the selected meshes across an axis, with a live preview.
+"""Mirror: mirror the selected objects across an axis, with a live preview.
 
 One Slots class for both hosts. The engine is the host toolkit's ``EditUtils``
 (``mirror`` / ``mirror_instance`` / ``cut_along_axis``) and the preview its
@@ -14,29 +14,37 @@ class MirrorSlots(Slots):
     HELP_SPEC = {
         "title": "Mirror",
         "body": (
-            "Mirror selected meshes across an axis, optionally merging seam vertices and discarding the original "
-            "half."
+            "Mirror the selected objects across an axis: meshes, curves, and the locators, groups, joints or empties "
+            "of a rig."
         ),
         "steps": [
-            "Select one or more mesh objects and check an <b>Axis</b> (X / Y / Z).",
-            "Pick a <b>Pivot</b>: <b>Manip</b> and <b>Object</b> mirror about the object's own axes; <b>World</b> and "
-            "the <b>Bounding Box</b> pivots about the world's. <b>Center</b> symmetrizes one half, <b>Border</b> "
-            "mirrors across the max face; the <b>—</b> toggle flips either.",
-            "Pick a <b>Merge Mode</b>, then toggle <b>Preview</b> to iterate or press <b>Create</b>.",
+            "Select what to mirror and check an <b>Axis</b>. Only the selection is mirrored: <b>Mirror Children</b> "
+            "takes what is under it too.",
+            "Pick a <b>Pivot</b>: <b>Manip</b> and <b>Object</b> use the object's own axes, <b>World</b> and the "
+            "<b>Bounding Box</b> pivots the world's. <b>Center</b> symmetrizes one half, <b>Border</b> mirrors across "
+            "the max face; <b>—</b> flips either.",
+            "Pick a <b>Merge</b> mode, then toggle <b>Preview</b> or press <b>Create</b>.",
         ],
         "notes": [
-            "<b>Instance</b> makes a linked half with a negative scale, which engines handle unevenly: bake it "
-            "(Un-Instance, then freeze scale) before export.",
+            "With Merge <b>OFF</b> the pivot and axes are mirrored too, so a mirrored rig works. <b>Mirror Keys</b>, in "
+            "the header menu, adds its animation. Constraints, IK and skins are left out, and the log names them.",
+            "<b>Instance</b> has a negative scale: Un-Instance, then freeze scale, before export.",
             "<b>Manip</b> is Maya's manipulator pivot; in Blender, the Transform Pivot Point setting.",
         ],
     }
     DOCS_URL = DOCS_BASE_URL + "docs/tools/mirror.md"
 
-    # Maya's polySeparate inside EditUtils.mirror deletes the original
-    # transform: MUTATES_SELECTION=True tells Maya's Preview to duplicate+hide
-    # the selection before perform_operation so rollback can restore it.
-    # Blender's Preview snapshots every operated object regardless.
+    # EditUtils.mirror rewrites the selected mesh (combine, merge, Center) or
+    # deletes it (Delete Original): MUTATES_SELECTION=True tells Maya's Preview to
+    # duplicate+hide the selection before perform_operation so rollback can
+    # restore it.
+    # Blender's Preview snapshots every operated object regardless, and what is
+    # under it (Mirror Children) by MUTATES_CHILDREN.
     MUTATES_SELECTION = True
+    MUTATES_CHILDREN = True
+
+    #: The header menu's Mirror Keys, once the menu is built.
+    _chk_keys = None
 
     def __init__(self, switchboard):
         super().__init__(switchboard)
@@ -80,7 +88,7 @@ class MirrorSlots(Slots):
         self.sb.connect_multi(
             self.ui, "cmb000-1", "currentIndexChanged", self.preview.refresh
         )
-        self.sb.connect_multi(self.ui, "chk001-7", "clicked", self.preview.refresh)
+        self.sb.connect_multi(self.ui, "chk001-8", "clicked", self.preview.refresh)
 
         # Refresh the preview when the viewport pivot changes (selection, tool
         # or manipulator drag release), where the host has a watcher for it
@@ -117,7 +125,16 @@ class MirrorSlots(Slots):
                 item.setToolTip("Not supported by this host's mirror yet.")
 
     def header_init(self, widget):
-        """Configure header help text."""
+        """Configure header help text, and the option set once for every mirror."""
+        self._chk_keys = widget.menu.add(
+            "QCheckBox",
+            setText="Mirror Keys",
+            setChecked=False,
+            setToolTip="Give the mirrored copy the animation of its source, mirrored, on keys of its own "
+            "(Merge OFF, and Instance).\nOff: the copy stands still.",
+            setObjectName="chk_mirror_keys",
+        )
+        self._chk_keys.toggled.connect(lambda *_: self.preview.refresh())
         # Gesture-scoped window: pin button + auto-hide on key_show release.
         widget.config_buttons("menu", "collapse", "pin")
         widget.set_help_text(self.HELP_SPEC, url=self.DOCS_URL)
@@ -125,9 +142,8 @@ class MirrorSlots(Slots):
     def prepare_operation(self, objects):
         """Break instance links once, before the preview contract exists.
 
-        Mirroring geometry can never leave a shape shared (Maya's separate
-        mode's polySeparate consumes the transform and would take every sibling
-        instance with it), but forking inside ``perform_operation`` is
+        Mirroring geometry can never leave a shape shared (it would rewrite
+        every sibling instance), but forking inside ``perform_operation`` is
         unreversible: rollback deletes the forked shape as a created node and
         leaves the transform empty. Doing it here — once, at enable, outside
         any contract — keeps every later refresh/rollback cycle clean.
@@ -151,6 +167,8 @@ class MirrorSlots(Slots):
 
         pivot_index = self.ui.cmb000.currentIndex()
         edit = self.tk.EditUtils
+        children = self.ui.chk008.isChecked()
+        keys = self._chk_keys is not None and self._chk_keys.isChecked()
 
         # Instance output: the mirrored half is a linked copy of the source's
         # shape, reflected purely in its transform. Symmetrize (bounding-box
@@ -163,7 +181,11 @@ class MirrorSlots(Slots):
                     "pivot cuts geometry. Pick another pivot, or uncheck Instance."
                 )
             edit.mirror_instance(
-                objects, axis=axis, pivot=self._resolve_pivot(pivot_index, axis)
+                objects,
+                axis=axis,
+                pivot=self._resolve_pivot(pivot_index, axis),
+                children=children,
+                keys=keys,
             )
             return
 
@@ -187,6 +209,7 @@ class MirrorSlots(Slots):
                 amount=1,
                 delete=True,
                 mirror=True,
+                children=children,
                 # axis_frame left unset: "center" is a bounding-box pivot, so
                 # the cut and its mirror both resolve to world axes.
             )
@@ -199,6 +222,8 @@ class MirrorSlots(Slots):
             # The combo's index - 1 is the mergeMode (-1: OFF).
             mergeMode=self.ui.cmb001.currentIndex() - 1,
             delete_original=self.ui.chk006.isChecked(),
+            children=children,
+            keys=keys,
         )
 
     @staticmethod

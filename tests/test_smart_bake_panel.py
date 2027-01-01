@@ -19,6 +19,7 @@ from unittest import mock
 
 import tentacle
 from _host import MAYA_AVAILABLE, maya_module
+from _tool_window import ToolWindow
 from tentacle.slots._slots import Slots
 from tentacle.slots.tools.smart_bake import SmartBakeSlots
 
@@ -319,6 +320,7 @@ class TestSmartBakePanelUi(unittest.TestCase):
         return self.widgets[name].find(f"property[@name='{prop}']")
 
     def test_every_widget_the_panel_uses_exists(self):
+        names = ToolWindow.names("smart_bake")
         for name in (
             "header", "cmb_scope", "options_group", "spn_sample_by",
             "chk_preserve_outside", "chk_optimize", "chk_bake_blendshapes",
@@ -326,7 +328,7 @@ class TestSmartBakePanelUi(unittest.TestCase):
             "chk_mute_drivers", "cmb_backup", "b000", "b001", "output_grp",
             "txt000", "footer",
         ):
-            self.assertIn(name, self.widgets, name)
+            self.assertIn(name, names, name)
 
     def test_checkbox_defaults(self):
         for name, checked in (

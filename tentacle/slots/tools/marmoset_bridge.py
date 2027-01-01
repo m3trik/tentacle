@@ -23,6 +23,10 @@ from ._app_bridge.host_bridge import HostBridge
 
 class MarmosetBridgeSlots(HostBridge):
     UI_NAME = "marmoset_bridge"
+    UI_DESCRIPTION = "Send the selection to Marmoset Toolbag to import, look-dev or bake via a template."
+    RUN_LABEL = "Send to Marmoset"
+    RUN_TOOLTIP = "Send the selected object(s) to Marmoset Toolbag using the chosen template."
+    TEMPLATE_TOOLTIP = "Select a Toolbag template bundled with the Marmoset bridge."
     LOG_TAG = "marmoset_bridge"
     # A blank field is never filled in by the panel: every mode's hand-off
     # artifacts (FBX, manifests, rendered script) are intermediates, so the
@@ -35,7 +39,7 @@ class MarmosetBridgeSlots(HostBridge):
 
     # The base tooltip promises the baked maps land in this folder too. For a
     # bake roundtrip they deliberately do not: they are production textures and
-    # go to the project's own texture folder (``MarmosetBridge.baked_texture_dir``),
+    # go to the project's own texture folder (the bake tool's ``HOST.texture_dir``),
     # so a later export never has to copy them in and rename each one around a
     # collision with the source maps that fed the bake.
     OUTPUT_DIR_TOOLTIP = (
@@ -54,9 +58,8 @@ class MarmosetBridgeSlots(HostBridge):
     HELP_SPEC = {
         "title": "Marmoset Bridge",
         "body": "Send the selected objects to Marmoset Toolbag. The selection is "
-        "exported (FBX, or USD per <b>Format</b>) with a <i>MatManifest</i> JSON "
-        "sidecar; Toolbag runs the rendered template with your parameter values "
-        "substituted in.",
+        "exported (FBX, or USD per <b>Format</b>) with its materials, and Toolbag "
+        "runs the chosen template with your settings.",
         "steps": [
             "Select the mesh objects and pick a <b>Template + Mode</b>; set its rows (a blank <b>Output Dir</b> "
             "sends to a temp folder).",

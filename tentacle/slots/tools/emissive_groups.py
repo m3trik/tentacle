@@ -100,16 +100,7 @@ class EmissiveGroupsSlots(Slots):
         if not widget.is_initialized:
             widget.is_initialized = True
             widget.refresh_on_show = True
-            widget.setColumnCount(len(self.COLUMNS))
-            widget.setHorizontalHeaderLabels(list(self.COLUMNS))
-
-            QHeaderView = self.sb.QtWidgets.QHeaderView
-            header = widget.horizontalHeader()
-            header.setStretchLastSection(False)
-            header.setSectionResizeMode(0, QHeaderView.Stretch)
-            for col in range(1, len(self.COLUMNS)):
-                header.setSectionResizeMode(col, QHeaderView.ResizeToContents)
-
+            widget.set_columns(self.COLUMNS)
             widget.setSelectionBehavior(self.sb.QtWidgets.QAbstractItemView.SelectRows)
             widget.setSelectionMode(self.sb.QtWidgets.QAbstractItemView.SingleSelection)
             # Weight edits like a Maya channel-box field: MMB-drag to scrub,
@@ -202,44 +193,14 @@ class EmissiveGroupsSlots(Slots):
                 ),
             )
 
-        self._wire_table_signals(widget)
+        self.Signals.rewire(
+            widget,
+            cellChanged=self._on_cell_changed,
+            cellScrubStarted=self._on_scrub_started,
+            cellScrubMoved=self._on_scrub_moved,
+            cellScrubFinished=self._on_scrub_finished,
+        )
         self._refresh_table()
-
-    #: Table signal -> handler name. Bound in :meth:`_wire_table_signals`.
-    _TABLE_SIGNALS = {
-        "cellChanged": "_on_cell_changed",
-        "cellScrubStarted": "_on_scrub_started",
-        "cellScrubMoved": "_on_scrub_moved",
-        "cellScrubFinished": "_on_scrub_finished",
-    }
-
-    def _wire_table_signals(self, widget) -> None:
-        """Bind table signals to THIS instance, replacing only OUR bindings.
-
-        Idempotent (see :meth:`tbl000_init`), and deliberately NOT a blanket
-        ``signal.disconnect()``: that would also tear out the widget's own
-        internal connections -- uitk's ``TableWidget`` wires ``cellChanged``
-        to its cell formats' ``on_cell_edited`` in its constructor -- and PySide warns
-        ("Failed to disconnect (None) from signal ...") whenever a signal
-        has nothing attached. The previous binding is tracked on the widget
-        instead and disconnected by reference; holding that reference also
-        keeps the receiving slots instance alive for as long as the widget
-        points at it.
-        """
-        previous = getattr(widget, "_emissive_group_handlers", {})
-        handlers = {
-            name: getattr(self, attr) for name, attr in self._TABLE_SIGNALS.items()
-        }
-        for name, handler in handlers.items():
-            signal = getattr(widget, name)
-            prior = previous.get(name)
-            if prior is not None:
-                try:
-                    signal.disconnect(prior)
-                except (TypeError, RuntimeError):
-                    pass  # already gone (widget or receiver torn down)
-            signal.connect(handler)
-        widget._emissive_group_handlers = handlers
 
     # ------------------------------------------------------------------
     # Table

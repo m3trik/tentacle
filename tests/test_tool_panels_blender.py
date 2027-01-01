@@ -4,7 +4,7 @@
 
 Needs **Qt, not bpy**: a real (offscreen) Qt / Switchboard / BlenderUiHandler
 stack with tentacle's shared roots registered, the way ``Tcl.build`` stands
-it up. Each tool's ``.ui`` compiles and binds to its one tentacle Slots class
+it up. Each tool's window loads and binds to its one tentacle Slots class
 over blendertk (``Slots.tk``); a Preview panel's Create button is enabled (the
 ``.ui`` ships it disabled and Preview takes it over); the panel opens sticky by
 the panel tag. A tool Blender does not serve (``tentacle.slots.tools.HOSTS``) is
@@ -20,6 +20,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_API", "pyside6")
 
 from _host import blendertk_on_path
+from _tool_window import ToolWindow
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 #: blendertk is the sibling checkout's (or an install's): CI's test job has none.
@@ -54,7 +55,6 @@ class TestEverySharedToolLoadsInBlender(unittest.TestCase):
         import blendertk
         from blendertk.ui_utils.blender_ui_handler import BlenderUiHandler
         from tentacle.tcl import Tcl
-        import tentacle
 
         cls.app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         cls.btk = blendertk
@@ -63,16 +63,14 @@ class TestEverySharedToolLoadsInBlender(unittest.TestCase):
         # module) it keeps ITS switchboard, which is the one holding the UIs.
         cls.sb = cls.handler.sb
         Tcl.register_shared(cls.sb)
-        cls.tools_dir = Path(tentacle.__file__).resolve().parent / "ui" / "tools"
         # This switchboard may be another module's, built with no context (every
         # tool registered): load only what Tcl.build's {"blender"} context serves.
         cls.unserved = Tcl.unserved_tools({"blender"})
-        cls.names = sorted(
-            p.stem for p in cls.tools_dir.glob("*.ui") if p.stem not in cls.unserved
-        )
+        cls.names = [t for t in ToolWindow.tools() if t not in cls.unserved]
 
     def test_each_tool_binds_its_tentacle_slots_over_blendertk(self):
         self.assertIn("duplicate_radial", self.names)
+        self.assertIn("marmoset_bridge", self.names)
         for name in self.names:
             if name in NEEDS_BPY:
                 continue
@@ -82,9 +80,8 @@ class TestEverySharedToolLoadsInBlender(unittest.TestCase):
                 filepath = self.sb.registry.ui_registry.get(
                     filename=name, return_field="filepath"
                 )
-                self.assertTrue(
-                    Path(filepath).resolve().is_relative_to(self.tools_dir), filepath
-                )
+                own = None if ToolWindow.brings_window(name) else ToolWindow.layout(name)
+                self.assertEqual(filepath and Path(filepath).resolve(), own)
                 self.assertEqual(type(slots).__module__, f"tentacle.slots.tools.{name}")
                 self.assertIs(slots.tk, self.btk)
                 if hasattr(slots, "preview"):
@@ -114,7 +111,7 @@ class TestEverySharedToolLoadsInBlender(unittest.TestCase):
             self.assertEqual(unserved, ["calculator"])
             sb = Switchboard(context_tags={"blender"})
             Tcl.register_shared(sb)
-        uis = set(sb.registry.ui_registry.get("filename") or [])
+        uis = set(sb.ui_names())
         classes = set(sb.registry.slot_registry.get("classname") or [])
         for name in unserved:
             with self.subTest(tool=name):

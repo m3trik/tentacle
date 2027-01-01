@@ -24,20 +24,15 @@ import shutil
 import tempfile
 import types
 import unittest
-import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 from unittest import mock
 
 import pythontk as ptk
 
-import tentacle
 from _host import MAYA_AVAILABLE, maya_module
 from tentacle.slots.tools._app_bridge.host_bridge import HostBridge
 from tentacle.slots.tools.marmoset_bridge import MarmosetBridgeSlots
 
-UI_PATH = (
-    Path(tentacle.__file__).resolve().parent / "ui" / "tools" / "marmoset_bridge.ui"
-)
 SUFFIX_KEYS = ("HIGH_SUFFIX", "LOW_SUFFIX", "SUFFIX_INCLUDE_CHILDREN")
 BAKE_ROUNDTRIP = ("bake", ptk.ROUND_TRIP)
 
@@ -147,9 +142,7 @@ class TestMarmosetBridgeShape(unittest.TestCase):
         self.assertEqual(MarmosetBridgeSlots.HELP_SPEC["title"], "Marmoset Bridge")
 
     def test_the_help_names_the_send_button_the_ui_carries(self):
-        root = ElementTree.parse(UI_PATH).getroot()
-        button = next(w for w in root.iter("widget") if w.get("name") == "b000")
-        label = next(p.find("string").text for p in button if p.get("name") == "text")
+        label = MarmosetBridgeSlots.RUN_LABEL
         self.assertEqual(label, "Send to Marmoset")
         self.assertIn(f"<b>{label}</b>", MarmosetBridgeSlots.HELP_SPEC["steps"][-1])
 
@@ -433,7 +426,7 @@ class TestMarmosetBridgePanelLoads(unittest.TestCase):
     def _load(self, has_set=False):
         from uitk import Switchboard
 
-        sb = Switchboard(ui_source=str(UI_PATH), slot_source=MarmosetBridgeSlots)
+        sb = Switchboard(slot_source=MarmosetBridgeSlots)
         sb.tk = _qt_toolkit(self.templates, has_set)  # before any panel is built
         ui = sb.get_ui("marmoset_bridge")
         slots = sb.get_slots_instance(ui)
@@ -486,7 +479,7 @@ class TestMarmosetBridgePanelLoads(unittest.TestCase):
         from uitk import Switchboard
 
         QtWidgets = self.QtWidgets
-        sb = Switchboard(ui_source=str(UI_PATH), slot_source=MarmosetBridgeSlots)
+        sb = Switchboard(slot_source=MarmosetBridgeSlots)
         sb.tk = _qt_toolkit(self.templates)
         ui = sb.loaded_ui.marmoset_bridge
         ui.restore_window_size = False

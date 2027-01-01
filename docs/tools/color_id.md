@@ -7,7 +7,7 @@
 
 Color-code objects through any combination of four channels: the outliner text color, a wireframe tint, vertex colors and an ID material.
 
-1. Click a swatch to pick the active color (right-click a swatch to change it).
+1. Click a swatch to pick the active color (double-click it to change the color).
 2. Check the channels to act on: **Outliner**, **Wireframe**, **Vertex**, **Material**. They scope *every* action; **Set Per Color** also groups each color's objects.
 3. Select objects and press **Set Color**. **Select By Color** finds them again, **Get Color** reads one back, **Reset** clears the checked channels.
 

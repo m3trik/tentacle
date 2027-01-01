@@ -75,18 +75,9 @@
      </widget>
     </item>
     <item>
-     <widget class="QDoubleSpinBox" name="s000">
-      <property name="minimumSize">
-       <size>
-        <width>0</width>
-        <height>19</height>
-       </size>
-      </property>
-      <property name="maximumSize">
-       <size>
-        <width>16777215</width>
-        <height>19</height>
-       </size>
+     <widget class="DoubleSpinBox" name="s000">
+      <property name="compact">
+       <bool>true</bool>
       </property>
       <property name="prefix">
        <string>Scale:	</string>
@@ -100,18 +91,9 @@
      </widget>
     </item>
     <item>
-     <widget class="QDoubleSpinBox" name="s001">
-      <property name="minimumSize">
-       <size>
-        <width>0</width>
-        <height>19</height>
-       </size>
-      </property>
-      <property name="maximumSize">
-       <size>
-        <width>16777215</width>
-        <height>19</height>
-       </size>
+     <widget class="DoubleSpinBox" name="s001">
+      <property name="compact">
+       <bool>true</bool>
       </property>
       <property name="prefix">
        <string>Simplify:	</string>
@@ -250,6 +232,11 @@
    <class>LineEdit</class>
    <extends>QLineEdit</extends>
    <header>widgets.lineedit.h</header>
+  </customwidget>
+  <customwidget>
+   <class>DoubleSpinBox</class>
+   <extends>QDoubleSpinBox</extends>
+   <header>uitk.widgets.doubleSpinBox</header>
   </customwidget>
  </customwidgets>
  <resources/>

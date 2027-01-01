@@ -303,52 +303,13 @@ You do not need it to retry: a run whose checks fail offers the same override in
        </widget>
       </item>
       <item>
-       <widget class="CollapsableGroup" name="output_grp">
-        <property name="font">
-         <font>
-          <weight>75</weight>
-          <bold>true</bold>
-         </font>
+       <widget class="LogPane" name="output_grp">
+        <property name="outputName">
+         <string notr="true">txt003</string>
         </property>
-        <property name="title">
-         <string>• • •</string>
+        <property name="outputScrollBar">
+         <bool>false</bool>
         </property>
-        <property name="alignment">
-         <set>Qt::AlignCenter</set>
-        </property>
-        <layout class="QVBoxLayout" name="verticalLayout_4">
-         <property name="spacing">
-          <number>1</number>
-         </property>
-         <property name="leftMargin">
-          <number>0</number>
-         </property>
-         <property name="topMargin">
-          <number>0</number>
-         </property>
-         <property name="rightMargin">
-          <number>0</number>
-         </property>
-         <property name="bottomMargin">
-          <number>0</number>
-         </property>
-         <item>
-          <widget class="QTextBrowser" name="txt003">
-           <property name="verticalScrollBarPolicy">
-            <enum>Qt::ScrollBarAlwaysOff</enum>
-           </property>
-           <property name="sizeAdjustPolicy">
-            <enum>QAbstractScrollArea::AdjustIgnored</enum>
-           </property>
-           <property name="openExternalLinks">
-            <bool>false</bool>
-           </property>
-           <property name="openLinks">
-            <bool>false</bool>
-           </property>
-          </widget>
-         </item>
-        </layout>
        </widget>
       </item>
       <item>
@@ -394,15 +355,14 @@ You do not need it to retry: a run whose checks fail offers the same override in
    <header>uitk.widgets.comboBox.ComboBox.h</header>
   </customwidget>
   <customwidget>
-   <class>CollapsableGroup</class>
-   <extends>QGroupBox</extends>
-   <header>uitk.widgets.collapsableGroup.CollapsableGroup.h</header>
-   <container>1</container>
-  </customwidget>
-  <customwidget>
    <class>WidgetComboBox</class>
    <extends>QComboBox</extends>
    <header>uitk.widgets.widgetComboBox.WidgetComboBox.h</header>
+  </customwidget>
+  <customwidget>
+   <class>LogPane</class>
+   <extends>QGroupBox</extends>
+   <header>uitk.widgets.log_pane</header>
   </customwidget>
  </customwidgets>
  <resources/>

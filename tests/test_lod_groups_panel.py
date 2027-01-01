@@ -24,10 +24,17 @@ from tentacle.slots.tools.lod_groups import LodGroupsSlots
 cmds = maya_module("maya.cmds")
 mtk = maya_module("mayatk")
 
-BLENDER_OPTIONS = ("levels", "ratio", "targets", "unit", "deviation", "part_deviation")
+BLENDER_OPTIONS = ("levels", "ratio", "targets", "unit", "deviation", "part_deviation", "part_thinning")
 MAYA_OPTIONS = BLENDER_OPTIONS + ("preserve_borders", "preserve_hard_edges", "preserve_uv_borders")
 #: A generator that judges no parts: the panel offers what a host honors.
 PLAIN_OPTIONS = ("levels", "ratio", "targets", "unit", "deviation")
+#: What each part is held to as the panel opens: each level's own.
+PARTS_BY_LEVEL = {"part_thinning": ptk.LodChain.BY_SIGHT, "part_deviation": None}
+#: The settings that say what is asked of the levels, by the name ``ptk.LodChain.check_goals`` takes each.
+GOALS = {
+    "values": "targets", "unit": "unit", "deviation": "deviation",
+    "part_deviation": "part_deviation", "part_thinning": "part_thinning",
+}  # fmt: skip
 
 
 def _node(path, triangles=None):
@@ -109,7 +116,8 @@ class _LoadedCase(unittest.TestCase):
         ui.cmb000.setCurrentIndex(0)
         ui.txt000.setText("50%, 25%")
         ui.txt003.setText("2")
-        ui.txt004.setText("8")
+        ui.txt004.setText("")
+        ui.txt005.setText("")
         for name, checked in (("chk000", True), ("chk001", False), ("chk002", False)):
             getattr(ui, name).setChecked(checked)
 
@@ -144,6 +152,13 @@ class _LoadedCase(unittest.TestCase):
             [table.item(r, c).text() for c in range(table.columnCount())] for r in range(table.rowCount())
         ]
 
+    def marked(self):
+        self.sb.refresh_dependencies(self.ui)  # at once, not after the typing pause
+        return {
+            name for name in ("txt000", "txt003", "txt004", "txt005")
+            if getattr(self.ui, name).property("actionState") == "invalid"
+        }
+
 
 class TestLodGroupsPanelPages(_LoadedCase):
     def test_the_tab_row_lists_create_then_manage(self):
@@ -167,7 +182,7 @@ class TestLodGroupsPanelPages(_LoadedCase):
         origin = self.sb.QtCore.QPoint(0, 0)
         return [
             getattr(self.ui, name).mapTo(self.ui, origin).y()
-            for name in ("txt000", "txt003", "txt004", "chk000", "chk001", "chk002", "b000", "b001")
+            for name in ("txt000", "txt003", "txt004", "txt005", "chk000", "chk001", "chk002", "b000", "b001")
         ]
 
     def test_each_page_has_its_own_height(self):
@@ -238,12 +253,12 @@ class TestLodGroupsPanelCreate(_LoadedCase):
                 "targets": [50.0, 25.0],
                 "unit": "percent",
                 "deviation": [2.0],
-                "part_deviation": [ptk.MeshReduction.PART_LIMIT],
+                **PARTS_BY_LEVEL,
                 "preserve_borders": True,
                 "preserve_hard_edges": False,
                 "preserve_uv_borders": False,
             },
-            "open borders held, broken parts left out, and nothing that costs a level its shape",
+            "open borders held, each part judged by sight, and nothing that costs a level its shape",
         )
         self.ui.txt000.setText("60% 20, 5")
         self.ui.chk002.setChecked(True)
@@ -282,24 +297,28 @@ class TestLodGroupsPanelCreate(_LoadedCase):
         options = self.slots.options()
         self.assertEqual((options["targets"], options["deviation"]), (ptk.LodChain.LIGHTEST, [0.5, 1.0, 2.0]))
 
-    def test_part_deviation_is_one_field_one_value_or_one_per_level(self):
-        """How far a small part of a combined mesh may stray from its own
-        form before a level is left without it: one field named in place,
-        at the model's limit as the panel opens; one number for every level
-        or one per level. Blank: no part is left out."""
-        from qtpy import QtWidgets
+    def test_what_a_part_is_held_to_is_one_value_or_one_per_level_or_each_levels_own(self):
+        """Two fields named in place, blank as the panel opens: what suits the size a level is seen at
+        is the tool's to know (``ptk.LodChain.BY_SIGHT``). One number holds every level, a list one each."""
+        for option, name, label in (
+            ("part_thinning", "txt005", "Part Thinning %:"),
+            ("part_deviation", "txt004", "Part Deviation %:"),
+        ):
+            field = getattr(self.ui, name)
+            self.assertEqual((field.prefix, field.text(), field.placeholderText()), (label, "", "each level's own"))
+            self.assertEqual(self.slots.options()[option], PARTS_BY_LEVEL[option])
+            for typed, read in (("4.5", [4.5]), ("4, 16", [4.0, 16.0])):
+                field.setText(typed)
+                self.assertEqual(self.slots.options()[option], read)
+            field.setText("")
 
-        field = self.ui.txt004
-        self.assertEqual((field.prefix, field.text(), field.placeholderText()), ("Part Deviation %:", "8", "off"))
-        self.assertEqual(float(field.text()), ptk.MeshReduction.PART_LIMIT)
-        self.assertEqual(self.slots.options()["part_deviation"], [ptk.MeshReduction.PART_LIMIT])
-        field.setText("4.5")
-        self.assertEqual(self.slots.options()["part_deviation"], [4.5])
-        field.setText("4, 16")
-        self.assertEqual(self.slots.options()["part_deviation"], [4.0, 16.0])
-        field.setText("")
-        self.assertIsNone(self.slots.options()["part_deviation"])
-        self.assertEqual(self.ui.page_create.findChildren(QtWidgets.QCheckBox, "chk003"), [])
+    def test_the_part_fields_tooltips_state_the_tools_own_limits(self):
+        thinned = ptk.LodChain.thinnings(4)
+        strays = [ptk.MeshReduction.PART_LIMIT * each / ptk.MeshReduction.PART_THINNING for each in thinned]
+        for field, (first, second, *last) in ((self.ui.txt005, thinned), (self.ui.txt004, strays)):
+            self.assertEqual(len(set(last)), 1)
+            said = f"Blank: {first:g} at LOD1, {second:g} at LOD2, {last[0]:g} from LOD3 on."
+            self.assertIn(said, field.toolTip())
 
     def test_a_part_deviation_that_is_no_one_percent_is_said_and_nothing_is_made(self):
         for typed, said in (
@@ -311,6 +330,10 @@ class TestLodGroupsPanelCreate(_LoadedCase):
             self.sb.message_box.reset_mock()
             self.assertEqual(self.slots.create_lods(), [], typed)
             self.assertIn(said, self.sb.message_box.call_args.args[0], typed)
+        self.ui.txt004.setText("")
+        self.ui.txt005.setText("120")
+        self.assertEqual(self.slots.create_lods(), [])
+        self.assertIn("100 at most", self.sb.message_box.call_args.args[0])
         self.lods.generate.assert_not_called()
 
     def test_max_deviation_is_one_widget_named_in_place(self):
@@ -328,12 +351,12 @@ class TestLodGroupsPanelCreate(_LoadedCase):
         """A budget or a limit used again is pinned on its field."""
         from uitk.widgets.optionBox.options.pin_values import PinValuesOption
 
-        for name in ("txt000", "txt003", "txt004"):
+        for name in ("txt000", "txt003", "txt004", "txt005"):
             self.assertIsNotNone(getattr(self.ui, name).option_box.find_option(PinValuesOption), name)
 
     def test_creates_settings_are_saved_and_loaded_as_a_preset(self):
         """The preset row above the action (uitk's ``PresetManager`` template
-        on ``cmb001``) holds Create's settings under a name: the three fields
+        on ``cmb001``) holds Create's settings under a name: the four fields
         and the Preserve switches, and nothing else of the panel. The header
         menu holds no second selector."""
         import json
@@ -347,19 +370,40 @@ class TestLodGroupsPanelCreate(_LoadedCase):
         self.assertFalse(self.ui.cmb001.restore_state, "its pick is the preset folder's, not a saved index")
         self.ui.txt000.setText("5000, 1000")
         self.ui.txt003.setText("1")
-        self.ui.txt004.setText("")
+        self.ui.txt005.setText("40")
         self.ui.chk001.setChecked(True)
-        presets.save("mobile")
-        self.addCleanup(presets.delete, "mobile")
-        with open(presets.preset_dir / "mobile.json", encoding="utf-8") as file:
+        presets.save("panel test")
+        self.addCleanup(presets.delete, "panel test")
+        with open(presets.preset_dir / "panel test.json", encoding="utf-8") as file:
             held = set(json.load(file)) - {"_meta"}
-        self.assertEqual(held, {"txt000", "txt003", "txt004", "chk000", "chk001", "chk002"})
+        self.assertEqual(held, set(self.slots.preset_fields()))
         self._defaults(self.ui)
-        presets.load("mobile")
+        presets.load("panel test")
         self.assertEqual(
-            (self.ui.txt000.text(), self.ui.txt003.text(), self.ui.txt004.text(), self.ui.chk001.isChecked()),
-            ("5000, 1000", "1", "", True),
+            [getattr(self.ui, name).text() for name in ("txt000", "txt003", "txt004", "txt005")],
+            ["5000, 1000", "1", "", "40"],
         )
+        self.assertTrue(self.ui.chk001.isChecked())
+
+    def test_the_presets_it_ships_load_into_settings_the_tool_takes(self):
+        """USER 12-24: "We can add some built in presets as we find values that are ideal for certain scenarios"."""
+        self.ui.show()
+        self.settle()
+        presets = self.ui.presets
+        shipped = sorted(path.stem for path in self.slots.PRESETS_DIR.glob("*.json"))
+        self.assertGreaterEqual(len(shipped), 3)
+        self.assertLessEqual(set(shipped), set(presets.list()))
+        seen = []
+        for name in shipped:
+            self._defaults(self.ui)
+            with mock.patch.object(presets.logger, "warning") as warned:
+                presets.load(name)
+            warned.assert_not_called()  # every setting of the panel is stated
+            values = self.slots.options()
+            self.assertEqual(self.marked(), set(), name)
+            ptk.LodChain.check_goals(**{key: values[name] for key, name in GOALS.items()})
+            seen.append(tuple(getattr(self.ui, field).text() for field in ("txt000", "txt003", "txt004", "txt005")))
+        self.assertEqual(len(set(seen)), len(shipped), "no two alike")
 
     def test_a_list_the_targets_cannot_be_is_said_and_nothing_is_made(self):
         for typed, said in (("25%, 50%", "lower than the last"), ("half", "not a number")):
@@ -466,7 +510,7 @@ class TestLodGroupsPanelCreateModes(_LoadedCase):
     the presets and Generate LODs) or Group Selected as Levels (its button
     alone). Only the picked mode's fields show."""
 
-    GENERATE = ("txt000", "txt003", "txt004", "chk000", "chk001", "chk002", "cmb001", "b000")
+    GENERATE = ("txt000", "txt003", "txt005", "txt004", "chk000", "chk001", "chk002", "cmb001", "b000")
 
     def shown(self):
         self.ui.show()
@@ -518,13 +562,6 @@ class TestLodGroupsPanelChecksItsFields(_LoadedCase):
         self.ui.show()  # the panel is built as it shows
         self.settle()
 
-    def marked(self):
-        self.sb.refresh_dependencies(self.ui)  # at once, not after the typing pause
-        return {
-            name for name in ("txt000", "txt003", "txt004")
-            if getattr(self.ui, name).property("actionState") == "invalid"
-        }
-
     def test_settings_in_step_mark_nothing(self):
         self.assertEqual(self.marked(), set())
 
@@ -542,6 +579,10 @@ class TestLodGroupsPanelChecksItsFields(_LoadedCase):
         self.ui.txt000.setText("50%")
         self.assertEqual(self.marked(), {"txt004"})
         self.assertIn("2 part deviations for 1 level", self.ui.txt004.toolTip())
+        self.ui.txt004.setText("")
+        self.ui.txt005.setText("25, 50")
+        self.assertEqual(self.marked(), {"txt005"})
+        self.assertIn("2 part thinnings for 1 level", self.ui.txt005.toolTip())
 
     def test_targets_that_cannot_be_are_marked_alone(self):
         self.ui.txt000.setText("25%, 50%")
@@ -572,24 +613,25 @@ class TestLodGroupsPanelCreateInBlender(_LoadedCase):
     def test_a_setting_the_host_does_not_honor_is_hidden_and_not_passed(self):
         self.assertEqual(
             self.slots.options(),
-            {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], "part_deviation": [ptk.MeshReduction.PART_LIMIT]},
+            {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0], **PARTS_BY_LEVEL},
         )
         self.ui.show()
         self.settle()
         for name in ("chk000", "chk001", "chk002"):
             self.assertTrue(getattr(self.ui, name).isHidden(), name)
-        for name in ("txt000", "txt003", "txt004"):
+        for name in ("txt000", "txt003", "txt004", "txt005"):
             self.assertFalse(getattr(self.ui, name).isHidden(), name)
 
 
 class TestLodGroupsPanelCreateWhereNoPartsAreJudged(_LoadedCase):
     OPTIONS = PLAIN_OPTIONS
 
-    def test_part_deviation_is_hidden_and_not_passed(self):
+    def test_what_parts_are_held_to_is_hidden_and_not_passed(self):
         self.assertEqual(self.slots.options(), {"targets": [50.0, 25.0], "unit": "percent", "deviation": [2.0]})
         self.ui.show()
         self.settle()
         self.assertTrue(self.ui.txt004.isHidden())
+        self.assertTrue(self.ui.txt005.isHidden())
 
 
 class TestLodGroupsPanelManage(_LoadedCase):
@@ -685,7 +727,7 @@ class TestLodGroupsPanelManage(_LoadedCase):
             2,
             deviation=[0.5, 3.0],
             note=mock.ANY,
-            part_deviation=[ptk.MeshReduction.PART_LIMIT],
+            **PARTS_BY_LEVEL,
             preserve_borders=True,
             preserve_hard_edges=True,
             preserve_uv_borders=False,
@@ -966,7 +1008,7 @@ class TestLodGroupsPanelInMaya(unittest.TestCase):
 
     def test_the_panel_drives_the_tool_in_this_host(self):
         self.assertIs(self.slots.tk, mtk)
-        self.assertFalse(any(getattr(self.ui, name).isHidden() for name in ("chk000", "chk001", "chk002", "txt004")))
+        self.assertFalse(any(getattr(self.ui, name).isHidden() for name in ("chk000", "chk001", "chk002", "txt004", "txt005")))
         options = self.slots.options()
         self.assertEqual(
             (options.pop("targets"), options.pop("unit"), options.pop("deviation")), ([50.0, 25.0], "percent", [2.0])
@@ -974,7 +1016,7 @@ class TestLodGroupsPanelInMaya(unittest.TestCase):
         self.assertEqual(
             options,
             {
-                "part_deviation": [ptk.MeshReduction.PART_LIMIT],
+                **PARTS_BY_LEVEL,
                 "preserve_borders": True,
                 "preserve_hard_edges": False,
                 "preserve_uv_borders": False,

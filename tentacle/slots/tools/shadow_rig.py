@@ -685,7 +685,8 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
         The whole scene, not just the rigs this build made: there is one atlas
         per rig type, so a second rig has to join the first rather than start
         an atlas of its own -- and repacking is what gives every plane a rect
-        that agrees with the file.
+        that agrees with the file. A plane another file holds (a reference, a
+        library) is that file's to pack.
 
         Committed rigs only (:meth:`_after_commit`) -- an atlas is a file the
         rigs already in the scene sample, so packing during a preview pass
@@ -694,7 +695,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
         tile is reached through the plane's own UVs.
         """
         mode = self._atlas_mode()
-        planes = self.tk.ShadowRig.find_shadow_planes()
+        planes = self.tk.ShadowRig.own_planes()
         if mode == "Off" or not rigs or not planes:
             return {}
         if mode == "Auto" and len(planes) < 2:
@@ -1038,13 +1039,11 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
             return
         with self._one_step("Shadow Rig: Recalculate Silhouette"):
             refreshed = self.tk.ShadowRig.refresh_silhouette(planes)
-        if refreshed:
-            self.sb.message_box(f"Recalculated {len(refreshed)} silhouette(s).")
-        else:
-            self.sb.message_box(
-                "No shadow planes to recalculate (rigs built before the "
-                "target/source stamps must be re-created)."
-            )
+        said = f"Recalculated {len(refreshed)} silhouette(s)."
+        left = [self._name(p) for p in planes if p not in refreshed]
+        if left:
+            said += f" Left as they are: {', '.join(left)}; the log says why."
+        self.sb.message_box(said)
 
     def apply_source(self):
         """Apply Source (Recalculate's option box): re-point the rig(s) the
@@ -1082,6 +1081,12 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
             self._summary(f"Source now {self._name(source)}", done, failed)
         )
 
+    def _left_reason(self, plane, action):
+        """Why a Utility *action* (``rebuild``) left *plane* as it is."""
+        if self.tk.ShadowRig.own_planes([plane]):
+            return "left as it is; the log says why"
+        return f"held by another file, which is where to {action} it"
+
     def rebuild_rig(self):
         """Rebuild Rig (Recalculate's option box): re-create the rig(s) the
         selection touches from the target's current geometry with this
@@ -1104,7 +1109,7 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
                     self.logger.error(f"Rebuild ({name}): {e}", exc_info=True)
                     continue
                 if rig is None:
-                    failed.append(f"{name}: built before the stamps, or its parts are gone")
+                    failed.append(f"{name}: {self._left_reason(plane, 'rebuild')}")
                 else:
                     done.append(name)
         self._sync_preview_box()
@@ -1143,28 +1148,26 @@ class ShadowRigSlots(Slots, ptk.LoggingMixin):
         planes = self._selected_planes("detach")
         if not planes:
             return
-        names = [self._name(p) for p in planes]
+        names = {plane: self._name(plane) for plane in planes}
+        why = {plane: self._left_reason(plane, "detach") for plane in planes}
         done = [self._name(p) for p in self.tk.ShadowRig.detach_planes(planes)]
+        failed = [f"{name}: {why[p]}" for p, name in names.items() if name not in done]
         self._sync_preview_box()
-        self.sb.message_box(
-            self._summary(
-                "Detached to plane",
-                done,
-                [f"{n}: no silhouette on disk" for n in names if n not in done],
-            )
-        )
+        self.sb.message_box(self._summary("Detached to plane", done, failed))
 
     def b010(self):
         """Pack Atlas: pack or repack every shadow rig's tiles into the
         scene's atlases (one per kind)."""
-        planes = self.tk.ShadowRig.find_shadow_planes()
+        planes = self.tk.ShadowRig.own_planes()
         if not planes:
-            self.sb.message_box("No shadow planes in the scene.")
+            self.sb.message_box("The scene has no shadow planes of its own to pack.")
             return
         with self._one_step("Shadow Rig: Pack Atlas"):
             packed = self.tk.ShadowRig.pack_atlas(planes)
-        if packed:
-            names = ", ".join(os.path.basename(p) for p in packed.values())
-            self.sb.message_box(f"Packed {len(planes)} plane(s) into {names}.")
-        else:
-            self.sb.message_box("No tiles to pack: the planes' PNGs are missing.")
+        left = [p for p in planes if not self.tk.ShadowRig.plane_is_atlased(p)]
+        names = ", ".join(os.path.basename(p) for p in packed.values())
+        done = f"Packed {len(planes) - len(left)} plane(s) into {names}."
+        said = done if packed else "No shadow plane was packed."
+        if left:
+            said += f" Left out: {', '.join(map(self._name, left))}; the log says why."
+        self.sb.message_box(said)

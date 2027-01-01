@@ -226,23 +226,11 @@
        </item>
        <item>
         <widget class="DoubleSpinBox" name="s001">
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>19</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
-          </size>
-         </property>
          <property name="toolTip">
           <string>The diameter the shadow gives the source (world units; a directional light: degrees), set on the source itself so every rig it lights, Unity and the viewer share it. 0 = sharp.</string>
          </property>
-         <property name="buttonSymbols">
-          <enum>QAbstractSpinBox::NoButtons</enum>
+         <property name="compact">
+          <bool>true</bool>
          </property>
          <property name="keyboardTracking">
           <bool>false</bool>
@@ -272,23 +260,11 @@
        </item>
        <item>
         <widget class="DoubleSpinBox" name="s002">
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>19</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
-          </size>
-         </property>
          <property name="toolTip">
           <string>Overall darkness of the shadow, 0-1 (the plane's shadowIntensity). Used by Create; changing it applies to the selected rig(s) at once.</string>
          </property>
-         <property name="buttonSymbols">
-          <enum>QAbstractSpinBox::NoButtons</enum>
+         <property name="compact">
+          <bool>true</bool>
          </property>
          <property name="keyboardTracking">
           <bool>false</bool>
@@ -318,23 +294,11 @@
        </item>
        <item>
         <widget class="DoubleSpinBox" name="s003">
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>19</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>19</height>
-          </size>
-         </property>
          <property name="toolTip">
           <string>World height of the floor the shadow lies on (Maya's Y, Blender's Z; the plane's groundHeight), for a floor that is not at 0. Used by Create; changing it applies to the selected rig(s) at once.</string>
          </property>
-         <property name="buttonSymbols">
-          <enum>QAbstractSpinBox::NoButtons</enum>
+         <property name="compact">
+          <bool>true</bool>
          </property>
          <property name="keyboardTracking">
           <bool>false</bool>
