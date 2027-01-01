@@ -11,7 +11,7 @@
 | **1. Menu buttons** | category `.ui` widgets with a handler in the one Slots class | 242 across 27 categories; hidden by `requires` on Maya 6, on Blender 9 *(presence)*; 0 hollow handlers |
 | **2. Category toolkit calls** | `self.tk` chains the categories call, per host | 385 chains at 479 sites; 19 one-host operations (hidden or guarded); **0 gap sites** |
 | **3. Tool panels** | the shared tools, per host | 50 tools: 50 both; 791 chains at 1160 sites; 41 one-host operations; **0 gap sites** |
-| **4. Helper surface** | public names, Blender covers of mayatk | **64%** (1594/2483 names); 0 modules absent |
+| **4. Helper surface** | public names, Blender covers of mayatk | **64%** (1609/2518 names); 0 modules absent |
 
 **Bottom line:** the gate PASSES — 0 gap(s): a call one host cannot resolve, or a signature that does not take it. Helper library at 64% with 0 module(s) absent; a name blendertk lacks is a gap only where a shared panel calls it.
 
@@ -24,24 +24,25 @@ Idiom-neutral: all public functions + class methods flattened to bare names (so 
 | module | mayatk | blendertk | shared | coverage |
 |:--|--:|--:|--:|--:|
 | __init__.py | 0 | 0 | 0 | — |
-| anim_utils | 348 | 306 | 255 | 73% |
+| anim_utils | 341 | 345 | 240 | 70% |
 | audio_utils | 82 | 37 | 22 | 27% |
-| cam_utils | 22 | 22 | 17 | 77% |
-| core_utils | 209 | 110 | 85 | 41% |
-| display_utils | 61 | 63 | 40 | 66% |
-| edit_utils | 184 | 218 | 148 | 80% |
-| env_utils | 415 | 307 | 227 | 55% |
-| light_utils | 133 | 125 | 103 | 77% |
-| mat_utils | 434 | 355 | 326 | 75% |
-| node_utils | 171 | 88 | 78 | 46% |
+| cam_utils | 22 | 23 | 17 | 77% |
+| core_utils | 234 | 156 | 103 | 44% |
+| display_utils | 64 | 64 | 41 | 64% |
+| edit_utils | 173 | 215 | 135 | 78% |
+| env_utils | 403 | 531 | 228 | 57% |
+| light_utils | 119 | 107 | 87 | 73% |
+| mat_utils | 439 | 375 | 331 | 75% |
+| node_utils | 212 | 188 | 80 | 38% |
 | nurbs_utils | 20 | 31 | 9 | 45% |
 | operations.py | 0 | 0 | 0 | — |
 | render_utils | 14 | 11 | 11 | 79% |
-| rig_utils | 244 | 239 | 165 | 68% |
-| ui_utils | 82 | 130 | 39 | 48% |
-| uv_utils | 132 | 117 | 106 | 80% |
-| xform_utils | 95 | 49 | 43 | 45% |
-| **TOTAL (unique)** | **2483** | **2047** | **1594** | **64%** |
+| rig_utils | 255 | 512 | 175 | 69% |
+| testing | 12 | 15 | 12 | 100% |
+| ui_utils | 84 | 132 | 41 | 49% |
+| uv_utils | 146 | 136 | 119 | 82% |
+| xform_utils | 95 | 50 | 43 | 45% |
+| **TOTAL (unique)** | **2518** | **2571** | **1609** | **64%** |
 
 > Caveat: a Maya name with no Blender twin is often Maya machinery the Blender side does natively (`bpy.ops`) or does not need; it matters only where a shared panel calls it, which Layers 2-3 measure.
 
